@@ -1,0 +1,136 @@
+# Net Control Manager - Roadmap
+
+## Current Focus
+**Milestone:** NONE - Planning
+**Feature:** NONE - Planning
+**Spec:** NONE - Planning
+**Sprint Tasks:** NONE - Planning
+
+Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
+
+## M.A1 - Foundation
+| Code | Feature              | Status  | Notes |
+|------|----------------------|---------|-------|
+| A1.1 | Docker Architecture  | planned |       |
+| A1.2 | Project Architecture | planned |       |
+| A1.3 | Database Build-Out   | planned |       |
+| A1.4 | Email Notifications  | planned |       |
+
+## M.A2 - Users, Stations, & Auth
+| Code | Feature                 | Status  | Notes |
+|------|-------------------------|---------|-------|
+| A2.1 | Spring Security Setup   | planned |       |
+| A2.2 | User Accounts           | planned |       |
+| A2.3 | FCC License Data Import | planned |       |
+| A2.4 | FCC / Station Sync      | planned |       |
+| A2.5 | User Station Claim      | planned |       |
+| A2.6 | User Station Management | planned |       |
+| A2.7 | Admin Portal Build-Out  | planned |       |
+
+## M.A3 - Groups
+| Code | Feature                  | Status  | Notes |
+|------|--------------------------|---------|-------|
+| A3.1 | Groups                   | planned |       |
+| A3.2 | Group POIs               | planned |       |
+| A3.4 | Group Preambles/Closings | planned |       |
+
+## M.A4 - Net Console Basics
+| Code  | Feature                       | Status  | Notes |
+|-------|-------------------------------|---------|-------|
+| A4.1  | Net Console General UI        | planned |       |
+| A4.2  | Active Stations Tab           | planned |       |
+| A4.3  | Active Stations Interactivity | planned |       |
+| A4.4  | Net Info Tab                  | planned |       |
+| A4.5  | Station Check-In              | planned |       |
+| A4.6  | Command Terminal              | planned |       |
+| A4.7  | Console Refresh               | planned |       |
+| A4.8  | Net Edit Dialog               | planned |       |
+| A4.9  | Announcement Module           | planned |       |
+| A4.10 | Net Operators Dialog          | planned |       |
+| A4.11 | Net Reports Dialog            | planned |       |
+| A4.12 | Net Close Dialog              | planned |       |
+| A4.13 | Station Geocoding             | planned |       |
+| A4.14 | PAR Checks                    | planned |       |
+
+### Future-Proofing Notes
+- In future updates, the console will receive live alerts from other parts of the app (eg: if one NCO sends an ICS 213 to another net's NCO).  Do not develop this now, but allow for realtime notifications & popups in the future.
+
+## M.A5 - Net Console Timeline
+| Code | Feature            | Status  | Notes |
+|------|--------------------|---------|-------|
+| A5.1 | Net Action Logging | planned |       |
+| A5.2 | Net Timeline Tab   | planned |       |
+
+### Future-Proofing Notes
+- Timeline entries will need to support links to external resources (eg: M.B2 - when a subnet is created & subsequently closed, the ICS 214 for the subnet will need to link from the parent timeline/214).
+
+## M.A6 - Net Console Map
+| Code | Feature             | Status  | Notes |
+|------|---------------------|---------|-------|
+| A6.1 | Net Mapping         | planned |       |
+| A6.2 | Net Map Tab         | planned |       |
+| A6.3 | Admin - System POIs | planned |       |
+| A6.4 | Groups - Group POIs | planned |       |
+| A6.5 | Nets - Net POIs     | planned |       |
+
+### Future-Proofing Notes
+- In future updates, weather radar and warning polygons will be displayed on the map.  Do not develop this now, but allow for these additions.
+
+## M.A7 - ICS Form Generation
+| Code  | Feature             | Status  | Notes |
+|-------|---------------------|---------|-------|
+| A7.1  | PDF Templating      | planned |       |
+| A7.2  | ICS 214             | planned |       |
+| A7.3  | ICS 205A            | planned |       |
+| A7.4  | ICS 309             | planned |       |
+| A7.5A | Inter-Net Messaging | planned |       |
+| A7.5B | ICS 213             | planned |       |
+| A7.6  | Net Participants    | planned |       |
+
+## M.B1 - Net Statistics
+| Code | Feature            | Status  | Notes |
+|------|--------------------|---------|-------|
+| B1.1 | The Usual Suspects | planned |       |
+| TBD  |                    |         |       |
+
+## M.B2 - Subnets
+| Code | Feature                       | Status  | Notes |
+|------|-------------------------------|---------|-------|
+| B2.1 | Subnets                       | planned |       |
+| B2.2 | Subnet Permissions Management | planned |       |
+| B2.3 | Net Console UI                | planned |       |
+| B2.4 | Parent Net ICS Linking        | planned |       |
+
+## M.B3 - APRS Integration
+| Code | Feature                    | Status  | Notes |
+|------|----------------------------|---------|-------|
+| B3.1 | APRS API Integration       | planned |       |
+| B3.2 | Station Location Interface | planned |       |
+
+### Future-Proofing Notes
+- Station Location Interface should be a generic user live-location interface which can be used by M.B4 location upgrades.
+
+## M.B4 - Station Location Upgrade
+| Code | Feature              | Status  | Notes |
+|------|----------------------|---------|-------|
+| B4.1 | User Browser GPS     | planned |       |
+| B4.2 | Nearest Cross-Street | planned |       |
+| B4.3 | In-App Navigation    | planned |       |
+
+## M.B5 - Live Weather Information
+| Code | Feature                        | Status  | Notes |
+|------|--------------------------------|---------|-------|
+| B5.1 | NWS WX API Integration         | planned |       |
+| B5.2 | Net Console Current Conditions | planned |       |
+| B5.3 | Net Map - NEXRAD               | planned |       |
+| B5.4 | Net Map - Warning Polygons     | planned |       |
+| B5.5 | NCO - Alert Popups             | planned |       |
+| B5.6 | NCO - Affected Station PAR     | planned |       |
+| B5.7 | Station - Alert Notifications  | planned |       |
+
+## M.C1 - Winlink Integration
+| Code | Feature              | Status  | Notes |
+|------|----------------------|---------|-------|
+| C1.1 | System Email IO      | planned |       |
+| C1.2 | NCO Outbound Winlink | planned |       |
+| C1.3 | Inbound Winlink      | planned |       |
