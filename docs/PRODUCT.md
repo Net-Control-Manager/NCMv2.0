@@ -17,22 +17,19 @@ NCM is a net logging app for amateur radio operators and emergency communication
 - **Group** - an organization (formal or informal) that hosts a net.  An individual user may host a net, but most nets will be hosted by a Group (eg: a ham radio club, an emergency management agency, or a SKYWARN chapter).
 - **POI (Point of Interest)** - a geographic entry associated to a net.  POIs may be points (eg: repeater location, check-in table, tornado damage location) or regions (eg: search-and-rescue zones, prohibited areas, crowd control assignment areas).  Groups may have POIs saved that always load automatically into their own nets.
 - **ICS Form** - a FEMA-regulated form that is filled out during or after a net.
+- **PAR** - Personal Accountability Report: a roll call of all (or specific) checked-in stations
 
-## Data Model (this is a brief glimpse, NOT a specification)
-**Nets**: Net, NetEntry, NetPOI, NetTimelineEntry, NetACLEntry
-**Stations**: Station
-**Users**: User, Station (FK), Group (FK)
-**Groups**: Group, GroupType, NetTemplate, GroupPOI, GroupPreamble, GroupClosing
-**Weather Alerts**: WeatherAlert, WeatherAlertType
-**System POIs**: SystemPOI, SystemPOIType
+
+## Data Model (this is a tentative brief glimpse, NOT a specification)
+See PRODUCT DOMAIN.md for data model details.
 
 ## Feature Map
 | Feature                  | Summary                                                                                                                         | Depends On                    | Status |
 |--------------------------|---------------------------------------------------------------------------------------------------------------------------------|-------------------------------|--------|
 | Users & Auth             | Authentication for users, sync for FCC station license info, and framework for giving access to non-ham stations                |                               |        |
-| Cross-Device Support     | Full responsive & touch-friendly design for use on PCs, Tablets, and Smartphones                                                |                               |        |
 | Net Console              | Page for managing/viewing an ongoing (or past) net.  Shows stations, log timeline, and other pertinent information              | Auth                          |        |
 | Net Console Timeline     | Immutable timeline of every action taken in a net                                                                               | Net Console                   |        |
+| Net Console Announcements| Ability for NCOs to post announcements to the net console.  New announcements will notify any stations connected to the console | Net Console                   |        |
 | Net Console Map          | Map of the net's stations and POIs.  Will eventually include "navigate to station/POI" capability and RepeaterBook integration. | Net Console                   |        |
 | Groups                   | Creation & management of groups and their associated features (POIs, preambles, closings, net templates, etc)                   | Auth                          |        |
 | Subnets                  | Subnets that are created and managed under a larger parent net                                                                  | Net Console                   |        |

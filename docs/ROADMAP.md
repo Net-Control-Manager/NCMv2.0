@@ -13,8 +13,7 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 |------|----------------------|---------|-------|
 | A1.1 | Docker Architecture  | planned |       |
 | A1.2 | Project Architecture | planned |       |
-| A1.3 | Database Build-Out   | planned |       |
-| A1.4 | Email Notifications  | planned |       |
+| A1.3 | Email Notifications  | planned |       |
 
 ## M.A2 - Users, Stations, & Auth
 | Code | Feature                 | Status  | Notes |
@@ -34,32 +33,37 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 | A3.2 | Group POIs               | planned |       |
 | A3.4 | Group Preambles/Closings | planned |       |
 
-## M.A4 - Net Console Basics
-| Code  | Feature                       | Status  | Notes |
-|-------|-------------------------------|---------|-------|
-| A4.1  | Net Console General UI        | planned |       |
-| A4.2  | Active Stations Tab           | planned |       |
-| A4.3  | Active Stations Interactivity | planned |       |
-| A4.4  | Net Info Tab                  | planned |       |
-| A4.5  | Station Check-In              | planned |       |
-| A4.6  | Command Terminal              | planned |       |
-| A4.7  | Console Refresh               | planned |       |
-| A4.8  | Net Edit Dialog               | planned |       |
-| A4.9  | Announcement Module           | planned |       |
-| A4.10 | Net Operators Dialog          | planned |       |
-| A4.11 | Net Reports Dialog            | planned |       |
-| A4.12 | Net Close Dialog              | planned |       |
-| A4.13 | Station Geocoding             | planned |       |
-| A4.14 | PAR Checks                    | planned |       |
+## M.A4 - Net Console Backend
+| Code    | Feature                         | Status    | Notes   |
+|---------|---------------------------------|-----------|---------|
+| ------- | ------------------------------- | --------- | ------- |
+| A4.1    | Nets                            | planned   |         |
+| A4.2    | Net ACL                         | planned   |         |
+| A4.3    | Net Timeline                    | planned   |         |
+| A4.4    | Console Live Updates            | planned   |         |
+| A4.5    | Station Geocoding               | planned   |         |
+| A4.6    | Net Announcements               | planned   |         |
+| A4.7    | PAR Checks                      | planned   |         |
 
 ### Future-Proofing Notes
-- In future updates, the console will receive live alerts from other parts of the app (eg: if one NCO sends an ICS 213 to another net's NCO).  Do not develop this now, but allow for realtime notifications & popups in the future.
+- In future updates, the console will receive live alerts from other parts of the app (eg: if one NCO sends an ICS 213 to another net's NCO).  Do not develop this now, but allow for realtime messaging between nets in the future.
 
-## M.A5 - Net Console Timeline
-| Code | Feature            | Status  | Notes |
-|------|--------------------|---------|-------|
-| A5.1 | Net Action Logging | planned |       |
-| A5.2 | Net Timeline Tab   | planned |       |
+## M.A5 - Net Console UI
+| Code    | Feature                         | Status    | Notes   |
+| ------- | ------------------------------- | --------- | ------- |
+| A5.1    | Net Console General UI          | planned   |         |
+| A5.2    | Active Stations Tab             | planned   |         |
+| A5.3    | Active Stations Interactivity   | planned   |         |
+| A5.4    | Net Info Tab                    | planned   |         |
+| A5.5    | Net Timeline Tab                | planned   |         |
+| A5.6    | Station Check-In                | planned   |         |
+| A5.7    | Command Terminal                | planned   |         |
+| A5.8    | Net Edit Dialog                 | planned   |         |
+| A5.9    | Net Operators Dialog            | planned   |         |
+| A5.10   | Net Reports Dialog              | planned   |         |
+| A5.11   | Net Close Dialog                | planned   |         |
+| A5.12   | Net Reopen Dialog               | planned   |         |
+| A5.13   | PAR Check UI                    | planned   |         |
 
 ### Future-Proofing Notes
 - Timeline entries will need to support links to external resources (eg: M.B2 - when a subnet is created & subsequently closed, the ICS 214 for the subnet will need to link from the parent timeline/214).
