@@ -39,9 +39,11 @@
 /
 ├── backend/                 Spring Boot app (Maven module)
 ├── frontend/                React app (Vite)
-├── docker/                  Dockerfiles, nginx config, compose files
+├── docker/                  Dockerfiles, nginx config
 ├── docs/                    PRODUCT.md, ARCHITECTURE.md, ROADMAP.md, specs/, decisions/
 ├── design/                  UI designs (PNG / HTML) — source of truth for visuals
+├── docker-compose.yml       local dev stack
+├── docker-compose.prod.yml  production stack
 ├── CLAUDE.md
 ├── TASKS.md
 ├── PROGRESS.md

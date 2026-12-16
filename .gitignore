@@ -189,3 +189,6 @@ dist
 *.pem
 *.key
 *.p12
+
+# Maven build output
+target/

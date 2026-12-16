@@ -4,7 +4,7 @@
 Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw verify` green (from T2 onward).
 "Prove" = break the guardrail on purpose, confirm the failure, remove the breakage, record it in PROGRESS.md. Never commit the breakage.
 
-- [ ] **T1. Repository scaffolding.** Root files: aggregator `pom.xml`, Maven wrapper, `.gitattributes`, `.editorconfig`, verify `.gitignore` covers §8.1 of ARCHITECTURE, `.env.example` (start empty, grows per task), folder layout per spec §3.1. Record chosen tool versions in PROGRESS.md (R2). *(Spec §3.1, R1, R2)*
+- [x] **T1. Repository scaffolding.** Root files: aggregator `pom.xml`, Maven wrapper, `.gitattributes`, `.editorconfig`, verify `.gitignore` covers §8.1 of ARCHITECTURE, `.env.example` (start empty, grows per task), folder layout per spec §3.1. Record chosen tool versions in PROGRESS.md (R2). *(Spec §3.1, R1, R2)*
 
 - [ ] **T2. Backend skeleton + quality tooling.** `backend` module, Spring Boot 4.x / Java 25, `com.ncm` package, profiles `dev/test/prod`, Actuator health only, logging per profile. Annotation processors (Lombok ≥ 1.18.42, MapStruct, binding) per ARCHITECTURE §4.7. Spotless, PMD CPD (propose threshold → Q3), JaCoCo wired into `verify`. *(§3.2, §3.4; AC7 proof)*
 
