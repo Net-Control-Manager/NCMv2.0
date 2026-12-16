@@ -87,7 +87,8 @@ Stop, write the question in `PROGRESS.md` under "Needs owner", and move to the n
 ## Git
 - One branch per session or sprint: `sprint/<YYYY-MM-DD>` (or the name the owner gives). Tasks run in order on that branch.
 - One task = one commit. Message format: `<roadmap-code>: <what changed>` (e.g. `A2.3: add duplicate-callsign check to check-in`), so any single task can be reverted with `git revert`.
-- You may push the sprint branch and open a pull request. Never push to, merge into, or rewrite `main` or `develop`. Never force-push. Merging is done by the owner after review.
+- **Commit locally only.** Never push, open pull requests, or run any command that contacts GitHub (`git push`, `gh`). The owner pushes and merges after review.
+- Never commit to, merge into, or rewrite `main` or `develop` locally. Never rewrite history on the sprint branch (no rebase, amend of earlier tasks, or reset of committed work).
 - Never commit `.env` or anything resembling a credential. If gitleaks blocks a commit, remove the secret; never bypass the hook.
 
 ## When stuck

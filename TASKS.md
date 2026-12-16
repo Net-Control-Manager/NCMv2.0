@@ -1,0 +1,42 @@
+# TASKS — Sprint 1: M.A1 Foundation
+
+**Spec:** `docs/specs/A1-foundation.md`  **Branch:** `sprint/2026-12-16`
+Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw verify` green (from T2 onward).
+"Prove" = break the guardrail on purpose, confirm the failure, remove the breakage, record it in PROGRESS.md. Never commit the breakage.
+
+- [ ] **T1. Repository scaffolding.** Root files: aggregator `pom.xml`, Maven wrapper, `.gitattributes`, `.editorconfig`, verify `.gitignore` covers §8.1 of ARCHITECTURE, `.env.example` (start empty, grows per task), folder layout per spec §3.1. Record chosen tool versions in PROGRESS.md (R2). *(Spec §3.1, R1, R2)*
+
+- [ ] **T2. Backend skeleton + quality tooling.** `backend` module, Spring Boot 4.x / Java 25, `com.ncm` package, profiles `dev/test/prod`, Actuator health only, logging per profile. Annotation processors (Lombok ≥ 1.18.42, MapStruct, binding) per ARCHITECTURE §4.7. Spotless, PMD CPD (propose threshold → Q3), JaCoCo wired into `verify`. *(§3.2, §3.4; AC7 proof)*
+
+- [ ] **T3. ArchitectureTest.** ArchUnit rules for ARCHITECTURE §4.4 plus spec §3.4 extras (no field injection, banned Lombok annotations, DTOs in `dto` packages). Prove each rule fails when violated. *(§3.4; AC2, AC3 proofs)*
+
+- [ ] **T4. Database container + roles.** `docker/postgres/init/` scripts: database `ncm`, roles `ncm_migrator` and `ncm_app`, schema `ncm`, default privileges, PostGIS extension, passwords from env. Minimal `docker-compose.yml` with only the `postgres` service and a named volume. Propose PostGIS image tag (→ Q1). Add DB env vars to `.env.example`. *(§3.2 database setup; AC15, AC17)*
+
+- [ ] **T5. Flyway + persistence config + test base.** Datasource as `ncm_app`, Flyway as `ncm_migrator`, default schema `ncm`, `ddl-auto=validate`, `V1__enable_postgis.sql`. Shared Testcontainers base (same PostGIS image, same init scripts). Integration tests: PostGIS enabled; `ncm_app` can read/write a migration-created test table but cannot create/drop tables (test table lives only in test migrations/resources). *(§3.2, §3.5; AC12, AC16)*
+
+- [ ] **T6. Error handling + reference endpoint.** `common/` domain exceptions and `GlobalExceptionHandler` (Problem Details with `code`). `system` feature: `SystemInfoController` → `SystemInfoService` → `SystemInfoResponse`. Service unit test, `@WebMvcTest`, one integration test. springdoc OpenAPI generation. This code is the pattern every future feature copies; keep it exemplary. *(§3.2, §5; AC14)*
+
+- [ ] **T7. Frontend skeleton + tooling.** Vite/React/TS strict, npm, folder layout per ARCHITECTURE §9.1, React Router. ESLint (incl. no cross-feature imports), Prettier, Stylelint (spec §3.4 rules), Vitest. Frontend build + checks run from `./mvnw verify`. Prove ESLint and Stylelint rules. *(§3.3, §3.4; AC4, AC5 proofs)*
+
+- [ ] **T8. Generated API client + reference page.** `npm run generate-api` from the OpenAPI spec into `src/api/` (excluded from lint/format), regenerated during the Maven build. `useSystemInfo` TanStack Query hook; `/` page showing name + version. Vitest test with mocked API. Prove AC11 (stale client breaks the build). *(§3.3; AC11)*
+
+- [ ] **T9. Theme + Day/Night toggle.** `tokens.css` with Day/Night sets (placeholder neutral values → Q2), Radix-based toggle, `data-theme` attribute, choice persisted in the browser. Reference page styled only with tokens via its `.module.css`. *(§3.3; AC10)*
+
+- [ ] **T10. Docker images + nginx.** Backend and frontend Dockerfiles (multi-stage, non-root). nginx config: static files, `/api/` proxy, commented `/ws` block, HTTPS + HTTP/2, HTTP→HTTPS redirect, caching rules, domain from env. `dev-cert.sh` for a self-signed dev certificate (git-ignored). Complete `docker-compose.yml`; add `docker-compose.prod.yml`. *(§3.7; AC8, AC9)*
+
+- [ ] **T11. Secrets protection.** gitleaks config, pre-commit hook + one-time install command. Prove a fake key is blocked. Audit repo: no passwords outside `.env`/`.env.example` placeholders. *(§3.6; AC6, AC17)*
+
+- [ ] **T12. Playwright smoke test.** Page loads over the dev stack, version shows, Day/Night toggle switches `data-theme`. Document how to run it; log whether it's in `verify` or CI-only. *(§3.5; AC10)*
+
+- [ ] **T13. CI + Dependabot.** `.github/workflows/ci.yml` (read-only permissions; gitleaks → `./mvnw verify` → Playwright) and `.github/dependabot.yml`. Can't be verified locally beyond syntax; AC13 is verified by the owner after pushing. *(§3.8; AC13)*
+
+- [ ] **T14. Docs + final check.** README per spec §3.9; update CLAUDE.md "Commands" if they changed. Fresh-clone test: clone into a temp folder, follow README, run `./mvnw verify` and `docker compose up`. Confirm every AC has a test or a recorded proof; list any that don't in PROGRESS.md. Fill in spec §7. *(§3.9; AC1)*
+
+## Needs owner
+- Q1: PostGIS image tag (proposed in T4).
+- Q2: Real design token values (placeholders until then).
+- Q3: CPD threshold (proposed in T2).
+- After push: confirm CI green (AC13), then make the CI check required on `main`.
+
+## Blocked
+- (none)
