@@ -1,3 +1,8 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/testmigration
+
+springdoc:
+  api-docs:
+    enabled: true
+  default-produces-media-type: application/json

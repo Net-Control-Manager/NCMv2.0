@@ -14,7 +14,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T5. Flyway + persistence config + test base.** Datasource as `ncm_app`, Flyway as `ncm_migrator`, default schema `ncm`, `ddl-auto=validate`, `V1__enable_postgis.sql`. Shared Testcontainers base (same PostGIS image, same init scripts). Integration tests: PostGIS enabled; `ncm_app` can read/write a migration-created test table but cannot create/drop tables (test table lives only in test migrations/resources). *(§3.2, §3.5; AC12, AC16)*
 
-- [ ] **T6. Error handling + reference endpoint.** `common/` domain exceptions and `GlobalExceptionHandler` (Problem Details with `code`). `system` feature: `SystemInfoController` → `SystemInfoService` → `SystemInfoResponse`. Service unit test, `@WebMvcTest`, one integration test. springdoc OpenAPI generation. This code is the pattern every future feature copies; keep it exemplary. Remove `allowEmptyShould(true)` from the `ArchitectureTest` rules that now have classes to check (added in T3). *(§3.2, §5; AC14)*
+- [x] **T6. Error handling + reference endpoint.** `common/` domain exceptions and `GlobalExceptionHandler` (Problem Details with `code`). `system` feature: `SystemInfoController` → `SystemInfoService` → `SystemInfoResponse`. Service unit test, `@WebMvcTest`, one integration test. springdoc OpenAPI generation. This code is the pattern every future feature copies; keep it exemplary. Remove `allowEmptyShould(true)` from the `ArchitectureTest` rules that now have classes to check (added in T3). *(§3.2, §5; AC14)*
 
 - [ ] **T7. Frontend skeleton + tooling.** Vite/React/TS strict, npm, folder layout per ARCHITECTURE §9.1, React Router. ESLint (incl. no cross-feature imports), Prettier, Stylelint (spec §3.4 rules), Vitest. Frontend build + checks run from `./mvnw verify`. Prove ESLint and Stylelint rules. *(§3.3, §3.4; AC4, AC5 proofs)*
 
@@ -39,7 +39,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 - After push: confirm CI green (AC13), then make the CI check required on `main`.
 
 ## Follow-ups
-- First entity and repository (M.A2): remove any `allowEmptyShould(true)` left in `ArchitectureTest`, and repeat the entity-isolation proof with the real `jakarta.persistence.Entity`.
+- First entity and repository (M.A2): repeat the entity-isolation proof with the real `jakarta.persistence.Entity`.
 
 ## Blocked
 - (none)

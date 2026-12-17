@@ -52,14 +52,12 @@ class ArchitectureTest {
           .that(CONTROLLERS)
           .should()
           .dependOnClassesThat(REPOSITORIES)
-          .because("controllers call services, never repositories (ARCHITECTURE §4.2)")
-          .allowEmptyShould(true);
+          .because("controllers call services, never repositories (ARCHITECTURE §4.2)");
 
   @ArchTest
   static final ArchRule AC3_noFieldInjection =
-      NO_CLASSES_SHOULD_USE_FIELD_INJECTION
-          .because("only constructor injection is allowed (ARCHITECTURE §4.5)")
-          .allowEmptyShould(true);
+      NO_CLASSES_SHOULD_USE_FIELD_INJECTION.because(
+          "only constructor injection is allowed (ARCHITECTURE §4.5)");
 
   @ArchTest
   static final ArchRule noAutowiredMethods =
@@ -73,8 +71,7 @@ class ArchitectureTest {
       classes()
           .that(CONTROLLERS)
           .should(onlyDependOnOwnServicesAndDtos())
-          .because("other features are reached through services (ARCHITECTURE §4.4)")
-          .allowEmptyShould(true);
+          .because("other features are reached through services (ARCHITECTURE §4.4)");
 
   @ArchTest
   static final ArchRule repositoriesStayInsideTheirFeature =
@@ -94,8 +91,7 @@ class ArchitectureTest {
           .matching(ROOT_PACKAGE + ".(*)..")
           .should()
           .beFreeOfCycles()
-          .because("feature packages must not depend on each other in a loop (ARCHITECTURE §4.4)")
-          .allowEmptyShould(true);
+          .because("feature packages must not depend on each other in a loop (ARCHITECTURE §4.4)");
 
   @ArchTest
   static final ArchRule commonDependsOnNoFeature =
@@ -103,8 +99,7 @@ class ArchitectureTest {
           .that(COMMON)
           .should()
           .dependOnClassesThat(NCM_CLASSES.and(not(COMMON)))
-          .because("common is shared by every feature (ARCHITECTURE §4.4)")
-          .allowEmptyShould(true);
+          .because("common is shared by every feature (ARCHITECTURE §4.4)");
 
   @ArchTest
   static final ArchRule requestsAndResponsesAreRecordsInDtoPackages =
@@ -114,8 +109,7 @@ class ArchitectureTest {
           .beRecords()
           .andShould()
           .resideInAPackage("..dto..")
-          .because("DTOs are records in the feature's dto package (ARCHITECTURE §4.1, §4.6)")
-          .allowEmptyShould(true);
+          .because("DTOs are records in the feature's dto package (ARCHITECTURE §4.1, §4.6)");
 
   // Lombok ignores its superBuilder.flagUsage setting, so this detects the class it generates.
   @ArchTest

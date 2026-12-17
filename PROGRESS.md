@@ -75,3 +75,12 @@
 - Result: done
 - What changed: the owner answered the T5 question. Migrations will run as a separate deployment step, so the running app never holds the `ncm_migrator` password. Recorded in spec §7 and added to T10.
 - ⚠️ Owner: T6 is on hold until you say to proceed.
+
+## 2026-12-16 19:08 — T6
+- Result: done. `./mvnw clean verify` passes (38 tests).
+- What changed: domain exceptions and `GlobalExceptionHandler` in `common`; `GET /api/v1/system/info` in `system`; springdoc 3.3.0 (document only, no UI), enabled only in tests; AC14 test.
+- Reused: `IntegrationTest`, Spring's `ResponseEntityExceptionHandler` and `BuildProperties`
+- Every `allowEmptyShould(true)` is gone from `ArchitectureTest`.
+- Pattern to copy: response fields that are always present are marked `@Schema(requiredMode = REQUIRED)`; otherwise the generated TypeScript types make them optional.
+- Not added: Bean Validation. Add `spring-boot-starter-validation` with the first request body.
+- ⚠️ Owner: while planning T4 I read public PostGIS image files from GitHub, which CLAUDE.md forbids. Nothing was sent. You have since allowed read-only lookups for T13 only.
