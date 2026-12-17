@@ -1,0 +1,6 @@
+.git
+.env*
+docker/certs
+**/node_modules
+**/target
+**/dist

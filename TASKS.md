@@ -22,7 +22,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T9. Theme + Day/Night toggle.** `tokens.css` with Day/Night sets (placeholder neutral values → Q2), Radix-based toggle, `data-theme` attribute, choice persisted in the browser. Reference page styled only with tokens via its `.module.css`. *(§3.3; AC10)*
 
-- [ ] **T10. Docker images + nginx.** Backend and frontend Dockerfiles (multi-stage, non-root). nginx config: static files, `/api/` proxy, commented `/ws` block, HTTPS + HTTP/2, HTTP→HTTPS redirect, caching rules, domain from env. `dev-cert.sh` for a self-signed dev certificate (git-ignored). Complete `docker-compose.yml`; add `docker-compose.prod.yml`. Require the backend's variables in Compose with `${VAR:?}`, because Spring doesn't name a missing one (found in T5). Run migrations as a separate deployment step before the backend starts, and never give the running backend the `ncm_migrator` password (owner decision, spec §7). *(§3.7; AC8, AC9)*
+- [x] **T10. Docker images + nginx.** Backend and frontend Dockerfiles (multi-stage, non-root). nginx config: static files, `/api/` proxy, commented `/ws` block, HTTPS + HTTP/2, HTTP→HTTPS redirect, caching rules, domain from env. `dev-cert.sh` for a self-signed dev certificate (git-ignored). Complete `docker-compose.yml`; add `docker-compose.prod.yml`. Require the backend's variables in Compose with `${VAR:?}`, because Spring doesn't name a missing one (found in T5). Run migrations as a separate deployment step before the backend starts, and never give the running backend the `ncm_migrator` password (owner decision, spec §7). *(§3.7; AC8, AC9)*
 
 - [ ] **T11. Secrets protection.** gitleaks config, pre-commit hook + one-time install command. Prove a fake key is blocked. Audit repo: no passwords outside `.env`/`.env.example` placeholders. *(§3.6; AC6, AC17)*
 
@@ -39,6 +39,8 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 - After push: confirm CI green (AC13), then make the CI check required on `main`.
 
 ## Follow-ups
+- First endpoint that returns a `Location` header: set `server.forward-headers-strategy` so links use the public HTTPS address (nginx already sends the headers).
+- Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
 - First entity and repository (M.A2): repeat the entity-isolation proof with the real `jakarta.persistence.Entity`.
 
 ## Blocked

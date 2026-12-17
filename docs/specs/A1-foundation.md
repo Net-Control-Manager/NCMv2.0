@@ -131,3 +131,6 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - 2026-12-16: npm is configured not to run dependencies' install scripts (`frontend/.npmrc`), which blocks a common supply-chain attack.
 - 2026-12-16: The generated `frontend/src/api/` is committed, so the Docker build and IDEs work without building the backend first. Maven regenerates it on every build.
 - 2026-12-16: The Day/Night choice is kept in the browser (`localStorage`) and applied before the first render. The toggle sits in a shared header (`AppLayout`).
+- 2026-12-16: Migrations run in a one-off `migrate` service: the backend image with Flyway switched on, which exits when done. The backend starts only if it succeeded. Flyway is off in the running app, which never gets the `ncm_migrator` password.
+- 2026-12-16: `docker-compose.prod.yml` holds only the production differences and is used together with `docker-compose.yml`.
+- 2026-12-16: Container hardening beyond the spec: nginx also runs as non-root, all Linux privileges are dropped, the backend's file system is read-only, and the database is on an internal network that nginx can't reach. nginx sends standard security headers; HSTS only in production, because on `localhost` it would break the dev server.

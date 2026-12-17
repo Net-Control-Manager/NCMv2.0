@@ -110,3 +110,16 @@
 - What changed: `tokens.css` with Day and Night sets, `ThemeToggle` (Radix Switch 1.4.5), `AppLayout` header, tokens-only styles for the system info page.
 - Reused: `SystemInfoPage`, the route list
 - ⚠️ Owner (Q2): all token values are neutral placeholders. `design/` is still empty, so the layout is a plain default too. Both need your designs.
+
+## 2026-12-16 19:26 — T10
+- Result: done. `./mvnw clean verify` passes.
+- What changed: backend and frontend images, nginx config, `migrate` service, `docker-compose.prod.yml`, `docker/scripts/dev-cert.sh`, `NCM_DOMAIN`. Flyway is now off unless the `migrate` service turns it on.
+- Reused: the T4 `postgres` service
+- Versions: eclipse-temurin 25.0.5.1_2 (noble), node 26.15.0-alpine, nginx-unprivileged 1.30.6-alpine.
+- Checked in a throwaway Compose project:
+  - AC8: `https://localhost` serves the page and the API returns the version; `http://localhost` redirects to HTTPS.
+  - AC9: `curl -I --http2 -k https://localhost` answers `HTTP/2 200`.
+  - Hashed assets are cached for a year, `index.html` is never stored, unknown pages reach the React router, missing assets return 404.
+  - The backend connects only as `ncm_app`; migrations were installed by `ncm_migrator`; neither the backend nor nginx has the migrator password.
+  - The API document isn't served. nginx keeps working after a backend restart. A second `up` succeeds.
+- ⚠️ Owner: the production file is checked for valid configuration only. It can't run until there is a domain and a Let's Encrypt certificate.
