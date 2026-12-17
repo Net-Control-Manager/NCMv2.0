@@ -123,3 +123,15 @@
   - The backend connects only as `ncm_app`; migrations were installed by `ncm_migrator`; neither the backend nor nginx has the migrator password.
   - The API document isn't served. nginx keeps working after a backend restart. A second `up` succeeds.
 - ⚠️ Owner: the production file is checked for valid configuration only. It can't run until there is a domain and a Let's Encrypt certificate.
+
+## 2026-12-16 19:28 — T11
+- Result: done
+- What changed: `.gitleaks.toml`, `.githooks/pre-commit`, setup command in `README.md`. The hook is turned on in this clone.
+- Reused: nothing
+- Version: gitleaks 8.30.1 (Docker image)
+- Proofs, in a scratch clone with random fake values:
+  - AC6: commits containing a fake AWS key and a fake GitHub token were blocked (also with `git commit -a`). An ordinary commit went through.
+  - AC17: a real-looking password in `.env.example` or `docker-compose.yml` was blocked.
+  - With Docker unreachable, the commit was blocked.
+- Audit: no secrets in the full git history (16 commits, all branches) or the current files.
+- ⚠️ Owner: committing now needs Docker running.

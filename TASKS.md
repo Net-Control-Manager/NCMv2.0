@@ -24,7 +24,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T10. Docker images + nginx.** Backend and frontend Dockerfiles (multi-stage, non-root). nginx config: static files, `/api/` proxy, commented `/ws` block, HTTPS + HTTP/2, HTTP→HTTPS redirect, caching rules, domain from env. `dev-cert.sh` for a self-signed dev certificate (git-ignored). Complete `docker-compose.yml`; add `docker-compose.prod.yml`. Require the backend's variables in Compose with `${VAR:?}`, because Spring doesn't name a missing one (found in T5). Run migrations as a separate deployment step before the backend starts, and never give the running backend the `ncm_migrator` password (owner decision, spec §7). *(§3.7; AC8, AC9)*
 
-- [ ] **T11. Secrets protection.** gitleaks config, pre-commit hook + one-time install command. Prove a fake key is blocked. Audit repo: no passwords outside `.env`/`.env.example` placeholders. *(§3.6; AC6, AC17)*
+- [x] **T11. Secrets protection.** gitleaks config, pre-commit hook + one-time install command. Prove a fake key is blocked. Audit repo: no passwords outside `.env`/`.env.example` placeholders. *(§3.6; AC6, AC17)*
 
 - [ ] **T12. Playwright smoke test.** Page loads over the dev stack, version shows, Day/Night toggle switches `data-theme`. Document how to run it; log whether it's in `verify` or CI-only. *(§3.5; AC10)*
 
