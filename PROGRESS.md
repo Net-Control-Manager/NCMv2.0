@@ -70,3 +70,8 @@
 - Known limit: if an environment variable is missing, the app refuses to start but the error doesn't name the variable. T10 will have Compose check them.
 - ⚠️ Owner: the app runs its own migrations (spec §3.2), so the running app also holds the `ncm_migrator` password. `ncm_app`'s limits protect against bugs and SQL injection, not against a full takeover of the app process. Running migrations as a separate step would close that. Decide before production deployment.
 - ⚠️ Owner: `./mvnw verify` now needs Docker running.
+
+## 2026-12-16 18:50 — Owner decision (no code)
+- Result: done
+- What changed: the owner answered the T5 question. Migrations will run as a separate deployment step, so the running app never holds the `ncm_migrator` password. Recorded in spec §7 and added to T10.
+- ⚠️ Owner: T6 is on hold until you say to proceed.

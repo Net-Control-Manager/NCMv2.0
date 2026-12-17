@@ -123,3 +123,4 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - 2026-12-16: Owner approved a second migration, `V2__restrict_flyway_history.sql` (§3.2 allowed only V1). It removes all of `ncm_app`'s access to Flyway's history table, which the default privileges would otherwise grant.
 - 2026-12-16: Owner approved `spring.jpa.open-in-view: false`, so database access stays inside services.
 - 2026-12-16: Integration tests extend `IntegrationTest` and run in the normal test phase, so `./mvnw verify` needs Docker running. They use the image named in `docker-compose.yml`.
+- 2026-12-16: Owner decided that migrations run as a separate deployment step, not inside the running app (changes §3.2). The running app never receives the `ncm_migrator` password. To be built in T10; until then the app still runs its own migrations at startup.
