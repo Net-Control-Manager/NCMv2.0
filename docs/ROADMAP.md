@@ -11,8 +11,8 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A1 - Foundation
 | Code | Feature              | Status      | Notes |
 |------|----------------------|-------------|-------|
-| A1.1 | Docker Architecture  | in progress |       |
-| A1.2 | Project Architecture | in progress |       |
+| A1.1 | Docker Architecture  | in progress | Built; waiting for a green CI run after the first push (AC13) |
+| A1.2 | Project Architecture | in progress | Built; waiting for a green CI run after the first push (AC13) |
 | A1.3 | Email Notifications  | planned     |       |
 
 ## M.A2 - Users, Stations, & Auth

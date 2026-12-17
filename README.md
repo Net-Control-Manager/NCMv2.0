@@ -1,20 +1,85 @@
 # Net Control Manager (NCM)
 
+NCM is a net logging app for amateur radio operators and emergency communications groups. Net
+control operators use it to log what stations in the field do and to track where they are. See
+[docs/PRODUCT.md](docs/PRODUCT.md) for what it does and who uses it.
+
+## What you need
+
+- JDK 25, with `JAVA_HOME` pointing to it
+- Docker, running (the tests, the commit hook and the app all use it)
+- Node.js 26, only for running frontend commands yourself; the Maven build downloads its own
+- Git. On Windows, run the `sh` commands below in Git Bash.
+
 ## One-time setup
 
-Turn on the secret scan that runs before every commit (needs Docker running):
+From the repository root:
 
-```sh
-git config core.hooksPath .githooks
-```
+1. Turn on the secret scan that runs before every commit:
 
-## Browser tests
+   ```sh
+   git config core.hooksPath .githooks
+   ```
 
-These run against the Docker stack, so they aren't part of `./mvnw verify`:
+2. Create a self-signed certificate for local HTTPS:
+
+   ```sh
+   ./docker/scripts/dev-cert.sh
+   ```
+
+3. Create your settings file, then replace every `change-me-…` value in it with a password of your
+   own:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+   Do this before the first start. The database keeps the passwords it was created with, so
+   changing `.env` later has no effect on it.
+
+## Run it
 
 ```sh
 docker compose up -d --build --wait
-cd frontend
-npx playwright install chromium   # first time only
-npm run e2e
 ```
+
+Open <https://localhost>. The browser warns about the self-signed certificate; that's expected.
+Ports 80 and 443 must be free.
+
+Database migrations run by themselves before the app starts. For a database prompt:
+
+```sh
+docker compose exec postgres psql -U postgres ncm
+```
+
+To work on the frontend with live reload, keep the stack running and start the dev server:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+## Check it
+
+| Command | What it checks |
+|---|---|
+| `./mvnw verify` | Everything except the browser tests. This is the definition of done. |
+| `./mvnw -pl backend test` | Backend tests only |
+| `cd frontend && npm run lint && npm run test` | Frontend checks only |
+| `cd frontend && npm run e2e` | Browser tests, against the running stack. First time only: `npx playwright install chromium` |
+
+After changing an endpoint, run `./mvnw verify`, or `./mvnw -pl backend test` followed by
+`npm run generate-api` in `frontend`, to update the generated API client.
+
+To fix formatting: `./mvnw -pl backend spotless:apply`, and `npm run format` in `frontend`.
+
+## Production
+
+Put the settings file outside the repository (for example `/opt/ncm/.env`), then:
+
+```sh
+docker compose --env-file /opt/ncm/.env -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+This needs a domain with a Let's Encrypt certificate, which isn't set up yet.

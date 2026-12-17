@@ -111,7 +111,6 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - Q3. CPD threshold (tokens/lines) — Claude proposes a standard value; owner approves.
 
 ## 7. Decisions made during build
-- (fill in as built)
 - 2026-12-16: Owner requested database creation and users in A1 (added §3.2 database setup, AC15–AC17). Still no NCM feature tables in A1.
 - 2026-12-16: Owner decided `docker-compose.yml` and `docker-compose.prod.yml` live in the repo root, not `docker/` (ARCHITECTURE §2 updated).
 - 2026-12-16: Q3 resolved. Owner approved a CPD threshold of 100 tokens (the Maven PMD plugin default), main code only.

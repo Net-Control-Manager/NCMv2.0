@@ -30,7 +30,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T13. CI + Dependabot.** `.github/workflows/ci.yml` (read-only permissions; gitleaks → `./mvnw verify` → Playwright) and `.github/dependabot.yml`. Can't be verified locally beyond syntax; AC13 is verified by the owner after pushing. *(§3.8; AC13)*
 
-- [ ] **T14. Docs + final check.** README per spec §3.9; update CLAUDE.md "Commands" if they changed. Fresh-clone test: clone into a temp folder, follow README, run `./mvnw verify` and `docker compose up`. Confirm every AC has a test or a recorded proof; list any that don't in PROGRESS.md. Fill in spec §7. *(§3.9; AC1)*
+- [x] **T14. Docs + final check.** README per spec §3.9; update CLAUDE.md "Commands" if they changed. Fresh-clone test: clone into a temp folder, follow README, run `./mvnw verify` and `docker compose up`. Confirm every AC has a test or a recorded proof; list any that don't in PROGRESS.md. Fill in spec §7. *(§3.9; AC1)*
 
 ## Needs owner
 - Q1: PostGIS image tag: resolved 2026-12-16, owner approved `postgis/postgis:18-3.7`.

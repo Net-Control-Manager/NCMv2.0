@@ -25,8 +25,11 @@ Read this file at the start of every session. It is short on purpose: details li
 - Backend tests only: `./mvnw -pl backend test`
 - Frontend dev server: `cd frontend && npm run dev`
 - Frontend checks: `cd frontend && npm run lint && npm run test`
-- Regenerate API client after changing endpoints: `cd frontend && npm run generate-api`
-- Local stack: `docker compose up -d`
+- Regenerate API client after changing endpoints: `./mvnw -pl backend test`, then `cd frontend && npm run generate-api` (`./mvnw verify` does both)
+- Local stack: `docker compose up -d --build --wait` (first-time setup is in `README.md`)
+- Browser tests, with the local stack running: `cd frontend && npm run e2e`
+- Fix formatting: `./mvnw -pl backend spotless:apply`, `cd frontend && npm run format`
+- Docker must be running for `./mvnw verify` and for `git commit` (gitleaks hook)
 
 ## Non-negotiable rules
 Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:

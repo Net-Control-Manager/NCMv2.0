@@ -150,3 +150,31 @@
 - Checked: actionlint reports no problems; the gitleaks step works on a repository owned by another user, as on GitHub's machines.
 - Not updated by Dependabot: the gitleaks version (in `ci.yml` and `.githooks/pre-commit`, keep them the same) and the Node version in `frontend/pom.xml` and `ci.yml`.
 - ⚠️ Owner, after pushing: confirm the CI run is green (AC13), then make the check required on `main`.
+
+## 2026-12-16 19:33 — T14
+- Result: done. A1 is built; only AC13 is open, and it needs your push.
+- What changed: full `README.md`, updated commands in `CLAUDE.md`, ROADMAP notes.
+- Reused: everything from T1–T13
+- AC1: cloned into a new folder and followed the README: `./mvnw verify` passed (38 backend and 6 frontend tests), the stack started, 4 browser tests passed, and the dev server reached the API. Downloaded packages were already cached on this machine, so CI will be the first run from nothing.
+
+| AC | Covered by |
+|---|---|
+| AC1 | Fresh-clone run (above) |
+| AC2 | `ArchitectureTest.AC2_…`; proof in T3 |
+| AC3 | `ArchitectureTest.AC3_…` and `backend/lombok.config`; proof in T3 |
+| AC4, AC5 | Stylelint and ESLint rules; proofs in T7 |
+| AC6 | `.githooks/pre-commit`; proof in T11 |
+| AC7 | CPD in `backend/pom.xml`; proof in T2 |
+| AC8 | `smoke.spec.ts`; also checked with curl in T10 |
+| AC9 | Checked with curl in T10; no automated test |
+| AC10 | `ThemeToggle.test.tsx` and `smoke.spec.ts` |
+| AC11 | Maven regenerates the client, then compiles; proof in T8 |
+| AC12, AC15, AC16 | `DatabaseSetupIntegrationTest` |
+| AC13 | **Open:** needs a push to GitHub |
+| AC14 | `UnknownPathIntegrationTest` |
+| AC17 | gitleaks rule `ncm-env-password`; proof and audit in T11 |
+
+- ⚠️ Owner, summary of what's open:
+  - Push, confirm CI is green (AC13), then make the check required on `main`.
+  - Q2: real design token values, and designs for `design/`.
+  - Before production: a domain and a Let's Encrypt certificate.
