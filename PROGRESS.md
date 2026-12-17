@@ -141,3 +141,12 @@
 - What changed: Playwright 1.66.0 (`frontend/e2e/smoke.spec.ts`, `npm run e2e`): AC8 (version shown, HTTP redirects to HTTPS), AC10 (toggle changes the theme and colors, and is remembered), and no browser errors, which also proves the security headers don't block the page.
 - Reused: the T10 stack
 - Decision: not part of `./mvnw verify`; it runs on demand and in CI.
+
+## 2026-12-16 19:30 — T13
+- Result: done, as far as it can be checked locally. AC13 needs your push.
+- What changed: `.github/workflows/ci.yml` (gitleaks, `./mvnw verify`, Playwright; read-only permissions) and `.github/dependabot.yml` (weekly: Maven, npm, Docker, Compose, GitHub Actions).
+- Reused: the gitleaks image and config, `dev-cert.sh`, `.env.example`
+- Versions, each pinned to an exact commit: actions/checkout 7.0.1, setup-java 6.3.0, setup-node 7.2.0.
+- Checked: actionlint reports no problems; the gitleaks step works on a repository owned by another user, as on GitHub's machines.
+- Not updated by Dependabot: the gitleaks version (in `ci.yml` and `.githooks/pre-commit`, keep them the same) and the Node version in `frontend/pom.xml` and `ci.yml`.
+- ⚠️ Owner, after pushing: confirm the CI run is green (AC13), then make the check required on `main`.
