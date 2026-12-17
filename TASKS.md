@@ -10,7 +10,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T3. ArchitectureTest.** ArchUnit rules for ARCHITECTURE §4.4 plus spec §3.4 extras (no field injection, banned Lombok annotations, DTOs in `dto` packages). Prove each rule fails when violated. *(§3.4; AC2, AC3 proofs)*
 
-- [ ] **T4. Database container + roles.** `docker/postgres/init/` scripts: database `ncm`, roles `ncm_migrator` and `ncm_app`, schema `ncm`, default privileges, PostGIS extension, passwords from env. Minimal `docker-compose.yml` with only the `postgres` service and a named volume. Propose PostGIS image tag (→ Q1). Add DB env vars to `.env.example`. *(§3.2 database setup; AC15, AC17)*
+- [x] **T4. Database container + roles.** `docker/postgres/init/` scripts: database `ncm`, roles `ncm_migrator` and `ncm_app`, schema `ncm`, default privileges, PostGIS extension, passwords from env. Minimal `docker-compose.yml` with only the `postgres` service and a named volume. Propose PostGIS image tag (→ Q1). Add DB env vars to `.env.example`. *(§3.2 database setup; AC15, AC17)*
 
 - [ ] **T5. Flyway + persistence config + test base.** Datasource as `ncm_app`, Flyway as `ncm_migrator`, default schema `ncm`, `ddl-auto=validate`, `V1__enable_postgis.sql`. Shared Testcontainers base (same PostGIS image, same init scripts). Integration tests: PostGIS enabled; `ncm_app` can read/write a migration-created test table but cannot create/drop tables (test table lives only in test migrations/resources). *(§3.2, §3.5; AC12, AC16)*
 
@@ -33,7 +33,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 - [ ] **T14. Docs + final check.** README per spec §3.9; update CLAUDE.md "Commands" if they changed. Fresh-clone test: clone into a temp folder, follow README, run `./mvnw verify` and `docker compose up`. Confirm every AC has a test or a recorded proof; list any that don't in PROGRESS.md. Fill in spec §7. *(§3.9; AC1)*
 
 ## Needs owner
-- Q1: PostGIS image tag (proposed in T4).
+- Q1: PostGIS image tag: resolved 2026-12-16, owner approved `postgis/postgis:18-3.7`.
 - Q2: Real design token values (placeholders until then).
 - Q3: CPD threshold: resolved 2026-12-16, owner approved 100 tokens, main code only.
 - After push: confirm CI green (AC13), then make the CI check required on `main`.

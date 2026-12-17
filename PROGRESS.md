@@ -43,3 +43,18 @@
 - Known gap: Lombok's `@Tolerate` is not blocked. It is a marker that generates no code.
 - Not automated, check in review: "package-private where possible" (§4.4) and where allowed Lombok annotations are used, such as `@Setter` on entities only (§4.7).
 - ⚠️ Owner: one addition to the approved plan, the `noLombokSuperBuilder` rule, because Lombok ignores its own setting for it.
+
+## 2026-12-16 18:25 — T4
+- Result: done. `./mvnw clean verify` passes (14 tests; T4 adds no Java code).
+- What changed: `docker-compose.yml` (`postgres` service only), `docker/postgres/init/01-create-ncm-database.sql`, three password variables in `.env.example`.
+- Reused: nothing
+- Versions: `postgis/postgis:18-3.7` (PostgreSQL 18.7, PostGIS 3.7.0)
+- Checks, run by hand in a throwaway Compose project that has been removed:
+  - AC15: on a fresh volume, database `ncm`, both roles, schema `ncm` (owned by `ncm_migrator`) and PostGIS all exist.
+  - `ncm_migrator` can create tables and sequences, and `CREATE EXTENSION IF NOT EXISTS postgis` succeeds without change (T5's baseline migration needs this).
+  - `ncm_app` can read and write rows and use sequences. It can't create, alter, drop or truncate tables, create temporary tables or schemas, use `public` for tables, or switch to `ncm_migrator`.
+  - Wrong passwords are rejected; Compose refuses to start if a password is missing; rerunning the script succeeds; data survives recreating the container.
+  - AC17: no passwords in the container logs; only placeholders in the repo. T11 adds the gitleaks scan.
+- Note for T5: automate AC15 and AC16 with Testcontainers, using this same script. Connections from inside the container to `127.0.0.1` skip the password check (image default), so password tests must connect from outside it.
+- Note for T5: the default privileges will also let `ncm_app` write to Flyway's history table. Decide there whether to revoke that.
+- ⚠️ Owner: the old `ncm-mysql` container was not changed; the `ncm` project name avoids the conflict.
