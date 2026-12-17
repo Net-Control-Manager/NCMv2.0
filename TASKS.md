@@ -6,7 +6,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T1. Repository scaffolding.** Root files: aggregator `pom.xml`, Maven wrapper, `.gitattributes`, `.editorconfig`, verify `.gitignore` covers §8.1 of ARCHITECTURE, `.env.example` (start empty, grows per task), folder layout per spec §3.1. Record chosen tool versions in PROGRESS.md (R2). *(Spec §3.1, R1, R2)*
 
-- [ ] **T2. Backend skeleton + quality tooling.** `backend` module, Spring Boot 4.x / Java 25, `com.ncm` package, profiles `dev/test/prod`, Actuator health only, logging per profile. Annotation processors (Lombok ≥ 1.18.42, MapStruct, binding) per ARCHITECTURE §4.7. Spotless, PMD CPD (propose threshold → Q3), JaCoCo wired into `verify`. *(§3.2, §3.4; AC7 proof)*
+- [x] **T2. Backend skeleton + quality tooling.** `backend` module, Spring Boot 4.x / Java 25, `com.ncm` package, profiles `dev/test/prod`, Actuator health only, logging per profile. Annotation processors (Lombok ≥ 1.18.42, MapStruct, binding) per ARCHITECTURE §4.7. Spotless, PMD CPD (propose threshold → Q3), JaCoCo wired into `verify`. *(§3.2, §3.4; AC7 proof)*
 
 - [ ] **T3. ArchitectureTest.** ArchUnit rules for ARCHITECTURE §4.4 plus spec §3.4 extras (no field injection, banned Lombok annotations, DTOs in `dto` packages). Prove each rule fails when violated. *(§3.4; AC2, AC3 proofs)*
 
@@ -35,7 +35,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 ## Needs owner
 - Q1: PostGIS image tag (proposed in T4).
 - Q2: Real design token values (placeholders until then).
-- Q3: CPD threshold (proposed in T2).
+- Q3: CPD threshold: resolved 2026-12-16, owner approved 100 tokens, main code only.
 - After push: confirm CI green (AC13), then make the CI check required on `main`.
 
 ## Blocked
