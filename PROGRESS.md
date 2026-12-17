@@ -58,3 +58,15 @@
 - Note for T5: automate AC15 and AC16 with Testcontainers, using this same script. Connections from inside the container to `127.0.0.1` skip the password check (image default), so password tests must connect from outside it.
 - Note for T5: the default privileges will also let `ncm_app` write to Flyway's history table. Decide there whether to revoke that.
 - ⚠️ Owner: the old `ncm-mysql` container was not changed; the `ncm` project name avoids the conflict.
+
+## 2026-12-16 18:43 — T5
+- Result: done. `./mvnw clean verify` passes (27 tests; both integration test classes share one container and one app context).
+- What changed: datasource as `ncm_app`, Flyway as `ncm_migrator`, migrations V1 and V2, `IntegrationTest` base class, `DatabaseSetupIntegrationTest` (AC12, AC15, AC16), `NCM_DB_URL` in `.env.example`. `ActuatorExposureTest` is now `ActuatorExposureIntegrationTest`, because the app needs a database to start.
+- Reused: the T4 init script and the image name in `docker-compose.yml`, so tests set up the database the same way as the real one
+- Versions (managed by Spring Boot 4.2.0): Flyway 12.11.0, Hibernate 7.4.15, PostgreSQL driver 42.7.14, Testcontainers 2.0.5.
+- Proof for V2: without it, `ncm_app` could read, change and delete the migration history, and `appCannotAccessMigrationHistory` failed. With it, all four are denied.
+- Not added: `hibernate-spatial`. Add it with the first feature that stores a location.
+- Harmless warning at startup: V1 logs "extension postgis already exists, skipping", because the init script creates it first.
+- Known limit: if an environment variable is missing, the app refuses to start but the error doesn't name the variable. T10 will have Compose check them.
+- ⚠️ Owner: the app runs its own migrations (spec §3.2), so the running app also holds the `ncm_migrator` password. `ncm_app`'s limits protect against bugs and SQL injection, not against a full takeover of the app process. Running migrations as a separate step would close that. Decide before production deployment.
+- ⚠️ Owner: `./mvnw verify` now needs Docker running.

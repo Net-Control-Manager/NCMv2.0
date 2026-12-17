@@ -12,7 +12,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T4. Database container + roles.** `docker/postgres/init/` scripts: database `ncm`, roles `ncm_migrator` and `ncm_app`, schema `ncm`, default privileges, PostGIS extension, passwords from env. Minimal `docker-compose.yml` with only the `postgres` service and a named volume. Propose PostGIS image tag (→ Q1). Add DB env vars to `.env.example`. *(§3.2 database setup; AC15, AC17)*
 
-- [ ] **T5. Flyway + persistence config + test base.** Datasource as `ncm_app`, Flyway as `ncm_migrator`, default schema `ncm`, `ddl-auto=validate`, `V1__enable_postgis.sql`. Shared Testcontainers base (same PostGIS image, same init scripts). Integration tests: PostGIS enabled; `ncm_app` can read/write a migration-created test table but cannot create/drop tables (test table lives only in test migrations/resources). *(§3.2, §3.5; AC12, AC16)*
+- [x] **T5. Flyway + persistence config + test base.** Datasource as `ncm_app`, Flyway as `ncm_migrator`, default schema `ncm`, `ddl-auto=validate`, `V1__enable_postgis.sql`. Shared Testcontainers base (same PostGIS image, same init scripts). Integration tests: PostGIS enabled; `ncm_app` can read/write a migration-created test table but cannot create/drop tables (test table lives only in test migrations/resources). *(§3.2, §3.5; AC12, AC16)*
 
 - [ ] **T6. Error handling + reference endpoint.** `common/` domain exceptions and `GlobalExceptionHandler` (Problem Details with `code`). `system` feature: `SystemInfoController` → `SystemInfoService` → `SystemInfoResponse`. Service unit test, `@WebMvcTest`, one integration test. springdoc OpenAPI generation. This code is the pattern every future feature copies; keep it exemplary. Remove `allowEmptyShould(true)` from the `ArchitectureTest` rules that now have classes to check (added in T3). *(§3.2, §5; AC14)*
 
@@ -22,7 +22,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [ ] **T9. Theme + Day/Night toggle.** `tokens.css` with Day/Night sets (placeholder neutral values → Q2), Radix-based toggle, `data-theme` attribute, choice persisted in the browser. Reference page styled only with tokens via its `.module.css`. *(§3.3; AC10)*
 
-- [ ] **T10. Docker images + nginx.** Backend and frontend Dockerfiles (multi-stage, non-root). nginx config: static files, `/api/` proxy, commented `/ws` block, HTTPS + HTTP/2, HTTP→HTTPS redirect, caching rules, domain from env. `dev-cert.sh` for a self-signed dev certificate (git-ignored). Complete `docker-compose.yml`; add `docker-compose.prod.yml`. *(§3.7; AC8, AC9)*
+- [ ] **T10. Docker images + nginx.** Backend and frontend Dockerfiles (multi-stage, non-root). nginx config: static files, `/api/` proxy, commented `/ws` block, HTTPS + HTTP/2, HTTP→HTTPS redirect, caching rules, domain from env. `dev-cert.sh` for a self-signed dev certificate (git-ignored). Complete `docker-compose.yml`; add `docker-compose.prod.yml`. Require the backend's variables in Compose with `${VAR:?}`, because Spring doesn't name a missing one (found in T5). *(§3.7; AC8, AC9)*
 
 - [ ] **T11. Secrets protection.** gitleaks config, pre-commit hook + one-time install command. Prove a fake key is blocked. Audit repo: no passwords outside `.env`/`.env.example` placeholders. *(§3.6; AC6, AC17)*
 
@@ -39,6 +39,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 - After push: confirm CI green (AC13), then make the CI check required on `main`.
 
 ## Follow-ups
+- ⚠️ Owner, before production deployment: decide whether migrations run as a separate step, so the running app never holds the `ncm_migrator` password (see T5 in PROGRESS.md).
 - First entity and repository (M.A2): remove any `allowEmptyShould(true)` left in `ArchitectureTest`, and repeat the entity-isolation proof with the real `jakarta.persistence.Entity`.
 
 ## Blocked

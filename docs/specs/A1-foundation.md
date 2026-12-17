@@ -120,3 +120,6 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - 2026-12-16: Owner confirmed that entities never reference another feature's entities (ARCHITECTURE §4.4). Links between features are stored as IDs.
 - 2026-12-16: Q1 resolved. Owner approved `postgis/postgis:18-3.7`. The init folder is mounted over the image's own, so only the `postgis` extension is installed (no topology).
 - 2026-12-16: The Compose project is named `ncm` explicitly, so it can't collide with other projects started from a folder of the same name.
+- 2026-12-16: Owner approved a second migration, `V2__restrict_flyway_history.sql` (§3.2 allowed only V1). It removes all of `ncm_app`'s access to Flyway's history table, which the default privileges would otherwise grant.
+- 2026-12-16: Owner approved `spring.jpa.open-in-view: false`, so database access stays inside services.
+- 2026-12-16: Integration tests extend `IntegrationTest` and run in the normal test phase, so `./mvnw verify` needs Docker running. They use the image named in `docker-compose.yml`.
