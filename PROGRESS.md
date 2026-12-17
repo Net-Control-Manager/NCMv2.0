@@ -104,3 +104,9 @@
 - Versions: TanStack Query 5.108.7, @hey-api/openapi-ts 0.99.0.
 - Proof of AC11: renamed `version` in the backend response → `./mvnw verify` failed with "Property 'version' does not exist on type 'SystemInfoResponse'".
 - Security: the generator pulls in outdated `cross-spawn`, `js-yaml` and `semver` with known flaws (build-time only, never shipped). `overrides` in `package.json` force patched versions; `npm audit` reports 0. Remove the overrides once the generator updates them.
+
+## 2026-12-16 19:19 — T9
+- Result: done. `./mvnw clean verify` passes (38 backend and 6 frontend tests, 2 of them for AC10).
+- What changed: `tokens.css` with Day and Night sets, `ThemeToggle` (Radix Switch 1.4.5), `AppLayout` header, tokens-only styles for the system info page.
+- Reused: `SystemInfoPage`, the route list
+- ⚠️ Owner (Q2): all token values are neutral placeholders. `design/` is still empty, so the layout is a plain default too. Both need your designs.

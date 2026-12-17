@@ -130,3 +130,4 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - 2026-12-16: Stylelint also rejects fixed lengths for spacing, font size, radius and shadow, because ARCHITECTURE §9.5 requires tokens for those too. Element selectors are rejected in `.module.css` files.
 - 2026-12-16: npm is configured not to run dependencies' install scripts (`frontend/.npmrc`), which blocks a common supply-chain attack.
 - 2026-12-16: The generated `frontend/src/api/` is committed, so the Docker build and IDEs work without building the backend first. Maven regenerates it on every build.
+- 2026-12-16: The Day/Night choice is kept in the browser (`localStorage`) and applied before the first render. The toggle sits in a shared header (`AppLayout`).

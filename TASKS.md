@@ -20,7 +20,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T8. Generated API client + reference page.** `npm run generate-api` from the OpenAPI spec into `src/api/` (excluded from lint/format), regenerated during the Maven build. `useSystemInfo` TanStack Query hook; `/` page showing name + version. Vitest test with mocked API. Prove AC11 (stale client breaks the build). *(§3.3; AC11)*
 
-- [ ] **T9. Theme + Day/Night toggle.** `tokens.css` with Day/Night sets (placeholder neutral values → Q2), Radix-based toggle, `data-theme` attribute, choice persisted in the browser. Reference page styled only with tokens via its `.module.css`. *(§3.3; AC10)*
+- [x] **T9. Theme + Day/Night toggle.** `tokens.css` with Day/Night sets (placeholder neutral values → Q2), Radix-based toggle, `data-theme` attribute, choice persisted in the browser. Reference page styled only with tokens via its `.module.css`. *(§3.3; AC10)*
 
 - [ ] **T10. Docker images + nginx.** Backend and frontend Dockerfiles (multi-stage, non-root). nginx config: static files, `/api/` proxy, commented `/ws` block, HTTPS + HTTP/2, HTTP→HTTPS redirect, caching rules, domain from env. `dev-cert.sh` for a self-signed dev certificate (git-ignored). Complete `docker-compose.yml`; add `docker-compose.prod.yml`. Require the backend's variables in Compose with `${VAR:?}`, because Spring doesn't name a missing one (found in T5). Run migrations as a separate deployment step before the backend starts, and never give the running backend the `ncm_migrator` password (owner decision, spec §7). *(§3.7; AC8, AC9)*
 
