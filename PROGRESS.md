@@ -96,3 +96,11 @@
   - Stylelint also rejected named colors, every color function, `!important`, ID selectors, three-level selectors, element selectors and fixed lengths; valid token-only CSS passed.
   - Prettier and Vitest each fail on a deliberate mistake.
 - Lint-only dependencies the docs don't name: `eslint-plugin-import-x` (AC5), `eslint-plugin-react-hooks`, `eslint-config-prettier`, `stylelint-config-standard`.
+
+## 2026-12-16 19:17 — T8
+- Result: done. `./mvnw clean verify` passes (38 backend and 3 frontend tests).
+- What changed: `npm run generate-api`, the generated client in `src/api/`, `useSystemInfo`, and the page at `/` showing the name and version. The dev server sends `/api` calls to the local Docker stack (T10).
+- Reused: `backend/target/openapi.json` from T6
+- Versions: TanStack Query 5.108.7, @hey-api/openapi-ts 0.99.0.
+- Proof of AC11: renamed `version` in the backend response → `./mvnw verify` failed with "Property 'version' does not exist on type 'SystemInfoResponse'".
+- Security: the generator pulls in outdated `cross-spawn`, `js-yaml` and `semver` with known flaws (build-time only, never shipped). `overrides` in `package.json` force patched versions; `npm audit` reports 0. Remove the overrides once the generator updates them.

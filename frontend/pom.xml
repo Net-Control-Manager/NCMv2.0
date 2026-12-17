@@ -50,6 +50,16 @@
             </configuration>
           </execution>
           <execution>
+            <id>generate-api</id>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <phase>generate-sources</phase>
+            <configuration>
+              <arguments>run generate-api</arguments>
+            </configuration>
+          </execution>
+          <execution>
             <id>build</id>
             <goals>
               <goal>npm</goal>

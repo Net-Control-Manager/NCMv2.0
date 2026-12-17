@@ -1,10 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { renderWithQueryClient } from '../testing/renderWithQueryClient';
 import { routes } from './routes';
 
+vi.mock('../api');
+
 test('shows the system info page at /', () => {
-  render(<RouterProvider router={createMemoryRouter(routes)} />);
+  renderWithQueryClient(<RouterProvider router={createMemoryRouter(routes)} />);
 
   expect(screen.getByRole('heading', { name: 'NCM' })).toBeInTheDocument();
 });

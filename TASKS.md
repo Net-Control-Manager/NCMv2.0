@@ -18,7 +18,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T7. Frontend skeleton + tooling.** Vite/React/TS strict, npm, folder layout per ARCHITECTURE §9.1, React Router. ESLint (incl. no cross-feature imports), Prettier, Stylelint (spec §3.4 rules), Vitest. Frontend build + checks run from `./mvnw verify`. Prove ESLint and Stylelint rules. *(§3.3, §3.4; AC4, AC5 proofs)*
 
-- [ ] **T8. Generated API client + reference page.** `npm run generate-api` from the OpenAPI spec into `src/api/` (excluded from lint/format), regenerated during the Maven build. `useSystemInfo` TanStack Query hook; `/` page showing name + version. Vitest test with mocked API. Prove AC11 (stale client breaks the build). *(§3.3; AC11)*
+- [x] **T8. Generated API client + reference page.** `npm run generate-api` from the OpenAPI spec into `src/api/` (excluded from lint/format), regenerated during the Maven build. `useSystemInfo` TanStack Query hook; `/` page showing name + version. Vitest test with mocked API. Prove AC11 (stale client breaks the build). *(§3.3; AC11)*
 
 - [ ] **T9. Theme + Day/Night toggle.** `tokens.css` with Day/Night sets (placeholder neutral values → Q2), Radix-based toggle, `data-theme` attribute, choice persisted in the browser. Reference page styled only with tokens via its `.module.css`. *(§3.3; AC10)*
 
