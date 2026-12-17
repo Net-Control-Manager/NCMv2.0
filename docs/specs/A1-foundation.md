@@ -135,3 +135,4 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - 2026-12-16: `docker-compose.prod.yml` holds only the production differences and is used together with `docker-compose.yml`.
 - 2026-12-16: Container hardening beyond the spec: nginx also runs as non-root, all Linux privileges are dropped, the backend's file system is read-only, and the database is on an internal network that nginx can't reach. nginx sends standard security headers; HSTS only in production, because on `localhost` it would break the dev server.
 - 2026-12-16: gitleaks runs from its pinned Docker image, so nothing extra needs installing. If Docker is not running, the hook blocks the commit instead of skipping the scan. A custom rule catches real NCM database passwords outside `.env`.
+- 2026-12-16: The Playwright smoke test runs on demand and in CI, not in `./mvnw verify`, because it needs the whole Docker stack running.

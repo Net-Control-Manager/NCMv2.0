@@ -192,3 +192,7 @@ dist
 
 # Maven build output
 target/
+
+# Playwright output
+playwright-report/
+test-results/

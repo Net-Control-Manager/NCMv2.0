@@ -135,3 +135,9 @@
   - With Docker unreachable, the commit was blocked.
 - Audit: no secrets in the full git history (16 commits, all branches) or the current files.
 - ⚠️ Owner: committing now needs Docker running.
+
+## 2026-12-16 19:30 — T12
+- Result: done. `./mvnw clean verify` passes; 4 browser tests pass against the Docker stack.
+- What changed: Playwright 1.66.0 (`frontend/e2e/smoke.spec.ts`, `npm run e2e`): AC8 (version shown, HTTP redirects to HTTPS), AC10 (toggle changes the theme and colors, and is remembered), and no browser errors, which also proves the security headers don't block the page.
+- Reused: the T10 stack
+- Decision: not part of `./mvnw verify`; it runs on demand and in CI.

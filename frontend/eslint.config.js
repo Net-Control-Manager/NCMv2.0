@@ -15,7 +15,7 @@ const featureZones = readdirSync('src/features').map((feature) => ({
 }));
 
 export default defineConfig(
-  globalIgnores(['dist', 'target', 'src/api']),
+  globalIgnores(['dist', 'target', 'src/api', 'playwright-report', 'test-results']),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   reactHooks.configs.flat.recommended,

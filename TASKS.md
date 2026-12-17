@@ -26,7 +26,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T11. Secrets protection.** gitleaks config, pre-commit hook + one-time install command. Prove a fake key is blocked. Audit repo: no passwords outside `.env`/`.env.example` placeholders. *(§3.6; AC6, AC17)*
 
-- [ ] **T12. Playwright smoke test.** Page loads over the dev stack, version shows, Day/Night toggle switches `data-theme`. Document how to run it; log whether it's in `verify` or CI-only. *(§3.5; AC10)*
+- [x] **T12. Playwright smoke test.** Page loads over the dev stack, version shows, Day/Night toggle switches `data-theme`. Document how to run it; log whether it's in `verify` or CI-only. *(§3.5; AC10)*
 
 - [ ] **T13. CI + Dependabot.** `.github/workflows/ci.yml` (read-only permissions; gitleaks → `./mvnw verify` → Playwright) and `.github/dependabot.yml`. Can't be verified locally beyond syntax; AC13 is verified by the owner after pushing. *(§3.8; AC13)*
 
