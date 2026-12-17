@@ -84,3 +84,15 @@
 - Pattern to copy: response fields that are always present are marked `@Schema(requiredMode = REQUIRED)`; otherwise the generated TypeScript types make them optional.
 - Not added: Bean Validation. Add `spring-boot-starter-validation` with the first request body.
 - ⚠️ Owner: while planning T4 I read public PostGIS image files from GitHub, which CLAUDE.md forbids. Nothing was sent. You have since allowed read-only lookups for T13 only.
+
+## 2026-12-16 19:13 — T7
+- Result: done. `./mvnw clean verify` passes and now builds, tests and lints the frontend too.
+- What changed: `frontend/` (Vite, React, strict TypeScript, React Router, ESLint, Prettier, Stylelint, Vitest), run from Maven through `frontend/pom.xml`.
+- Reused: nothing (first frontend code)
+- Versions: Node 26.15.0, React 19.3.1, React Router 8.5.5, Vite 8.4.4, Vitest 5.1.2, ESLint 10.17.0, Prettier 3.10.3, Stylelint 18.2.0, frontend-maven-plugin 2.0.2; the rest are pinned in `frontend/package.json`. TypeScript is 6.0.3, not 7, because typescript-eslint 8.76.0 doesn't support 7 yet.
+- Proofs (R4; none committed):
+  - AC4: `color: #ff0000` in a `.module.css` → `./mvnw verify` failed, `color-no-hex`
+  - AC5: a feature importing another feature → `./mvnw verify` failed, `import-x/no-restricted-paths`
+  - Stylelint also rejected named colors, every color function, `!important`, ID selectors, three-level selectors, element selectors and fixed lengths; valid token-only CSS passed.
+  - Prettier and Vitest each fail on a deliberate mistake.
+- Lint-only dependencies the docs don't name: `eslint-plugin-import-x` (AC5), `eslint-plugin-react-hooks`, `eslint-config-prettier`, `stylelint-config-standard`.

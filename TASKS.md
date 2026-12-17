@@ -16,7 +16,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T6. Error handling + reference endpoint.** `common/` domain exceptions and `GlobalExceptionHandler` (Problem Details with `code`). `system` feature: `SystemInfoController` → `SystemInfoService` → `SystemInfoResponse`. Service unit test, `@WebMvcTest`, one integration test. springdoc OpenAPI generation. This code is the pattern every future feature copies; keep it exemplary. Remove `allowEmptyShould(true)` from the `ArchitectureTest` rules that now have classes to check (added in T3). *(§3.2, §5; AC14)*
 
-- [ ] **T7. Frontend skeleton + tooling.** Vite/React/TS strict, npm, folder layout per ARCHITECTURE §9.1, React Router. ESLint (incl. no cross-feature imports), Prettier, Stylelint (spec §3.4 rules), Vitest. Frontend build + checks run from `./mvnw verify`. Prove ESLint and Stylelint rules. *(§3.3, §3.4; AC4, AC5 proofs)*
+- [x] **T7. Frontend skeleton + tooling.** Vite/React/TS strict, npm, folder layout per ARCHITECTURE §9.1, React Router. ESLint (incl. no cross-feature imports), Prettier, Stylelint (spec §3.4 rules), Vitest. Frontend build + checks run from `./mvnw verify`. Prove ESLint and Stylelint rules. *(§3.3, §3.4; AC4, AC5 proofs)*
 
 - [ ] **T8. Generated API client + reference page.** `npm run generate-api` from the OpenAPI spec into `src/api/` (excluded from lint/format), regenerated during the Maven build. `useSystemInfo` TanStack Query hook; `/` page showing name + version. Vitest test with mocked API. Prove AC11 (stale client breaks the build). *(§3.3; AC11)*
 

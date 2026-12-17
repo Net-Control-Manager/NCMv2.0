@@ -12,6 +12,8 @@
 
   <modules>
     <module>backend</module>
+    <!-- After backend: the frontend build reads the API document the backend build writes. -->
+    <module>frontend</module>
   </modules>
 
   <properties>
