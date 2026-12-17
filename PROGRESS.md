@@ -22,3 +22,24 @@
   - Profiles: ran the jar. `dev` logs plain text, `prod` logs JSON; `/actuator/health` returns 200 and `/actuator/info` 404 in both.
 - Note for T5: `ActuatorExposureTest` starts the full application, so it will need the shared Testcontainers database.
 - ⚠️ Owner: nothing needed. The build prints JDK warnings caused by Lombok (`sun.misc.Unsafe`) and by the Byte Buddy test agent (dynamic loading). Both are harmless on Java 25 but may break on a future JDK.
+
+## 2026-12-16 18:13 — T3
+- Result: done. `./mvnw clean verify` passes (14 tests, 10 of them architecture rules).
+- What changed: `ArchitectureTest`, `backend/lombok.config`, ArchUnit 1.5.1 (`archunit-junit6`, because Spring Boot 4.2.0 ships JUnit 6).
+- Reused: ArchUnit's built-in field-injection rule
+- Proofs (R4; violations removed, none committed). Each ArchUnit violation failed `./mvnw verify` naming the rule:
+  - AC2: controller using a repository → `AC2_controllersDoNotDependOnRepositories`
+  - AC3: `@Autowired` field → `AC3_noFieldInjection`; `@Data` → compile error "Use of @Data is flagged according to lombok configuration"
+  - `@Autowired` setter → `noAutowiredMethods`
+  - Controller using another feature's service → `controllersDependOnlyOnOwnServicesAndDtos`
+  - Service using another feature's repository → `repositoriesStayInsideTheirFeature`
+  - Service using another feature's entity → `entitiesStayInsideTheirFeature` (stand-in `@Entity`; JPA arrives in T5)
+  - Two features depending on each other → `featuresAreFreeOfCycles`
+  - `common` using a feature → `commonDependsOnNoFeature`
+  - `*Response` outside `dto`, and a `*Request` that isn't a record → `requestsAndResponsesAreRecordsInDtoPackages`
+  - `@SuperBuilder` → `noLombokSuperBuilder`
+  - Every other setting in `lombok.config` fails the compile when its annotation is used. `@CustomLog` fails because it isn't configured, before its ban is reached.
+  - A correct feature using all five allowed Lombok annotations passes every rule.
+- Known gap: Lombok's `@Tolerate` is not blocked. It is a marker that generates no code.
+- Not automated, check in review: "package-private where possible" (§4.4) and where allowed Lombok annotations are used, such as `@Setter` on entities only (§4.7).
+- ⚠️ Owner: one addition to the approved plan, the `noLombokSuperBuilder` rule, because Lombok ignores its own setting for it.

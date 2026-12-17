@@ -8,13 +8,13 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T2. Backend skeleton + quality tooling.** `backend` module, Spring Boot 4.x / Java 25, `com.ncm` package, profiles `dev/test/prod`, Actuator health only, logging per profile. Annotation processors (Lombok ≥ 1.18.42, MapStruct, binding) per ARCHITECTURE §4.7. Spotless, PMD CPD (propose threshold → Q3), JaCoCo wired into `verify`. *(§3.2, §3.4; AC7 proof)*
 
-- [ ] **T3. ArchitectureTest.** ArchUnit rules for ARCHITECTURE §4.4 plus spec §3.4 extras (no field injection, banned Lombok annotations, DTOs in `dto` packages). Prove each rule fails when violated. *(§3.4; AC2, AC3 proofs)*
+- [x] **T3. ArchitectureTest.** ArchUnit rules for ARCHITECTURE §4.4 plus spec §3.4 extras (no field injection, banned Lombok annotations, DTOs in `dto` packages). Prove each rule fails when violated. *(§3.4; AC2, AC3 proofs)*
 
 - [ ] **T4. Database container + roles.** `docker/postgres/init/` scripts: database `ncm`, roles `ncm_migrator` and `ncm_app`, schema `ncm`, default privileges, PostGIS extension, passwords from env. Minimal `docker-compose.yml` with only the `postgres` service and a named volume. Propose PostGIS image tag (→ Q1). Add DB env vars to `.env.example`. *(§3.2 database setup; AC15, AC17)*
 
 - [ ] **T5. Flyway + persistence config + test base.** Datasource as `ncm_app`, Flyway as `ncm_migrator`, default schema `ncm`, `ddl-auto=validate`, `V1__enable_postgis.sql`. Shared Testcontainers base (same PostGIS image, same init scripts). Integration tests: PostGIS enabled; `ncm_app` can read/write a migration-created test table but cannot create/drop tables (test table lives only in test migrations/resources). *(§3.2, §3.5; AC12, AC16)*
 
-- [ ] **T6. Error handling + reference endpoint.** `common/` domain exceptions and `GlobalExceptionHandler` (Problem Details with `code`). `system` feature: `SystemInfoController` → `SystemInfoService` → `SystemInfoResponse`. Service unit test, `@WebMvcTest`, one integration test. springdoc OpenAPI generation. This code is the pattern every future feature copies; keep it exemplary. *(§3.2, §5; AC14)*
+- [ ] **T6. Error handling + reference endpoint.** `common/` domain exceptions and `GlobalExceptionHandler` (Problem Details with `code`). `system` feature: `SystemInfoController` → `SystemInfoService` → `SystemInfoResponse`. Service unit test, `@WebMvcTest`, one integration test. springdoc OpenAPI generation. This code is the pattern every future feature copies; keep it exemplary. Remove `allowEmptyShould(true)` from the `ArchitectureTest` rules that now have classes to check (added in T3). *(§3.2, §5; AC14)*
 
 - [ ] **T7. Frontend skeleton + tooling.** Vite/React/TS strict, npm, folder layout per ARCHITECTURE §9.1, React Router. ESLint (incl. no cross-feature imports), Prettier, Stylelint (spec §3.4 rules), Vitest. Frontend build + checks run from `./mvnw verify`. Prove ESLint and Stylelint rules. *(§3.3, §3.4; AC4, AC5 proofs)*
 
@@ -37,6 +37,9 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 - Q2: Real design token values (placeholders until then).
 - Q3: CPD threshold: resolved 2026-12-16, owner approved 100 tokens, main code only.
 - After push: confirm CI green (AC13), then make the CI check required on `main`.
+
+## Follow-ups
+- First entity and repository (M.A2): remove any `allowEmptyShould(true)` left in `ArchitectureTest`, and repeat the entity-isolation proof with the real `jakarta.persistence.Entity`.
 
 ## Blocked
 - (none)

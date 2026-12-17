@@ -116,3 +116,5 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - 2026-12-16: Owner decided `docker-compose.yml` and `docker-compose.prod.yml` live in the repo root, not `docker/` (ARCHITECTURE §2 updated).
 - 2026-12-16: Q3 resolved. Owner approved a CPD threshold of 100 tokens (the Maven PMD plugin default), main code only.
 - 2026-12-16: `prod` logs JSON through Spring Boot's built-in structured logging (ECS format), so no logging dependency was added. `application-dev.yml` and `application-test.yml` are created when they have settings to hold.
+- 2026-12-16: Owner approved banning Lombok annotations through `backend/lombok.config` instead of `ArchitectureTest` (§3.4). They don't survive compilation, so ArchUnit can't see them; `lombok.config` fails the compile instead. Exception: Lombok 1.18.48 ignores its own `@SuperBuilder` setting, so `ArchitectureTest` detects the class it generates.
+- 2026-12-16: Owner confirmed that entities never reference another feature's entities (ARCHITECTURE §4.4). Links between features are stored as IDs.
