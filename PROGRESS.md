@@ -263,3 +263,10 @@
 - Decision: `vitest.setup.ts` goes in the app config, because it loads the jest-dom matcher types that the tests under `src/` use, and it runs in jsdom, not as a Node tool.
 - R10-AC1 proof: `export const scratchMode = process.env.NODE_ENV;` in `src/` failed `./mvnw verify` with `src/scratchNode.ts(1,28): error TS2591: Cannot find name 'process'`. Removed.
 - R10-AC2: `tsc -b` and `eslint .` pass. A deliberate floating promise in `src/`, `e2e/` and a root `.ts` file got `@typescript-eslint/no-floating-promises` in all three, so `projectService` resolves every file and `strictTypeChecked` still works. `./mvnw verify` passes, and `src/api` is unchanged. The Docker build runs `tsc -b && vite build`, and `npm run e2e`: 5 passed.
+
+## 2026-12-18 19:10 — R11
+- Result: done (the problem reproduced)
+- Reproduced: with Surefire's `workingDirectory` temporarily set to the repo root (uncommitted `backend/pom.xml` change), `SystemInfoIntegrationTest` failed: `FileNotFoundException: ..\docker-compose.yml`.
+- What changed: `IntegrationTest` finds the repository root once (`REPOSITORY_ROOT`): it looks for `docker-compose.yml` in the working directory, then in each parent folder. Both the compose-file path and the init-scripts path are built from it.
+- Decision: the spec's example fix, a Surefire `systemPropertyVariables` entry, would fix only Maven runs. IDE test runners (VS Code, IntelliJ) don't read Surefire's settings, and the IDE is the case this task is about. Looking upward from the working directory works under any runner and needs no build setting.
+- R11-AC1: `SystemInfoIntegrationTest` and `DatabaseSetupIntegrationTest` (which needs the init scripts) pass with the root as working directory (14 tests, temporary Surefire setting, then removed) and from `backend/` (14 tests). Full `./mvnw verify` passes.
