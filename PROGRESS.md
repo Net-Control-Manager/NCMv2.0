@@ -295,7 +295,7 @@
 ## 2026-12-18 19:45 — Summary: spec A1-review-fixes
 - Done: R1–R13, 13 commits on `sprint/2026-12-16`, one per task. R7 has its own commit because it added keys (see R7).
 - Blocked: none.
-- Final state: `./mvnw verify` passes (45 backend tests, plus the frontend checks). The Docker stack starts, and `npm run e2e` passes 5 tests, including the new `AC9_servesHttp2`. No file under `docs/`, and not `README.md`, was changed (`git diff d5dd7eb HEAD -- docs README.md` is empty).
+- Final state: `./mvnw verify` passes (44 backend tests, plus the frontend checks). The Docker stack starts, and `npm run e2e` passes 5 tests, including the new `AC9_servesHttp2`. No file under `docs/`, and not `README.md`, was changed (`git diff d5dd7eb HEAD -- docs README.md` is empty).
 - R12 result: the problem is real. With a scheduled job, `migrate` never exits, the backend never starts, and the API is down (502) after a deployment. Startup work also runs with the migrator password. Owner question Q4 is in TASKS.md, and option C is recommended.
 - ⚠️ Owner:
   - Q4 (TASKS.md): choose how database updates run, before the first scheduled job.
