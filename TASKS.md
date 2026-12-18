@@ -44,7 +44,7 @@ Spec: `docs/specs/A1-review-fixes.md` (from `REVIEW.md`). One task = one commit 
 - [x] **R7. Ban Lombok's `@Jacksonized` if it isn't banned already.** *(A1.2)*
 - [x] **R8. Stylelint: component CSS may not define custom properties.** *(A1.2)*
 - [x] **R9. ESLint config works from any working directory.** *(A1.2)*
-- [ ] **R10. Keep Node-only types out of browser code.** *(A1.2)*
+- [x] **R10. Keep Node-only types out of browser code.** *(A1.2)*
 - [ ] **R11. Integration tests find their files regardless of working directory (only if it reproduces).** *(A1.2)*
 - [ ] **R12. Investigate the `migrate` service: analysis only, no fix.** *(A1.1)*
 - [ ] **R13. Move open follow-ups into TASKS.md.** *(A1.2)*

@@ -256,3 +256,10 @@
 - Also fixed (same cause, not named in the spec): once the config loaded from the root, the ignore list was read relative to the root, so the generated `src/api` was linted (38 extra errors). The global ignores are now a config object with `basePath: frontendDir` (ESLint 10 supports it), which replaced the `globalIgnores()` helper. The patterns didn't change.
 - R9-AC1 proof: with the scratch cross-feature import, `npx eslint src` from `frontend/` and `eslint -c frontend/eslint.config.js frontend/src frontend/e2e frontend/*.ts frontend/*.js` from the root each reported exactly 1 problem, the AC5 message. The import was removed. On the clean tree, `npx eslint .` from `frontend/` and `eslint -c frontend/eslint.config.js frontend` from the root both exit with 0, so `dist` and `src/api` are ignored.
 - R9-AC2: `./mvnw verify` passes.
+
+## 2026-12-18 18:55 — R10
+- Result: done (first attempt)
+- What changed: `frontend/tsconfig.json` is now a solution file that references `tsconfig.app.json` (`src/` and `vitest.setup.ts`, types `vite/client` only) and `tsconfig.node.json` (`e2e/` and the root `*.ts`/`*.js` config files, types `node`). Both keep every earlier compiler option. The `build` script is `tsc -b && vite build`. Build info goes to `node_modules/.tmp/`, as in Vite's template.
+- Decision: `vitest.setup.ts` goes in the app config, because it loads the jest-dom matcher types that the tests under `src/` use, and it runs in jsdom, not as a Node tool.
+- R10-AC1 proof: `export const scratchMode = process.env.NODE_ENV;` in `src/` failed `./mvnw verify` with `src/scratchNode.ts(1,28): error TS2591: Cannot find name 'process'`. Removed.
+- R10-AC2: `tsc -b` and `eslint .` pass. A deliberate floating promise in `src/`, `e2e/` and a root `.ts` file got `@typescript-eslint/no-floating-promises` in all three, so `projectService` resolves every file and `strictTypeChecked` still works. `./mvnw verify` passes, and `src/api` is unchanged. The Docker build runs `tsc -b && vite build`, and `npm run e2e`: 5 passed.
