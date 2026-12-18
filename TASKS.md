@@ -47,7 +47,7 @@ Spec: `docs/specs/A1-review-fixes.md` (from `REVIEW.md`). One task = one commit 
 - [x] **R10. Keep Node-only types out of browser code.** *(A1.2)*
 - [x] **R11. Integration tests find their files regardless of working directory (only if it reproduces).** *(A1.2)*
 - [x] **R12. Investigate the `migrate` service: analysis only, no fix.** *(A1.1)*
-- [ ] **R13. Move open follow-ups into TASKS.md.** *(A1.2)*
+- [x] **R13. Move open follow-ups into TASKS.md.** *(A1.2)*
 
 ## Needs owner
 - Q1: PostGIS image tag: resolved 2026-12-16, owner approved `postgis/postgis:18-3.7`.
@@ -66,6 +66,18 @@ Spec: `docs/specs/A1-review-fixes.md` (from `REVIEW.md`). One task = one commit 
 - First endpoint that returns a `Location` header: set `server.forward-headers-strategy` so links use the public HTTPS address (nginx already sends the headers).
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
 - First entity and repository (M.A2): repeat the entity-isolation proof with the real `jakarta.persistence.Entity`.
+- A2.1 (Spring Security): the catch-all in `GlobalExceptionHandler` will also catch Spring Security's `AccessDeniedException` and `AuthenticationException` and return 500. Let them through to Spring Security (or map them to 403/401 with codes), with a test for each.
+- First feature that stores a location: add `hibernate-spatial`.
+- First request body: add `spring-boot-starter-validation`.
+- `@hey-api/openapi-ts` update: remove the npm `overrides` block in `frontend/package.json` once it ships patched `cross-spawn`, `semver` and `js-yaml`. Dependabot won't update overrides.
+- `@hey-api/openapi-ts` update: if it starts failing on a missing input file, remove the file check in `frontend/openapi-ts.config.ts` (R4).
+- gitleaks update: the image version **and digest** are set by hand in `.githooks/pre-commit` and `.github/workflows/ci.yml`. Dependabot doesn't update them. Keep them identical.
+- Node update: the version is set in three places: `frontend/pom.xml`, `.github/workflows/ci.yml` and `docker/frontend.Dockerfile`. Dependabot updates only the Dockerfile, so update the other two by hand in the same PR.
+- Lombok update: check the jar's `flagUsage` keys for new annotations, and ban any that aren't on the ARCHITECTURE §4.7 allowed list in `backend/lombok.config` (R7).
+- JDK update: the build prints JDK warnings from Lombok (`sun.misc.Unsafe`) and the Byte Buddy test agent. They're harmless on Java 25 but may break the build on a later JDK.
+- Each review: check what ArchUnit can't. Entities and repositories are package-private, `@Setter` is used only on entities, and `@Builder` is never used on entities.
+- Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
+- Production deployment: `docker-compose.prod.yml` has only been checked for valid configuration; it has never been run.
 
 ## Blocked
 - (none)

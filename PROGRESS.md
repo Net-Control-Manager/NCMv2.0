@@ -282,3 +282,28 @@
 - Restored: the throwaway class was deleted and the stack rebuilt. `migrate Exited (0)`, `backend healthy`, the API returns 200, and `npm run e2e`: 5 passed.
 - Owner question Q4 is in TASKS.md "Needs owner", in plain language, with the follow-up in "Follow-ups". Options: A, a migrate-only profile; B, the official Flyway image; C (found here, recommended), a small separate entry point in our own jar. C runs only Flyway's Java API, with Spring Boot's Flyway version, and starts through Spring Boot's `PropertiesLauncher` (`-Dloader.main=…`). C isn't built or tried yet; check that it starts as expected when it is built.
 - R12-AC3: no production code or Compose change is committed. This commit has only TASKS.md and PROGRESS.md.
+
+## 2026-12-18 19:45 — R13
+- Result: done
+- What changed: every item in spec §R13 is now in TASKS.md "Follow-ups", one line each, naming its trigger. Also added there:
+  - from R4: the openapi-ts file check can go if openapi-ts starts failing on a missing input itself;
+  - from R7: re-check Lombok's `flagUsage` keys when Lombok is updated;
+  - from R12: resolve Q4 before the first `@Scheduled` job or startup runner;
+  - from older entries that were only here: the JDK warnings from Lombok and Byte Buddy (T2), and `docker-compose.prod.yml` never having been run (T10).
+- R13-AC1: I searched PROGRESS.md for open items. Every one is now in TASKS.md, or already in "Needs owner" (Q2 design tokens, AC13 after push). The T5 note about the app holding the migrator password was closed by the T10 `migrate` service.
+
+## 2026-12-18 19:45 — Summary: spec A1-review-fixes
+- Done: R1–R13, 13 commits on `sprint/2026-12-16`, one per task. R7 has its own commit because it added keys (see R7).
+- Blocked: none.
+- Final state: `./mvnw verify` passes (45 backend tests, plus the frontend checks). The Docker stack starts, and `npm run e2e` passes 5 tests, including the new `AC9_servesHttp2`. No file under `docs/`, and not `README.md`, was changed (`git diff d5dd7eb HEAD -- docs README.md` is empty).
+- R12 result: the problem is real. With a scheduled job, `migrate` never exits, the backend never starts, and the API is down (502) after a deployment. Startup work also runs with the migrator password. Owner question Q4 is in TASKS.md, and option C is recommended.
+- ⚠️ Owner:
+  - Q4 (TASKS.md): choose how database updates run, before the first scheduled job.
+  - Decisions to move into the docs (the spec says they go here, not in a spec):
+    - R2: the `dev` profile now has `application-dev.yml`, and 500 responses carry an `errorId`.
+    - R4: openapi-ts doesn't fail on a missing input, hence the check in its config.
+    - R7: experimental Lombok features are now banned by their own keys too.
+    - R9: the ESLint ignore list also needed `basePath`.
+    - R10: `vitest.setup.ts` is in the app config.
+    - R11: I used an upward search, not the spec's Surefire property, so IDE runs work too.
+  - `REVIEW.md` and `docs/specs/A1-review-fixes.md` are untracked. I didn't commit them, because docs are yours to handle in this spec.
