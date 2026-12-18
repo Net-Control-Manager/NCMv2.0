@@ -248,3 +248,11 @@
 - What changed: in `frontend/stylelint.config.js`, the existing `**/*.module.css` override adds `property-disallowed-list: ['/^--/']`, so component CSS can't declare custom properties. Tokens are declared only in `tokens.css`.
 - R8-AC1 proof: a scratch `.module.css` declaring `--gap: 4px;` and using `gap: var(--gap)` failed `./mvnw verify`: `2:3 Disallowed property "--gap" property-disallowed-list`. Deleted.
 - R8-AC2: a module using `gap: var(--space-2)` passes Stylelint. `tokens.css` and `base.css`, which declare custom properties but aren't modules, passed in the same run over `src/**/*.css`.
+
+## 2026-12-18 18:35 — R9
+- Result: done
+- Reproduced first: with a scratch feature importing from `system`, `eslint -c frontend/eslint.config.js frontend/src` from the repo root failed to load the config: `ENOENT: no such file or directory, scandir '…\NCMv2.0\src\features'`.
+- What changed in `frontend/eslint.config.js`: `frontendDir = import.meta.dirname`. The features folder is read from `join(frontendDir, 'src/features')`, and `import-x/no-restricted-paths` has `basePath: frontendDir`.
+- Also fixed (same cause, not named in the spec): once the config loaded from the root, the ignore list was read relative to the root, so the generated `src/api` was linted (38 extra errors). The global ignores are now a config object with `basePath: frontendDir` (ESLint 10 supports it), which replaced the `globalIgnores()` helper. The patterns didn't change.
+- R9-AC1 proof: with the scratch cross-feature import, `npx eslint src` from `frontend/` and `eslint -c frontend/eslint.config.js frontend/src frontend/e2e frontend/*.ts frontend/*.js` from the root each reported exactly 1 problem, the AC5 message. The import was removed. On the clean tree, `npx eslint .` from `frontend/` and `eslint -c frontend/eslint.config.js frontend` from the root both exit with 0, so `dist` and `src/api` are ignored.
+- R9-AC2: `./mvnw verify` passes.
