@@ -199,3 +199,11 @@
 - Proof (R3-AC1): renamed `SystemInfoResponse.version` to `buildVersion` (and updated its backend tests and frontend use) and ran `./mvnw verify` without committing `src/api`. Verify passed, and the step's exact command listed ` M frontend/src/api/types.gen.ts` and exited with 1. A new untracked file in `src/api` was also caught. Everything was reverted.
 - R3-AC2: on the clean tree after `./mvnw verify`, the same command exited with 0.
 - R3-AC3: `actionlint` (Docker image, no network) reports no problems.
+
+## 2026-12-18 17:25 — R4
+- Result: done
+- What changed: `backend/pom.xml` has a `maven-clean-plugin` execution (`delete-openapi-document`, `initialize` phase) that deletes only `target/openapi.json`. This is a core plugin whose version comes from the Spring Boot parent (3.5.0), so it is not a new dependency. In `frontend/openapi-ts.config.ts`, the path is now a constant, and the config throws a clear error if the file is missing.
+- Why the config check: openapi-ts 0.99.0 names a missing input ("Input file not found: …openapi.json") but still exits with 0, so the build went on with the old client. Its code returns early on purpose for input errors (`if (inputError) return [];`), and it has no option to change that. An error thrown while the config loads does make it exit with 1.
+- R4-AC1: `./mvnw verify -DskipTests` → NCM Frontend FAILURE in `npm run generate-api`, with the output: `Unexpected error: Error: ../backend/target/openapi.json is missing. Run ./mvnw -pl backend test to create it.`
+- R4-AC2: `./mvnw verify` passes, and `git status` shows no change in `frontend/src/api`.
+- R4-AC3: `./mvnw -pl backend test`, then `cd frontend && npm run generate-api`, works, and `src/api` is unchanged.
