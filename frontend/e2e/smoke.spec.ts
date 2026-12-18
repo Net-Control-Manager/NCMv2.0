@@ -13,6 +13,19 @@ test('AC8_httpRedirectsToHttps', async ({ page }) => {
   await expect(page).toHaveURL('https://localhost/');
 });
 
+test('AC9_servesHttp2', async ({ page }) => {
+  await page.goto('/');
+
+  const protocols = await page.evaluate(() =>
+    performance
+      .getEntriesByType('navigation')
+      .filter((entry) => entry instanceof PerformanceNavigationTiming)
+      .map((entry) => entry.nextHopProtocol),
+  );
+
+  expect(protocols).toEqual(['h2']);
+});
+
 test('AC10_dayNightToggleSwitchesColorsAndIsRemembered', async ({ page }) => {
   await page.goto('/');
   const html = page.locator('html');

@@ -39,7 +39,7 @@ Spec: `docs/specs/A1-review-fixes.md` (from `REVIEW.md`). One task = one commit 
 - [x] **R2. Stop logging exception messages outside `dev`; return an error ID.** *(A1.2)*
 - [x] **R3. CI fails when the committed API client is out of date.** *(A1.1)*
 - [x] **R4. A missing or stale OpenAPI document fails the frontend build.** *(A1.2)*
-- [ ] **R5. Automated test for AC9 (HTTP/2).** *(A1.1)*
+- [x] **R5. Automated test for AC9 (HTTP/2).** *(A1.1)*
 - [ ] **R6. Pin every container image by digest.** *(A1.1)*
 - [ ] **R7. Ban Lombok's `@Jacksonized` if it isn't banned already.** *(A1.2)*
 - [ ] **R8. Stylelint: component CSS may not define custom properties.** *(A1.2)*
