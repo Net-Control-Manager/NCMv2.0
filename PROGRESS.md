@@ -214,3 +214,17 @@
 - R5-AC1: `npm run e2e` against the running stack: 5 passed.
 - R5-AC2 proof: removed `http2 on;` from `docker/nginx/ncm.conf.template` and rebuilt. `AC9_servesHttp2` failed (expected `"h2"`, got `"http/1.1"`), and the other 4 tests passed. The line was restored, the stack rebuilt, and 5 passed.
 - AC9 now has an automated test, which closes the gap noted in T14.
+
+## 2026-12-18 17:50 — R6
+- Result: done
+- What changed: every pulled image is now `tag@sha256:<digest>`. The digest is the multi-platform index digest from `docker buildx imagetools inspect` (Docker Hub only):
+  - `postgis/postgis:18-3.7@sha256:7ef5be7f…2142` (`docker-compose.yml`)
+  - `eclipse-temurin:25.0.5.1_2-jdk-noble@sha256:0538ad25…c210`, `…-jre-noble@sha256:4d4dcd22…2c0e` (`docker/backend.Dockerfile`)
+  - `node:26.15.0-alpine@sha256:df75aada…58d3`, `nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4…df03` (`docker/frontend.Dockerfile`)
+  - `zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0…bb7f`, the same in `.githooks/pre-commit` and `.github/workflows/ci.yml`
+- Tags haven't moved: the locally pulled postgis and gitleaks images have the same digests as Docker Hub now.
+- R6-AC1: `git grep -nE "^\s*FROM |^\s*image:|zricethezav/" -- ":!*.md" | grep -v "@sha256:" | grep -vE "image: ncm-(backend|nginx)$"` prints nothing. The two excluded lines are the names Compose gives the images it builds from our own Dockerfiles. Nothing is pulled for them, so they have no digest; their base images are pinned. The only `docker run` commands are the two gitleaks calls, both pinned.
+- R6-AC2: `./mvnw verify` passes. `IntegrationTest` parses `tag@sha256:` without change, and Testcontainers started `postgis/postgis:18-3.7@sha256:7ef5be…`.
+- R6-AC3: `docker compose up -d --build --wait` resolved all four build images by digest; `npm run e2e`: 5 passed.
+- R6-AC4: in a scratch clone with the new hook, committing a random fake AWS key was blocked (`RuleID: aws-access-token`, "Commit blocked", exit 1, no commit made). Clone deleted.
+- R6-AC5: `actionlint` reports no problems.

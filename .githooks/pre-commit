@@ -5,7 +5,7 @@
 git diff --cached --unified=0 --no-color --no-ext-diff | grep '^+' |
   docker run --rm --interactive --network none \
     --env GITLEAKS_CONFIG_TOML="$(cat .gitleaks.toml)" \
-    zricethezav/gitleaks:v8.30.1 stdin --no-banner --redact --verbose
+    zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f stdin --no-banner --redact --verbose
 
 status=$?
 if [ "$status" -ne 0 ]; then
