@@ -46,7 +46,7 @@ Spec: `docs/specs/A1-review-fixes.md` (from `REVIEW.md`). One task = one commit 
 - [x] **R9. ESLint config works from any working directory.** *(A1.2)*
 - [x] **R10. Keep Node-only types out of browser code.** *(A1.2)*
 - [x] **R11. Integration tests find their files regardless of working directory (only if it reproduces).** *(A1.2)*
-- [ ] **R12. Investigate the `migrate` service: analysis only, no fix.** *(A1.1)*
+- [x] **R12. Investigate the `migrate` service: analysis only, no fix.** *(A1.1)*
 - [ ] **R13. Move open follow-ups into TASKS.md.** *(A1.2)*
 
 ## Needs owner
@@ -54,8 +54,15 @@ Spec: `docs/specs/A1-review-fixes.md` (from `REVIEW.md`). One task = one commit 
 - Q2: Real design token values (placeholders until then).
 - Q3: CPD threshold: resolved 2026-12-16, owner approved 100 tokens, main code only.
 - After push: confirm CI green (AC13), then make the CI check required on `main`.
+- Q4: How should database updates run before the app starts? (Review finding 4, R12. Proof in PROGRESS.md.)
+  - **What breaks, and when:** a deployment first runs a short "update the database" step, then starts the app. That step currently starts a full copy of the app just to apply the updates. Today that copy finishes and stops. Once we add the first job that runs on a timer (the FCC licence sync and weather polling are planned), the copy never stops: the timer keeps it running. The real app then never starts, and the site's API is down after every deployment. I confirmed this with a throwaway timer job: the update step was still running after 2 minutes, the app never started, and the API returned errors (502). The same test showed a second problem: any work the app does at startup (such as an import or a call to an outside service) also runs inside the update step. That step holds the one password that can change the database's structure.
+  - **Option A: a "database update only" mode of the app.** The update step tells the app to skip timers and startup work and stop as soon as the updates are done. *Changes:* a setting for the update step, and every timer job and startup task must be marked to skip in that mode; a code check can catch any that aren't. *Cost:* small, but it's a rule every future feature has to follow. *Security:* the full app still starts with the powerful password, just with less of it running. A mistake in one feature brings the problem back.
+  - **Option B: the official Flyway tool image.** A separate, ready-made program from the makers of our database-update tool applies the same update files. None of our app code runs with the powerful password. *Changes:* one more container image in the setup (pinned like the others), with the database settings repeated for it. *Cost:* that image's Flyway version must be kept in step with the one Spring Boot uses, by hand, because Dependabot updates them separately. If they drift apart, the update step and the app could disagree about the database's update history.
+  - **Option C (recommended): a small "update the database" program inside our own app file.** The update step starts a tiny separate entry point in the same app file. It runs only the database-update tool and then stops, and nothing else in the app is started. *Changes:* one short class (about 20 lines) plus a different start command for the update step. *Cost:* the database settings (schema name, user) are set in two places, the app config and this class. *Security:* like B, only the database-update tool runs with the powerful password. It also needs no extra image, and the tool's version stays the one Spring Boot uses, so nothing can drift apart.
+  - **Recommendation: C.** It's as safe as B without B's upkeep, and unlike A it doesn't depend on every future feature remembering a rule. B is a good second choice if you'd rather keep the database updates fully separate from our app.
 
 ## Follow-ups
+- Resolve the migrate-service question (Q4) before the first `@Scheduled` job or startup runner is added.
 - First endpoint that returns a `Location` header: set `server.forward-headers-strategy` so links use the public HTTPS address (nginx already sends the headers).
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
 - First entity and repository (M.A2): repeat the entity-isolation proof with the real `jakarta.persistence.Entity`.

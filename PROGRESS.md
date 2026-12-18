@@ -270,3 +270,15 @@
 - What changed: `IntegrationTest` finds the repository root once (`REPOSITORY_ROOT`): it looks for `docker-compose.yml` in the working directory, then in each parent folder. Both the compose-file path and the init-scripts path are built from it.
 - Decision: the spec's example fix, a Surefire `systemPropertyVariables` entry, would fix only Maven runs. IDE test runners (VS Code, IntelliJ) don't read Surefire's settings, and the IDE is the case this task is about. Looking upward from the working directory works under any runner and needs no build setting.
 - R11-AC1: `SystemInfoIntegrationTest` and `DatabaseSetupIntegrationTest` (which needs the init scripts) pass with the root as working directory (14 tests, temporary Surefire setting, then removed) and from `backend/` (14 tests). Full `./mvnw verify` passes.
+
+## 2026-12-18 19:30 — R12 (analysis only)
+- Result: done. The problem is real.
+- Reproduction (R12-AC1): added a throwaway `@Configuration @EnableScheduling` class with a `@Scheduled(fixedDelay = 60000)` job and an `ApplicationRunner`, both only logging. Then ran `docker compose up -d --build --wait --wait-timeout 120`:
+  - `migrate` log: Flyway "Schema "ncm" is up to date", "Started NcmApplication", then "THROWAWAY startup runner ran" and "THROWAWAY scheduled job ran" (again a minute later). The process never exited.
+  - After 2 min 9 s Compose gave up: `Container ncm-backend-1 not started: condition "service_completed_successfully" of service "migrate" not met` / `timeout waiting for dependencies`, exit 1.
+  - `docker compose ps -a`: `backend Created`, `migrate Up 2 minutes`, `nginx Up`, `postgres Up (healthy)`.
+  - Compose had already removed the old backend container, so the API was down: `/api/v1/system/info` returned 502, while `/` (static files) still returned 200.
+  - The live threads in `migrate` included `scheduling-1` and `HikariPool-1` (a non-daemon scheduler and the database pool). Its environment held both `NCM_MIGRATOR_PASSWORD` and `NCM_APP_PASSWORD` (names checked only, not values). So the startup runner ran in a process that has the migrator password.
+- Restored: the throwaway class was deleted and the stack rebuilt. `migrate Exited (0)`, `backend healthy`, the API returns 200, and `npm run e2e`: 5 passed.
+- Owner question Q4 is in TASKS.md "Needs owner", in plain language, with the follow-up in "Follow-ups". Options: A, a migrate-only profile; B, the official Flyway image; C (found here, recommended), a small separate entry point in our own jar. C runs only Flyway's Java API, with Spring Boot's Flyway version, and starts through Spring Boot's `PropertiesLauncher` (`-Dloader.main=…`). C isn't built or tried yet; check that it starts as expected when it is built.
+- R12-AC3: no production code or Compose change is committed. This commit has only TASKS.md and PROGRESS.md.
