@@ -1,6 +1,7 @@
 package com.ncm.common;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -17,6 +18,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final String CODE_PROPERTY = "code";
+  private static final String OPTIMISTIC_LOCK_DETAIL =
+      "Someone else changed this first. Reload and try again.";
 
   @ExceptionHandler
   ProblemDetail toProblem(NotFoundException exception) {
@@ -31,6 +34,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler
   ProblemDetail toProblem(ConflictException exception) {
     return problem(HttpStatus.CONFLICT, HttpStatus.CONFLICT.name(), exception.getMessage());
+  }
+
+  /** A version conflict on an entity (ARCHITECTURE §4.8). The message names entities and IDs. */
+  @ExceptionHandler
+  ProblemDetail toProblem(OptimisticLockingFailureException exception) {
+    return problem(HttpStatus.CONFLICT, HttpStatus.CONFLICT.name(), OPTIMISTIC_LOCK_DETAIL);
   }
 
   @ExceptionHandler

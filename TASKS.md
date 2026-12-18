@@ -32,6 +32,23 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 
 - [x] **T14. Docs + final check.** README per spec §3.9; update CLAUDE.md "Commands" if they changed. Fresh-clone test: clone into a temp folder, follow README, run `./mvnw verify` and `docker compose up`. Confirm every AC has a test or a recorded proof; list any that don't in PROGRESS.md. Fill in spec §7. *(§3.9; AC1)*
 
+## Review fixes (spec A1-review-fixes)
+Spec: `docs/specs/A1-review-fixes.md` (from `REVIEW.md`). One task = one commit (`<code>: R<n> <what changed>`).
+
+- [x] **R1. Map optimistic-lock failures to HTTP 409.** *(A1.2)*
+- [ ] **R2. Stop logging exception messages outside `dev`; return an error ID.** *(A1.2)*
+- [ ] **R3. CI fails when the committed API client is out of date.** *(A1.1)*
+- [ ] **R4. A missing or stale OpenAPI document fails the frontend build.** *(A1.2)*
+- [ ] **R5. Automated test for AC9 (HTTP/2).** *(A1.1)*
+- [ ] **R6. Pin every container image by digest.** *(A1.1)*
+- [ ] **R7. Ban Lombok's `@Jacksonized` if it isn't banned already.** *(A1.2)*
+- [ ] **R8. Stylelint: component CSS may not define custom properties.** *(A1.2)*
+- [ ] **R9. ESLint config works from any working directory.** *(A1.2)*
+- [ ] **R10. Keep Node-only types out of browser code.** *(A1.2)*
+- [ ] **R11. Integration tests find their files regardless of working directory (only if it reproduces).** *(A1.2)*
+- [ ] **R12. Investigate the `migrate` service: analysis only, no fix.** *(A1.1)*
+- [ ] **R13. Move open follow-ups into TASKS.md.** *(A1.2)*
+
 ## Needs owner
 - Q1: PostGIS image tag: resolved 2026-12-16, owner approved `postgis/postgis:18-3.7`.
 - Q2: Real design token values (placeholders until then).

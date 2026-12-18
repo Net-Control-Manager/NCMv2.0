@@ -178,3 +178,8 @@
   - Push, confirm CI is green (AC13), then make the check required on `main`.
   - Q2: real design token values, and designs for `design/`.
   - Before production: a domain and a Let's Encrypt certificate.
+
+## 2026-12-18 16:45 — R1 (spec A1-review-fixes)
+- Result: done
+- What changed: `GlobalExceptionHandler` maps `OptimisticLockingFailureException` (and its subclass `ObjectOptimisticLockingFailureException`) to 409, code `CONFLICT`, with a fixed message. The exception's own message, which names entities and IDs, is never sent. Tests `R1_optimisticLockFailureBecomes409` and `R1_optimisticLockResponseHidesExceptionMessage`.
+- Reused: the existing `problem(...)` helper and `FailingController` test setup.

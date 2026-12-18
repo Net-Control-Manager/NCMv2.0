@@ -1,5 +1,7 @@
 package com.ncm.common;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -34,6 +37,22 @@ class GlobalExceptionHandlerTest {
   @Test
   void conflictBecomes409() throws Exception {
     expectProblem("/conflict", 409, "CONFLICT", "Net was changed.");
+  }
+
+  @Test
+  void R1_optimisticLockFailureBecomes409() throws Exception {
+    expectProblem(
+        "/version-conflict",
+        409,
+        "CONFLICT",
+        "Someone else changed this first. Reload and try again.");
+  }
+
+  @Test
+  void R1_optimisticLockResponseHidesExceptionMessage() throws Exception {
+    mockMvc
+        .perform(get("/version-conflict"))
+        .andExpect(content().string(not(containsString("Net#42"))));
   }
 
   @Test
@@ -80,6 +99,12 @@ class GlobalExceptionHandlerTest {
     @GetMapping("/conflict")
     void conflict() {
       throw new ConflictException("Net was changed.");
+    }
+
+    @GetMapping("/version-conflict")
+    void versionConflict() {
+      throw new ObjectOptimisticLockingFailureException(
+          "Net#42 was updated by another transaction", null);
     }
 
     @GetMapping("/rule")
