@@ -183,3 +183,12 @@
 - Result: done
 - What changed: `GlobalExceptionHandler` maps `OptimisticLockingFailureException` (and its subclass `ObjectOptimisticLockingFailureException`) to 409, code `CONFLICT`, with a fixed message. The exception's own message, which names entities and IDs, is never sent. Tests `R1_optimisticLockFailureBecomes409` and `R1_optimisticLockResponseHidesExceptionMessage`.
 - Reused: the existing `problem(...)` helper and `FailingController` test setup.
+
+## 2026-12-18 17:00 — R2
+- Result: done (owner decision D1)
+- What changed: new setting `ncm.errors.log-exception-messages`, false unless set; only the new `application-dev.yml` sets it to true. Every unexpected error gets a random `errorId`, returned in the 500 response in every profile. With the setting off, the log has the error ID, each exception class in the cause chain and the stack frames, never a message and never the exception object itself. The new package-private class `common/ExceptionSummary` builds that text. The handler gets the setting by constructor injection.
+- Tests: `R2_unexpectedErrorReturnsErrorIdThatIsLogged`, `R2_logOmitsExceptionMessagesByDefault`, `R2_devLogsFullException` (`GlobalExceptionHandlerTest`), and `R2_testProfileLeavesMessageLoggingOff` (`UnexpectedErrorLoggingIntegrationTest`, real `test` profile, R2-AC4).
+- Check: passing the exception to the logger again made `R2_logOmitsExceptionMessagesByDefault` fail. Reverted.
+- Prod proof: a temporary endpoint threw an exception whose message held a fake email, with a cause holding a fake phone number. The backend ran under `prod` through a scratch Compose override outside the repo. The response had an `errorId`. The JSON log line had the same ID, `java.lang.IllegalStateException`, `Caused by: java.lang.IllegalArgumentException` and stack frames, and the whole backend log had 0 matches for either message. The endpoint was deleted and the stack restarted with `dev`; the path now returns 404.
+- Note: the local Docker stack runs with `dev`, so it logs full messages, as D1 allows.
+- Reused: `problem(...)`, `FailingController`, `IntegrationTest`.

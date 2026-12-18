@@ -36,7 +36,7 @@ Do tasks in order. One task = one commit (`A1: <what changed>`). Done = `./mvnw 
 Spec: `docs/specs/A1-review-fixes.md` (from `REVIEW.md`). One task = one commit (`<code>: R<n> <what changed>`).
 
 - [x] **R1. Map optimistic-lock failures to HTTP 409.** *(A1.2)*
-- [ ] **R2. Stop logging exception messages outside `dev`; return an error ID.** *(A1.2)*
+- [x] **R2. Stop logging exception messages outside `dev`; return an error ID.** *(A1.2)*
 - [ ] **R3. CI fails when the committed API client is out of date.** *(A1.1)*
 - [ ] **R4. A missing or stale OpenAPI document fails the frontend build.** *(A1.2)*
 - [ ] **R5. Automated test for AC9 (HTTP/2).** *(A1.1)*

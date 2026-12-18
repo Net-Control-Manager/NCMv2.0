@@ -1,0 +1,4 @@
+ncm:
+  errors:
+    # Full exception messages in the log. Never anywhere but dev: messages can hold personal data.
+    log-exception-messages: true

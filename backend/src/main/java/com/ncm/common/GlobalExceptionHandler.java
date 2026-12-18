@@ -1,6 +1,8 @@
 package com.ncm.common;
 
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -18,8 +20,20 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final String CODE_PROPERTY = "code";
+  private static final String ERROR_ID_PROPERTY = "errorId";
   private static final String OPTIMISTIC_LOCK_DETAIL =
       "Someone else changed this first. Reload and try again.";
+
+  private final boolean logExceptionMessages;
+
+  /**
+   * @param logExceptionMessages whether unexpected errors are logged with their messages. Only the
+   *     {@code dev} profile turns this on, because messages can hold personal data.
+   */
+  public GlobalExceptionHandler(
+      @Value("${ncm.errors.log-exception-messages:false}") boolean logExceptionMessages) {
+    this.logExceptionMessages = logExceptionMessages;
+  }
 
   @ExceptionHandler
   ProblemDetail toProblem(NotFoundException exception) {
@@ -47,14 +61,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.UNPROCESSABLE_CONTENT, exception.getCode(), exception.getMessage());
   }
 
-  /** Hides the details from the caller, because they can reveal how the system works. */
+  /**
+   * Hides the details from the caller, because they can reveal how the system works. The error ID
+   * lets the caller's report be matched to the log.
+   */
   @ExceptionHandler
   ProblemDetail toProblem(Exception exception) {
-    log.error("Unexpected error", exception);
-    return problem(
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        HttpStatus.INTERNAL_SERVER_ERROR.name(),
-        "An unexpected error occurred.");
+    UUID errorId = UUID.randomUUID();
+    logUnexpectedError(errorId, exception);
+    ProblemDetail problem =
+        problem(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            HttpStatus.INTERNAL_SERVER_ERROR.name(),
+            "An unexpected error occurred.");
+    problem.setProperty(ERROR_ID_PROPERTY, errorId);
+    return problem;
   }
 
   /** Adds the code to errors Spring raises itself, such as an unknown path. */
@@ -65,6 +86,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       problem.setProperty(CODE_PROPERTY, HttpStatus.valueOf(status.value()).name());
     }
     return super.createResponseEntity(body, headers, status, request);
+  }
+
+  private void logUnexpectedError(UUID errorId, Exception exception) {
+    if (logExceptionMessages) {
+      log.error("Unexpected error {}", errorId, exception);
+      return;
+    }
+    log.error("Unexpected error {}: {}", errorId, ExceptionSummary.withoutMessages(exception));
   }
 
   private static ProblemDetail problem(HttpStatus status, String code, String detail) {

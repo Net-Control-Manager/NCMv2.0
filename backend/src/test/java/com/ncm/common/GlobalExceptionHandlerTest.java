@@ -1,5 +1,6 @@
 package com.ncm.common;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
@@ -9,7 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -17,12 +23,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@ExtendWith(OutputCaptureExtension.class)
 class GlobalExceptionHandlerTest {
 
-  private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new FailingController())
-          .setControllerAdvice(new GlobalExceptionHandler())
-          .build();
+  private static final String MESSAGE = "secret internal detail";
+  private static final String CAUSE_MESSAGE = "secret cause detail";
+
+  private final MockMvc mockMvc = mockMvcLoggingMessages(false);
 
   @Test
   void notFoundBecomes404() throws Exception {
@@ -66,11 +73,45 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void R2_unexpectedErrorReturnsErrorIdThatIsLogged(CapturedOutput log) throws Exception {
+    String body =
+        mockMvc.perform(get("/unexpected")).andReturn().getResponse().getContentAsString();
+    String errorId = JsonPath.read(body, "$.errorId");
+
+    assertThat(UUID.fromString(errorId)).isNotNull();
+    assertThat(log.getOut()).contains("Unexpected error " + errorId);
+  }
+
+  @Test
+  void R2_logOmitsExceptionMessagesByDefault(CapturedOutput log) throws Exception {
+    mockMvc.perform(get("/unexpected"));
+
+    assertThat(log.getOut())
+        .contains(IllegalStateException.class.getName())
+        .contains("Caused by: " + IllegalArgumentException.class.getName())
+        .doesNotContain(MESSAGE)
+        .doesNotContain(CAUSE_MESSAGE);
+  }
+
+  @Test
+  void R2_devLogsFullException(CapturedOutput log) throws Exception {
+    mockMvcLoggingMessages(true).perform(get("/unexpected"));
+
+    assertThat(log.getOut()).contains(MESSAGE).contains(CAUSE_MESSAGE);
+  }
+
+  @Test
   void springsOwnErrorsGetACode() throws Exception {
     mockMvc
         .perform(post("/not-found"))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+  }
+
+  private static MockMvc mockMvcLoggingMessages(boolean logExceptionMessages) {
+    return MockMvcBuilders.standaloneSetup(new FailingController())
+        .setControllerAdvice(new GlobalExceptionHandler(logExceptionMessages))
+        .build();
   }
 
   private void expectProblem(String path, int status, String code, String detail) throws Exception {
@@ -114,7 +155,7 @@ class GlobalExceptionHandlerTest {
 
     @GetMapping("/unexpected")
     void unexpected() {
-      throw new IllegalStateException("secret internal detail");
+      throw new IllegalStateException(MESSAGE, new IllegalArgumentException(CAUSE_MESSAGE));
     }
   }
 }
