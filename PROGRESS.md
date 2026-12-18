@@ -228,3 +228,17 @@
 - R6-AC3: `docker compose up -d --build --wait` resolved all four build images by digest; `npm run e2e`: 5 passed.
 - R6-AC4: in a scratch clone with the new hook, committing a random fake AWS key was blocked (`RuleID: aws-access-token`, "Commit blocked", exit 1, no commit made). Clone deleted.
 - R6-AC5: `actionlint` reports no problems.
+
+## 2026-12-18 18:10 — R7
+- Result: done (with a commit; see below)
+- First check: a scratch `@Builder @Jacksonized` record already **failed** to compile: "Use of any lombok.experimental feature is flagged according to lombok configuration." Lombok treats `@Jacksonized` as experimental, so `lombok.experimental.flagUsage` already covered it. It also could never compile here for a second reason: it writes Jackson 2 annotations (`com.fasterxml.jackson.databind`), and Spring Boot 4 ships Jackson 3.
+- Key review: the 1.18.48 jar (`lombok/ConfigurationKeys*.class`) lists every `flagUsage` key. Keys not set before:
+  - Allowed annotations, left alone: `builder`, `getter`, `setter`, `requiredArgsConstructor`, `log.slf4j`.
+  - Umbrella keys that would also ban allowed ones, left alone: `anyConstructor` (`@RequiredArgsConstructor`), `log` (`@Slf4j`).
+  - `getter.lazy` is an option of the allowed `@Getter`, not a separate annotation, so it is left alone.
+  - `superBuilder`: Lombok ignores it (found in T3); `ArchitectureTest` bans `@SuperBuilder`.
+  - Experimental features with their own key, **added**: `accessors`, `delegate`, `extensionMethod`, `fieldDefaults`, `fieldNameConstants`, `helper`, `jacksonized`, `onX`, `utilityClass`, `withBy`.
+- Why add keys that are already covered: the spec asks for a key for every non-allowed annotation, and an explicit key keeps the ban if Lombok promotes a feature out of experimental, as it did with `@Builder`. This is why R7 has its own commit, not "change nothing".
+- Each new key proved on its own: with `lombok.experimental.flagUsage` set to `warning` for the test, scratch classes got "Use of @<name> is flagged" for all ten (`@Getter(onMethod=...)` for onX). The experimental setting went back to `error`.
+- R7-AC1: with the final config, a scratch `@Builder @Jacksonized` record fails `./mvnw verify`: "Use of @Jacksonized is flagged according to lombok configuration." Deleted.
+- R7-AC2: a scratch class with `@Slf4j @Getter @Setter @Builder @RequiredArgsConstructor` compiles. Deleted.
