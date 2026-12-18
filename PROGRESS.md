@@ -242,3 +242,9 @@
 - Each new key proved on its own: with `lombok.experimental.flagUsage` set to `warning` for the test, scratch classes got "Use of @<name> is flagged" for all ten (`@Getter(onMethod=...)` for onX). The experimental setting went back to `error`.
 - R7-AC1: with the final config, a scratch `@Builder @Jacksonized` record fails `./mvnw verify`: "Use of @Jacksonized is flagged according to lombok configuration." Deleted.
 - R7-AC2: a scratch class with `@Slf4j @Getter @Setter @Builder @RequiredArgsConstructor` compiles. Deleted.
+
+## 2026-12-18 18:20 — R8
+- Result: done
+- What changed: in `frontend/stylelint.config.js`, the existing `**/*.module.css` override adds `property-disallowed-list: ['/^--/']`, so component CSS can't declare custom properties. Tokens are declared only in `tokens.css`.
+- R8-AC1 proof: a scratch `.module.css` declaring `--gap: 4px;` and using `gap: var(--gap)` failed `./mvnw verify`: `2:3 Disallowed property "--gap" property-disallowed-list`. Deleted.
+- R8-AC2: a module using `gap: var(--space-2)` passes Stylelint. `tokens.css` and `base.css`, which declare custom properties but aren't modules, passed in the same run over `src/**/*.css`.

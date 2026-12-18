@@ -16,7 +16,11 @@ export default {
     'selector-class-pattern': '^[a-z][a-zA-Z0-9]*$',
   },
   overrides: [
-    { files: ['**/*.module.css'], rules: { 'selector-max-type': 0 } },
+    {
+      files: ['**/*.module.css'],
+      // Tokens are defined only in tokens.css.
+      rules: { 'selector-max-type': 0, 'property-disallowed-list': ['/^--/'] },
+    },
     {
       files: ['src/app/theme/tokens.css'],
       rules: { 'color-no-hex': null, 'color-named': null, 'function-disallowed-list': null },
