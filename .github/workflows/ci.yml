@@ -43,6 +43,16 @@ jobs:
       - name: Verify
         run: ./mvnw -B -ntp verify
 
+      # Verify regenerates the API client, but the Docker image is built from the committed one.
+      - name: Check the committed API client is current
+        run: |
+          changes="$(git status --porcelain --untracked-files=all -- frontend/src/api)"
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::The committed API client is out of date. Run ./mvnw verify and commit frontend/src/api."
+            exit 1
+          fi
+
       - name: Start the stack
         run: |
           cp .env.example .env

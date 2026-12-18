@@ -192,3 +192,10 @@
 - Prod proof: a temporary endpoint threw an exception whose message held a fake email, with a cause holding a fake phone number. The backend ran under `prod` through a scratch Compose override outside the repo. The response had an `errorId`. The JSON log line had the same ID, `java.lang.IllegalStateException`, `Caused by: java.lang.IllegalArgumentException` and stack frames, and the whole backend log had 0 matches for either message. The endpoint was deleted and the stack restarted with `dev`; the path now returns 404.
 - Note: the local Docker stack runs with `dev`, so it logs full messages, as D1 allows.
 - Reused: `problem(...)`, `FailingController`, `IntegrationTest`.
+
+## 2026-12-18 17:10 — R3
+- Result: done
+- What changed: in `.github/workflows/ci.yml`, a step right after Verify runs `git status --porcelain --untracked-files=all -- frontend/src/api`. If that prints anything, the step lists the files, prints "Run ./mvnw verify and commit frontend/src/api." and fails.
+- Proof (R3-AC1): renamed `SystemInfoResponse.version` to `buildVersion` (and updated its backend tests and frontend use) and ran `./mvnw verify` without committing `src/api`. Verify passed, and the step's exact command listed ` M frontend/src/api/types.gen.ts` and exited with 1. A new untracked file in `src/api` was also caught. Everything was reverted.
+- R3-AC2: on the clean tree after `./mvnw verify`, the same command exited with 0.
+- R3-AC3: `actionlint` (Docker image, no network) reports no problems.
