@@ -307,3 +307,27 @@
     - R10: `vitest.setup.ts` is in the app config.
     - R11: I used an upward search, not the spec's Surefire property, so IDE runs work too.
   - `REVIEW.md` and `docs/specs/A1-review-fixes.md` are untracked. I didn't commit them, because docs are yours to handle in this spec.
+
+## 2026-12-18 20:15 — Close out the docs (wrap-up step 2)
+- Result: done
+- Owner decision: Q4 option C approved. Recorded as `docs/decisions/0002-migrate-step-runs-only-flyway.md` and in TASKS.md. Not built: the TASKS.md follow-up says to build it before the first scheduled job or startup runner.
+- What changed:
+  - New `docs/decisions/` with 0001 (migrations run as a deployment step, 2026-12-16) and 0002 (option C).
+  - `docs/ARCHITECTURE.md` (owner approved step 2), factual updates only, no rule loosened:
+    - §4.7: how the Lombok bans are enforced.
+    - §5.3: `errorId` on 500s, and 409 for version conflicts.
+    - §5.5: the committed API client and its CI check.
+    - §6: database roles and the `migrate` step.
+    - §8: exception messages are logged only in `dev`; images pinned by digest and actions by commit; npm install scripts off.
+    - §9: no Node types in browser code; component CSS declares no custom properties.
+    - §10: JUnit 6; where Playwright runs.
+    - §11: Stylelint in verify, and the CI steps.
+    - §12: the `migrate` container; logging; scheduled jobs never run in `migrate`.
+  - `docs/specs/A1-foundation.md`: the body now matches what was built (`migrate`, Flyway never in the running app). Status is "in progress until the first green CI run", and a §7 entry points to the review fixes.
+  - `docs/specs/A1-review-fixes.md`: status done; §7 has the decisions that were in PROGRESS.md.
+  - `docs/ROADMAP.md`: the A1.1/A1.2 notes. They stay "in progress" until CI is green (AC13), the one acceptance criterion not yet proven.
+  - `CLAUDE.md`: the owner's "security comes first" rule (until now only in Claude's local memory), and command notes on committing `src/api` and on `-DskipTests`.
+  - `README.md`: the same two command notes.
+  - `TASKS.md`: Q4 resolved, follow-up rewritten, and a note to carry "Follow-ups" and open "Needs owner" items into the next sprint's TASKS.md.
+  - Committed `REVIEW.md` and `docs/specs/A1-review-fixes.md`, so the review and its spec are on the branch.
+- ⚠️ Owner: after the first green CI run, set A1.1 and A1.2 to done in ROADMAP.md and the A1 spec status to done.

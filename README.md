@@ -70,7 +70,9 @@ npm run dev
 | `cd frontend && npm run e2e` | Browser tests, against the running stack. First time only: `npx playwright install chromium` |
 
 After changing an endpoint, run `./mvnw verify`, or `./mvnw -pl backend test` followed by
-`npm run generate-api` in `frontend`, to update the generated API client.
+`npm run generate-api` in `frontend`, to update the generated API client, and commit the
+changed files in `frontend/src/api/`. CI fails if they are out of date. `./mvnw verify -DskipTests`
+fails on purpose, because the frontend needs the API document the backend tests write.
 
 To fix formatting: `./mvnw -pl backend spotless:apply`, and `npm run format` in `frontend`.
 
