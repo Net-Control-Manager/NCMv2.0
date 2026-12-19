@@ -1,0 +1,333 @@
+# PROGRESS: session log
+
+## 2026-12-16 17:49 — T1
+- Result: done. `./mvnw verify` passes; with no modules yet, this proves only that the wrapper and root POM work.
+- What changed: root `pom.xml` (aggregator, no modules yet), Maven wrapper (`only-script`, pinned SHA-256), `.gitattributes`, `.editorconfig`, `.env.example`, folder layout, `target/` added to `.gitignore` (all ARCHITECTURE §8.1 patterns checked). Owner-approved doc fixes: `DOMAIN.md` moved to `docs/`, ROADMAP Current Focus set to A1, compose files placed in the repo root (ARCHITECTURE §2, spec §7).
+- Reused: nothing (first task)
+- Versions (R2), latest stable on 2026-12-16:
+  - T1: Maven 3.10.3, Maven Wrapper 3.3.4. Installed on the dev machine: JDK 25.0.5.1, Node 26.15.0 (LTS).
+  - Candidates, compatibility not tested yet, confirmed by the task that adds each: Spring Boot 4.2.0, Lombok 1.18.48, MapStruct 1.6.3, lombok-mapstruct-binding 0.2.0, Spotless plugin 3.12.0, google-java-format 2.0.0, PMD plugin 3.28.0, JaCoCo 0.8.16, ArchUnit 1.5.1, springdoc 3.3.0, Testcontainers 2.0.5, frontend-maven-plugin 2.0.2.
+- ⚠️ Owner: `java` on the PATH is JDK 11 and `JAVA_HOME` is unset. Set `JAVA_HOME` to `C:\Program Files\Java\jdk-25.0.5.1` so `./mvnw` works in your terminal from T2 onward.
+
+## 2026-12-16 18:02 — T2
+- Result: done. `./mvnw clean verify` passes (4 tests; Spotless, CPD and JaCoCo all run).
+- What changed: `backend` module (Spring Boot 4.2.0, Java 25), `NcmApplication`, Actuator exposing only `health`, JSON logs in `prod`, annotation processors, Spotless, CPD and JaCoCo in `verify`.
+- Reused: Lombok version and plugin defaults from Spring Boot's parent POM
+- Versions confirmed working together: Spring Boot 4.2.0, Lombok 1.18.48 (managed by Boot), MapStruct 1.6.3, lombok-mapstruct-binding 0.2.0, Spotless plugin 3.12.0, google-java-format 2.0.0, PMD plugin 3.28.0 (PMD 7.17.0), JaCoCo 0.8.16.
+- Proofs (R4; violations removed, none committed):
+  - AC7 CPD: two classes sharing a duplicated method → `cpd-check` failed, "CPD 7.17.0 has found 1 duplication".
+  - Spotless: badly formatted class → `spotless:check` failed, "The following files had format violations".
+  - JaCoCo: untested `ProofService` → failed, "lines covered ratio is 0.00, but expected minimum is 0.80".
+  - Annotation processors: MapStruct mapper between two Lombok classes compiled, and the generated code used the Lombok builder and getter.
+  - Profiles: ran the jar. `dev` logs plain text, `prod` logs JSON; `/actuator/health` returns 200 and `/actuator/info` 404 in both.
+- Note for T5: `ActuatorExposureTest` starts the full application, so it will need the shared Testcontainers database.
+- ⚠️ Owner: nothing needed. The build prints JDK warnings caused by Lombok (`sun.misc.Unsafe`) and by the Byte Buddy test agent (dynamic loading). Both are harmless on Java 25 but may break on a future JDK.
+
+## 2026-12-16 18:13 — T3
+- Result: done. `./mvnw clean verify` passes (14 tests, 10 of them architecture rules).
+- What changed: `ArchitectureTest`, `backend/lombok.config`, ArchUnit 1.5.1 (`archunit-junit6`, because Spring Boot 4.2.0 ships JUnit 6).
+- Reused: ArchUnit's built-in field-injection rule
+- Proofs (R4; violations removed, none committed). Each ArchUnit violation failed `./mvnw verify` naming the rule:
+  - AC2: controller using a repository → `AC2_controllersDoNotDependOnRepositories`
+  - AC3: `@Autowired` field → `AC3_noFieldInjection`; `@Data` → compile error "Use of @Data is flagged according to lombok configuration"
+  - `@Autowired` setter → `noAutowiredMethods`
+  - Controller using another feature's service → `controllersDependOnlyOnOwnServicesAndDtos`
+  - Service using another feature's repository → `repositoriesStayInsideTheirFeature`
+  - Service using another feature's entity → `entitiesStayInsideTheirFeature` (stand-in `@Entity`; JPA arrives in T5)
+  - Two features depending on each other → `featuresAreFreeOfCycles`
+  - `common` using a feature → `commonDependsOnNoFeature`
+  - `*Response` outside `dto`, and a `*Request` that isn't a record → `requestsAndResponsesAreRecordsInDtoPackages`
+  - `@SuperBuilder` → `noLombokSuperBuilder`
+  - Every other setting in `lombok.config` fails the compile when its annotation is used. `@CustomLog` fails because it isn't configured, before its ban is reached.
+  - A correct feature using all five allowed Lombok annotations passes every rule.
+- Known gap: Lombok's `@Tolerate` is not blocked. It is a marker that generates no code.
+- Not automated, check in review: "package-private where possible" (§4.4) and where allowed Lombok annotations are used, such as `@Setter` on entities only (§4.7).
+- ⚠️ Owner: one addition to the approved plan, the `noLombokSuperBuilder` rule, because Lombok ignores its own setting for it.
+
+## 2026-12-16 18:25 — T4
+- Result: done. `./mvnw clean verify` passes (14 tests; T4 adds no Java code).
+- What changed: `docker-compose.yml` (`postgres` service only), `docker/postgres/init/01-create-ncm-database.sql`, three password variables in `.env.example`.
+- Reused: nothing
+- Versions: `postgis/postgis:18-3.7` (PostgreSQL 18.7, PostGIS 3.7.0)
+- Checks, run by hand in a throwaway Compose project that has been removed:
+  - AC15: on a fresh volume, database `ncm`, both roles, schema `ncm` (owned by `ncm_migrator`) and PostGIS all exist.
+  - `ncm_migrator` can create tables and sequences, and `CREATE EXTENSION IF NOT EXISTS postgis` succeeds without change (T5's baseline migration needs this).
+  - `ncm_app` can read and write rows and use sequences. It can't create, alter, drop or truncate tables, create temporary tables or schemas, use `public` for tables, or switch to `ncm_migrator`.
+  - Wrong passwords are rejected; Compose refuses to start if a password is missing; rerunning the script succeeds; data survives recreating the container.
+  - AC17: no passwords in the container logs; only placeholders in the repo. T11 adds the gitleaks scan.
+- Note for T5: automate AC15 and AC16 with Testcontainers, using this same script. Connections from inside the container to `127.0.0.1` skip the password check (image default), so password tests must connect from outside it.
+- Note for T5: the default privileges will also let `ncm_app` write to Flyway's history table. Decide there whether to revoke that.
+- ⚠️ Owner: the old `ncm-mysql` container was not changed; the `ncm` project name avoids the conflict.
+
+## 2026-12-16 18:43 — T5
+- Result: done. `./mvnw clean verify` passes (27 tests; both integration test classes share one container and one app context).
+- What changed: datasource as `ncm_app`, Flyway as `ncm_migrator`, migrations V1 and V2, `IntegrationTest` base class, `DatabaseSetupIntegrationTest` (AC12, AC15, AC16), `NCM_DB_URL` in `.env.example`. `ActuatorExposureTest` is now `ActuatorExposureIntegrationTest`, because the app needs a database to start.
+- Reused: the T4 init script and the image name in `docker-compose.yml`, so tests set up the database the same way as the real one
+- Versions (managed by Spring Boot 4.2.0): Flyway 12.11.0, Hibernate 7.4.15, PostgreSQL driver 42.7.14, Testcontainers 2.0.5.
+- Proof for V2: without it, `ncm_app` could read, change and delete the migration history, and `appCannotAccessMigrationHistory` failed. With it, all four are denied.
+- Not added: `hibernate-spatial`. Add it with the first feature that stores a location.
+- Harmless warning at startup: V1 logs "extension postgis already exists, skipping", because the init script creates it first.
+- Known limit: if an environment variable is missing, the app refuses to start but the error doesn't name the variable. T10 will have Compose check them.
+- ⚠️ Owner: the app runs its own migrations (spec §3.2), so the running app also holds the `ncm_migrator` password. `ncm_app`'s limits protect against bugs and SQL injection, not against a full takeover of the app process. Running migrations as a separate step would close that. Decide before production deployment.
+- ⚠️ Owner: `./mvnw verify` now needs Docker running.
+
+## 2026-12-16 18:50 — Owner decision (no code)
+- Result: done
+- What changed: the owner answered the T5 question. Migrations will run as a separate deployment step, so the running app never holds the `ncm_migrator` password. Recorded in spec §7 and added to T10.
+- ⚠️ Owner: T6 is on hold until you say to proceed.
+
+## 2026-12-16 19:08 — T6
+- Result: done. `./mvnw clean verify` passes (38 tests).
+- What changed: domain exceptions and `GlobalExceptionHandler` in `common`; `GET /api/v1/system/info` in `system`; springdoc 3.3.0 (document only, no UI), enabled only in tests; AC14 test.
+- Reused: `IntegrationTest`, Spring's `ResponseEntityExceptionHandler` and `BuildProperties`
+- Every `allowEmptyShould(true)` is gone from `ArchitectureTest`.
+- Pattern to copy: response fields that are always present are marked `@Schema(requiredMode = REQUIRED)`; otherwise the generated TypeScript types make them optional.
+- Not added: Bean Validation. Add `spring-boot-starter-validation` with the first request body.
+- ⚠️ Owner: while planning T4 I read public PostGIS image files from GitHub, which CLAUDE.md forbids. Nothing was sent. You have since allowed read-only lookups for T13 only.
+
+## 2026-12-16 19:13 — T7
+- Result: done. `./mvnw clean verify` passes and now builds, tests and lints the frontend too.
+- What changed: `frontend/` (Vite, React, strict TypeScript, React Router, ESLint, Prettier, Stylelint, Vitest), run from Maven through `frontend/pom.xml`.
+- Reused: nothing (first frontend code)
+- Versions: Node 26.15.0, React 19.3.1, React Router 8.5.5, Vite 8.4.4, Vitest 5.1.2, ESLint 10.17.0, Prettier 3.10.3, Stylelint 18.2.0, frontend-maven-plugin 2.0.2; the rest are pinned in `frontend/package.json`. TypeScript is 6.0.3, not 7, because typescript-eslint 8.76.0 doesn't support 7 yet.
+- Proofs (R4; none committed):
+  - AC4: `color: #ff0000` in a `.module.css` → `./mvnw verify` failed, `color-no-hex`
+  - AC5: a feature importing another feature → `./mvnw verify` failed, `import-x/no-restricted-paths`
+  - Stylelint also rejected named colors, every color function, `!important`, ID selectors, three-level selectors, element selectors and fixed lengths; valid token-only CSS passed.
+  - Prettier and Vitest each fail on a deliberate mistake.
+- Lint-only dependencies the docs don't name: `eslint-plugin-import-x` (AC5), `eslint-plugin-react-hooks`, `eslint-config-prettier`, `stylelint-config-standard`.
+
+## 2026-12-16 19:17 — T8
+- Result: done. `./mvnw clean verify` passes (38 backend and 3 frontend tests).
+- What changed: `npm run generate-api`, the generated client in `src/api/`, `useSystemInfo`, and the page at `/` showing the name and version. The dev server sends `/api` calls to the local Docker stack (T10).
+- Reused: `backend/target/openapi.json` from T6
+- Versions: TanStack Query 5.108.7, @hey-api/openapi-ts 0.99.0.
+- Proof of AC11: renamed `version` in the backend response → `./mvnw verify` failed with "Property 'version' does not exist on type 'SystemInfoResponse'".
+- Security: the generator pulls in outdated `cross-spawn`, `js-yaml` and `semver` with known flaws (build-time only, never shipped). `overrides` in `package.json` force patched versions; `npm audit` reports 0. Remove the overrides once the generator updates them.
+
+## 2026-12-16 19:19 — T9
+- Result: done. `./mvnw clean verify` passes (38 backend and 6 frontend tests, 2 of them for AC10).
+- What changed: `tokens.css` with Day and Night sets, `ThemeToggle` (Radix Switch 1.4.5), `AppLayout` header, tokens-only styles for the system info page.
+- Reused: `SystemInfoPage`, the route list
+- ⚠️ Owner (Q2): all token values are neutral placeholders. `design/` is still empty, so the layout is a plain default too. Both need your designs.
+
+## 2026-12-16 19:26 — T10
+- Result: done. `./mvnw clean verify` passes.
+- What changed: backend and frontend images, nginx config, `migrate` service, `docker-compose.prod.yml`, `docker/scripts/dev-cert.sh`, `NCM_DOMAIN`. Flyway is now off unless the `migrate` service turns it on.
+- Reused: the T4 `postgres` service
+- Versions: eclipse-temurin 25.0.5.1_2 (noble), node 26.15.0-alpine, nginx-unprivileged 1.30.6-alpine.
+- Checked in a throwaway Compose project:
+  - AC8: `https://localhost` serves the page and the API returns the version; `http://localhost` redirects to HTTPS.
+  - AC9: `curl -I --http2 -k https://localhost` answers `HTTP/2 200`.
+  - Hashed assets are cached for a year, `index.html` is never stored, unknown pages reach the React router, missing assets return 404.
+  - The backend connects only as `ncm_app`; migrations were installed by `ncm_migrator`; neither the backend nor nginx has the migrator password.
+  - The API document isn't served. nginx keeps working after a backend restart. A second `up` succeeds.
+- ⚠️ Owner: the production file is checked for valid configuration only. It can't run until there is a domain and a Let's Encrypt certificate.
+
+## 2026-12-16 19:28 — T11
+- Result: done
+- What changed: `.gitleaks.toml`, `.githooks/pre-commit`, setup command in `README.md`. The hook is turned on in this clone.
+- Reused: nothing
+- Version: gitleaks 8.30.1 (Docker image)
+- Proofs, in a scratch clone with random fake values:
+  - AC6: commits containing a fake AWS key and a fake GitHub token were blocked (also with `git commit -a`). An ordinary commit went through.
+  - AC17: a real-looking password in `.env.example` or `docker-compose.yml` was blocked.
+  - With Docker unreachable, the commit was blocked.
+- Audit: no secrets in the full git history (16 commits, all branches) or the current files.
+- ⚠️ Owner: committing now needs Docker running.
+
+## 2026-12-16 19:30 — T12
+- Result: done. `./mvnw clean verify` passes; 4 browser tests pass against the Docker stack.
+- What changed: Playwright 1.66.0 (`frontend/e2e/smoke.spec.ts`, `npm run e2e`): AC8 (version shown, HTTP redirects to HTTPS), AC10 (toggle changes the theme and colors, and is remembered), and no browser errors, which also proves the security headers don't block the page.
+- Reused: the T10 stack
+- Decision: not part of `./mvnw verify`; it runs on demand and in CI.
+
+## 2026-12-16 19:30 — T13
+- Result: done, as far as it can be checked locally. AC13 needs your push.
+- What changed: `.github/workflows/ci.yml` (gitleaks, `./mvnw verify`, Playwright; read-only permissions) and `.github/dependabot.yml` (weekly: Maven, npm, Docker, Compose, GitHub Actions).
+- Reused: the gitleaks image and config, `dev-cert.sh`, `.env.example`
+- Versions, each pinned to an exact commit: actions/checkout 7.0.1, setup-java 6.3.0, setup-node 7.2.0.
+- Checked: actionlint reports no problems; the gitleaks step works on a repository owned by another user, as on GitHub's machines.
+- Not updated by Dependabot: the gitleaks version (in `ci.yml` and `.githooks/pre-commit`, keep them the same) and the Node version in `frontend/pom.xml` and `ci.yml`.
+- ⚠️ Owner, after pushing: confirm the CI run is green (AC13), then make the check required on `main`.
+
+## 2026-12-16 19:33 — T14
+- Result: done. A1 is built; only AC13 is open, and it needs your push.
+- What changed: full `README.md`, updated commands in `CLAUDE.md`, ROADMAP notes.
+- Reused: everything from T1–T13
+- AC1: cloned into a new folder and followed the README: `./mvnw verify` passed (38 backend and 6 frontend tests), the stack started, 4 browser tests passed, and the dev server reached the API. Downloaded packages were already cached on this machine, so CI will be the first run from nothing.
+
+| AC | Covered by |
+|---|---|
+| AC1 | Fresh-clone run (above) |
+| AC2 | `ArchitectureTest.AC2_…`; proof in T3 |
+| AC3 | `ArchitectureTest.AC3_…` and `backend/lombok.config`; proof in T3 |
+| AC4, AC5 | Stylelint and ESLint rules; proofs in T7 |
+| AC6 | `.githooks/pre-commit`; proof in T11 |
+| AC7 | CPD in `backend/pom.xml`; proof in T2 |
+| AC8 | `smoke.spec.ts`; also checked with curl in T10 |
+| AC9 | Checked with curl in T10; no automated test |
+| AC10 | `ThemeToggle.test.tsx` and `smoke.spec.ts` |
+| AC11 | Maven regenerates the client, then compiles; proof in T8 |
+| AC12, AC15, AC16 | `DatabaseSetupIntegrationTest` |
+| AC13 | **Open:** needs a push to GitHub |
+| AC14 | `UnknownPathIntegrationTest` |
+| AC17 | gitleaks rule `ncm-env-password`; proof and audit in T11 |
+
+- ⚠️ Owner, summary of what's open:
+  - Push, confirm CI is green (AC13), then make the check required on `main`.
+  - Q2: real design token values, and designs for `design/`.
+  - Before production: a domain and a Let's Encrypt certificate.
+
+## 2026-12-18 16:45 — R1 (spec A1-review-fixes)
+- Result: done
+- What changed: `GlobalExceptionHandler` maps `OptimisticLockingFailureException` (and its subclass `ObjectOptimisticLockingFailureException`) to 409, code `CONFLICT`, with a fixed message. The exception's own message, which names entities and IDs, is never sent. Tests `R1_optimisticLockFailureBecomes409` and `R1_optimisticLockResponseHidesExceptionMessage`.
+- Reused: the existing `problem(...)` helper and `FailingController` test setup.
+
+## 2026-12-18 17:00 — R2
+- Result: done (owner decision D1)
+- What changed: new setting `ncm.errors.log-exception-messages`, false unless set; only the new `application-dev.yml` sets it to true. Every unexpected error gets a random `errorId`, returned in the 500 response in every profile. With the setting off, the log has the error ID, each exception class in the cause chain and the stack frames, never a message and never the exception object itself. The new package-private class `common/ExceptionSummary` builds that text. The handler gets the setting by constructor injection.
+- Tests: `R2_unexpectedErrorReturnsErrorIdThatIsLogged`, `R2_logOmitsExceptionMessagesByDefault`, `R2_devLogsFullException` (`GlobalExceptionHandlerTest`), and `R2_testProfileLeavesMessageLoggingOff` (`UnexpectedErrorLoggingIntegrationTest`, real `test` profile, R2-AC4).
+- Check: passing the exception to the logger again made `R2_logOmitsExceptionMessagesByDefault` fail. Reverted.
+- Prod proof: a temporary endpoint threw an exception whose message held a fake email, with a cause holding a fake phone number. The backend ran under `prod` through a scratch Compose override outside the repo. The response had an `errorId`. The JSON log line had the same ID, `java.lang.IllegalStateException`, `Caused by: java.lang.IllegalArgumentException` and stack frames, and the whole backend log had 0 matches for either message. The endpoint was deleted and the stack restarted with `dev`; the path now returns 404.
+- Note: the local Docker stack runs with `dev`, so it logs full messages, as D1 allows.
+- Reused: `problem(...)`, `FailingController`, `IntegrationTest`.
+
+## 2026-12-18 17:10 — R3
+- Result: done
+- What changed: in `.github/workflows/ci.yml`, a step right after Verify runs `git status --porcelain --untracked-files=all -- frontend/src/api`. If that prints anything, the step lists the files, prints "Run ./mvnw verify and commit frontend/src/api." and fails.
+- Proof (R3-AC1): renamed `SystemInfoResponse.version` to `buildVersion` (and updated its backend tests and frontend use) and ran `./mvnw verify` without committing `src/api`. Verify passed, and the step's exact command listed ` M frontend/src/api/types.gen.ts` and exited with 1. A new untracked file in `src/api` was also caught. Everything was reverted.
+- R3-AC2: on the clean tree after `./mvnw verify`, the same command exited with 0.
+- R3-AC3: `actionlint` (Docker image, no network) reports no problems.
+
+## 2026-12-18 17:25 — R4
+- Result: done
+- What changed: `backend/pom.xml` has a `maven-clean-plugin` execution (`delete-openapi-document`, `initialize` phase) that deletes only `target/openapi.json`. This is a core plugin whose version comes from the Spring Boot parent (3.5.0), so it is not a new dependency. In `frontend/openapi-ts.config.ts`, the path is now a constant, and the config throws a clear error if the file is missing.
+- Why the config check: openapi-ts 0.99.0 names a missing input ("Input file not found: …openapi.json") but still exits with 0, so the build went on with the old client. Its code returns early on purpose for input errors (`if (inputError) return [];`), and it has no option to change that. An error thrown while the config loads does make it exit with 1.
+- R4-AC1: `./mvnw verify -DskipTests` → NCM Frontend FAILURE in `npm run generate-api`, with the output: `Unexpected error: Error: ../backend/target/openapi.json is missing. Run ./mvnw -pl backend test to create it.`
+- R4-AC2: `./mvnw verify` passes, and `git status` shows no change in `frontend/src/api`.
+- R4-AC3: `./mvnw -pl backend test`, then `cd frontend && npm run generate-api`, works, and `src/api` is unchanged.
+
+## 2026-12-18 17:35 — R5
+- Result: done
+- What changed: `frontend/e2e/smoke.spec.ts` has `AC9_servesHttp2`. It reads `nextHopProtocol` from the page's navigation timing entries and expects `['h2']`. It's type-safe: `instanceof PerformanceNavigationTiming` narrows the type, with no `any` and no lint-disable.
+- R5-AC1: `npm run e2e` against the running stack: 5 passed.
+- R5-AC2 proof: removed `http2 on;` from `docker/nginx/ncm.conf.template` and rebuilt. `AC9_servesHttp2` failed (expected `"h2"`, got `"http/1.1"`), and the other 4 tests passed. The line was restored, the stack rebuilt, and 5 passed.
+- AC9 now has an automated test, which closes the gap noted in T14.
+
+## 2026-12-18 17:50 — R6
+- Result: done
+- What changed: every pulled image is now `tag@sha256:<digest>`. The digest is the multi-platform index digest from `docker buildx imagetools inspect` (Docker Hub only):
+  - `postgis/postgis:18-3.7@sha256:7ef5be7f…2142` (`docker-compose.yml`)
+  - `eclipse-temurin:25.0.5.1_2-jdk-noble@sha256:0538ad25…c210`, `…-jre-noble@sha256:4d4dcd22…2c0e` (`docker/backend.Dockerfile`)
+  - `node:26.15.0-alpine@sha256:df75aada…58d3`, `nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4…df03` (`docker/frontend.Dockerfile`)
+  - `zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0…bb7f`, the same in `.githooks/pre-commit` and `.github/workflows/ci.yml`
+- Tags haven't moved: the locally pulled postgis and gitleaks images have the same digests as Docker Hub now.
+- R6-AC1: `git grep -nE "^\s*FROM |^\s*image:|zricethezav/" -- ":!*.md" | grep -v "@sha256:" | grep -vE "image: ncm-(backend|nginx)$"` prints nothing. The two excluded lines are the names Compose gives the images it builds from our own Dockerfiles. Nothing is pulled for them, so they have no digest; their base images are pinned. The only `docker run` commands are the two gitleaks calls, both pinned.
+- R6-AC2: `./mvnw verify` passes. `IntegrationTest` parses `tag@sha256:` without change, and Testcontainers started `postgis/postgis:18-3.7@sha256:7ef5be…`.
+- R6-AC3: `docker compose up -d --build --wait` resolved all four build images by digest; `npm run e2e`: 5 passed.
+- R6-AC4: in a scratch clone with the new hook, committing a random fake AWS key was blocked (`RuleID: aws-access-token`, "Commit blocked", exit 1, no commit made). Clone deleted.
+- R6-AC5: `actionlint` reports no problems.
+
+## 2026-12-18 18:10 — R7
+- Result: done (with a commit; see below)
+- First check: a scratch `@Builder @Jacksonized` record already **failed** to compile: "Use of any lombok.experimental feature is flagged according to lombok configuration." Lombok treats `@Jacksonized` as experimental, so `lombok.experimental.flagUsage` already covered it. It also could never compile here for a second reason: it writes Jackson 2 annotations (`com.fasterxml.jackson.databind`), and Spring Boot 4 ships Jackson 3.
+- Key review: the 1.18.48 jar (`lombok/ConfigurationKeys*.class`) lists every `flagUsage` key. Keys not set before:
+  - Allowed annotations, left alone: `builder`, `getter`, `setter`, `requiredArgsConstructor`, `log.slf4j`.
+  - Umbrella keys that would also ban allowed ones, left alone: `anyConstructor` (`@RequiredArgsConstructor`), `log` (`@Slf4j`).
+  - `getter.lazy` is an option of the allowed `@Getter`, not a separate annotation, so it is left alone.
+  - `superBuilder`: Lombok ignores it (found in T3); `ArchitectureTest` bans `@SuperBuilder`.
+  - Experimental features with their own key, **added**: `accessors`, `delegate`, `extensionMethod`, `fieldDefaults`, `fieldNameConstants`, `helper`, `jacksonized`, `onX`, `utilityClass`, `withBy`.
+- Why add keys that are already covered: the spec asks for a key for every non-allowed annotation, and an explicit key keeps the ban if Lombok promotes a feature out of experimental, as it did with `@Builder`. This is why R7 has its own commit, not "change nothing".
+- Each new key proved on its own: with `lombok.experimental.flagUsage` set to `warning` for the test, scratch classes got "Use of @<name> is flagged" for all ten (`@Getter(onMethod=...)` for onX). The experimental setting went back to `error`.
+- R7-AC1: with the final config, a scratch `@Builder @Jacksonized` record fails `./mvnw verify`: "Use of @Jacksonized is flagged according to lombok configuration." Deleted.
+- R7-AC2: a scratch class with `@Slf4j @Getter @Setter @Builder @RequiredArgsConstructor` compiles. Deleted.
+
+## 2026-12-18 18:20 — R8
+- Result: done
+- What changed: in `frontend/stylelint.config.js`, the existing `**/*.module.css` override adds `property-disallowed-list: ['/^--/']`, so component CSS can't declare custom properties. Tokens are declared only in `tokens.css`.
+- R8-AC1 proof: a scratch `.module.css` declaring `--gap: 4px;` and using `gap: var(--gap)` failed `./mvnw verify`: `2:3 Disallowed property "--gap" property-disallowed-list`. Deleted.
+- R8-AC2: a module using `gap: var(--space-2)` passes Stylelint. `tokens.css` and `base.css`, which declare custom properties but aren't modules, passed in the same run over `src/**/*.css`.
+
+## 2026-12-18 18:35 — R9
+- Result: done
+- Reproduced first: with a scratch feature importing from `system`, `eslint -c frontend/eslint.config.js frontend/src` from the repo root failed to load the config: `ENOENT: no such file or directory, scandir '…\NCMv2.0\src\features'`.
+- What changed in `frontend/eslint.config.js`: `frontendDir = import.meta.dirname`. The features folder is read from `join(frontendDir, 'src/features')`, and `import-x/no-restricted-paths` has `basePath: frontendDir`.
+- Also fixed (same cause, not named in the spec): once the config loaded from the root, the ignore list was read relative to the root, so the generated `src/api` was linted (38 extra errors). The global ignores are now a config object with `basePath: frontendDir` (ESLint 10 supports it), which replaced the `globalIgnores()` helper. The patterns didn't change.
+- R9-AC1 proof: with the scratch cross-feature import, `npx eslint src` from `frontend/` and `eslint -c frontend/eslint.config.js frontend/src frontend/e2e frontend/*.ts frontend/*.js` from the root each reported exactly 1 problem, the AC5 message. The import was removed. On the clean tree, `npx eslint .` from `frontend/` and `eslint -c frontend/eslint.config.js frontend` from the root both exit with 0, so `dist` and `src/api` are ignored.
+- R9-AC2: `./mvnw verify` passes.
+
+## 2026-12-18 18:55 — R10
+- Result: done (first attempt)
+- What changed: `frontend/tsconfig.json` is now a solution file that references `tsconfig.app.json` (`src/` and `vitest.setup.ts`, types `vite/client` only) and `tsconfig.node.json` (`e2e/` and the root `*.ts`/`*.js` config files, types `node`). Both keep every earlier compiler option. The `build` script is `tsc -b && vite build`. Build info goes to `node_modules/.tmp/`, as in Vite's template.
+- Decision: `vitest.setup.ts` goes in the app config, because it loads the jest-dom matcher types that the tests under `src/` use, and it runs in jsdom, not as a Node tool.
+- R10-AC1 proof: `export const scratchMode = process.env.NODE_ENV;` in `src/` failed `./mvnw verify` with `src/scratchNode.ts(1,28): error TS2591: Cannot find name 'process'`. Removed.
+- R10-AC2: `tsc -b` and `eslint .` pass. A deliberate floating promise in `src/`, `e2e/` and a root `.ts` file got `@typescript-eslint/no-floating-promises` in all three, so `projectService` resolves every file and `strictTypeChecked` still works. `./mvnw verify` passes, and `src/api` is unchanged. The Docker build runs `tsc -b && vite build`, and `npm run e2e`: 5 passed.
+
+## 2026-12-18 19:10 — R11
+- Result: done (the problem reproduced)
+- Reproduced: with Surefire's `workingDirectory` temporarily set to the repo root (uncommitted `backend/pom.xml` change), `SystemInfoIntegrationTest` failed: `FileNotFoundException: ..\docker-compose.yml`.
+- What changed: `IntegrationTest` finds the repository root once (`REPOSITORY_ROOT`): it looks for `docker-compose.yml` in the working directory, then in each parent folder. Both the compose-file path and the init-scripts path are built from it.
+- Decision: the spec's example fix, a Surefire `systemPropertyVariables` entry, would fix only Maven runs. IDE test runners (VS Code, IntelliJ) don't read Surefire's settings, and the IDE is the case this task is about. Looking upward from the working directory works under any runner and needs no build setting.
+- R11-AC1: `SystemInfoIntegrationTest` and `DatabaseSetupIntegrationTest` (which needs the init scripts) pass with the root as working directory (14 tests, temporary Surefire setting, then removed) and from `backend/` (14 tests). Full `./mvnw verify` passes.
+
+## 2026-12-18 19:30 — R12 (analysis only)
+- Result: done. The problem is real.
+- Reproduction (R12-AC1): added a throwaway `@Configuration @EnableScheduling` class with a `@Scheduled(fixedDelay = 60000)` job and an `ApplicationRunner`, both only logging. Then ran `docker compose up -d --build --wait --wait-timeout 120`:
+  - `migrate` log: Flyway "Schema "ncm" is up to date", "Started NcmApplication", then "THROWAWAY startup runner ran" and "THROWAWAY scheduled job ran" (again a minute later). The process never exited.
+  - After 2 min 9 s Compose gave up: `Container ncm-backend-1 not started: condition "service_completed_successfully" of service "migrate" not met` / `timeout waiting for dependencies`, exit 1.
+  - `docker compose ps -a`: `backend Created`, `migrate Up 2 minutes`, `nginx Up`, `postgres Up (healthy)`.
+  - Compose had already removed the old backend container, so the API was down: `/api/v1/system/info` returned 502, while `/` (static files) still returned 200.
+  - The live threads in `migrate` included `scheduling-1` and `HikariPool-1` (a non-daemon scheduler and the database pool). Its environment held both `NCM_MIGRATOR_PASSWORD` and `NCM_APP_PASSWORD` (names checked only, not values). So the startup runner ran in a process that has the migrator password.
+- Restored: the throwaway class was deleted and the stack rebuilt. `migrate Exited (0)`, `backend healthy`, the API returns 200, and `npm run e2e`: 5 passed.
+- Owner question Q4 is in TASKS.md "Needs owner", in plain language, with the follow-up in "Follow-ups". Options: A, a migrate-only profile; B, the official Flyway image; C (found here, recommended), a small separate entry point in our own jar. C runs only Flyway's Java API, with Spring Boot's Flyway version, and starts through Spring Boot's `PropertiesLauncher` (`-Dloader.main=…`). C isn't built or tried yet; check that it starts as expected when it is built.
+- R12-AC3: no production code or Compose change is committed. This commit has only TASKS.md and PROGRESS.md.
+
+## 2026-12-18 19:45 — R13
+- Result: done
+- What changed: every item in spec §R13 is now in TASKS.md "Follow-ups", one line each, naming its trigger. Also added there:
+  - from R4: the openapi-ts file check can go if openapi-ts starts failing on a missing input itself;
+  - from R7: re-check Lombok's `flagUsage` keys when Lombok is updated;
+  - from R12: resolve Q4 before the first `@Scheduled` job or startup runner;
+  - from older entries that were only here: the JDK warnings from Lombok and Byte Buddy (T2), and `docker-compose.prod.yml` never having been run (T10).
+- R13-AC1: I searched PROGRESS.md for open items. Every one is now in TASKS.md, or already in "Needs owner" (Q2 design tokens, AC13 after push). The T5 note about the app holding the migrator password was closed by the T10 `migrate` service.
+
+## 2026-12-18 19:45 — Summary: spec A1-review-fixes
+- Done: R1–R13, 13 commits on `sprint/2026-12-16`, one per task. R7 has its own commit because it added keys (see R7).
+- Blocked: none.
+- Final state: `./mvnw verify` passes (44 backend tests, plus the frontend checks). The Docker stack starts, and `npm run e2e` passes 5 tests, including the new `AC9_servesHttp2`. No file under `docs/`, and not `README.md`, was changed (`git diff d5dd7eb HEAD -- docs README.md` is empty).
+- R12 result: the problem is real. With a scheduled job, `migrate` never exits, the backend never starts, and the API is down (502) after a deployment. Startup work also runs with the migrator password. Owner question Q4 is in TASKS.md, and option C is recommended.
+- ⚠️ Owner:
+  - Q4 (TASKS.md): choose how database updates run, before the first scheduled job.
+  - Decisions to move into the docs (the spec says they go here, not in a spec):
+    - R2: the `dev` profile now has `application-dev.yml`, and 500 responses carry an `errorId`.
+    - R4: openapi-ts doesn't fail on a missing input, hence the check in its config.
+    - R7: experimental Lombok features are now banned by their own keys too.
+    - R9: the ESLint ignore list also needed `basePath`.
+    - R10: `vitest.setup.ts` is in the app config.
+    - R11: I used an upward search, not the spec's Surefire property, so IDE runs work too.
+  - `REVIEW.md` and `docs/specs/A1-review-fixes.md` are untracked. I didn't commit them, because docs are yours to handle in this spec.
+
+## 2026-12-18 20:15 — Close out the docs (wrap-up step 2)
+- Result: done
+- Owner decision: Q4 option C approved. Recorded as `docs/decisions/0002-migrate-step-runs-only-flyway.md` and in TASKS.md. Not built: the TASKS.md follow-up says to build it before the first scheduled job or startup runner.
+- What changed:
+  - New `docs/decisions/` with 0001 (migrations run as a deployment step, 2026-12-16) and 0002 (option C).
+  - `docs/ARCHITECTURE.md` (owner approved step 2), factual updates only, no rule loosened:
+    - §4.7: how the Lombok bans are enforced.
+    - §5.3: `errorId` on 500s, and 409 for version conflicts.
+    - §5.5: the committed API client and its CI check.
+    - §6: database roles and the `migrate` step.
+    - §8: exception messages are logged only in `dev`; images pinned by digest and actions by commit; npm install scripts off.
+    - §9: no Node types in browser code; component CSS declares no custom properties.
+    - §10: JUnit 6; where Playwright runs.
+    - §11: Stylelint in verify, and the CI steps.
+    - §12: the `migrate` container; logging; scheduled jobs never run in `migrate`.
+  - `docs/specs/A1-foundation.md`: the body now matches what was built (`migrate`, Flyway never in the running app). Status is "in progress until the first green CI run", and a §7 entry points to the review fixes.
+  - `docs/specs/A1-review-fixes.md`: status done; §7 has the decisions that were in PROGRESS.md.
+  - `docs/ROADMAP.md`: the A1.1/A1.2 notes. They stay "in progress" until CI is green (AC13), the one acceptance criterion not yet proven.
+  - `CLAUDE.md`: the owner's "security comes first" rule (until now only in Claude's local memory), and command notes on committing `src/api` and on `-DskipTests`.
+  - `README.md`: the same two command notes.
+  - `TASKS.md`: Q4 resolved, follow-up rewritten, and a note to carry "Follow-ups" and open "Needs owner" items into the next sprint's TASKS.md.
+  - Committed `REVIEW.md` and `docs/specs/A1-review-fixes.md`, so the review and its spec are on the branch.
+- ⚠️ Owner: after the first green CI run, set A1.1 and A1.2 to done in ROADMAP.md and the A1 spec status to done.

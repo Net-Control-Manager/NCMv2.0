@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to commits: a version tag can be moved to other code, a commit can't.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the full history
+          persist-credentials: false
+
+      - name: Scan for secrets
+        run: >-
+          docker run --rm --network none --volume "$PWD:/repo:ro"
+          zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git --no-banner --redact --verbose /repo
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Verify
+        run: ./mvnw -B -ntp verify
+
+      # Verify regenerates the API client, but the Docker image is built from the committed one.
+      - name: Check the committed API client is current
+        run: |
+          changes="$(git status --porcelain --untracked-files=all -- frontend/src/api)"
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::The committed API client is out of date. Run ./mvnw verify and commit frontend/src/api."
+            exit 1
+          fi
+
+      - name: Start the stack
+        run: |
+          cp .env.example .env
+          ./docker/scripts/dev-cert.sh
+          docker compose up -d --build --wait
+
+      - name: Browser smoke test
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs

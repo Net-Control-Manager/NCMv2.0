@@ -1,0 +1,40 @@
+/* Placeholder values until the owner supplies the real ones (spec A1, Q2). */
+
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 2rem;
+  --font-family-base: system-ui, sans-serif;
+  --font-size-base: 1rem;
+  --font-size-title: 2rem;
+  --radius-full: 999px;
+  --size-page: 40rem;
+  --size-switch-width: 3rem;
+  --size-switch-thumb: 1.25rem;
+  --size-outline: 2px;
+}
+
+[data-theme='day'] {
+  color-scheme: light;
+
+  --color-background: #fff;
+  --color-text: #1f2328;
+  --color-text-muted: #59636e;
+  --color-danger: #b42318;
+  --color-control: #6e7781;
+  --color-control-active: #0b5cad;
+  --color-control-thumb: #fff;
+}
+
+[data-theme='night'] {
+  color-scheme: dark;
+
+  --color-background: #14171a;
+  --color-text: #e6e9ec;
+  --color-text-muted: #a3adb8;
+  --color-danger: #ff9b8f;
+  --color-control: #7d8791;
+  --color-control-active: #6cb0f5;
+  --color-control-thumb: #14171a;
+}

@@ -39,9 +39,11 @@
 /
 ├── backend/                 Spring Boot app (Maven module)
 ├── frontend/                React app (Vite)
-├── docker/                  Dockerfiles, nginx config, compose files
+├── docker/                  Dockerfiles, nginx config
 ├── docs/                    PRODUCT.md, ARCHITECTURE.md, ROADMAP.md, specs/, decisions/
 ├── design/                  UI designs (PNG / HTML) — source of truth for visuals
+├── docker-compose.yml       local dev stack
+├── docker-compose.prod.yml  production stack
 ├── CLAUDE.md
 ├── TASKS.md
 ├── PROGRESS.md
@@ -159,7 +161,7 @@ Allowed, restricted to this list:
 | `@Builder` | non-entity classes only |
 | `@Slf4j` | anywhere logging is needed |
 
-**Banned:** `@Data`, `@Value`, `@SneakyThrows`, `val`/`var`, `@EqualsAndHashCode` and `@ToString` on entities, and any annotation not in the allowed list. DTOs are records and need no Lombok.
+**Banned:** `@Data`, `@Value`, `@SneakyThrows`, `val`/`var`, `@EqualsAndHashCode` and `@ToString` on entities, and any annotation not in the allowed list. DTOs are records and need no Lombok. Enforced by `backend/lombok.config`, which fails the compile, and for `@SuperBuilder` (which Lombok's own setting misses) by `ArchitectureTest`.
 
 **Build:** Lombok, MapStruct and `lombok-mapstruct-binding` are declared explicitly in `maven-compiler-plugin` `annotationProcessorPaths`, Lombok first. Lombok version ≥ 1.18.42 (Java 25 support).
 
@@ -193,6 +195,7 @@ Allowed, restricted to this list:
 ### 5.3 Errors
 - All errors use **RFC 9457 Problem Details** (`ProblemDetail`), produced only by `common.GlobalExceptionHandler`.
 - Include a stable machine-readable `code` property (e.g. `CALLSIGN_ALREADY_IN_NET`) the frontend can switch on.
+- Unexpected errors return a generic 500 with an `errorId` property. The same ID is logged, so a user's report can be matched to the log (§8). A version conflict (`OptimisticLockingFailureException`) returns 409 with code `CONFLICT` and a fixed message, never the exception's own.
 
 ### 5.4 Lists
 - Collections are paginated (`page`, `size`, `sort`) unless the spec states the list is inherently small (e.g. entries in one net).
@@ -201,6 +204,7 @@ Allowed, restricted to this list:
 - springdoc generates the OpenAPI spec from the controllers.
 - The frontend's API client and types are **generated** from that spec, never hand-written.
 - CI fails if the frontend doesn't compile against freshly generated types.
+- The generated client in `frontend/src/api/` is committed, because the Docker build uses it. CI fails if it differs from a freshly generated one, and the frontend build fails if the OpenAPI document is missing.
 
 ### 5.6 Domain exceptions
 `common` defines: `NotFoundException`, `PermissionDeniedException`, `BusinessRuleException(code, message)`, `ConflictException`. Services throw these; only the global handler converts them to HTTP.
@@ -217,6 +221,8 @@ Allowed, restricted to this list:
 - `NetTimelineEntry` is **append-only**: no update or delete code paths exist for it, at any layer.
 - Naming: tables and columns `snake_case`; entities/fields `camelCase`.
 - `hibernate.ddl-auto` is `validate` in every profile. Schema comes only from Flyway.
+- Database roles: `ncm_migrator` owns the `ncm` schema and is used only by migrations. `ncm_app`, used by the running app, can read and write rows but can never change the schema, and can't see Flyway's history table.
+- Migrations are a deployment step, not part of starting the app. A one-off `migrate` container applies them and exits, and the backend starts only if it succeeded. The running app never has the `ncm_migrator` password (decisions 0001 and 0002 in `docs/decisions/`).
 
 ---
 
@@ -238,12 +244,14 @@ Allowed, restricted to this list:
 - Authorization checks live in services (or method security on service methods), never only in the frontend.
 - Passwords hashed with Spring Security's default `DelegatingPasswordEncoder`.
 - Never log personal data: emails, phone numbers, passwords, codes, locations.
+- Unexpected errors are logged with exception messages only in `dev` (`ncm.errors.log-exception-messages`). Every other profile logs only the error ID, the exception class names and the stack frames, because messages can contain personal data (database errors quote row values).
 
 ### 8.1 Secrets
 - No credentials, keys or passwords in the repository: not in code, `application*.yml`, Dockerfiles, compose files, tests or docs.
 - All secrets come from environment variables. `.env.example` lists every variable with placeholder values; real `.env` files are git-ignored.
 - **gitleaks** runs as a pre-commit hook and as a CI step; CI fails on any finding.
 - GitHub secret scanning and push protection are enabled on the repository.
+- Supply chain: container images are pinned by digest (`tag@sha256:…`) and GitHub Actions by commit, because a tag can be moved. npm doesn't run dependencies' install scripts (`frontend/.npmrc`).
 - `.gitignore` includes `.env`, `.env.*` (except `.env.example`), `*.pem`, `*.key`, `*.p12` from the first commit.
 - If a secret is ever committed, it is treated as compromised: rotate it at its source. Removing it from git history is not sufficient.
 - Where secrets live at runtime: see §12.
@@ -267,6 +275,8 @@ frontend/src/
 ```
 A feature never imports from another feature's folder; shared code moves to `components/`, `hooks/` or `lib/`.
 
+Browser code (`src/`) is type-checked without Node types (`tsconfig.app.json`), so `process` or `Buffer` there is a type error. Code that runs in Node (config files, `e2e/`) uses `tsconfig.node.json`.
+
 ### 9.2 State
 - **Server data:** TanStack Query is the only place server data is held. Components never copy server data into local or global state.
 - **Live updates:** WebSocket events update or invalidate the TanStack Query cache; components re-render from the cache.
@@ -289,6 +299,7 @@ A feature never imports from another feature's folder; shared code moves to `com
 - **Plain, human-readable CSS.** Each component has its own `ComponentName.module.css` next to it.
 - **Design tokens** in `frontend/src/app/theme/tokens.css`: every color, spacing value, font size, radius and shadow is a CSS custom property, defined once for Day mode (`[data-theme="day"]`) and once for Night mode (`[data-theme="night"]`). Switching modes changes only the `data-theme` attribute.
 - Component CSS uses **only tokens** for colors, spacing and type — no hard-coded values. Stylelint enforces this and fails the build otherwise.
+- Custom properties (tokens) are declared only in `tokens.css`. A `.module.css` file may use them but never declare its own; Stylelint enforces this.
 - Shared visual patterns (buttons, form fields, panels, badges) are shared components in `components/`, not repeated CSS.
 - **Radix UI primitives** (unstyled) for dialogs, menus, tabs, popovers and similar interactive widgets, styled with our own CSS Modules. Don't build these behaviors by hand.
 - No inline `style={{…}}` except for values computed at runtime (e.g. map positioning).
@@ -309,7 +320,7 @@ A feature never imports from another feature's folder; shared code moves to `com
 Every acceptance criterion in a spec maps to at least one test, named after it.
 
 **Backend**
-- JUnit 5 + AssertJ.
+- JUnit 6 + AssertJ.
 - Service unit tests for every business rule.
 - `@WebMvcTest` per controller: happy path, validation error, unauthorized/forbidden.
 - Integration tests with **Testcontainers** using the real PostgreSQL 18 + PostGIS image (never H2).
@@ -318,7 +329,7 @@ Every acceptance criterion in a spec maps to at least one test, named after it.
 
 **Frontend**
 - Vitest + Testing Library for components and hooks.
-- Playwright end-to-end for key flows, including a **two-browser live-update test** (one user acts, the other sees it).
+- Playwright end-to-end for key flows, including a **two-browser live-update test** (one user acts, the other sees it). It runs on demand and in CI against the Docker stack, not in `./mvnw verify`.
 
 **Rules**
 - Never modify or delete a test to make it pass unless the task explicitly says the test is wrong.
@@ -328,26 +339,26 @@ Every acceptance criterion in a spec maps to at least one test, named after it.
 
 ## 11. Build, quality gates, CI
 
-- `./mvnw verify` from the root is **the definition of done**. It runs: backend compile, Spotless check (google-java-format), PMD CPD, unit + integration tests, ArchUnit, JaCoCo threshold, OpenAPI generation, frontend type generation, ESLint, Prettier check, TypeScript compile, Vitest.
-- GitHub Actions runs the same command on every push and pull request. `main` is protected; merges require green CI.
+- `./mvnw verify` from the root is **the definition of done**. It runs: backend compile, Spotless check (google-java-format), PMD CPD, unit + integration tests, ArchUnit, JaCoCo threshold, OpenAPI generation, frontend type generation, ESLint, Prettier check, Stylelint, TypeScript compile, Vitest.
+- GitHub Actions runs on every push and pull request: gitleaks, the same `./mvnw verify`, a check that the committed API client is current, then the Playwright tests against the Docker stack. `main` is protected; merges require green CI.
 
 ---
 
 ## 12. Docker, environments, operations
 
-- Every runtime piece is its own container: `postgres` (PostgreSQL 18 + PostGIS), `backend` (Spring Boot), `nginx` (serves the React build, proxies `/api` and `/ws` to backend). All on one domain.
+- Every runtime piece is its own container: `postgres` (PostgreSQL 18 + PostGIS), `backend` (Spring Boot), `migrate` (one-off: applies database migrations, then exits; see §6), `nginx` (serves the React build, proxies `/api` and `/ws` to backend). All on one domain.
 - Containers talk over a Docker network by service name; only nginx exposes ports to the host.
 - Postgres data lives in a named volume. Backups: scheduled `pg_dump` to a location outside the container (schedule and destination to be defined in ops docs).
 - `docker-compose.yml` for local dev; `docker-compose.prod.yml` for the Ubuntu server. Nothing may depend on Ubuntu specifics, so a move to AWS (e.g. ECS + RDS) only changes deployment config.
 - Spring profiles: `dev`, `test`, `prod`. Config differences live in profile YAML; secrets only in env vars.
 - **Runtime secrets:** on the server, a `.env` file outside the repository (e.g. `/opt/ncm/.env`, owned by root, `chmod 600`), loaded by Docker Compose. CI/deploy secrets live in GitHub repository secrets. Owner keeps master copies in a password manager. The app reads only environment variables, so moving to Docker secrets or AWS Parameter Store changes deployment config only.
-- Logging: plain text in `dev`, JSON in `prod` (SLF4J/Logback). Never log personal data.
+- Logging: plain text in `dev`, JSON in `prod` (SLF4J/Logback). Never log personal data; exception messages only in `dev` (§8).
 - **HTTPS everywhere.** nginx terminates TLS with a Let's Encrypt certificate, renewed automatically (certbot container or scheduled job). HTTP on port 80 only redirects to HTTPS. Domain name: **TBD** — never hard-code it; read it from configuration/env.
 - **HTTP/2** enabled at nginx (`listen 443 ssl;` + `http2 on;`). nginx → backend stays HTTP/1.1 on the internal Docker network.
 - nginx forwards WebSocket upgrades on `/ws` (passes `Upgrade`/`Connection` headers) with timeouts long enough for idle console connections.
 - Built frontend assets use hashed filenames and long-lived cache headers; `index.html` is never cached.
 - Health: Spring Boot Actuator `/actuator/health` (only health exposed publicly).
-- Scheduled jobs (FCC sync, weather polling): `@Scheduled`, in the owning feature's package.
+- Scheduled jobs (FCC sync, weather polling): `@Scheduled`, in the owning feature's package. They and any startup work must never run in the `migrate` step (decision 0002).
 - Caching: Caffeine for external lookups (FCC, NWS, APRS). No distributed cache.
 
 ---

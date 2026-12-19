@@ -1,0 +1,64 @@
+server_tokens off;
+
+server {
+    listen 8080;
+    server_name ${NCM_DOMAIN};
+    return 301 https://${NCM_DOMAIN}$request_uri;
+}
+
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name ${NCM_DOMAIN};
+
+    ssl_certificate ${NCM_TLS_CERTIFICATE};
+    ssl_certificate_key ${NCM_TLS_CERTIFICATE_KEY};
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    root /usr/share/nginx/html;
+
+    # Locations that add their own headers keep these too.
+    add_header_inherit merge;
+    add_header Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    # Empty in development, and nginx then leaves the header out.
+    add_header Strict-Transport-Security "${NCM_HSTS}" always;
+
+    # Docker's DNS. Looking the backend up per request keeps nginx working after a backend restart.
+    resolver 127.0.0.11 valid=10s;
+    set $backend http://backend:8080;
+
+    location /api/ {
+        proxy_pass $backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Used from A2.
+    # location /ws {
+    #     proxy_pass $backend;
+    #     proxy_http_version 1.1;
+    #     proxy_set_header Upgrade $http_upgrade;
+    #     proxy_set_header Connection "upgrade";
+    #     proxy_set_header Host $host;
+    #     proxy_read_timeout 1h;
+    # }
+
+    # File names contain a hash of their content, so a changed file always has a new name.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location = /index.html {
+        add_header Cache-Control "no-store";
+    }
+
+    # Any other path belongs to the React router.
+    location / {
+        try_files $uri /index.html;
+    }
+}

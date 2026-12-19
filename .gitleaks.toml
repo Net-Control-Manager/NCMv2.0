@@ -1,0 +1,14 @@
+title = "NCM secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "ncm-env-password"
+description = "A real value for one of the passwords that belong in .env only."
+regex = '''(?:POSTGRES|NCM_[A-Z_]+)_PASSWORD\s*[:=]\s*["']?([^\s"'$]{6,})'''
+keywords = ["_password"]
+
+[[rules.allowlists]]
+description = "Placeholders in .env.example"
+regexes = ['''change-me-''']

@@ -1,0 +1,6 @@
+dist
+target
+src/api
+package-lock.json
+playwright-report
+test-results

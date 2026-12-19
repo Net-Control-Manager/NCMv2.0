@@ -1,0 +1,24 @@
+# Production settings on top of docker-compose.yml:
+#   docker compose --env-file /opt/ncm/.env -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  postgres:
+    restart: unless-stopped
+
+  migrate:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    restart: unless-stopped
+
+  nginx:
+    environment:
+      NCM_TLS_CERTIFICATE: /etc/letsencrypt/live/${NCM_DOMAIN}/fullchain.pem
+      NCM_TLS_CERTIFICATE_KEY: /etc/letsencrypt/live/${NCM_DOMAIN}/privkey.pem
+      NCM_HSTS: max-age=31536000
+    volumes: !override
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    restart: unless-stopped

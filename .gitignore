@@ -189,3 +189,10 @@ dist
 *.pem
 *.key
 *.p12
+
+# Maven build output
+target/
+
+# Playwright output
+playwright-report/
+test-results/

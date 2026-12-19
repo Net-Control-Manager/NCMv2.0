@@ -1,0 +1,5 @@
+.header {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3);
+}

@@ -1,19 +1,19 @@
 # Net Control Manager - Roadmap
 
 ## Current Focus
-**Milestone:** NONE - Planning
-**Feature:** NONE - Planning
-**Spec:** NONE - Planning
-**Sprint Tasks:** NONE - Planning
+**Milestone:** M.A1 - Foundation
+**Feature:** A1 - Foundation (A1.1, A1.2)
+**Spec:** `docs/specs/A1-foundation.md`
+**Sprint Tasks:** `TASKS.md`
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
 
 ## M.A1 - Foundation
-| Code | Feature              | Status  | Notes |
-|------|----------------------|---------|-------|
-| A1.1 | Docker Architecture  | planned |       |
-| A1.2 | Project Architecture | planned |       |
-| A1.3 | Email Notifications  | planned |       |
+| Code | Feature              | Status      | Notes |
+|------|----------------------|-------------|-------|
+| A1.1 | Docker Architecture  | in progress | Built, reviewed and review fixes done (`A1-review-fixes.md`). Set to done after the first green CI run (AC13) |
+| A1.2 | Project Architecture | in progress | Built, reviewed and review fixes done (`A1-review-fixes.md`). Set to done after the first green CI run (AC13) |
+| A1.3 | Email Notifications  | planned     |       |
 
 ## M.A2 - Users, Stations, & Auth
 | Code | Feature                 | Status  | Notes |
@@ -36,7 +36,6 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A4 - Net Console Backend
 | Code    | Feature                         | Status    | Notes   |
 |---------|---------------------------------|-----------|---------|
-| ------- | ------------------------------- | --------- | ------- |
 | A4.1    | Nets                            | planned   |         |
 | A4.2    | Net ACL                         | planned   |         |
 | A4.3    | Net Timeline                    | planned   |         |
@@ -115,7 +114,7 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 - Station Location Interface should be a generic user live-location interface which can be used by M.B4 location upgrades.
 
 ## M.B4 - Station Location Upgrade
-| Code | Feature              | Status  | Notes |
+| Code | Feature              | Status      | Notes |
 |------|----------------------|---------|-------|
 | B4.1 | User Browser GPS     | planned |       |
 | B4.2 | Nearest Cross-Street | planned |       |
@@ -133,7 +132,7 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 | B5.7 | Station - Alert Notifications  | planned |       |
 
 ## M.C1 - Winlink Integration
-| Code | Feature              | Status  | Notes |
+| Code | Feature              | Status      | Notes |
 |------|----------------------|---------|-------|
 | C1.1 | System Email IO      | planned |       |
 | C1.2 | NCO Outbound Winlink | planned |       |

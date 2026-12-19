@@ -1,0 +1,103 @@
+name: ncm
+
+# Shared limits: no extra Linux privileges, and no way to gain any.
+x-locked-down: &locked-down
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-backend: &backend
+  <<: *locked-down
+  image: ncm-backend
+  build:
+    context: .
+    dockerfile: docker/backend.Dockerfile
+  read_only: true
+  tmpfs: [/tmp]
+
+services:
+  postgres:
+    image: postgis/postgis:18-3.7@sha256:7ef5be7f9886f2e5d47862ab9beb1f69e773e72d0148efaf77354784ed532142
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [database]
+    healthcheck:
+      # TCP on purpose: the temporary server that runs the init scripts only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applies database migrations, then exits. The only service besides postgres that gets
+  # the ncm_migrator password.
+  migrate:
+    <<: *backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_MAIN_WEB_APPLICATION_TYPE: none
+      NCM_DB_URL: ${NCM_DB_URL:?set it in .env}
+      NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+      NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
+    networks: [database]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      NCM_DB_URL: ${NCM_DB_URL:?set it in .env}
+      NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+    networks: [database, web]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The Java image has no curl or wget, so bash makes the request itself.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/localhost/8080
+          && printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          && grep -q '"status":"UP"' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  nginx:
+    <<: *locked-down
+    image: ncm-nginx
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    environment:
+      NCM_DOMAIN: ${NCM_DOMAIN:?set it in .env}
+      NCM_TLS_CERTIFICATE: /etc/nginx/certs/fullchain.pem
+      NCM_TLS_CERTIFICATE_KEY: /etc/nginx/certs/privkey.pem
+      NCM_HSTS: ""
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - ./docker/certs:/etc/nginx/certs:ro
+    networks: [web]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  web:
+  # No route to the internet, and nginx isn't on it.
+  database:
+    internal: true
+
+volumes:
+  postgres_data:

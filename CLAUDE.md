@@ -25,8 +25,12 @@ Read this file at the start of every session. It is short on purpose: details li
 - Backend tests only: `./mvnw -pl backend test`
 - Frontend dev server: `cd frontend && npm run dev`
 - Frontend checks: `cd frontend && npm run lint && npm run test`
-- Regenerate API client after changing endpoints: `cd frontend && npm run generate-api`
-- Local stack: `docker compose up -d`
+- Regenerate API client after changing endpoints: `./mvnw -pl backend test`, then `cd frontend && npm run generate-api` (`./mvnw verify` does both). After changing an endpoint, commit the regenerated `frontend/src/api/` too: CI fails if it is out of date
+- `./mvnw verify -DskipTests` fails on purpose: the frontend needs the API document that the backend tests write
+- Local stack: `docker compose up -d --build --wait` (first-time setup is in `README.md`)
+- Browser tests, with the local stack running: `cd frontend && npm run e2e`
+- Fix formatting: `./mvnw -pl backend spotless:apply`, `cd frontend && npm run format`
+- Docker must be running for `./mvnw verify` and for `git commit` (gitleaks hook)
 
 ## Non-negotiable rules
 Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:
@@ -56,6 +60,7 @@ Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:
 - Match `design/` files. If a design is missing or unclear, use existing components and log it in PROGRESS.md; don't invent a new visual style.
 
 **Security**
+- **Security comes first in every design decision** (owner's rule). When options differ in security, pick the more secure one or ask; never trade it away for convenience without the owner's approval.
 - No secrets anywhere in the repo. Use env vars and add new ones to `.env.example` with placeholder values.
 - Never log emails, phone numbers, passwords, codes or locations.
 - Authorization is checked in services, never only in the UI.

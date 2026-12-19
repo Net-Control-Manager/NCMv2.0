@@ -1,6 +1,6 @@
 # Spec: A1 — Foundation
 
-**Status:** specced  **Milestone:** M.A1  **Last updated:** 2026-12-16
+**Status:** in progress (built and reviewed; done after the first green CI run, AC13)  **Milestone:** M.A1  **Last updated:** 2026-12-18
 
 ## 1. Purpose
 Create an empty but complete project skeleton where every guardrail in `ARCHITECTURE.md` is installed **and proven to work**. After A1, any code that breaks the architecture rules, leaks a secret or ignores the design tokens fails the build automatically. No NCM features are built in A1.
@@ -30,7 +30,7 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
     | `ncm_migrator` | Runs Flyway migrations | Owns the `ncm` schema; can create/alter/drop objects |
     | `ncm_app` | Used by the running application | `SELECT, INSERT, UPDATE, DELETE` on tables and `USAGE` on sequences in the schema, granted via default privileges so future tables are covered automatically. No DDL. |
   - Application schema `ncm`, owned by `ncm_migrator`. The `public` schema is not used for app tables.
-  - Spring uses `ncm_app` for its datasource and `ncm_migrator` only for Flyway (`spring.flyway.user`).
+  - Spring uses `ncm_app` for its datasource and `ncm_migrator` only for Flyway (`spring.flyway.user`). Flyway runs only in the separate `migrate` deployment step, never in the running app (§7, decision 0001).
   - The PostGIS extension itself is created by the init script as superuser (extensions need elevated rights); the Flyway baseline verifies it exists.
 - `spring.jpa.hibernate.ddl-auto=validate` in all profiles.
 - Profiles `dev`, `test`, `prod` (ARCHITECTURE §12). All secrets/connection details come from env vars.
@@ -69,7 +69,7 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - `docker/frontend.Dockerfile` (build the React app, output static files into the nginx image).
 - `docker/nginx/` config: serves the React build, proxies `/api/` to backend; `/ws` proxy block included and commented as "used from A2"; HTTP→HTTPS redirect; `listen 443 ssl` + `http2 on`; hashed assets cached long-term, `index.html` not cached; domain read from an env var.
 - `docker/postgres/init/` init script(s), run automatically by the Postgres image on first start of an empty volume: create database, roles, schema, default privileges and the PostGIS extension, reading passwords from env vars. Idempotent where possible.
-- `docker-compose.yml` (dev): `postgres`, `backend`, `nginx`. Postgres data in a named volume. Only nginx exposes ports to the host. Local HTTPS uses a self-signed certificate created by a documented script (`docker/scripts/dev-cert.sh`); certificates are git-ignored.
+- `docker-compose.yml` (dev): `postgres`, `migrate` (one-off, added by owner decision, §7), `backend`, `nginx`. Postgres data in a named volume. Only nginx exposes ports to the host. Local HTTPS uses a self-signed certificate created by a documented script (`docker/scripts/dev-cert.sh`); certificates are git-ignored.
 - `docker-compose.prod.yml`: same services, production profile, env from the external `.env` file (ARCHITECTURE §12), Let's Encrypt certificate paths configured but issuance left for the deployment milestone.
 
 ### 3.8 CI and repo automation
@@ -111,5 +111,28 @@ As in ARCHITECTURE §2: `backend/`, `frontend/`, `docker/`, `docs/`, `design/`, 
 - Q3. CPD threshold (tokens/lines) — Claude proposes a standard value; owner approves.
 
 ## 7. Decisions made during build
-- (fill in as built)
 - 2026-12-16: Owner requested database creation and users in A1 (added §3.2 database setup, AC15–AC17). Still no NCM feature tables in A1.
+- 2026-12-16: Owner decided `docker-compose.yml` and `docker-compose.prod.yml` live in the repo root, not `docker/` (ARCHITECTURE §2 updated).
+- 2026-12-16: Q3 resolved. Owner approved a CPD threshold of 100 tokens (the Maven PMD plugin default), main code only.
+- 2026-12-16: `prod` logs JSON through Spring Boot's built-in structured logging (ECS format), so no logging dependency was added. `application-dev.yml` and `application-test.yml` are created when they have settings to hold.
+- 2026-12-16: Owner approved banning Lombok annotations through `backend/lombok.config` instead of `ArchitectureTest` (§3.4). They don't survive compilation, so ArchUnit can't see them; `lombok.config` fails the compile instead. Exception: Lombok 1.18.48 ignores its own `@SuperBuilder` setting, so `ArchitectureTest` detects the class it generates.
+- 2026-12-16: Owner confirmed that entities never reference another feature's entities (ARCHITECTURE §4.4). Links between features are stored as IDs.
+- 2026-12-16: Q1 resolved. Owner approved `postgis/postgis:18-3.7`. The init folder is mounted over the image's own, so only the `postgis` extension is installed (no topology).
+- 2026-12-16: The Compose project is named `ncm` explicitly, so it can't collide with other projects started from a folder of the same name.
+- 2026-12-16: Owner approved a second migration, `V2__restrict_flyway_history.sql` (§3.2 allowed only V1). It removes all of `ncm_app`'s access to Flyway's history table, which the default privileges would otherwise grant.
+- 2026-12-16: Owner approved `spring.jpa.open-in-view: false`, so database access stays inside services.
+- 2026-12-16: Integration tests extend `IntegrationTest` and run in the normal test phase, so `./mvnw verify` needs Docker running. They use the image named in `docker-compose.yml`.
+- 2026-12-16: Owner decided that migrations run as a separate deployment step, not inside the running app (changes §3.2). The running app never receives the `ncm_migrator` password. Built in T10 (see the `migrate` entry below and decision 0001).
+- 2026-12-16: Error codes: `NotFoundException`, `PermissionDeniedException` and `ConflictException` use the HTTP status name (`NOT_FOUND`, `FORBIDDEN`, `CONFLICT`), as do errors Spring raises itself. `BusinessRuleException` carries its own code. Unexpected errors are logged and return a generic 500, so internal details never reach the caller.
+- 2026-12-16: The OpenAPI document is generated by a test into `backend/target/openapi.json`. The running app doesn't serve it, so the API isn't advertised.
+- 2026-12-16: Owner decisions for T8, T9 and T13: the API client is generated by `@hey-api/openapi-ts`; the first visit is always Day mode; read-only GitHub lookups are allowed for pinning CI actions to exact commits.
+- 2026-12-16: Stylelint also rejects fixed lengths for spacing, font size, radius and shadow, because ARCHITECTURE §9.5 requires tokens for those too. Element selectors are rejected in `.module.css` files.
+- 2026-12-16: npm is configured not to run dependencies' install scripts (`frontend/.npmrc`), which blocks a common supply-chain attack.
+- 2026-12-16: The generated `frontend/src/api/` is committed, so the Docker build and IDEs work without building the backend first. Maven regenerates it on every build.
+- 2026-12-16: The Day/Night choice is kept in the browser (`localStorage`) and applied before the first render. The toggle sits in a shared header (`AppLayout`).
+- 2026-12-16: Migrations run in a one-off `migrate` service: the backend image with Flyway switched on, which exits when done. The backend starts only if it succeeded. Flyway is off in the running app, which never gets the `ncm_migrator` password.
+- 2026-12-16: `docker-compose.prod.yml` holds only the production differences and is used together with `docker-compose.yml`.
+- 2026-12-16: Container hardening beyond the spec: nginx also runs as non-root, all Linux privileges are dropped, the backend's file system is read-only, and the database is on an internal network that nginx can't reach. nginx sends standard security headers; HSTS only in production, because on `localhost` it would break the dev server.
+- 2026-12-16: gitleaks runs from its pinned Docker image, so nothing extra needs installing. If Docker is not running, the hook blocks the commit instead of skipping the scan. A custom rule catches real NCM database passwords outside `.env`.
+- 2026-12-16: The Playwright smoke test runs on demand and in CI, not in `./mvnw verify`, because it needs the whole Docker stack running.
+- 2026-12-18: The A1 review (`REVIEW.md`) led to fixes in `docs/specs/A1-review-fixes.md`. They change some decisions above: unexpected errors now return an `errorId`, and exception messages are logged only in `dev`; version conflicts return 409; the `migrate` step will run only Flyway (decision 0002). See that spec's §7.
