@@ -36,7 +36,6 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A4 - Net Console Backend
 | Code    | Feature                         | Status    | Notes   |
 |---------|---------------------------------|-----------|---------|
-| ------- | ------------------------------- | --------- | ------- |
 | A4.1    | Nets                            | planned   |         |
 | A4.2    | Net ACL                         | planned   |         |
 | A4.3    | Net Timeline                    | planned   |         |
