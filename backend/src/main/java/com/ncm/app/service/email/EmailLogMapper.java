@@ -28,9 +28,9 @@ interface EmailLogMapper {
   @Mapping(target = "bccAddresses", source = "details.bcc")
   @Mapping(target = "replyTo", source = "details.replyTo")
   @Mapping(target = "attachments", source = "details.attachments")
-  @Mapping(target = "subject", source = "body.subject")
-  @Mapping(target = "htmlBody", source = "body.htmlBody")
-  @Mapping(target = "textBody", source = "body.textBody")
+  @Mapping(target = "subject", source = "loggedBody.subject")
+  @Mapping(target = "htmlBody", source = "loggedBody.htmlBody")
+  @Mapping(target = "textBody", source = "loggedBody.textBody")
   PendingEmail toPendingEmail(OutgoingEmail email);
 
   @Mapping(target = "sizeBytes", expression = "java(attachment.content().length)")

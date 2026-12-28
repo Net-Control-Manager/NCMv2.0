@@ -5,6 +5,7 @@ import com.ncm.app.dao.email.EmailTemplateRepository;
 import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailLayoutResponse;
 import com.ncm.app.dto.email.EmailTemplateResponse;
+import com.ncm.app.dto.email.RenderedTemplate;
 import com.ncm.app.dto.email.UpdateEmailLayoutRequest;
 import com.ncm.app.dto.email.UpdateEmailTemplateRequest;
 import com.ncm.app.exception.ConflictException;
@@ -80,14 +81,20 @@ public class EmailTemplateService {
     return emailTemplateMapper.toResponse(emailLayoutRepository.saveAndFlush(layout));
   }
 
-  /** Renders a saved template inside the layout, for sending or preview (A1.3 AC8, AC9). */
+  /**
+   * Renders a saved template inside the layout (A1.3 AC8, AC9). Codes and links that give access
+   * must be passed as {@link com.ncm.app.dto.SecretValue}, so the email log hides them (AC18).
+   */
   @Transactional(readOnly = true)
-  public EmailBody renderTemplate(String templateKey, Map<String, ?> values) {
+  public RenderedTemplate renderTemplate(String templateKey, Map<String, ?> values) {
     EmailTemplate template = requireTemplate(templateKey);
     TemplateText text =
         new TemplateText(
             template.getSubjectTemplate(), template.getHtmlTemplate(), template.getTextTemplate());
-    return emailTemplateRenderer.render(text, layoutText(), values);
+    LayoutText layout = layoutText();
+    return new RenderedTemplate(
+        emailTemplateRenderer.render(text, layout, values),
+        emailTemplateRenderer.renderForLog(text, layout, values));
   }
 
   /** Renders an unsaved edit, for the admin portal's side-by-side preview (A1.3 AC8). */

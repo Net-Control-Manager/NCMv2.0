@@ -35,7 +35,7 @@ class EmailTemplateServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC9_rendersInsideTheSeededAccessibleLayout() {
-    EmailBody email = service.renderTemplate(GREETING, VALUES);
+    EmailBody email = service.renderTemplate(GREETING, VALUES).sentBody();
 
     assertThat(email.subject()).isEqualTo("Hello W1AW");
     assertThat(email.htmlBody())

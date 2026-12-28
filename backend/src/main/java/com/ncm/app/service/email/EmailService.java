@@ -7,6 +7,7 @@ import com.ncm.app.dto.email.BulkEmailRequest;
 import com.ncm.app.dto.email.BulkEmailResult;
 import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailDetails;
+import com.ncm.app.dto.email.RenderedTemplate;
 import com.ncm.app.exception.ExternalServiceException;
 import com.ncm.app.service.externalservicekey.ExternalServiceKeyService;
 import java.util.List;
@@ -37,17 +38,22 @@ public class EmailService {
   private final EmailLogMapper emailLogMapper;
   private final Smtp2GoClient smtp2GoClient;
 
-  /** Sends a plain-text or HTML email and returns its email log ID (A1.3 AC12, AC14). */
+  /**
+   * Sends a plain-text or HTML email and returns its email log ID (A1.3 AC12, AC14). The log keeps
+   * the whole body, so a code or link that gives access must be sent with a template instead.
+   */
   public UUID sendEmailBasic(EmailDetails details, EmailBody body) {
-    return sendOrThrow(
-        new OutgoingEmail(senderOrDefault(details.from()), details, body, null, null));
+    return sendOrThrow(OutgoingEmail.basic(senderOrDefault(details.from()), details, body));
   }
 
-  /** Sends a template filled with the values; returns the email log ID (A1.3 AC13, AC14). */
+  /**
+   * Sends a template filled with the values; returns the email log ID (A1.3 AC13, AC14). Pass codes
+   * and links that give access as {@link SecretValue}, so the log hides them (AC18).
+   */
   public UUID sendEmailTemplate(EmailDetails details, String templateKey, Map<String, ?> values) {
-    EmailBody body = emailTemplateService.renderTemplate(templateKey, values);
+    RenderedTemplate rendered = emailTemplateService.renderTemplate(templateKey, values);
     return sendOrThrow(
-        new OutgoingEmail(senderOrDefault(details.from()), details, body, templateKey, null));
+        OutgoingEmail.ofTemplate(senderOrDefault(details.from()), details, rendered, templateKey));
   }
 
   /**
@@ -83,8 +89,10 @@ public class EmailService {
             sender,
             request.replyTo(),
             request.attachments());
-    EmailBody body = emailTemplateService.renderTemplate(request.templateKey(), recipient.values());
-    return new OutgoingEmail(sender, details, body, request.templateKey(), batchId);
+    RenderedTemplate rendered =
+        emailTemplateService.renderTemplate(request.templateKey(), recipient.values());
+    return OutgoingEmail.ofTemplate(sender, details, rendered, request.templateKey())
+        .inBatch(batchId);
   }
 
   private String senderOrDefault(String from) {

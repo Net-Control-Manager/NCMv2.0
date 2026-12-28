@@ -3,10 +3,12 @@ package com.ncm.app.service.email;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.service.email.EmailTemplateRenderer.LayoutText;
 import com.ncm.app.service.email.EmailTemplateRenderer.TemplateText;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -51,10 +53,40 @@ class EmailTemplateRendererTest {
         new TemplateText("s", "{{#stations}}<li>{{callsign}}</li>{{/stations}}", "t");
 
     EmailBody email =
-        renderer.render(
-            list, LAYOUT, Map.of("stations", java.util.List.of(Map.of("callsign", "W1AW"))));
+        renderer.render(list, LAYOUT, Map.of("stations", List.of(Map.of("callsign", "W1AW"))));
 
     assertThat(email.htmlBody()).contains("<li>W1AW</li>");
+  }
+
+  @Test
+  void AC18_secretsAreFilledInForSendingAndHiddenForTheLogAtAnyDepth() {
+    TemplateText template =
+        new TemplateText(
+            "Code {{code}}",
+            "<a href=\"{{link}}\">{{callsign}}</a>",
+            "{{#codes}}{{code}} {{/codes}}");
+    Map<String, ?> values =
+        Map.of(
+            "callsign",
+            "W1AW",
+            "code",
+            new SecretValue("123456"),
+            "link",
+            new SecretValue("https://ncm.test/reset?a=1&t=abc"),
+            "codes",
+            List.of(Map.of("code", new SecretValue("654321"))));
+
+    EmailBody sent = renderer.render(template, LAYOUT, values);
+    EmailBody logged = renderer.renderForLog(template, LAYOUT, values);
+
+    assertThat(sent.subject()).isEqualTo("Code 123456");
+    assertThat(sent.htmlBody())
+        .contains("Code 123456")
+        .contains("href=\"https://ncm.test/reset?a&#x3D;1&amp;t&#x3D;abc\"");
+    assertThat(sent.textBody()).contains("654321");
+    assertThat(logged.subject()).isEqualTo("Code [hidden]");
+    assertThat(logged.htmlBody()).contains("<a href=\"[hidden]\">W1AW</a>");
+    assertThat(logged.toString()).doesNotContain("123456", "654321", "reset");
   }
 
   @Test

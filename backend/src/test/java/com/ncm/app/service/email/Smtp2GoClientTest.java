@@ -181,6 +181,6 @@ class Smtp2GoClientTest {
   }
 
   private static OutgoingEmail email(EmailDetails details, EmailBody body) {
-    return new OutgoingEmail("ncm@example.org", details, body, null, null);
+    return OutgoingEmail.basic("ncm@example.org", details, body);
   }
 }

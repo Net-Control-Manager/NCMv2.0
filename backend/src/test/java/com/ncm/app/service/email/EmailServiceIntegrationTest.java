@@ -29,6 +29,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -80,7 +81,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
     externalServiceKeyService.updateKey(ExternalServiceKeyName.SMTP2GO_API_KEY, newKey);
     service.sendEmailBasic(to(recipient), TEXT);
 
-    OutgoingEmail email = new OutgoingEmail(SENDER, to(recipient), TEXT, null, null);
+    OutgoingEmail email = OutgoingEmail.basic(SENDER, to(recipient), TEXT);
     verify(smtp2GoClient).send(API_KEY, email);
     verify(smtp2GoClient).send(newKey, email);
   }
@@ -99,8 +100,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
 
     UUID id = service.sendEmailBasic(details, body);
 
-    verify(smtp2GoClient)
-        .send(API_KEY, new OutgoingEmail("net@example.org", details, body, null, null));
+    verify(smtp2GoClient).send(API_KEY, OutgoingEmail.basic("net@example.org", details, body));
     EmailLogResponse logged = emailLogService.getEmailLog(id);
     assertThat(logged.status()).isEqualTo("SENT");
     assertThat(logged.providerEmailId()).isEqualTo("smtp2go-1");
@@ -132,6 +132,34 @@ class EmailServiceIntegrationTest extends IntegrationTest {
     assertThat(logged.toAddresses()).containsExactly(recipient);
     assertThat(logged.htmlBody()).contains("<strong>K5ABC</strong>");
     assertThat(logged.textBody()).contains("K5ABC");
+  }
+
+  @Test
+  void AC18_theRecipientGetsTheSecretButTheEmailLogAndSyslogDoNot(CapturedOutput log) {
+    Map<String, ?> values =
+        Map.of("callsign", new SecretValue("code-123456"), "netName", "Skywarn");
+
+    UUID id = service.sendEmailTemplate(to(recipient), "test-greeting", values);
+
+    ArgumentCaptor<OutgoingEmail> sent = ArgumentCaptor.forClass(OutgoingEmail.class);
+    verify(smtp2GoClient).send(any(), sent.capture());
+    assertThat(sent.getValue().body().subject()).contains("code-123456");
+    assertThat(sent.getValue().body().htmlBody()).contains("code-123456");
+    assertThat(sent.getValue().body().textBody()).contains("code-123456");
+    EmailLogResponse logged = emailLogService.getEmailLog(id);
+    assertThat(logged.toString()).doesNotContain("code-123456");
+    assertThat(logged.textBody()).contains("[hidden]").contains("Skywarn");
+    assertThat(log.getOut()).doesNotContain("code-123456");
+  }
+
+  @Test
+  void AC18_bulkSendsHideSecretsInTheLogToo() {
+    Map<String, ?> values =
+        Map.of("callsign", new SecretValue("code-123456"), "netName", "Skywarn");
+
+    service.sendBulkEmailTemplate(bulk(new BulkEmailRecipient(recipient, values)));
+
+    assertThat(onlyLogFor(recipient).toString()).contains("[hidden]").doesNotContain("code-123456");
   }
 
   @Test
