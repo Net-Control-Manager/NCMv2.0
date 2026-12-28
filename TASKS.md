@@ -25,7 +25,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 
 **Step 4: The rest of A2.2**
 - [x] **T11. User accounts, one-use links and email templates.** *(A2.2 AC19, AC20)*
-- [ ] **T12. Sign-up endpoints.** *(A2.2 AC8, AC9)*
+- [x] **T12. Sign-up endpoints.** *(A2.2 AC8, AC9)*
 - [ ] **T13. User login and 2FA endpoints, email codes.** *(A2.1 AC12; A2.2 AC11, AC12)*
 - [ ] **T14. Password reset for Users and Admins.** *(A2.2 AC13)*
 - [ ] **T15. Sign-up, login and reset pages, 2FA popup.** *(A2.2 AC8 to AC13)*
@@ -50,6 +50,9 @@ Criteria without a feature code belong to the feature named in the step's headin
   ```
   Don't put these values in `.env` or another file. `BUILD SUCCESS` with `Skipped: 0` means SMTP2Go accepted the email. Then open the attachment `ncm-test.txt` in your inbox: it must read "This attachment arrived intact: é ✓ 73". If the test fails, its message gives SMTP2Go's reason.
 - Before the first real sign-up: check in your SMTP2Go account that click tracking is off. Tracking replaces the links in emails with SMTP2Go's own, so SMTP2Go would see the links that give access to accounts, and they might not open the right page.
+- **Question: should NCM limit how many sign-up emails one address can get?** Anyone can enter someone else's address on the sign-up page, again and again. nginx allows one internet address about 30 requests a minute, but someone using many internet addresses could fill a person's inbox. It would also cost SMTP2Go credits and hurt the sender's reputation. The spec has no limit per email address, so none is built.
+  - Recommendation: at most 3 sign-up emails per address per hour, and the same for password resets (T14). Above that, the page gives its usual answer and sends nothing. The drawback: someone could use up a person's 3 emails, and that person then waits up to an hour, unless an earlier link still works.
+  - This doesn't block the sprint. It should be decided before NCM goes public.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.

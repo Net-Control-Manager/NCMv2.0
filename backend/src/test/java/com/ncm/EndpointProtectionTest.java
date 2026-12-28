@@ -23,7 +23,11 @@ class EndpointProtectionTest {
 
   /** Endpoints anyone may call. */
   private static final Set<String> PUBLIC_ENDPOINTS =
-      Set.of("SessionController.getSession", "SystemInfoController.getSystemInfo");
+      Set.of(
+          "SessionController.getSession",
+          "SignUpController.completeSignUp",
+          "SignUpController.requestSignUpLink",
+          "SystemInfoController.getSystemInfo");
 
   @ArchTest
   static final ArchRule AC7_everyEndpointIsProtectedOrOnThePublicList =

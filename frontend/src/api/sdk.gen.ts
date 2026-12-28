@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { CompleteSetupData, CompleteSetupResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogOutData, LogOutResponses, StartTotpData, StartTotpResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
+import type { CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogOutData, LogOutResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, StartTotpData, StartTotpResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -20,6 +20,24 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 
 export const updateKey = <ThrowOnError extends boolean = true>(options: Options<UpdateKeyData, ThrowOnError>): RequestResult<UpdateKeyResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateKeyResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/external-service-keys/{name}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const requestSignUpLink = <ThrowOnError extends boolean = true>(options: Options<RequestSignUpLinkData, ThrowOnError>): RequestResult<RequestSignUpLinkResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestSignUpLinkResponses, unknown, ThrowOnError>({
+    url: '/api/v1/sign-up/link',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const completeSignUp = <ThrowOnError extends boolean = true>(options: Options<CompleteSignUpData, ThrowOnError>): RequestResult<CompleteSignUpResponses, unknown, ThrowOnError> => (options.client ?? client).post<CompleteSignUpResponses, unknown, ThrowOnError>({
+    url: '/api/v1/sign-up/complete',
     ...options,
     headers: {
         'Content-Type': 'application/json',

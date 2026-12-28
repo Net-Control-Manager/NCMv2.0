@@ -14,6 +14,16 @@ export type ExternalServiceKeyStatusResponse = {
     updatedAt?: string;
 };
 
+export type SignUpRequest = {
+    email: string;
+};
+
+export type CompleteSignUpRequest = {
+    token: string;
+    password: string;
+    phoneNumber?: string;
+};
+
 export type TotpSetupResponse = {
     secret: string;
     setupUri: string;
@@ -57,6 +67,36 @@ export type UpdateKeyResponses = {
 };
 
 export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
+
+export type RequestSignUpLinkData = {
+    body: SignUpRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sign-up/link';
+};
+
+export type RequestSignUpLinkResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type CompleteSignUpData = {
+    body: CompleteSignUpRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sign-up/complete';
+};
+
+export type CompleteSignUpResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type CompleteSignUpResponse = CompleteSignUpResponses[keyof CompleteSignUpResponses];
 
 export type StartTotpData = {
     body?: never;

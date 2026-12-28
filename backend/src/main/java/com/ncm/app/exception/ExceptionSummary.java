@@ -8,11 +8,11 @@ import java.util.Set;
  * Describes an exception and its causes by class name and stack frames only. Messages are left out
  * because they can hold personal data, such as the row values in a database error.
  */
-final class ExceptionSummary {
+public final class ExceptionSummary {
 
   private ExceptionSummary() {}
 
-  static String withoutMessages(Throwable exception) {
+  public static String withoutMessages(Throwable exception) {
     StringBuilder summary = new StringBuilder();
     Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
     for (Throwable current = exception; current != null && seen.add(current); ) {

@@ -3,7 +3,10 @@ package com.ncm.app.service.account;
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.account.UserAccountRepository;
+import com.ncm.app.dto.SecretValue;
+import com.ncm.app.dto.account.SignUpAddressStatus;
 import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.util.EmailAddresses;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +21,26 @@ public class UserAccountService {
   static final String EMAIL_IN_USE = "EMAIL_IN_USE";
 
   private final UserAccountRepository userAccountRepository;
+  private final OneUseLinkService oneUseLinkService;
+
+  @Transactional(readOnly = true)
+  public SignUpAddressStatus getSignUpStatus(String email) {
+    return userAccountRepository
+        .findByEmail(EmailAddresses.normalize(email))
+        .map(user -> user.isDeleted() ? SignUpAddressStatus.DELETED : SignUpAddressStatus.IN_USE)
+        .orElse(SignUpAddressStatus.FREE);
+  }
+
+  /**
+   * Uses up a sign-up link and creates the account for the address it was sent to (AC9). Several
+   * links for one address can work at once, but only the first one used creates an account.
+   */
+  @Transactional
+  public AccountName createUserFromLink(
+      SecretValue linkToken, String passwordHash, String phoneNumber) {
+    String email = oneUseLinkService.useLink(LinkPurpose.SIGN_UP, linkToken).holder();
+    return createUser(email, passwordHash, phoneNumber);
+  }
 
   /**
    * Refuses the address of any User account, also a deleted one (spec A2.2 AC16). An Admin account
@@ -27,12 +50,10 @@ public class UserAccountService {
    */
   @Transactional
   public AccountName createUser(String email, String passwordHash, String phoneNumber) {
-    String normalizedEmail = EmailAddresses.normalize(email);
-    if (userAccountRepository.existsByEmail(normalizedEmail)) {
+    UserAccount user = new UserAccount(EmailAddresses.normalize(email), passwordHash, phoneNumber);
+    if (userAccountRepository.insertIfAddressIsFree(user) == 0) {
       throw new BusinessRuleException(EMAIL_IN_USE, "This email address already has an account.");
     }
-    UserAccount user =
-        userAccountRepository.save(new UserAccount(normalizedEmail, passwordHash, phoneNumber));
     return new AccountName(AccountKind.USER, user.getId());
   }
 }

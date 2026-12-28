@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 
 /** Uses {@link AccessRules} the way services do. */
 @Component
-class ProtectedMethods {
+public class ProtectedMethods {
 
   @PreAuthorize("@accessRules.admin()")
   public void admin() {}

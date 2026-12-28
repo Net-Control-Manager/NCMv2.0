@@ -24,8 +24,7 @@ public class UserAccount {
   private boolean isSuspended;
   private boolean isDeleted;
 
-  /** An object, not a number, so that Spring Data sees a new account by its missing version. */
-  @Version private Long version;
+  @Version private long version;
 
   protected UserAccount() {}
 

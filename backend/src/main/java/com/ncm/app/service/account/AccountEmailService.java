@@ -83,8 +83,13 @@ public class AccountEmailService {
     return Map.of(LOGIN_PAGE, siteSettings.addressOf("/login"));
   }
 
+  /**
+   * To the address as it is saved. Some letters change into others in {@code normalize}, so an
+   * email to the address as typed could give a stranger a link to someone else's account.
+   */
   private void send(String email, String templateKey, Map<String, ?> values) {
-    EmailDetails details = new EmailDetails(List.of(email), null, null, null, null, null);
+    String address = EmailAddresses.normalize(email);
+    EmailDetails details = new EmailDetails(List.of(address), null, null, null, null, null);
     emailService.sendEmailTemplate(details, templateKey, values);
   }
 }

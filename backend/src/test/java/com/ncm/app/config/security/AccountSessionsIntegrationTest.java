@@ -2,6 +2,7 @@ package com.ncm.app.config.security;
 
 import static com.ncm.CsrfToken.csrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ncm.IntegrationTest;
 import com.ncm.TestLogin;
+import com.ncm.app.service.login.ProtectedMethods;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.util.UUID;
@@ -28,6 +30,7 @@ class AccountSessionsIntegrationTest extends IntegrationTest {
   private final MockMvc mockMvc;
   private final TestLogin testLogin;
   private final AccountSessions accountSessions;
+  private final ProtectedMethods protectedMethods;
   private final JdbcTemplate jdbcTemplate;
 
   @Autowired
@@ -35,10 +38,12 @@ class AccountSessionsIntegrationTest extends IntegrationTest {
       MockMvc mockMvc,
       TestLogin testLogin,
       AccountSessions accountSessions,
+      ProtectedMethods protectedMethods,
       JdbcTemplate jdbcTemplate) {
     this.mockMvc = mockMvc;
     this.testLogin = testLogin;
     this.accountSessions = accountSessions;
+    this.protectedMethods = protectedMethods;
     this.jdbcTemplate = jdbcTemplate;
   }
 
@@ -86,6 +91,14 @@ class AccountSessionsIntegrationTest extends IntegrationTest {
         .last()
         .asString()
         .matches("XSRF-TOKEN=[0-9a-f-]{36};.*");
+  }
+
+  /** So 2FA can be turned on right after sign-up, without entering the new password again. */
+  @Test
+  void AC10_signingInCountsAsEnteringThePasswordNow() throws Exception {
+    testLogin.runWithoutCode(
+        user,
+        () -> assertThatCode(protectedMethods::userWithRecentLogin).doesNotThrowAnyException());
   }
 
   @Test

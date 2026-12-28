@@ -745,3 +745,21 @@
   - Check that click tracking is off in SMTP2Go: see "Needs owner" in TASKS.md.
   - The spec says that a new link cancels the old one only for password resets. Email changes and Admin invitations do it too, because that is safer. See the spec's §6.
 - Reused: `EmailService`, `SecretValue`, `Sha256`, `EmailAddresses`, `AccountName`, `TestLogin`, `TestAdmins`.
+
+## 2026-12-28 — T12 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (383 backend tests and 1 skipped, 61 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - `POST /api/v1/sign-up/link` and `POST /api/v1/sign-up/complete` (`SignUpService`). The pages come in T15.
+  - `BackgroundEmailService` sends an email after the request is answered. T14 uses it too.
+  - `AccountSessions.signIn` now counts as entering the password at that moment. Only the sign-up uses it.
+  - Emails about accounts go to the address as it is saved, not as typed.
+  - Two sign-ups for one address at the same moment no longer cause a 500 or write the address to the log.
+  - nginx's login limit also covers the sign-up paths.
+- Changed tests: `AccountEmailServiceIntegrationTest` uses two new shared helpers, `TestEmailKeys` and `LinkTokens`. No check was removed.
+- Checked on the real stack:
+  - nginx answers 429 after about 20 quick sign-up requests.
+  - A sign-up request gets 202 although no SMTP2Go keys are set, and the log shows the failure without the address. An unknown link gets `LINK_INVALID`.
+  - Nothing was sent to SMTP2Go. The two links this made were deleted.
+- Not checked on the real stack: a complete sign-up, because it needs a real email. The integration tests cover it.
+- ⚠️ Owner: should NCM limit how many sign-up emails one address can get? See "Needs owner" in TASKS.md.
+- Reused: `AccountEmailService`, `OneUseLinkService`, `UserAccountService`, `NewPasswordService`, `AccountSessions`, `ExceptionSummary`, `TestLogin`.

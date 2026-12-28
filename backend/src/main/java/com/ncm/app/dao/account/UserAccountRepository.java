@@ -1,14 +1,34 @@
 package com.ncm.app.dao.account;
 
 import com.ncm.app.model.account.UserAccount;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+/** Expects addresses as {@code EmailAddresses.normalize} writes them. */
 public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
 
+  /** Also finds suspended and deleted accounts. */
+  Optional<UserAccount> findByEmail(String email);
+
   /**
-   * Also finds suspended and deleted accounts. Expects the address as {@code
-   * EmailAddresses.normalize} writes it.
+   * Saves a new account and returns 1, or returns 0 if any account has its address. One statement,
+   * so two requests at the same time can't both succeed. A failed {@code save} would also write the
+   * address to the log.
    */
-  boolean existsByEmail(String email);
+  @Modifying
+  @Query(
+      value =
+          """
+          INSERT INTO user_account (id, email, password_hash, phone_number)
+          VALUES (
+            :#{#user.id}, :#{#user.email}, :#{#user.passwordHash},
+            CAST(:#{#user.phoneNumber} AS text))
+          ON CONFLICT (email) DO NOTHING
+          """,
+      nativeQuery = true)
+  int insertIfAddressIsFree(@Param("user") UserAccount user);
 }

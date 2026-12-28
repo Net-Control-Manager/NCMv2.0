@@ -49,13 +49,18 @@ public class AccountSessions {
         .map(AccountName::parse);
   }
 
-  /** Logs this browser in to an account without a password, in a new session. */
+  /**
+   * Logs this browser in to the account of someone who just chose its password, in a new session.
+   * Counts as entering that password now, so they can turn on 2FA at once (spec A2.2 AC10).
+   */
   public void signIn(AccountName account) {
     Authentication authentication =
         UsernamePasswordAuthenticationToken.authenticated(
             account.toString(),
             null,
-            List.of(new SimpleGrantedAuthority("ROLE_" + account.kind())));
+            List.of(
+                new SimpleGrantedAuthority("ROLE_" + account.kind()),
+                LoginFactor.PASSWORD.grantedNow()));
     saveLogin(authentication, loginSessionStrategy);
   }
 

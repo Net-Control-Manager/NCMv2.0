@@ -1,5 +1,6 @@
 package com.ncm.app.service.email;
 
+import static com.ncm.app.service.email.LinkTokens.tokenIn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
@@ -9,10 +10,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ncm.IntegrationTest;
-import com.ncm.TestLogin;
+import com.ncm.TestEmailKeys;
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
-import com.ncm.app.dto.ExternalServiceKeyName;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailLogResponse;
@@ -23,11 +23,8 @@ import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.service.account.AccountEmailService;
 import com.ncm.app.service.account.OneUseLinkService;
 import com.ncm.app.service.account.UserAccountService;
-import com.ncm.app.service.externalservicekey.ExternalServiceKeyService;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,7 +45,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 class AccountEmailServiceIntegrationTest extends IntegrationTest {
 
   private static final String SITE = "https://ncm.example.com";
-  private static final Pattern TOKEN = Pattern.compile("#([0-9a-f]{64})");
 
   private final String email = UUID.randomUUID() + "@example.com";
   private final AccountName user = new AccountName(AccountKind.USER, UUID.randomUUID());
@@ -57,8 +53,7 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
   private final OneUseLinkService oneUseLinkService;
   private final UserAccountService userAccountService;
   private final EmailLogService emailLogService;
-  private final ExternalServiceKeyService externalServiceKeyService;
-  private final TestLogin testLogin;
+  private final TestEmailKeys testEmailKeys;
   private final TransactionTemplate transactionTemplate;
   private final JdbcTemplate jdbcTemplate;
 
@@ -70,31 +65,21 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
       OneUseLinkService oneUseLinkService,
       UserAccountService userAccountService,
       EmailLogService emailLogService,
-      ExternalServiceKeyService externalServiceKeyService,
-      TestLogin testLogin,
+      TestEmailKeys testEmailKeys,
       TransactionTemplate transactionTemplate,
       JdbcTemplate jdbcTemplate) {
     this.service = service;
     this.oneUseLinkService = oneUseLinkService;
     this.userAccountService = userAccountService;
     this.emailLogService = emailLogService;
-    this.externalServiceKeyService = externalServiceKeyService;
-    this.testLogin = testLogin;
+    this.testEmailKeys = testEmailKeys;
     this.transactionTemplate = transactionTemplate;
     this.jdbcTemplate = jdbcTemplate;
   }
 
   @BeforeEach
   void setKeysAndAcceptEmails() throws Exception {
-    AccountName admin = new AccountName(AccountKind.ADMIN, UUID.randomUUID());
-    testLogin.runWithCode(
-        admin,
-        () -> {
-          externalServiceKeyService.updateKey(
-              ExternalServiceKeyName.SMTP2GO_SENDER_ADDRESS, new SecretValue("ncm@example.org"));
-          externalServiceKeyService.updateKey(
-              ExternalServiceKeyName.SMTP2GO_API_KEY, new SecretValue("api-test"));
-        });
+    testEmailKeys.set();
     when(smtp2GoClient.send(any(), any())).thenReturn("smtp2go-1");
   }
 
@@ -103,6 +88,16 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
     service.sendSignUpLink(email);
 
     assertLinkSentButHidden("sign-up-confirmation", SITE + "/signup/confirm", log);
+  }
+
+  /** The Kelvin sign becomes a normal k, so the address as typed may belong to someone else. */
+  @Test
+  void AC9_theLinkGoesToTheAddressThatTheAccountWillHave() {
+    service.sendSignUpLink("\u212A" + email.toUpperCase());
+
+    ArgumentCaptor<OutgoingEmail> sent = ArgumentCaptor.forClass(OutgoingEmail.class);
+    verify(smtp2GoClient).send(any(), sent.capture());
+    assertThat(sent.getValue().details().to()).containsExactly("k" + email);
   }
 
   @Test
@@ -255,11 +250,5 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
             .getContent();
     assertThat(logs).hasSize(1);
     return emailLogService.getEmailLog(logs.getFirst().id());
-  }
-
-  private static String tokenIn(String text) {
-    Matcher matcher = TOKEN.matcher(text);
-    assertThat(matcher.find()).isTrue();
-    return matcher.group(1);
   }
 }
