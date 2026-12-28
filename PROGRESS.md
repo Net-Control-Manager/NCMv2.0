@@ -461,3 +461,18 @@
   - Emails are sent one after another, in the caller's thread. A large batch takes a while, so a web request shouldn't wait for one.
 - Tests (`EmailServiceIntegrationTest`, AC15): one email per recipient with a shared batch ID and only their own values; continues after a failure and reports it; a mistake for one recipient is refused before anything is sent.
 - Reused: T7's send path, `OutgoingEmailRules`, `EmailTemplateService`.
+
+## 2026-12-28 — T9
+- Result: done. Docs updated: ARCHITECTURE §1, §6, §8.1 and §12; spec §7.2 and status; ROADMAP A1.3 done; TASKS follow-ups. `.env.example` and README already cover this sprint: T7 and T8 added no environment variables.
+- Final checks: `./mvnw verify` passes (121 backend tests, 6 frontend tests), with the API client unchanged. `docker compose up -d --build --wait`: `migrate` applied `ncm` V3 and V4 and exited 0, the backend is healthy, `/api/v1/system/info` answers, and `npm run e2e` passes 5 tests.
+- Acceptance criteria: AC1–AC16 each have at least one named test. That `migrate` runs only Flyway and then exits (AC2) is proven by the Docker runs in T2, T3 and today.
+- Not checked: the stack from an empty database volume. That needs `docker compose down -v`, which deletes the dev database, so it waits for the owner's OK. The integration tests do run the same init scripts and migrations on an empty database.
+
+## 2026-12-28 — Summary: sprint A1.3
+- Done: T0–T9. Blocked: none. Nothing pushed.
+- ⚠️ Owner:
+  - No real email has been sent yet. The code was tested against a mock of SMTP2Go's documented API, and there is no way to enter the SMTP2Go keys until A2.7 (or A2.2). A2.1's email 2FA codes need them earlier, so consider moving the keys endpoint forward.
+  - Q5 is open: how long to keep email logs. They hold full email bodies, so 2FA codes and reset links would be readable there by Admins. Decide before A2.1 sends its first code.
+  - A server with an existing database volume needs the README step that adds `ncm_config` before this sprint is deployed (T3).
+  - Keep a master copy of `NCM_CONFIG_ENCRYPTION_KEY`; rotating it isn't built (T4).
+  - ROADMAP "Current Focus" still names A1.3. Set the next feature at sprint planning.

@@ -21,7 +21,7 @@
 | Auth | Spring Security, server-side sessions (Spring Session JDBC) |
 | Cache | Caffeine (in-process) |
 | PDF | Apache PDFBox (fills official FEMA ICS PDFs) |
-| Email | SMTP via SMTP2Go |
+| Email | SMTP2Go HTTP API (Spring `RestClient`); Mustache templates (jmustache, values looked up only as map keys) |
 | Frontend | React + TypeScript (strict), Vite, npm |
 | Frontend libs | React Router, TanStack Query, Zustand, React Hook Form + Zod, Leaflet (react-leaflet), Radix UI primitives |
 | Styling | CSS Modules + CSS custom-property design tokens, Stylelint |
@@ -215,7 +215,8 @@ Allowed, restricted to this list:
 - Naming: tables and columns `snake_case`; entities/fields `camelCase`.
 - `hibernate.ddl-auto` is `validate` in every profile. Schema comes only from Flyway.
 - Database roles: `ncm_migrator` owns the `ncm` schema and is used only by migrations. `ncm_app`, used by the running app, can read and write rows but can never change the schema, and can't see Flyway's history table.
-- Migrations are a deployment step, not part of starting the app. A one-off `migrate` container applies them and exits, and the backend starts only if it succeeded. The running app never has the `ncm_migrator` password (decisions 0001 and 0002 in `docs/decisions/`).
+- External Service Keys live in a separate database, `ncm_config` (schema `config`; migrations in `db/config-migration`), with its own roles: `ncm_config_migrator` owns the schema and `ncm_config_app` reads and writes rows. `ncm_app` can't connect to it. Values are encrypted with AES-256-GCM before they are stored. Every change adds a row (key name and time, never the value) to the append-only audit table `external_service_key_change`.
+- Migrations are a deployment step, not part of starting the app. A one-off `migrate` container applies them and exits, and the backend starts only if it succeeded. The running app never has a migrator password (decisions 0001 and 0002 in `docs/decisions/`).
 
 ---
 
@@ -242,6 +243,8 @@ Allowed, restricted to this list:
 ### 8.1 Secrets
 - No credentials, keys or passwords in the repository: not in code, `application*.yml`, Dockerfiles, compose files, tests or docs.
 - All secrets come from environment variables. `.env.example` lists every variable with placeholder values; real `.env` files are git-ignored.
+- `NCM_CONFIG_ENCRYPTION_KEY` (32 random bytes, base64) encrypts External Service Keys; only the backend gets it. Its placeholder in `.env.example` is invalid on purpose, so the app can't start on an example key.
+- External service credentials, such as the SMTP2Go API key, are External Service Keys, not environment variables. They are read only through `ExternalServiceKeyService`, on every use, so a changed key needs no restart.
 - **gitleaks** runs as a pre-commit hook and as a CI step; CI fails on any finding.
 - GitHub secret scanning and push protection are enabled on the repository.
 - Supply chain: container images are pinned by digest (`tag@sha256:…`) and GitHub Actions by commit, because a tag can be moved. npm doesn't run dependencies' install scripts (`frontend/.npmrc`).
@@ -339,7 +342,7 @@ Every acceptance criterion in a spec maps to at least one test, named after it.
 
 ## 12. Docker, environments, operations
 
-- Every runtime piece is its own container: `postgres` (PostgreSQL 18 + PostGIS), `backend` (Spring Boot), `migrate` (one-off: applies database migrations, then exits; see §6), `nginx` (serves the React build, proxies `/api` and `/ws` to backend). All on one domain.
+- Every runtime piece is its own container: `postgres` (PostgreSQL 18 + PostGIS), `backend` (Spring Boot), `migrate` (one-off: `DatabaseMigration` applies the migrations of `ncm` and `ncm_config` without starting the app, then exits; see §6), `nginx` (serves the React build, proxies `/api` and `/ws` to backend). All on one domain.
 - Containers talk over a Docker network by service name; only nginx exposes ports to the host.
 - Postgres data lives in a named volume. Backups: scheduled `pg_dump` to a location outside the container (schedule and destination to be defined in ops docs).
 - `docker-compose.yml` for local dev; `docker-compose.prod.yml` for the Ubuntu server. Nothing may depend on Ubuntu specifics, so a move to AWS (e.g. ECS + RDS) only changes deployment config.

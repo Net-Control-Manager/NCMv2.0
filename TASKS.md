@@ -22,7 +22,7 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 
 - [x] **T8. Bulk send.** `sendBulkEmailTemplate`: one email per recipient, shared batch ID, continues after a failure, returns a summary. *(Spec §3.3; AC15)*
 
-- [ ] **T9. Docs + final check.** ARCHITECTURE §1, §6, §8.1, §12; `.env.example`; README; spec §7; ROADMAP A1.3 status; follow-ups below. `./mvnw verify`, Docker stack from an empty volume, `npm run e2e`. Confirm every AC has a test or a recorded proof.
+- [x] **T9. Docs + final check.** ARCHITECTURE §1, §6, §8.1, §12; `.env.example`; README; spec §7; ROADMAP A1.3 status; follow-ups below. `./mvnw verify`, Docker stack from an empty volume, `npm run e2e`. Confirm every AC has a test or a recorded proof.
 
 ## Handoff workplan (written 2026-12-28 after T6, for the next session)
 T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./mvnw verify` green at 98 backend tests). **Start at T7.** Read the A1.3 spec §7 and the PROGRESS.md entries T0–T6 first; they hold every decision made so far.
@@ -92,14 +92,15 @@ T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./
 ## Needs owner
 - Q2: Real design token values (placeholders until then).
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
-- Q5: How long should email logs be kept? Until decided, they are kept indefinitely (no deletion code).
+- Q5: How long should email logs be kept, and should 2FA codes and reset links be masked in them (decide before A2.1)? Until decided, they are kept indefinitely (no deletion code).
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
 - A2.7 (or A2.2, once Admins exist): admin REST endpoint and page for External Service Keys, with admin authorization in the service and the "recent 2FA" check on `ExternalServiceKeyService`.
+- First sprint that can enter the SMTP2Go keys: send one real email with an attachment through SMTP2Go. A1.3 was tested only against a mock server.
 - A2.7: authorization on `EmailTemplateService` and `EmailLogService` when their admin endpoints are added.
-- A2.1: email 2FA codes use `EmailService` (A1.3).
+- A2.1: email 2FA codes use `EmailService` (A1.3). Send after the transaction commits: `EmailService` refuses to run inside one. Emails also need the two SMTP2Go keys in the database, and nothing can enter them until the keys endpoint exists.
 - First endpoint that returns a `Location` header: set `server.forward-headers-strategy` so links use the public HTTPS address (nginx already sends the headers).
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
 - First entity and repository (M.A2): repeat the `model`/`dao` layer proofs with a real `jakarta.persistence.Entity`, and remove `allowEmptyShould` from the `ArchitectureTest` rules that then have classes.
