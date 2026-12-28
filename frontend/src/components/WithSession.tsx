@@ -4,6 +4,7 @@ import { useSession } from '../hooks/useSession';
 import { Button } from './Button';
 import { ButtonRow } from './ButtonRow';
 import { ErrorMessage } from './ErrorMessage';
+import { LoadingPage } from './LoadingPage';
 import { Page } from './Page';
 
 /** Shows its content once it is known who the visitor is. */
@@ -23,9 +24,5 @@ export function WithSession({ children }: { children: (session: SessionResponse)
       </Page>
     );
   }
-  return (
-    <Page title="NCM">
-      <p role="status">Loading…</p>
-    </Page>
-  );
+  return <LoadingPage />;
 }

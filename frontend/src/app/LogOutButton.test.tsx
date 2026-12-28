@@ -2,26 +2,18 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { getSession, listKeyStatuses, logOut, type SessionResponse } from '../api';
+import { listKeyStatuses, logOut } from '../api';
+import { answer, visitorIs } from '../testing/mockedApi';
 import { createQueryClient } from './queryClient';
 import { routes } from './routes';
 
 vi.mock('../api');
 
-const HTTP = { request: new Request('https://ncm.test'), response: new Response() };
-
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(listKeyStatuses).mockResolvedValue({ data: [], ...HTTP });
-  vi.mocked(logOut).mockResolvedValue({ data: undefined, ...HTTP });
+  vi.mocked(listKeyStatuses).mockResolvedValue(answer([]));
+  vi.mocked(logOut).mockResolvedValue(answer(undefined));
 });
-
-function visitorIs(visitor: SessionResponse['visitor'], owedStep: SessionResponse['owedStep']) {
-  vi.mocked(getSession).mockResolvedValue({
-    data: { visitor, owedStep, secondStepMethods: [] },
-    ...HTTP,
-  });
-}
 
 function open(path: string) {
   const queryClient = createQueryClient();
@@ -68,6 +60,18 @@ test('an Admin who still owes a code can log out', async () => {
   open('/admin/login');
 
   expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument();
+});
+
+test('AC11_aUserCanLogOut', async () => {
+  visitorIs('USER');
+  open('/');
+  const logOutButton = await screen.findByRole('button', { name: 'Log out' });
+  visitorIs('GUEST');
+
+  fireEvent.click(logOutButton);
+
+  expect(await screen.findByRole('link', { name: /Log in/ })).toBeInTheDocument();
+  expect(logOut).toHaveBeenCalledTimes(1);
 });
 
 test.each([

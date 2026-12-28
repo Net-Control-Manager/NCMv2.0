@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, expect, test, vi } from 'vitest';
 import { enterSecondFactor, listKeyStatuses, updateKey } from '../../../api';
 import { createQueryClient } from '../../../app/queryClient';
+import { visitorIs } from '../../../testing/mockedApi';
 import { ExternalServiceKeysPage } from './ExternalServiceKeysPage';
 
 vi.mock('../../../api');
@@ -15,6 +16,7 @@ const CODE_MISSING = { code: 'RECENT_CODE_REQUIRED', detail: 'Enter a code.' };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  visitorIs('ADMIN', 'NONE', ['TOTP', 'RECOVERY_CODE']);
   vi.mocked(listKeyStatuses).mockResolvedValue({ data: [API_KEY, SENDER_ADDRESS], ...HTTP });
   vi.mocked(updateKey).mockResolvedValue({ data: API_KEY, ...HTTP });
   vi.mocked(enterSecondFactor).mockResolvedValue({ data: undefined, ...HTTP });
@@ -37,8 +39,8 @@ function save(panel: Panel, value: string) {
   fireEvent.click(panel.getByRole('button', { name: /Save/ }));
 }
 
-function enterCode(code: string) {
-  fireEvent.change(screen.getByLabelText('Code from your app'), { target: { value: code } });
+async function enterCode(code: string) {
+  fireEvent.change(await screen.findByLabelText('Code from your app'), { target: { value: code } });
   fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
 }
 
@@ -89,7 +91,7 @@ test('AC17_asksForACodeAndThenFinishesTheChangeByItself', async () => {
   save(panel, 'made-up-key');
   await screen.findByRole('dialog', { name: "Confirm it's you" });
 
-  enterCode('123456');
+  await enterCode('123456');
 
   await waitFor(() => {
     expect(panel.getByRole('status')).toHaveTextContent(/^Saved\./);
@@ -111,7 +113,7 @@ test('AC17_aWrongCodeKeepsAskingAndChangesNothing', async () => {
   save(panel, 'made-up-key');
   await screen.findByRole('dialog');
 
-  enterCode('000000');
+  await enterCode('000000');
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Wrong code.');
   expect(screen.getByRole('dialog')).toBeInTheDocument();

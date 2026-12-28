@@ -4,7 +4,7 @@ import styles from './Panel.module.css';
 interface PanelProps {
   title: string;
   description?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 export function Panel({ title, description, children }: PanelProps) {
@@ -16,7 +16,7 @@ export function Panel({ title, description, children }: PanelProps) {
         {title}
       </h2>
       {description && <p className={styles.description}>{description}</p>}
-      <div className={styles.content}>{children}</div>
+      {children && <div className={styles.content}>{children}</div>}
     </section>
   );
 }

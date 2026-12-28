@@ -70,8 +70,8 @@ jobs:
           npx playwright install --with-deps chromium
           npm run e2e
 
-      # Starts and removes a second stack with an empty database.
-      - name: Browser test of the first Admin's setup
+      # Starts and removes a second stack with an empty database, which sends no real emails.
+      - name: Browser tests of the first Admin's setup and the User accounts
         working-directory: frontend
         run: npm run e2e:setup
 

@@ -83,12 +83,13 @@ npm run dev
 | `./mvnw -pl backend test` | Backend tests only |
 | `cd frontend && npm run lint && npm run test` | Frontend checks only |
 | `cd frontend && npm run e2e` | Browser tests, against the running stack. First time only: `npx playwright install chromium` |
-| `cd frontend && npm run e2e:setup` | Browser test of the first Admin's setup, login, keys page and logout, in a stack of its own |
+| `cd frontend && npm run e2e:setup` | Browser tests of the first Admin's setup and of sign-up, login, 2FA and password resets, in a stack of its own |
 
 The first Admin's setup can be done only once per database, so `npm run e2e:setup` never uses the
 development stack. It starts a second Compose project, `ncm-setup-test`, with an empty database and
-an Admin of its own, on port 8443 (which must be free), and removes that project and its database
-afterwards. It needs your `.env`, but doesn't change it. The development stack can keep running. If
+an Admin of its own, on ports 8443 and 8025 (which must be free), and removes that project and its
+database afterwards. That stack never contacts SMTP2Go: a small stand-in takes its emails, and the
+tests read them there. It needs your `.env`, but doesn't change it. The development stack can keep running. If
 a run is interrupted, the next one removes what was left.
 
 After changing an endpoint, run `./mvnw verify`, or `./mvnw -pl backend test` followed by

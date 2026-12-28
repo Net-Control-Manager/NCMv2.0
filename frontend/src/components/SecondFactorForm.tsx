@@ -2,11 +2,19 @@ import { z } from 'zod';
 import type { EnterSecondFactorData } from '../api';
 import { useEnterSecondFactor } from '../hooks/useEnterSecondFactor';
 import { useSchemaForm } from '../hooks/useSchemaForm';
+import { codeRule } from '../lib/formRules';
+import { EmailCodeField } from './EmailCodeField';
 import { Form } from './Form';
-import { TextField } from './TextField';
+import { RecoveryCodeField } from './RecoveryCodeField';
 import { TotpCodeField } from './TotpCodeField';
 
-const schema = z.object({ code: z.string().trim().min(1, 'Enter a code.') });
+const schema = z.object({ code: codeRule });
+
+const CODE_FIELDS = {
+  TOTP: <TotpCodeField autoFocus />,
+  RECOVERY_CODE: <RecoveryCodeField />,
+  EMAIL: <EmailCodeField />,
+};
 
 interface SecondFactorFormProps {
   method: EnterSecondFactorData['body']['method'];
@@ -23,19 +31,7 @@ export function SecondFactorForm({ method, onAccepted }: SecondFactorFormProps) 
       onSubmit={({ code }) => enterCode({ method, code }).then(onAccepted)}
       submitLabel="Continue"
     >
-      {method === 'TOTP' ? (
-        <TotpCodeField autoFocus />
-      ) : (
-        <TextField
-          name="code"
-          label="Recovery code"
-          hint="One of the codes you saved during setup. Each works once."
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          autoFocus
-        />
-      )}
+      {CODE_FIELDS[method]}
     </Form>
   );
 }

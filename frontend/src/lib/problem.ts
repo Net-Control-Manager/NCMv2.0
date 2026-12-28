@@ -12,3 +12,9 @@ export type Problem = z.infer<typeof problemSchema>;
 export function readProblem(error: unknown): Problem | undefined {
   return problemSchema.safeParse(error).data;
 }
+
+const NO_ANSWER = 'NCM could not be reached. Try again in a moment.';
+
+export function problemText(error: unknown) {
+  return readProblem(error)?.detail ?? NO_ANSWER;
+}

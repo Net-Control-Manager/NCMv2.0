@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Panel } from '../../../components/Panel';
+import { RecoveryCodesPanel } from '../../../components/RecoveryCodesPanel';
 import { SESSION_QUERY_KEY } from '../../../hooks/useSession';
 import { useCompleteAdminSetup } from '../hooks/useCompleteAdminSetup';
 import { AdminSetupForm } from './AdminSetupForm';
-import { RecoveryCodesPanel } from './RecoveryCodesPanel';
 
 /** A new Admin can do nothing else until this is complete (spec A2.2 AC2). */
 export function AdminSetupPanel() {

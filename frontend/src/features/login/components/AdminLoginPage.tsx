@@ -1,9 +1,10 @@
 import { Navigate } from 'react-router';
 import type { SessionResponse } from '../../../api';
+import { ButtonLink } from '../../../components/ButtonLink';
 import { Page } from '../../../components/Page';
 import { WithSession } from '../../../components/WithSession';
-import { AdminPasswordPanel } from './AdminPasswordPanel';
 import { AdminSetupPanel } from './AdminSetupPanel';
+import { PasswordPanel } from './PasswordPanel';
 import { SecondFactorPanel } from './SecondFactorPanel';
 
 const NEXT_STEP = {
@@ -11,6 +12,14 @@ const NEXT_STEP = {
   ADMIN_SETUP: <AdminSetupPanel />,
   NONE: <Navigate to="/admin/external-service-keys" replace />,
 };
+
+const PASSWORD_STEP = (
+  <PasswordPanel account="ADMIN" title="Log in" description="For administrators of NCM only.">
+    <ButtonLink to="/admin/password-reset" variant="secondary">
+      Forgot your password?
+    </ButtonLink>
+  </PasswordPanel>
+);
 
 /** Every login step has the same address, so a reload continues where the Admin was. */
 export function AdminLoginPage() {
@@ -22,5 +31,5 @@ export function AdminLoginPage() {
 }
 
 function currentStep({ visitor, owedStep }: SessionResponse) {
-  return visitor === 'ADMIN' ? NEXT_STEP[owedStep] : <AdminPasswordPanel />;
+  return visitor === 'ADMIN' ? NEXT_STEP[owedStep] : PASSWORD_STEP;
 }

@@ -1,39 +1,25 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import {
-  completeSetup,
-  enterSecondFactor,
-  getSession,
-  logInAdmin,
-  type SessionResponse,
-  startTotp,
-} from '../../../api';
+import { completeSetup, enterSecondFactor, logInAdmin, startTotp } from '../../../api';
+import { fill, press } from '../../../testing/form';
+import { answer, visitorIs } from '../../../testing/mockedApi';
 import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
 import { AdminLoginPage } from './AdminLoginPage';
 
 vi.mock('../../../api');
 
-const HTTP = { request: new Request('https://ncm.test'), response: new Response() };
 const RECOVERY_CODES = ['AAAA-BBBB-CCCC-DDDD', 'EEEE-FFFF-GGGG-HHHH'];
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(logInAdmin).mockResolvedValue({ data: undefined, ...HTTP });
-  vi.mocked(enterSecondFactor).mockResolvedValue({ data: undefined, ...HTTP });
-  vi.mocked(startTotp).mockResolvedValue({
-    data: { secret: 'ABCDEFGH', setupUri: 'otpauth://totp/NCM:admin?secret=ABCDEFGH' },
-    ...HTTP,
-  });
-  vi.mocked(completeSetup).mockResolvedValue({ data: { codes: RECOVERY_CODES }, ...HTTP });
+  vi.mocked(logInAdmin).mockResolvedValue(answer(undefined));
+  vi.mocked(enterSecondFactor).mockResolvedValue(answer(undefined));
+  vi.mocked(startTotp).mockResolvedValue(
+    answer({ secret: 'ABCDEFGH', setupUri: 'otpauth://totp/NCM:admin?secret=ABCDEFGH' }),
+  );
+  vi.mocked(completeSetup).mockResolvedValue(answer({ codes: RECOVERY_CODES }));
 });
-
-function visitorIs(visitor: SessionResponse['visitor'], owedStep: SessionResponse['owedStep']) {
-  vi.mocked(getSession).mockResolvedValue({
-    data: { visitor, owedStep, secondStepMethods: [] },
-    ...HTTP,
-  });
-}
 
 function openLoginPage() {
   const router = createMemoryRouter(
@@ -46,14 +32,6 @@ function openLoginPage() {
   );
   renderWithQueryClient(<RouterProvider router={router} />);
   return router;
-}
-
-async function fill(label: string, value: string) {
-  fireEvent.change(await screen.findByLabelText(label), { target: { value } });
-}
-
-function press(name: RegExp | string) {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 async function fillSetup(repeatedPassword = 'a long new password') {
@@ -80,7 +58,7 @@ test.each(['GUEST', 'USER'] as const)(
     openLoginPage();
     await fill('Email address', 'admin@example.com');
     await fill('Password', 'secret password');
-    visitorIs('ADMIN', 'SECOND_FACTOR');
+    visitorIs('ADMIN', 'SECOND_FACTOR', ['TOTP', 'RECOVERY_CODE']);
 
     press(/Log in/);
 
@@ -104,7 +82,7 @@ test.each(['PASSWORD_WRONG', 'LOGIN_PAUSED'])('AC4_shows why a login got %s', as
 });
 
 test('AC4_logsInWithACodeFromTheApp', async () => {
-  visitorIs('ADMIN', 'SECOND_FACTOR');
+  visitorIs('ADMIN', 'SECOND_FACTOR', ['TOTP', 'RECOVERY_CODE']);
   openLoginPage();
   await fill('Code from your app', '123456');
   visitorIs('ADMIN', 'NONE');
@@ -116,7 +94,7 @@ test('AC4_logsInWithACodeFromTheApp', async () => {
 });
 
 test('AC4_logsInWithARecoveryCode', async () => {
-  visitorIs('ADMIN', 'SECOND_FACTOR');
+  visitorIs('ADMIN', 'SECOND_FACTOR', ['TOTP', 'RECOVERY_CODE']);
   openLoginPage();
   await screen.findByLabelText('Code from your app');
   press('Use a recovery code');

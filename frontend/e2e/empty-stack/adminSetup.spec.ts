@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { FIRST_ADMIN } from './firstAdmin';
-import { totpCode } from './totpCode';
+import { readSecret, totpCode } from './totpCode';
 
 const KEYS_PAGE = '/admin/external-service-keys';
 const RECOVERY_CODE = /^([A-Z2-7]{4}-){3}[A-Z2-7]{4}$/;
@@ -13,13 +13,12 @@ async function enterPassword(page: Page, password: string) {
   await page.getByRole('button', { name: 'Log in' }).click();
 }
 
-async function readSecret(page: Page) {
-  const secret = await page.getByText(/^([A-Z2-7]{4} ){7}[A-Z2-7]{4}$/).textContent();
-  return secret?.replaceAll(' ', '') ?? '';
-}
-
 async function adminEndpointStatus(page: Page) {
   return (await page.request.get('/api/v1/admin/unknown')).status();
+}
+
+function senderAddressPanel(page: Page) {
+  return page.getByRole('region', { name: 'SMTP2Go sender address' });
 }
 
 function apiKeyPanel(page: Page) {
@@ -93,6 +92,12 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     const value = `made-up-${randomUUID()}`;
     await saveApiKey(page, value);
     await expectSavedAndForgotten(page, value);
+  });
+
+  await test.step('the Admin sets the sender address, so NCM can send emails', async () => {
+    await senderAddressPanel(page).getByLabel('New value').fill('ncm@example.com');
+    await senderAddressPanel(page).getByRole('button', { name: 'Save' }).click();
+    await expect(senderAddressPanel(page).getByRole('status')).toHaveText(/^Saved\./);
   });
   expect(browserErrors).toEqual([]);
 

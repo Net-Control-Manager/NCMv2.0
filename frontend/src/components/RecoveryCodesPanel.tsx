@@ -1,7 +1,7 @@
-import { Button } from '../../../components/Button';
-import { ButtonRow } from '../../../components/ButtonRow';
-import { Dialog } from '../../../components/Dialog';
-import { Panel } from '../../../components/Panel';
+import { Button } from './Button';
+import { ButtonRow } from './ButtonRow';
+import { Dialog } from './Dialog';
+import { Panel } from './Panel';
 import { useStayOnPage } from '../hooks/useStayOnPage';
 import { CopyCodesButton } from './CopyCodesButton';
 import styles from './RecoveryCodesPanel.module.css';

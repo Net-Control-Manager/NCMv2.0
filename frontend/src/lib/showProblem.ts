@@ -1,7 +1,5 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import { readProblem } from './problem';
-
-const NO_ANSWER = 'NCM could not be reached. Try again in a moment.';
+import { problemText, readProblem } from './problem';
 
 /** Shows why a form was refused: at its fields if the API named them, otherwise below them. */
 export function showProblem<Values extends FieldValues>(
@@ -15,6 +13,6 @@ export function showProblem<Values extends FieldValues>(
     form.setError(field as Path<Values>, { message });
   });
   if (fieldErrors.length === 0) {
-    form.setError('root', { message: problem?.detail ?? NO_ANSWER });
+    form.setError('root', { message: problemText(error) });
   }
 }

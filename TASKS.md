@@ -28,7 +28,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T12. Sign-up endpoints.** *(A2.2 AC8, AC9)*
 - [x] **T13. User login and 2FA endpoints, email codes.** *(A2.1 AC12; A2.2 AC11, AC12)*
 - [x] **T14. Password reset for Users and Admins.** *(A2.2 AC13)*
-- [ ] **T15. Sign-up, login and reset pages, 2FA popup.** *(A2.2 AC8 to AC13)*
+- [x] **T15. Sign-up, login and reset pages, 2FA popup.** *(A2.2 AC8 to AC13)*
 - [ ] **T16. Account endpoints and preferences.** *(A2.2 AC14 to AC18)*
 - [ ] **T17. Account page.** *(A2.2 AC14 to AC18)*
 - [ ] **T18. Admin endpoints** for Admins and Users. *(A2.2 AC6, AC7)*

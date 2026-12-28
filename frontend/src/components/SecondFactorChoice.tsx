@@ -1,29 +1,46 @@
-import { useState } from 'react';
+import { useSecondFactorChoice } from '../hooks/useSecondFactorChoice';
 import { Button } from './Button';
-import { ButtonRow } from './ButtonRow';
-import styles from './SecondFactorChoice.module.css';
+import { OtherActions } from './OtherActions';
+import { ProblemMessage } from './ProblemMessage';
 import { SecondFactorForm } from './SecondFactorForm';
 
-/** Asks for a code from the authenticator app or, if the visitor prefers, a recovery code. */
+const CHOICES = {
+  TOTP: 'Use your authenticator app',
+  RECOVERY_CODE: 'Use a recovery code',
+  EMAIL: 'Email me a code',
+};
+
+/** Asks for a code, by any of the methods that this account has. */
 export function SecondFactorChoice({ onAccepted }: { onAccepted?: () => void }) {
-  const [usesRecoveryCode, setUsesRecoveryCode] = useState(false);
-  const method = usesRecoveryCode ? 'RECOVERY_CODE' : 'TOTP';
+  const { methods, method, chooseMethod, isSending, sendError, sentCodes } =
+    useSecondFactorChoice();
 
   return (
     <>
-      <SecondFactorForm key={method} method={method} onAccepted={onAccepted} />
-      <div className={styles.otherMethod}>
-        <ButtonRow>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setUsesRecoveryCode(!usesRecoveryCode);
-            }}
-          >
-            {usesRecoveryCode ? 'Use your authenticator app' : 'Use a recovery code'}
-          </Button>
-        </ButtonRow>
-      </div>
+      {method && (
+        <SecondFactorForm
+          key={`${method} ${sentCodes.toString()}`}
+          method={method}
+          onAccepted={onAccepted}
+        />
+      )}
+      {sendError && <ProblemMessage error={sendError} />}
+      <OtherActions>
+        {methods
+          .filter((choice) => choice !== method || choice === 'EMAIL')
+          .map((choice) => (
+            <Button
+              key={choice}
+              variant={method ? 'secondary' : 'primary'}
+              disabled={isSending}
+              onClick={() => {
+                chooseMethod(choice);
+              }}
+            >
+              {choice === method ? 'Send a new code' : CHOICES[choice]}
+            </Button>
+          ))}
+      </OtherActions>
     </>
   );
 }

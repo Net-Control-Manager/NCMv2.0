@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   // Needs a stack of its own: npm run e2e:setup
-  testIgnore: 'admin-setup/**',
+  testIgnore: 'empty-stack/**',
   forbidOnly: !!process.env.CI,
   use: {
     baseURL: 'https://localhost',

@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import type { Page } from '@playwright/test';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const STEP_MS = 30_000;
@@ -11,6 +12,12 @@ export function totpCode(secret: string, stepsLater = 0) {
   const offset = hash.readUInt8(hash.length - 1) & 0xf;
   const number = (hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
   return number.toString().padStart(6, '0');
+}
+
+/** The secret that a setup page shows as text below its QR code. */
+export async function readSecret(page: Page) {
+  const secret = await page.getByText(/^([A-Z2-7]{4} ){7}[A-Z2-7]{4}$/).textContent();
+  return secret?.replaceAll(' ', '') ?? '';
 }
 
 function decodeBase32(text: string) {

@@ -795,3 +795,19 @@
   - Someone who can read a User's email can reset the password and also get the email code, even if the User has an authenticator app. See the question under "Needs owner" in TASKS.md.
   - The open question about a limit of emails per address now also covers password resets as built.
 - Reused: `BackgroundEmailService`, `AccountEmailService`, `OneUseLinkService`, `NewPasswordService`, `LoginPauseService`, `AccountSessions.endAll`, `TestUsers`, `TestAdmins`, `TestLogin`.
+
+## 2026-12-28 — T15 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (448 backend tests and 1 skipped, 111 frontend tests). `npm run e2e` passes 8 tests and `npm run e2e:setup` passes 5.
+- What changed:
+  - Pages for sign-up, User login, and password reset for Users and Admins, and the popup that offers 2FA after sign-up. The home page offers guests "Log in" and "Sign up". Users get the "Log out" button.
+  - `SecondFactorChoice` shows only the methods the account has, now also email codes.
+  - The parts that several features need moved to `components/`, `hooks/` and `lib/formRules.ts`.
+  - Each page except the home page is loaded when it is first opened. The largest JavaScript file is now 464 kB. The Content-Security-Policy is unchanged.
+- Browser tests of complete sign-ups, both kinds of 2FA, and User and Admin resets run in the `e2e:setup` stack. A small server there (`emailStandIn.ts`) takes the place of SMTP2Go. Nothing was sent to SMTP2Go. The folder `e2e/admin-setup` is now `e2e/empty-stack`.
+- The account tests wait 8 seconds before each test. Without that, they reach nginx's login limit.
+- Changed tests: the Admin login and keys page tests now say which 2FA methods the Admin has, and share helpers in `src/testing`. No check was removed.
+- Checked in Chromium, in Day and Night mode, at 1280 and 360 pixels wide, and by keyboard, with invented API answers.
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox (T20).
+- My mistake, repaired: a cleanup option in the setup test also removed the images `ncm-backend` and `ncm-nginx`, which the development stack shares. The option is gone and the images were rebuilt. The containers and the database weren't affected.
+- ⚠️ Owner: the design of these pages is mine (spec §3.2). Please look at them.
+- Reused: `Form`, `TextField`, `Dialog`, `Panel`, `WithSession`, `AuthenticatorAppSetup`, `RecoveryCodesPanel`, `SecondFactorForm`, `useStayOnPage`.

@@ -8,7 +8,7 @@ export function LogOutButton() {
   const { data: session } = useSession();
   const { mutate: logOut, isPending, isError } = useLogOut();
 
-  if (session?.visitor !== 'ADMIN' || session.owedStep === 'ADMIN_SETUP') return null;
+  if (!session || session.visitor === 'GUEST' || session.owedStep === 'ADMIN_SETUP') return null;
   return (
     <>
       {isError && <ErrorMessage>You are still logged in. Try again.</ErrorMessage>}

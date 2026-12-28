@@ -17,7 +17,7 @@
   color: var(--color-button-text);
 }
 
-.primary:hover:enabled {
+.primary:hover:not(:disabled) {
   background: var(--color-button-hover);
 }
 
@@ -27,7 +27,7 @@
   color: var(--color-text);
 }
 
-.secondary:hover:enabled {
+.secondary:hover:not(:disabled) {
   background: var(--color-button-quiet-hover);
 }
 
@@ -36,6 +36,6 @@
   color: var(--color-button-danger-text);
 }
 
-.danger:hover:enabled {
+.danger:hover:not(:disabled) {
   background: var(--color-button-danger-hover);
 }
