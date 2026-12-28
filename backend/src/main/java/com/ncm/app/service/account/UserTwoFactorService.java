@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 public class UserTwoFactorService {
 
   static final String EMAIL_CODES_OFF = "EMAIL_CODES_OFF";
+  static final String EMAIL_CODES_BLOCKED = "EMAIL_CODES_BLOCKED";
 
   private final UserAccountService userAccountService;
   private final AccountEmailService accountEmailService;
@@ -39,6 +40,11 @@ public class UserTwoFactorService {
     AccountName user = AccountSessions.requireCurrentAccount();
     if (!twoFactorService.usesEmailCodes(user)) {
       throw new BusinessRuleException(EMAIL_CODES_OFF, "This account doesn't use email codes.");
+    }
+    if (!twoFactorService.acceptsEmailCodes(user)) {
+      throw new BusinessRuleException(
+          EMAIL_CODES_BLOCKED,
+          "Your password was reset by email. Log in with your authenticator app or a recovery code.");
     }
     sendCode(user);
   }

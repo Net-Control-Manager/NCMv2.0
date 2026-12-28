@@ -7,6 +7,7 @@ import com.ncm.app.config.security.LoginRules;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.RequiredFactor;
 import org.springframework.security.authorization.SingleResultAuthorizationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -58,17 +59,15 @@ public class AccessRules {
 
   /** A2.1 AC13: a fully logged-in User. Only a User with 2FA needs a code. */
   public AuthorizationManager<Object> user() {
-    return unlessBlocked(
-        hasTwoFactor()
-            ? LoginRules.accountWithFactor(AccountKind.USER, LoginFactor.CODE.required())
-            : LoginRules.account(AccountKind.USER));
+    return hasTwoFactor()
+        ? userWithFactor(LoginFactor.CODE.required())
+        : unlessBlocked(LoginRules.account(AccountKind.USER));
   }
 
   /** A2.2 AC17: a User who entered a code, or without 2FA the password, in the last 10 minutes. */
   public AuthorizationManager<Object> userWithRecentLogin() {
     LoginFactor factor = hasTwoFactor() ? LoginFactor.CODE : LoginFactor.PASSWORD;
-    return unlessBlocked(
-        LoginRules.accountWithFactor(AccountKind.USER, factor.requiredWithin(RECENT)));
+    return userWithFactor(factor.requiredWithin(RECENT));
   }
 
   /** A2.2 AC2: whether this visitor must complete the Admin setup first. */
@@ -84,6 +83,18 @@ public class AccessRules {
         .map(account -> account.kind() == AccountKind.ADMIN ? admin() : user())
         .filter(rule -> !rule.authorize(() -> authentication, this).isGranted())
         .isPresent();
+  }
+
+  /**
+   * After a password reset, a code that a session already has doesn't count until the User logs in
+   * with their app (A2.2 AC24). The reset ends all sessions, but a login with an emailed code at
+   * that same moment could still start a new one.
+   */
+  private AuthorizationManager<Object> userWithFactor(RequiredFactor factor) {
+    return unlessBlocked(
+        AccountSessions.currentAccount().filter(twoFactorService::mustUseApp).isPresent()
+            ? LoginRules.accountOwingFactor(AccountKind.USER, factor)
+            : LoginRules.accountWithFactor(AccountKind.USER, factor));
   }
 
   /**

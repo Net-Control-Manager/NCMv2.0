@@ -5,6 +5,7 @@ import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.service.login.LoginPauseService;
+import com.ncm.app.service.login.TwoFactorService;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ public class AccountPasswordService {
   private final UserAccountService userAccountService;
   private final AdminAccountService adminAccountService;
   private final LoginPauseService loginPauseService;
+  private final TwoFactorService twoFactorService;
 
   /**
    * Leaves out Users who are suspended or deleted, removed Admins, and Admins who haven't completed
@@ -40,6 +42,8 @@ public class AccountPasswordService {
    * before using their new password. This gives no help with guessing: only someone with the
    * emailed link gets here. Wrong 2FA codes still count. Otherwise each reset would allow more
    * guesses.
+   *
+   * <p>A User with an authenticator app must use it for the next login (AC24).
    */
   @Transactional
   public AccountName resetPassword(SecretValue linkToken, String passwordHash, String address) {
@@ -63,7 +67,10 @@ public class AccountPasswordService {
 
   private void changePassword(AccountName account, String passwordHash) {
     switch (account.kind()) {
-      case USER -> userAccountService.changePassword(account, passwordHash);
+      case USER -> {
+        userAccountService.changePassword(account, passwordHash);
+        twoFactorService.requireAppAfterReset(account);
+      }
       case ADMIN -> adminAccountService.changePassword(account, passwordHash);
     }
   }

@@ -33,6 +33,8 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T17. Account page.** *(A2.2 AC14 to AC18)*
 - [x] **T18. Admin endpoints** for Admins and Users. *(A2.2 AC6, AC7)*
 - [x] **T19. Callsign tokens**, including Admin revocation. *(A2.2 AC7, AC21 to AC23)*
+- [x] **T19a. Authenticator app after a password reset.** The next login needs the app or a recovery code. *(A2.2 AC24, changes AC12)*
+- [ ] **T19b. Limit of emails per address**, for sign-up, password reset, 2FA codes and email changes. *(A2.2 AC25)*
 - [ ] **T20. Final check.** Log check (A2.1 AC21), docs, statuses, every criterion has a test.
 
 ## Needs owner
@@ -50,18 +52,9 @@ Criteria without a feature code belong to the feature named in the step's headin
   ```
   Don't put these values in `.env` or another file. `BUILD SUCCESS` with `Skipped: 0` means SMTP2Go accepted the email. Then open the attachment `ncm-test.txt` in your inbox: it must read "This attachment arrived intact: é ✓ 73". If the test fails, its message gives SMTP2Go's reason.
 - Before the first real sign-up: check in your SMTP2Go account that click tracking is off. Tracking replaces the links in emails with SMTP2Go's own, so SMTP2Go would see the links that give access to accounts, and they might not open the right page.
-- **Question: should NCM limit how many sign-up emails one address can get?** Anyone can enter someone else's address on the sign-up page, again and again. nginx allows one internet address about 30 requests a minute, but someone using many internet addresses could fill a person's inbox. It would also cost SMTP2Go credits and hurt the sender's reputation. The spec has no limit per email address, so none is built.
-  - Recommendation: at most 3 sign-up emails per address per hour, and the same for password resets (built in T14, also without a limit). Above that, the page gives its usual answer and sends nothing. The drawback: someone could use up a person's 3 emails, and that person then waits up to an hour, unless an earlier link still works.
-  - The same question applies to 2FA codes by email (T13), but only someone who has the User's password can ask for those. Recommendation: include them, with a higher limit such as 10 an hour, so nobody is locked out of their account.
-  - For password resets there is a second drawback without a limit: each new link cancels the old one (AC13), so someone who keeps asking can keep a person from using theirs.
+- **Question: how does a User get back in who has lost both their authenticator app and their recovery codes?** (T19a) A User who also had email codes could use those. After a password reset that is no longer possible (AC24), and a User with only an app never could. The spec offers them nothing: an Admin can suspend and restore a User, but can't turn off their 2FA, and the address can't sign up again.
+  - Recommendation: in A2.7, let an Admin turn off a User's authenticator app after checking who they are. It would need a recent code from the Admin, end the User's sessions and send the User an email. Until then nobody can help such a User through NCM.
   - This doesn't block the sprint. It should be decided before NCM goes public.
-- **Question: should a User with an authenticator app also be able to choose email codes after a password reset?** The reset link and the email code both go to the same mailbox. So someone who can read a User's email can reset the password and pass the second step with an email code, even if the User also has an authenticator app. AC12 lets a User choose either method at each login, so it is built that way. Admins aren't affected, because they can't use email codes.
-  - Recommendation: after a reset, a User who has an authenticator app must use it (or a recovery code) for the next login. This changes AC12 and needs your approval. A User with only email codes would see no change.
-  - This doesn't block the sprint.
-
-- **Question: should the limit of emails per address also cover email changes?** (T16) A logged-in User can ask to change to any address, so they can send emails to a stranger. nginx allows about 30 requests a minute, and each request also emails the User's own address. The limit you approved covers only sign-up, password reset and 2FA codes.
-  - Recommendation: yes, at most 3 email change emails per new address per hour. Above that, the page gives its usual answer and sends nothing to the new address.
-  - This doesn't block the sprint.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.

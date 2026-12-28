@@ -879,3 +879,18 @@
   - After a User or Admin logs out, a browser that was signed in with a callsign is that station again. Spec §3.4 lists what ends a token, and a login or logout isn't on that list.
   - As noted for T18, NCM doesn't record which Admin revoked a token. Consider an audit for A2.7.
 - Reused: `Sha256`, the access rules, the search pattern of `UserManagementService`, `TestLogin`, `CsrfToken`.
+
+## 2026-12-28 — T19a (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC24, new; changes AC12). `./mvnw verify` green: 602 backend tests + 1 skipped (`RealEmailTest`), 179 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 11 passed.
+- Owner decisions recorded (approved 2026-12-28): AC24 (authenticator app after a password reset), and AC25 (limit of emails per address, also for email changes), which T19b builds. Both are in spec A2.2 §4 and §5. The three answered questions are removed from "Needs owner".
+- What changed: a password reset of a User with an authenticator app also stores that the next login needs the app (V15). Until a login with the app or a recovery code, email codes are neither offered, sent nor accepted. The login page says why and what to use instead. All choices are in spec A2.2 §6.
+- Every place that sends or accepts an email code was checked: the login code request, the second login step, the choice of methods, and turning email codes on. The second step is also what confirms sensitive changes. In this state no 2FA method can be turned on, changed or turned off, and the account can't be read, changed or deleted.
+- Security: a login with an emailed code at the same moment as the reset could leave a session behind that already has a code. The access rules now refuse it until the app is used.
+- Proved: with the check at the second step removed, a code sent before the reset was accepted. With the check in the access rules removed, such a leftover session worked. Two tests failed as they should. Both checks are back.
+- Changed tests: `SessionControllerTest`, `ProtectedRoute.test` and `mockedApi.ts` have the new field `areEmailCodesBlocked`. No check was removed. The new browser test failed once because it reached nginx's login limit. It now waits longer between its steps.
+- Checked in Chromium with invented API answers: the new text in Day mode (1280 pixels wide) and Night mode (360 pixels wide).
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox (T20).
+- ⚠️ Owner:
+  - New question in TASKS.md: a User who has lost both the app and the recovery codes can't log in after a reset, and NCM offers them nothing. Before this task, email codes still helped a User who had them on.
+  - The text on the login page is mine. Please look at it.
+- Reused: `TotpService`, `RecoveryCodeService`, `AccessRules`, `LoginRules`, `SecondFactorPanel`, the SMTP2Go stand-in, the steps of the browser tests.

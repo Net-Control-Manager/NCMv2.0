@@ -33,7 +33,10 @@ public class SessionService {
     VisitorType visitorWithoutAccount =
         stationTokenService.renewSignIn().isPresent() ? VisitorType.STATION : VisitorType.GUEST;
     return new SessionResponse(
-        currentAccountKind().orElse(visitorWithoutAccount), owedStep(), secondStepMethods());
+        currentAccountKind().orElse(visitorWithoutAccount),
+        owedStep(),
+        secondStepMethods(),
+        areEmailCodesBlocked());
   }
 
   private LoginStep owedStep() {
@@ -45,6 +48,13 @@ public class SessionService {
 
   private List<SecondStepMethod> secondStepMethods() {
     return AccountSessions.currentAccount().map(twoFactorService::getMethods).orElse(List.of());
+  }
+
+  private boolean areEmailCodesBlocked() {
+    return AccountSessions.currentAccount()
+        .filter(twoFactorService::usesEmailCodes)
+        .filter(twoFactorService::mustUseApp)
+        .isPresent();
   }
 
   private static Optional<VisitorType> currentAccountKind() {

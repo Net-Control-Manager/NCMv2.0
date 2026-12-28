@@ -106,6 +106,50 @@ test('AC12_AC13_emailCodesStayOnAfterAPasswordReset', async ({ page, browser }) 
   });
 });
 
+test('AC24_afterAPasswordResetTheNextLoginNeedsTheApp', async ({ page }) => {
+  // It sends more limited requests than the other tests, so it waits for the limit three times.
+  test.slow();
+  const inbox = newInbox();
+  await signUp(page, inbox, newPassword());
+  await page.getByRole('button', { name: 'Use an authenticator app' }).click();
+  const secret = await readSecret(page);
+  await enterCode(page, 'Code from your app', totpCode(secret), 'Turn on');
+  await page.getByRole('button', { name: 'I saved these codes' }).click();
+  await page.getByRole('link', { name: 'Your account' }).click();
+  await page.getByRole('button', { name: 'Turn on email codes' }).click();
+  await enterCode(page, 'Code from your email', await inbox.nextCode(), 'Turn on');
+  await expect(page.getByRole('heading', { name: 'Codes by email: on' })).toBeVisible();
+  await waitForLoginLimit();
+
+  const password = newPassword();
+  await askForLink(page, '/password-reset', inbox.address);
+  await page.goto(await inbox.nextLink());
+  await choosePassword(page, password, 'Change password');
+  await expect(page.getByRole('heading', { name: 'Your password is changed' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('authenticator');
+
+  await test.step('the login explains why it offers no email code', async () => {
+    await page.getByRole('link', { name: 'Log in' }).click();
+    await logIn(page, inbox.address, password);
+    await expect(page.getByText('Your password was reset by email')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Use a recovery code' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Email me a code' })).toBeHidden();
+    // The setup used the current code, and each code works once.
+    await enterCode(page, 'Code from your app', totpCode(secret, 1), 'Continue');
+    await expectLoggedInAtHome(page);
+  });
+
+  await waitForLoginLimit();
+  await test.step('the login after that offers email codes again', async () => {
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await page.goto('/login');
+    await logIn(page, inbox.address, password);
+    await page.getByRole('button', { name: 'Email me a code' }).click();
+    await enterCode(page, 'Code from your email', await inbox.nextCode(), 'Continue');
+    await expectLoggedInAtHome(page);
+  });
+});
+
 test('AC8_AC10_aUserDeclines2faAndASecondSignUpLooksTheSame', async ({ page }) => {
   const inbox = newInbox();
   await signUp(page, inbox, newPassword());

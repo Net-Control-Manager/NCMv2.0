@@ -162,6 +162,7 @@ export type SessionResponse = {
     visitor: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
     owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
     secondStepMethods: Array<'TOTP' | 'RECOVERY_CODE' | 'EMAIL'>;
+    areEmailCodesBlocked: boolean;
 };
 
 export type UpdateKeyData = {

@@ -114,6 +114,26 @@ test('AC12_canChangeFromTheAppToEmailAndAskForANewCode', async () => {
   expect(screen.getByRole('button', { name: 'Use your authenticator app' })).toBeInTheDocument();
 });
 
+test('AC24_afterAResetSaysWhyThereAreNoEmailCodesAndWhatToUse', async () => {
+  visitorIs('USER', 'SECOND_FACTOR', ['TOTP', 'RECOVERY_CODE'], true);
+  openLoginPage();
+
+  expect(await screen.findByLabelText('Code from your app')).toHaveFocus();
+  expect(screen.getByText(/Your password was reset by email/)).toHaveTextContent(
+    /Use a code from your authenticator app or a recovery code/,
+  );
+  expect(screen.getByRole('button', { name: 'Use a recovery code' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Email me a code' })).not.toBeInTheDocument();
+});
+
+test('AC24_withoutAResetSaysNothingAboutIt', async () => {
+  visitorIs('USER', 'SECOND_FACTOR', ['TOTP', 'RECOVERY_CODE', 'EMAIL']);
+  openLoginPage();
+
+  expect(await screen.findByText('This is the second step of your login.')).toBeInTheDocument();
+  expect(screen.queryByText(/password was reset/)).not.toBeInTheDocument();
+});
+
 test('AC20_saysSoWhenTheCodeCannotBeSentAndKeepsTheOtherMethods', async () => {
   visitorIs('USER', 'SECOND_FACTOR', ['TOTP', 'RECOVERY_CODE', 'EMAIL']);
   vi.mocked(sendLoginCode).mockRejectedValue({

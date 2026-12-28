@@ -26,6 +26,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
 
   boolean existsByIdAndUsesEmailCodesTrue(UUID id);
 
+  boolean existsByIdAndMustUseAppTrue(UUID id);
+
   @Query(
       """
       SELECT count(user) > 0 FROM UserAccount user

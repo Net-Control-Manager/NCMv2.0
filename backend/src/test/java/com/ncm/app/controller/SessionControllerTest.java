@@ -40,13 +40,15 @@ class SessionControllerTest {
             new SessionResponse(
                 VisitorType.USER,
                 LoginStep.SECOND_FACTOR,
-                List.of(SecondStepMethod.TOTP, SecondStepMethod.EMAIL)));
+                List.of(SecondStepMethod.TOTP, SecondStepMethod.EMAIL),
+                false));
 
     mockMvc
         .perform(get("/api/v1/session"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.visitor").value("USER"))
         .andExpect(jsonPath("$.owedStep").value("SECOND_FACTOR"))
-        .andExpect(jsonPath("$.secondStepMethods").value(contains("TOTP", "EMAIL")));
+        .andExpect(jsonPath("$.secondStepMethods").value(contains("TOTP", "EMAIL")))
+        .andExpect(jsonPath("$.areEmailCodesBlocked").value(false));
   }
 }

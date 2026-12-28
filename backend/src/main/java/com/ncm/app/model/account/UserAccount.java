@@ -27,6 +27,9 @@ public class UserAccount {
   /** Whether 2FA codes by email are on. */
   private boolean usesEmailCodes;
 
+  /** Whether codes by email are refused until the next login with the app (AC24). */
+  private boolean mustUseApp;
+
   /** Whether Night mode is on. Null until the User chooses. */
   private Boolean isDarkMode;
 
@@ -61,6 +64,14 @@ public class UserAccount {
 
   public void turnOffEmailCodes() {
     this.usesEmailCodes = false;
+  }
+
+  public void requireApp() {
+    this.mustUseApp = true;
+  }
+
+  public void stopRequiringApp() {
+    this.mustUseApp = false;
   }
 
   public void markDeleted() {

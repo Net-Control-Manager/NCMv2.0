@@ -10,6 +10,9 @@ export function visitorIs(
   visitor: SessionResponse['visitor'],
   owedStep: SessionResponse['owedStep'] = 'NONE',
   secondStepMethods: SessionResponse['secondStepMethods'] = [],
+  areEmailCodesBlocked = false,
 ) {
-  vi.mocked(getSession).mockResolvedValue(answer({ visitor, owedStep, secondStepMethods }));
+  vi.mocked(getSession).mockResolvedValue(
+    answer({ visitor, owedStep, secondStepMethods, areEmailCodesBlocked }),
+  );
 }

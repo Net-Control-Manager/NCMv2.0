@@ -19,8 +19,6 @@ import org.springframework.stereotype.Component;
 class SecondFactorProvider implements AuthenticationProvider {
 
   private final CodeCheck codeCheck;
-  private final TotpService totpService;
-  private final RecoveryCodeService recoveryCodeService;
   private final TwoFactorService twoFactorService;
   private final EmailCodeService emailCodeService;
 
@@ -54,11 +52,12 @@ class SecondFactorProvider implements AuthenticationProvider {
 
   private boolean useCode(AccountName account, SecondFactorToken token) {
     return switch (token.getMethod()) {
-      case TOTP -> totpService.useCode(account, token.getCredentials());
-      case RECOVERY_CODE -> recoveryCodeService.useCode(account, token.getCredentials());
-      // Checked first, because a code sent to turn email codes on must not count before they are.
+      case TOTP -> twoFactorService.useTotpCode(account, token.getCredentials());
+      case RECOVERY_CODE -> twoFactorService.useRecoveryCode(account, token.getCredentials());
+      // Checked first: a code sent to turn email codes on must not count before they are, nor one
+      // sent before a password reset after it (A2.2 AC24).
       case EMAIL ->
-          twoFactorService.usesEmailCodes(account)
+          twoFactorService.acceptsEmailCodes(account)
               && emailCodeService.useCode(account, token.getCredentials());
     };
   }
