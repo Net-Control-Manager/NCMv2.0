@@ -2,9 +2,9 @@
 
 ## Current Focus
 **Milestone:** M.A1 - Foundation
-**Feature:** A1 - Foundation (A1.1, A1.2)
-**Spec:** `docs/specs/A1-foundation.md`
-**Sprint Tasks:** `TASKS.md`
+**Feature:** A1 - Foundation (A1.3)
+**Spec:** `docs/specs/A1.3-email-service.md`
+**Sprint Tasks:** `TASKS.md` (needs to be updated during sprint planning)
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
 
