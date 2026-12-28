@@ -27,6 +27,11 @@ record OutgoingEmail(
         sender, details, rendered.sentBody(), rendered.loggedBody(), templateKey, null);
   }
 
+  /** Whether it carries a code or link that the email log must not show (A1.3 AC18). */
+  boolean hasHiddenValues() {
+    return !body.equals(loggedBody);
+  }
+
   OutgoingEmail inBatch(UUID batchId) {
     return new OutgoingEmail(sender, details, body, loggedBody, templateKey, batchId);
   }

@@ -25,7 +25,7 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 - [x] **T9. Docs + final check.** ARCHITECTURE §1, §6, §8.1, §12; `.env.example`; README; spec §7; ROADMAP A1.3 status; follow-ups below. `./mvnw verify`, Docker stack from an empty volume, `npm run e2e`. Confirm every AC has a test or a recorded proof.
 
 ## Review fixes (spec `docs/specs/M.A1/A1.3-review-fixes.md`, one commit each)
-- [ ] **R1. Never log a provider response that could quote a secret.** *(Finding 1; AC18)*
+- [x] **R1. Never log a provider response that could quote a secret.** *(Finding 1; AC18)*
 - [ ] **R2. Refuse a layout that would break emails.** *(Finding 2; AC9)*
 - [ ] **R3. Each recipient entry is exactly one address.** *(Finding 4)*
 - [ ] **R4. Rendered emails don't print their content.** *(Finding 6)*

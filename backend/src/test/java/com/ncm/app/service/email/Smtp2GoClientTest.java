@@ -13,6 +13,7 @@ import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.email.EmailAttachment;
 import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailDetails;
+import com.ncm.app.dto.email.RenderedTemplate;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -121,6 +122,27 @@ class Smtp2GoClientTest {
   }
 
   @Test
+  void AC18_httpErrorQuotingASecretIsNotKept() {
+    expectSend(API_KEY)
+        .andRespond(
+            withStatus(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"data\": {\"error\": \"Bad text_body: Your code is 123456\"}}"));
+
+    assertThat(secretEmailRefused().getReason()).isEqualTo("HTTP 400");
+  }
+
+  @Test
+  void AC18_refusalQuotingASecretIsNotKept() {
+    respondWith(
+        """
+        {"data": {"succeeded": 0, "failed": 1, "failures": ["Refused: Your code is 123456"]}}
+        """);
+
+    assertThat(secretEmailRefused().getReason()).isEqualTo("0 recipients accepted, 1 refused");
+  }
+
+  @Test
   void AC14_responseWithoutResultIsAFailure() {
     respondWith("{}");
 
@@ -172,6 +194,18 @@ class Smtp2GoClientTest {
   private static EmailRefusedException sendRefused(Smtp2GoClient client, SecretValue apiKey) {
     return catchThrowableOfType(
         EmailRefusedException.class, () -> client.send(apiKey, textEmail()));
+  }
+
+  private EmailRefusedException secretEmailRefused() {
+    OutgoingEmail email =
+        OutgoingEmail.ofTemplate(
+            "ncm@example.org",
+            textEmail().details(),
+            new RenderedTemplate(
+                new EmailBody("Subject", null, "Your code is 123456"),
+                new EmailBody("Subject", null, "Your code is [hidden]")),
+            "test-code");
+    return catchThrowableOfType(EmailRefusedException.class, () -> client.send(API_KEY, email));
   }
 
   private static OutgoingEmail textEmail() {

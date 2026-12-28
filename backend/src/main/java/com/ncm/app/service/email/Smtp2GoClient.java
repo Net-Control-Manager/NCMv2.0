@@ -35,10 +35,13 @@ class Smtp2GoClient {
               .body(toPayload(email))
               .retrieve()
               .body(SendReply.class);
-      return requireAccepted(reply);
+      return requireAccepted(email, reply);
     } catch (RestClientResponseException exception) {
       throw refused(
-          "HTTP " + exception.getStatusCode().value() + ": " + exception.getResponseBodyAsString());
+          reason(
+              email,
+              "HTTP " + exception.getStatusCode().value(),
+              exception.getResponseBodyAsString()));
     } catch (IllegalArgumentException exception) {
       // Its message quotes the API key, so nothing of it is kept.
       throw refused("The SMTP2Go API key contains characters that can't be sent. Enter it again.");
@@ -51,20 +54,30 @@ class Smtp2GoClient {
   }
 
   /** SMTP2Go answers 200 even when it refused recipients, so the counts must be checked. */
-  private static String requireAccepted(SendReply reply) {
+  private static String requireAccepted(OutgoingEmail email, SendReply reply) {
     if (reply == null || reply.data() == null) {
       throw refused("Empty response. The email may have been sent.");
     }
     SendResult result = reply.data();
     if (result.failed() != null && result.failed() > 0) {
       throw refused(
-          "%d recipients accepted, %d refused: %s"
-              .formatted(result.succeeded(), result.failed(), result.failures()));
+          reason(
+              email,
+              "%d recipients accepted, %d refused".formatted(result.succeeded(), result.failed()),
+              String.valueOf(result.failures())));
     }
     if (result.emailId() == null) {
       throw refused("Response without an email ID. The email may have been sent.");
     }
     return result.emailId();
+  }
+
+  /**
+   * SMTP2Go's own text can quote the email. It is left out if the email carries a code or link, not
+   * searched for it, because a quote can come back encoded (A1.3 AC18).
+   */
+  private static String reason(OutgoingEmail email, String summary, String providerText) {
+    return email.hasHiddenValues() ? summary : summary + ": " + providerText;
   }
 
   private static EmailRefusedException refused(String reason) {

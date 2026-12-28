@@ -514,3 +514,7 @@
 - Result: done (docs only).
 - What changed: R1–R7 added to TASKS.md and the finished handoff workplan removed. `REVIEW.md` and the spec are committed.
 - Checked the spec against earlier owner decisions before starting, as the owner asked: no conflicts.
+
+## 2026-12-28 — R1 (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (130 backend tests). The new tests failed before the change.
+- What changed: if an email carries a hidden code or link (`OutgoingEmail.hasHiddenValues()`), its failure reason holds only the HTTP status or the recipient counts. Other emails keep SMTP2Go's text.
