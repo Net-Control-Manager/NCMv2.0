@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.NEVER)
 public class EmailService {
 
-  static final String NOT_SENT = "EMAIL_NOT_SENT";
+  public static final String NOT_SENT = "EMAIL_NOT_SENT";
 
   private final ExternalServiceKeyService externalServiceKeyService;
   private final EmailTemplateService emailTemplateService;

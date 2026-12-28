@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogOutData, LogOutResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, StartTotpData, StartTotpResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
+import type { CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, SendLoginCodeData, SendLoginCodeResponses, StartEmailCodesData, StartEmailCodesResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -45,10 +45,34 @@ export const completeSignUp = <ThrowOnError extends boolean = true>(options: Opt
     }
 });
 
+export const sendLoginCode = <ThrowOnError extends boolean = true>(options?: Options<SendLoginCodeData, ThrowOnError>): RequestResult<SendLoginCodeResponses, unknown, ThrowOnError> => (options?.client ?? client).post<SendLoginCodeResponses, unknown, ThrowOnError>({ url: '/api/v1/login/email-code', ...options });
+
 export const startTotp = <ThrowOnError extends boolean = true>(options?: Options<StartTotpData, ThrowOnError>): RequestResult<StartTotpResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StartTotpResponses, unknown, ThrowOnError>({ url: '/api/v1/admin-setup/totp', ...options });
 
 export const completeSetup = <ThrowOnError extends boolean = true>(options: Options<CompleteSetupData, ThrowOnError>): RequestResult<CompleteSetupResponses, unknown, ThrowOnError> => (options.client ?? client).post<CompleteSetupResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin-setup/complete',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const startUserTotp = <ThrowOnError extends boolean = true>(options?: Options<StartUserTotpData, ThrowOnError>): RequestResult<StartUserTotpResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StartUserTotpResponses, unknown, ThrowOnError>({ url: '/api/v1/account/two-factor/totp', ...options });
+
+export const turnOnTotp = <ThrowOnError extends boolean = true>(options: Options<TurnOnTotpData, ThrowOnError>): RequestResult<TurnOnTotpResponses, unknown, ThrowOnError> => (options.client ?? client).post<TurnOnTotpResponses, unknown, ThrowOnError>({
+    url: '/api/v1/account/two-factor/totp/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const startEmailCodes = <ThrowOnError extends boolean = true>(options?: Options<StartEmailCodesData, ThrowOnError>): RequestResult<StartEmailCodesResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StartEmailCodesResponses, unknown, ThrowOnError>({ url: '/api/v1/account/two-factor/email-codes', ...options });
+
+export const turnOnEmailCodes = <ThrowOnError extends boolean = true>(options: Options<TurnOnEmailCodesData, ThrowOnError>): RequestResult<TurnOnEmailCodesResponses, unknown, ThrowOnError> => (options.client ?? client).post<TurnOnEmailCodesResponses, unknown, ThrowOnError>({
+    url: '/api/v1/account/two-factor/email-codes/confirm',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -61,6 +85,16 @@ export const getSystemInfo = <ThrowOnError extends boolean = true>(options?: Opt
 export const getSession = <ThrowOnError extends boolean = true>(options?: Options<GetSessionData, ThrowOnError>): RequestResult<GetSessionResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSessionResponses, unknown, ThrowOnError>({ url: '/api/v1/session', ...options });
 
 export const listKeyStatuses = <ThrowOnError extends boolean = true>(options?: Options<ListKeyStatusesData, ThrowOnError>): RequestResult<ListKeyStatusesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListKeyStatusesResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/external-service-keys', ...options });
+
+export const logIn = <ThrowOnError extends boolean = true>(options: Options<LogInData, ThrowOnError>): RequestResult<LogInResponses, unknown, ThrowOnError> => (options.client ?? client).post<LogInResponses, unknown, ThrowOnError>({
+    ...urlSearchParamsBodySerializer,
+    url: '/api/v1/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        ...options.headers
+    }
+});
 
 export const logInAdmin = <ThrowOnError extends boolean = true>(options: Options<LogInAdminData, ThrowOnError>): RequestResult<LogInAdminResponses, unknown, ThrowOnError> => (options.client ?? client).post<LogInAdminResponses, unknown, ThrowOnError>({
     ...urlSearchParamsBodySerializer,

@@ -1,5 +1,6 @@
 package com.ncm;
 
+import com.ncm.app.config.ConfigDatabase;
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dto.ExternalServiceKeyName;
@@ -16,6 +17,7 @@ public class TestEmailKeys {
 
   private final TestLogin testLogin;
   private final ExternalServiceKeyService externalServiceKeyService;
+  private final ConfigDatabase configDatabase;
 
   public void set() throws Exception {
     testLogin.runWithCode(
@@ -26,5 +28,10 @@ public class TestEmailKeys {
           externalServiceKeyService.updateKey(
               ExternalServiceKeyName.SMTP2GO_API_KEY, new SecretValue("api-test"));
         });
+  }
+
+  /** As before an Admin enters them. */
+  public void remove() {
+    configDatabase.jdbcClient().sql("DELETE FROM external_service_key").update();
   }
 }

@@ -11,6 +11,8 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
+import org.springframework.security.config.annotation.web.configurers.LogoutConfigurer;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -29,7 +31,7 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 
 /**
  * Spring Security for the whole API (spec A2.1). Services decide who may do what, with method
- * security. The URL rules here are a second line of defense for the Admin paths.
+ * security. The URL rules here are a second line of defense for the Admin and account paths.
  *
  * <p>Any other path is let through on purpose: an unknown one must give 404, not 401. A build test
  * makes sure that every endpoint is protected in its service or is on the list of public ones.
@@ -41,6 +43,7 @@ class SecurityConfiguration {
 
   private static final String ADMIN_PATHS = "/api/v1/admin/**";
   private static final String ADMIN_SETUP_PATHS = "/api/v1/admin-setup/**";
+  private static final String ACCOUNT_PATHS = "/api/v1/account/**";
   static final String LOGOUT_PATH = "/api/v1/logout";
 
   @Bean
@@ -49,33 +52,32 @@ class SecurityConfiguration {
       SecurityProblems securityProblems,
       CsrfTokenRepository csrfTokenRepository,
       SessionAuthenticationStrategy loginSessionStrategy,
+      AuthenticationProvider userLoginProvider,
       AuthenticationProvider adminLoginProvider,
       AuthenticationProvider secondFactorProvider) {
+    PasswordLoginFilter userLogin =
+        new PasswordLoginFilter(
+            PasswordLoginFilter.USER_PATH,
+            userLoginProvider,
+            loginSessionStrategy,
+            securityProblems);
+    PasswordLoginFilter adminLogin =
+        new PasswordLoginFilter(
+            PasswordLoginFilter.ADMIN_PATH,
+            adminLoginProvider,
+            loginSessionStrategy,
+            securityProblems);
     return http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
-        .authorizeHttpRequests(requests ->
-            requests
-                .requestMatchers(ADMIN_PATHS)
-                .access(
-                    LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.required()))
-                .requestMatchers(ADMIN_SETUP_PATHS)
-                .access(LoginRules.account(AccountKind.ADMIN))
-                .anyRequest()
-                .permitAll())
+        .authorizeHttpRequests(SecurityConfiguration::addUrlRules)
         .addFilterAfter(new SessionAgeLimitFilter(), SecurityContextHolderFilter.class)
-        .addFilterAt(
-            adminLoginFilter(adminLoginProvider, loginSessionStrategy, securityProblems),
-            UsernamePasswordAuthenticationFilter.class)
+        .addFilterAt(userLogin, UsernamePasswordAuthenticationFilter.class)
+        .addFilterAt(adminLogin, UsernamePasswordAuthenticationFilter.class)
         .addFilterAt(
             new SecondFactorFilter(new ProviderManager(secondFactorProvider), securityProblems),
             UsernamePasswordAuthenticationFilter.class)
         .exceptionHandling(errors ->
             errors.authenticationEntryPoint(securityProblems).accessDeniedHandler(securityProblems))
-        .logout(logout ->
-            logout
-                .logoutRequestMatcher(
-                    PathPatternRequestMatcher.pathPattern(HttpMethod.POST, LOGOUT_PATH))
-                .logoutSuccessHandler(
-                    new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+        .logout(SecurityConfiguration::addLogout)
         // Remembering a refused request would start a session for every guest.
         .requestCache(RequestCacheConfigurer::disable)
         // nginx sends the other security headers, for every response.
@@ -83,16 +85,24 @@ class SecurityConfiguration {
         .build();
   }
 
-  /** Without a ProviderManager, which would add the internet address to the stored login. */
-  private static PasswordLoginFilter adminLoginFilter(
-      AuthenticationProvider adminLoginProvider,
-      SessionAuthenticationStrategy loginSessionStrategy,
-      SecurityProblems securityProblems) {
-    return new PasswordLoginFilter(
-        PasswordLoginFilter.ADMIN_PATH,
-        adminLoginProvider::authenticate,
-        loginSessionStrategy,
-        securityProblems);
+  private static void addLogout(LogoutConfigurer<HttpSecurity> logout) {
+    logout
+        .logoutRequestMatcher(PathPatternRequestMatcher.pathPattern(HttpMethod.POST, LOGOUT_PATH))
+        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT));
+  }
+
+  private static void addUrlRules(
+      AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+          requests) {
+    requests
+        .requestMatchers(ADMIN_PATHS)
+        .access(LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.required()))
+        .requestMatchers(ADMIN_SETUP_PATHS)
+        .access(LoginRules.account(AccountKind.ADMIN))
+        .requestMatchers(ACCOUNT_PATHS)
+        .access(LoginRules.account(AccountKind.USER))
+        .anyRequest()
+        .permitAll();
   }
 
   /** The frontend reads this cookie and sends the token back in a header (ARCHITECTURE §8). */

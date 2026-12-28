@@ -17,7 +17,10 @@ beforeEach(() => {
 });
 
 function visitorIs(visitor: SessionResponse['visitor'], owedStep: SessionResponse['owedStep']) {
-  vi.mocked(getSession).mockResolvedValue({ data: { visitor, owedStep }, ...HTTP });
+  vi.mocked(getSession).mockResolvedValue({
+    data: { visitor, owedStep, secondStepMethods: [] },
+    ...HTTP,
+  });
 }
 
 function open(path: string) {

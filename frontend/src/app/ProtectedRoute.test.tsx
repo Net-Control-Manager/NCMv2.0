@@ -14,7 +14,7 @@ beforeEach(() => {
 
 function visitorIs(visitor: SessionResponse['visitor'], owedStep: SessionResponse['owedStep']) {
   vi.mocked(getSession).mockResolvedValue({
-    data: { visitor, owedStep },
+    data: { visitor, owedStep, secondStepMethods: [] },
     request: new Request('https://ncm.test'),
     response: new Response(),
   });

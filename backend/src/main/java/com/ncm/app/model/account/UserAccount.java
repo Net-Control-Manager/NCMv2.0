@@ -24,6 +24,9 @@ public class UserAccount {
   private boolean isSuspended;
   private boolean isDeleted;
 
+  /** Whether 2FA codes by email are on. */
+  private boolean usesEmailCodes;
+
   @Version private long version;
 
   protected UserAccount() {}
@@ -34,5 +37,9 @@ public class UserAccount {
     this.email = email;
     this.passwordHash = passwordHash;
     this.phoneNumber = phoneNumber;
+  }
+
+  public void turnOnEmailCodes() {
+    this.usesEmailCodes = true;
   }
 }

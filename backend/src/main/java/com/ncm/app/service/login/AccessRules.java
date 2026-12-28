@@ -23,7 +23,7 @@ public class AccessRules {
 
   private static final Duration RECENT = Duration.ofMinutes(10);
 
-  private final TotpService totpService;
+  private final TwoFactorService twoFactorService;
 
   /** A2.1 AC16: a fully logged-in Admin. Every Admin needs a code. */
   public AuthorizationManager<Object> admin() {
@@ -43,6 +43,14 @@ public class AccessRules {
     return hasTwoFactor()
         ? SingleResultAuthorizationManager.denyAll()
         : LoginRules.account(AccountKind.ADMIN);
+  }
+
+  /**
+   * A User whose password was accepted, even if they still owe the code. Only for what they need to
+   * enter that code.
+   */
+  public AuthorizationManager<Object> userWithPassword() {
+    return LoginRules.account(AccountKind.USER);
   }
 
   /** A2.1 AC13: a fully logged-in User. Only a User with 2FA needs a code. */
@@ -75,6 +83,6 @@ public class AccessRules {
 
   /** Read on every call, so turning 2FA on also applies to sessions that already exist. */
   private boolean hasTwoFactor() {
-    return AccountSessions.currentAccount().filter(totpService::isOn).isPresent();
+    return AccountSessions.currentAccount().filter(twoFactorService::isOn).isPresent();
   }
 }

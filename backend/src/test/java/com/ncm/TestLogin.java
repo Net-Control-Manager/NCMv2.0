@@ -57,7 +57,18 @@ public class TestLogin {
 
   /** Like {@link #signInWithCode}, but the code was entered this long ago. */
   public Cookie signInWithOldCode(AccountName account, Duration age) throws Exception {
-    return responseToSignInWithCode(account, () -> ageCode(age)).getCookie(SESSION_COOKIE);
+    return responseToSignInWithCode(account, () -> ageFactor("CODE", age))
+        .getCookie(SESSION_COOKIE);
+  }
+
+  /** Like {@link #signIn}, but the password was entered this long ago. */
+  public Cookie signInWithOldPassword(AccountName account, Duration age) throws Exception {
+    return responseTo(
+            () -> {
+              accountSessions.signIn(account);
+              ageFactor("PASSWORD", age);
+            })
+        .getCookie(SESSION_COOKIE);
   }
 
   private MockHttpServletResponse responseToSignInWithCode(AccountName account, Runnable next)
@@ -70,15 +81,16 @@ public class TestLogin {
   }
 
   /** The stored session holds this same context object, and is saved at the end of the request. */
-  private static void ageCode(Duration age) {
+  private static void ageFactor(String name, Duration age) {
     SecurityContext context = SecurityContextHolder.getContext();
-    GrantedAuthority oldCode =
-        FactorGrantedAuthority.withFactor("CODE").issuedAt(Instant.now().minus(age)).build();
+    GrantedAuthority oldFactor =
+        FactorGrantedAuthority.withFactor(name).issuedAt(Instant.now().minus(age)).build();
     context.setAuthentication(
         context.getAuthentication().toBuilder()
             .authorities(authorities -> {
-              authorities.removeIf(factor -> oldCode.getAuthority().equals(factor.getAuthority()));
-              authorities.add(oldCode);
+              authorities.removeIf(
+                  factor -> oldFactor.getAuthority().equals(factor.getAuthority()));
+              authorities.add(oldFactor);
             })
             .build());
   }

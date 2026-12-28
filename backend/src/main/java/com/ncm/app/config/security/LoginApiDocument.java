@@ -28,6 +28,7 @@ class LoginApiDocument {
   OpenApiCustomizer loginEndpoints() {
     return document ->
         document
+            .path(PasswordLoginFilter.USER_PATH, post("logIn", passwordForm()))
             .path(PasswordLoginFilter.ADMIN_PATH, post("logInAdmin", passwordForm()))
             .path(SecondFactorFilter.PATH, post("enterSecondFactor", secondFactorForm()))
             .path(SecurityConfiguration.LOGOUT_PATH, new PathItem().post(operation("logOut")));

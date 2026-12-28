@@ -6,6 +6,7 @@ import com.ncm.app.dao.account.UserAccountRepository;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.SignUpAddressStatus;
 import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.util.EmailAddresses;
@@ -55,5 +56,22 @@ public class UserAccountService {
       throw new BusinessRuleException(EMAIL_IN_USE, "This email address already has an account.");
     }
     return new AccountName(AccountKind.USER, user.getId());
+  }
+
+  @Transactional(readOnly = true)
+  public String getEmail(AccountName account) {
+    return findUser(account).getEmail();
+  }
+
+  /** Only after a right code from an email to this User's address (AC12). */
+  @Transactional
+  public void turnOnEmailCodes(AccountName account) {
+    findUser(account).turnOnEmailCodes();
+  }
+
+  private UserAccount findUser(AccountName account) {
+    return userAccountRepository
+        .findById(account.id())
+        .orElseThrow(() -> new NotFoundException("This User account doesn't exist."));
   }
 }

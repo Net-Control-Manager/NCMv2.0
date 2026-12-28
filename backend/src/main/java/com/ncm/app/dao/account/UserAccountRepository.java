@@ -14,6 +14,16 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
   /** Also finds suspended and deleted accounts. */
   Optional<UserAccount> findByEmail(String email);
 
+  /** Only finds an account that may log in: not suspended and not deleted. */
+  @Query(
+      """
+      SELECT user FROM UserAccount user
+      WHERE user.email = :email AND NOT user.isSuspended AND NOT user.isDeleted
+      """)
+  Optional<UserAccount> findActiveByEmail(@Param("email") String email);
+
+  boolean existsByIdAndUsesEmailCodesTrue(UUID id);
+
   /**
    * Saves a new account and returns 1, or returns 0 if any account has its address. One statement,
    * so two requests at the same time can't both succeed. A failed {@code save} would also write the

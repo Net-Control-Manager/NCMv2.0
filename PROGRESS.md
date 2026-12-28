@@ -763,3 +763,20 @@
 - Not checked on the real stack: a complete sign-up, because it needs a real email. The integration tests cover it.
 - ⚠️ Owner: should NCM limit how many sign-up emails one address can get? See "Needs owner" in TASKS.md.
 - Reused: `AccountEmailService`, `OneUseLinkService`, `UserAccountService`, `NewPasswordService`, `AccountSessions`, `ExceptionSummary`, `TestLogin`.
+
+## 2026-12-28 — T13 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (417 backend tests and 1 skipped, 61 frontend tests). The Docker stack was rebuilt, V11 was applied to the development database, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - `POST /api/v1/login` for Users. The part it shares with the Admin login is now `PasswordLoginProvider`.
+  - 2FA codes by email (`EmailCodeService`, V11), sent by `POST /api/v1/login/email-code`.
+  - Four endpoints under `/api/v1/account/two-factor` that turn on TOTP and email codes (`UserTwoFactorService`). Turning a method off comes with the account page's endpoints in T16.
+  - The access rules, the owed login step and `GET /api/v1/session` count email codes as 2FA (`TwoFactorService`).
+  - Everything under `/api/v1/account/` also needs a User at URL level.
+- Tests that T6 couldn't write were added: with the same email in both, neither password opens the other account; `/login` answers an Admin's address like an unknown one; a User login ends an Admin's session in that browser.
+- Changed tests: the session tests expect the new field `secondStepMethods`. No check was removed.
+- The equal time of refused logins is tested by checking that a password hash is always compared, not by measuring time.
+- The new endpoints have no `@WebMvcTest` (ARCHITECTURE §10). Integration tests cover their 400, 401, 403, 422 and 502 answers, because the checks are in the service and the URL rules.
+- Checked on the real stack: an unknown address gets `PASSWORD_WRONG`, a guest gets 401 on the new endpoints, nginx answers 429 after about 20 quick requests to `/api/v1/account/two-factor/totp`, and the log holds none of the addresses used.
+- Not checked on the real stack: a User's login and an emailed code, because creating a User there needs a real email. The integration tests cover both. Nothing was sent to SMTP2Go.
+- ⚠️ Owner: the open question about a limit of emails per address now also mentions 2FA codes. See "Needs owner" in TASKS.md.
+- Reused: `PasswordLoginFilter`, `SecondFactorProvider`, `LoginPauseService`, `TotpService`, `AccountEmailService`, `AccountSessions.addCodeFactor`, `TestAdmins`, `TestLogin`.

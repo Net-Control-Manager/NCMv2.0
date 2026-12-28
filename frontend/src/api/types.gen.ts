@@ -40,6 +40,10 @@ export type RecoveryCodesResponse = {
     codes: Array<string>;
 };
 
+export type TwoFactorCodeRequest = {
+    code: string;
+};
+
 export type SystemInfoResponse = {
     name: string;
     version: string;
@@ -48,6 +52,7 @@ export type SystemInfoResponse = {
 export type SessionResponse = {
     visitor: 'GUEST' | 'USER' | 'ADMIN';
     owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
+    secondStepMethods: Array<'TOTP' | 'RECOVERY_CODE' | 'EMAIL'>;
 };
 
 export type UpdateKeyData = {
@@ -98,6 +103,22 @@ export type CompleteSignUpResponses = {
 
 export type CompleteSignUpResponse = CompleteSignUpResponses[keyof CompleteSignUpResponses];
 
+export type SendLoginCodeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/login/email-code';
+};
+
+export type SendLoginCodeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SendLoginCodeResponse = SendLoginCodeResponses[keyof SendLoginCodeResponses];
+
 export type StartTotpData = {
     body?: never;
     path?: never;
@@ -129,6 +150,70 @@ export type CompleteSetupResponses = {
 };
 
 export type CompleteSetupResponse = CompleteSetupResponses[keyof CompleteSetupResponses];
+
+export type StartUserTotpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/totp';
+};
+
+export type StartUserTotpResponses = {
+    /**
+     * OK
+     */
+    200: TotpSetupResponse;
+};
+
+export type StartUserTotpResponse = StartUserTotpResponses[keyof StartUserTotpResponses];
+
+export type TurnOnTotpData = {
+    body: TwoFactorCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/totp/confirm';
+};
+
+export type TurnOnTotpResponses = {
+    /**
+     * OK
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type TurnOnTotpResponse = TurnOnTotpResponses[keyof TurnOnTotpResponses];
+
+export type StartEmailCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/email-codes';
+};
+
+export type StartEmailCodesResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type StartEmailCodesResponse = StartEmailCodesResponses[keyof StartEmailCodesResponses];
+
+export type TurnOnEmailCodesData = {
+    body: TwoFactorCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/email-codes/confirm';
+};
+
+export type TurnOnEmailCodesResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TurnOnEmailCodesResponse = TurnOnEmailCodesResponses[keyof TurnOnEmailCodesResponses];
 
 export type GetSystemInfoData = {
     body?: never;
@@ -178,6 +263,25 @@ export type ListKeyStatusesResponses = {
 
 export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
 
+export type LogInData = {
+    body: {
+        email: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/login';
+};
+
+export type LogInResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type LogInResponse = LogInResponses[keyof LogInResponses];
+
 export type LogInAdminData = {
     body: {
         email: string;
@@ -199,7 +303,7 @@ export type LogInAdminResponse = LogInAdminResponses[keyof LogInAdminResponses];
 
 export type EnterSecondFactorData = {
     body: {
-        method: 'TOTP' | 'RECOVERY_CODE';
+        method: 'TOTP' | 'RECOVERY_CODE' | 'EMAIL';
         code: string;
     };
     path?: never;

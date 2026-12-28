@@ -3,9 +3,12 @@ package com.ncm.app.service;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dto.LoginStep;
+import com.ncm.app.dto.SecondStepMethod;
 import com.ncm.app.dto.SessionResponse;
 import com.ncm.app.dto.VisitorType;
 import com.ncm.app.service.login.AccessRules;
+import com.ncm.app.service.login.TwoFactorService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +18,7 @@ public class SessionService {
 
   private final AccountSessions accountSessions;
   private final AccessRules accessRules;
+  private final TwoFactorService twoFactorService;
 
   /**
    * Tells the frontend who the visitor is and which login step they still owe (spec A2.1 AC20). The
@@ -22,7 +26,7 @@ public class SessionService {
    */
   public SessionResponse getCurrentSession() {
     accountSessions.renewCookie();
-    return new SessionResponse(currentVisitor(), owedStep());
+    return new SessionResponse(currentVisitor(), owedStep(), secondStepMethods());
   }
 
   private LoginStep owedStep() {
@@ -30,6 +34,10 @@ public class SessionService {
       return LoginStep.ADMIN_SETUP;
     }
     return accessRules.owesSecondFactor() ? LoginStep.SECOND_FACTOR : LoginStep.NONE;
+  }
+
+  private List<SecondStepMethod> secondStepMethods() {
+    return AccountSessions.currentAccount().map(twoFactorService::getMethods).orElse(List.of());
   }
 
   private static VisitorType currentVisitor() {

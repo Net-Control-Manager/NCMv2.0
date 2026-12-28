@@ -18,9 +18,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class SecondFactorProvider implements AuthenticationProvider {
 
-  private final LoginPauseService loginPauseService;
+  private final CodeCheck codeCheck;
   private final TotpService totpService;
   private final RecoveryCodeService recoveryCodeService;
+  private final TwoFactorService twoFactorService;
+  private final EmailCodeService emailCodeService;
 
   /**
    * The result holds only the code factor. Spring Security adds it to what the session already has.
@@ -45,17 +47,19 @@ class SecondFactorProvider implements AuthenticationProvider {
 
   private void requireRightCode(SecondFactorToken token) {
     AccountName account = AccountName.parse(token.getName());
-    loginPauseService.countCodeAttempt(account);
-    if (!useCode(account, token)) {
+    if (!codeCheck.passes(account, () -> useCode(account, token))) {
       throw new WrongCodeException();
     }
-    loginPauseService.clearCodeAttempts(account);
   }
 
   private boolean useCode(AccountName account, SecondFactorToken token) {
     return switch (token.getMethod()) {
       case TOTP -> totpService.useCode(account, token.getCredentials());
       case RECOVERY_CODE -> recoveryCodeService.useCode(account, token.getCredentials());
+      // Checked first, because a code sent to turn email codes on must not count before they are.
+      case EMAIL ->
+          twoFactorService.usesEmailCodes(account)
+              && emailCodeService.useCode(account, token.getCredentials());
     };
   }
 }

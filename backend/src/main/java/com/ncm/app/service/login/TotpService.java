@@ -26,7 +26,7 @@ import org.springframework.web.util.UriUtils;
 @RequiredArgsConstructor
 public class TotpService {
 
-  static final String CODE_WRONG = "CODE_WRONG";
+  public static final String CODE_WRONG = "CODE_WRONG";
 
   /** The length RFC 4226 recommends. */
   private static final int SECRET_BYTES = 20;

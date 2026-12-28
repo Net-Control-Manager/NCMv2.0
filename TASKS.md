@@ -26,7 +26,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 **Step 4: The rest of A2.2**
 - [x] **T11. User accounts, one-use links and email templates.** *(A2.2 AC19, AC20)*
 - [x] **T12. Sign-up endpoints.** *(A2.2 AC8, AC9)*
-- [ ] **T13. User login and 2FA endpoints, email codes.** *(A2.1 AC12; A2.2 AC11, AC12)*
+- [x] **T13. User login and 2FA endpoints, email codes.** *(A2.1 AC12; A2.2 AC11, AC12)*
 - [ ] **T14. Password reset for Users and Admins.** *(A2.2 AC13)*
 - [ ] **T15. Sign-up, login and reset pages, 2FA popup.** *(A2.2 AC8 to AC13)*
 - [ ] **T16. Account endpoints and preferences.** *(A2.2 AC14 to AC18)*
@@ -52,6 +52,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - Before the first real sign-up: check in your SMTP2Go account that click tracking is off. Tracking replaces the links in emails with SMTP2Go's own, so SMTP2Go would see the links that give access to accounts, and they might not open the right page.
 - **Question: should NCM limit how many sign-up emails one address can get?** Anyone can enter someone else's address on the sign-up page, again and again. nginx allows one internet address about 30 requests a minute, but someone using many internet addresses could fill a person's inbox. It would also cost SMTP2Go credits and hurt the sender's reputation. The spec has no limit per email address, so none is built.
   - Recommendation: at most 3 sign-up emails per address per hour, and the same for password resets (T14). Above that, the page gives its usual answer and sends nothing. The drawback: someone could use up a person's 3 emails, and that person then waits up to an hour, unless an earlier link still works.
+  - The same question applies to 2FA codes by email (T13), but only someone who has the User's password can ask for those. Recommendation: include them, with a higher limit such as 10 an hour, so nobody is locked out of their account.
   - This doesn't block the sprint. It should be decided before NCM goes public.
 
 ## Follow-ups
