@@ -558,3 +558,7 @@
 - ⚠️ Owner:
   - Approve the ARCHITECTURE §6 change: key audit rows also hold the Admin (TASKS.md "Needs owner").
   - R4 has one addition that the spec didn't name: the request record in `Smtp2GoClient` is masked, because Spring's debug log would print it.
+
+## 2026-12-28 — Owner approval: Admin in the key audit
+- Result: done (docs only). ARCHITECTURE §6 now says key audit rows also hold the Admin who made the change. It is built in A2.1 (build step 3), and the follow-up in TASKS.md is updated.
+- Next: the owner pushes and merges the branch. Then plan A2.1 + A2.2.

@@ -216,7 +216,7 @@ Allowed, restricted to this list:
 - Naming: tables and columns `snake_case`; entities/fields `camelCase`.
 - `hibernate.ddl-auto` is `validate` in every profile. Schema comes only from Flyway.
 - Database roles: `ncm_migrator` owns the `ncm` schema and is used only by migrations. `ncm_app`, used by the running app, can read and write rows but can never change the schema, and can't see Flyway's history table.
-- External Service Keys live in a separate database, `ncm_config` (schema `config`; migrations in `db/config-migration`), with its own roles: `ncm_config_migrator` owns the schema and `ncm_config_app` reads and writes rows. `ncm_app` can't connect to it. Values are encrypted with AES-256-GCM before they are stored. Every change adds a row (key name and time, never the value) to the append-only audit table `external_service_key_change`.
+- External Service Keys live in a separate database, `ncm_config` (schema `config`; migrations in `db/config-migration`), with its own roles: `ncm_config_migrator` owns the schema and `ncm_config_app` reads and writes rows. `ncm_app` can't connect to it. Values are encrypted with AES-256-GCM before they are stored. Every change adds a row (key name, time and the Admin who made it, never the value) to the append-only audit table `external_service_key_change`. The Admin is added in A2.1, with the keys page; until then rows hold only the name and time.
 - Migrations are a deployment step, not part of starting the app. A one-off `migrate` container applies them and exits, and the backend starts only if it succeeded. The running app never has a migrator password (decisions 0001 and 0002 in `docs/decisions/`).
 
 ---

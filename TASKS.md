@@ -34,7 +34,6 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 - [x] **R7. Final check.**
 
 ## Needs owner
-- ARCHITECTURE §6 says key audit rows hold "key name and time"; spec A1.3 says "name, time, who". Recommended: change §6 to include the Admin, and build it in A2.1 (build step 3).
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
 - For the A2.1 + A2.2 sprint plan (all earlier questions are answered; the decisions are in the specs):
   - Name the exact TOTP library and, if needed, QR code library for the owner to confirm.
@@ -46,7 +45,7 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 
 - A2.1 (owner, 2026-12-28; was A2.7): admin REST endpoint and page for External Service Keys, with admin authorization in the service and the "recent 2FA" check on `ExternalServiceKeyService`.
 - First sprint that can enter the SMTP2Go keys: send one real email with an attachment through SMTP2Go. A1.3 was tested only against a mock server.
-- A2.1 build step 3: record which Admin changed an External Service Key. Needs a new `config` migration (existing rows have no Admin), an Admin parameter on `updateKey`, and a test. ARCHITECTURE §6 needs the owner's approval first (see "Needs owner").
+- A2.1 build step 3: record which Admin changed an External Service Key. Needs a new `config` migration (existing rows have no Admin), an Admin parameter on `updateKey`, and a test. ARCHITECTURE §6 already describes it (owner approved, 2026-12-28); remove its "until then" note when this is built.
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
 - A2.7: check a template's value names when an Admin saves it. A misspelled name is found only when an email is sent. This needs a list of each template's allowed values. Also turn `{{>name}}` (including another template) into a clear error: today it gives a 500, on saving a layout and on sending a template.
 - A2.7: authorization on `EmailTemplateService` and `EmailLogService` when their admin endpoints are added.
