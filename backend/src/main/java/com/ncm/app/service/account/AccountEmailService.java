@@ -5,12 +5,15 @@ import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.email.EmailDetails;
+import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.exception.ExternalServiceException;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.service.email.EmailService;
 import com.ncm.app.util.EmailAddresses;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,6 +21,7 @@ import org.springframework.stereotype.Service;
  * no transaction of its own, and sending inside one is refused (decision 0003). If an email can't
  * be sent, the caller's data stays, and calling again sends a new link (AC20).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AccountEmailService {
@@ -56,11 +60,14 @@ public class AccountEmailService {
     send(email, "two-factor-code", Map.of("code", code));
   }
 
-  public void sendEmailChangeLink(AccountName account, String newEmail) {
-    SecretValue link =
-        oneUseLinkService.createEmailChangeLink(
-            account.toString(), EmailAddresses.normalize(newEmail));
+  /** The caller makes the link, before it is known whether the new address has an account. */
+  public void sendEmailChangeLink(String newEmail, SecretValue link) {
     send(newEmail, "email-change-confirmation", Map.of(LINK, link));
+  }
+
+  /** Instead of the link, if the new address already has an account, also a deleted one. */
+  public void sendEmailChangeAddressInUse(String newEmail) {
+    send(newEmail, "email-change-address-in-use", Map.of());
   }
 
   /** AC15: the old address is told when the change is requested. */
@@ -86,10 +93,18 @@ public class AccountEmailService {
   /**
    * To the address as it is saved. Some letters change into others in {@code normalize}, so an
    * email to the address as typed could give a stranger a link to someone else's account.
+   *
+   * <p>The person can't fix a missing key, so any refusal gets the same answer as a failed email.
    */
   private void send(String email, String templateKey, Map<String, ?> values) {
     String address = EmailAddresses.normalize(email);
     EmailDetails details = new EmailDetails(List.of(address), null, null, null, null, null);
-    emailService.sendEmailTemplate(details, templateKey, values);
+    try {
+      emailService.sendEmailTemplate(details, templateKey, values);
+    } catch (BusinessRuleException exception) {
+      log.error("The email {} couldn't be sent: {}", templateKey, exception.getCode());
+      throw new ExternalServiceException(
+          EmailService.NOT_SENT, "The email couldn't be sent. Try again later.");
+    }
   }
 }

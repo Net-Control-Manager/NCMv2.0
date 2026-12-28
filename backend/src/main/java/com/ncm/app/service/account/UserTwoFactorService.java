@@ -7,22 +7,18 @@ import com.ncm.app.dto.login.RecoveryCodesResponse;
 import com.ncm.app.dto.login.TotpSetupResponse;
 import com.ncm.app.dto.login.TwoFactorCodeRequest;
 import com.ncm.app.exception.BusinessRuleException;
-import com.ncm.app.exception.ExternalServiceException;
-import com.ncm.app.service.email.EmailService;
 import com.ncm.app.service.login.CodeCheck;
 import com.ncm.app.service.login.EmailCodeService;
 import com.ncm.app.service.login.TotpService;
 import com.ncm.app.service.login.TwoFactorService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 /**
- * How a User turns on 2FA and gets codes by email (spec A2.2 AC12). Without transactions of its
- * own, because emails are sent after the code is saved (decision 0003).
+ * How a User turns 2FA on and off, and gets codes by email (spec A2.2 AC12). Without transactions
+ * of its own, because emails are sent after the code is saved (decision 0003).
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserTwoFactorService {
@@ -40,7 +36,7 @@ public class UserTwoFactorService {
   /** For the second login step, and to confirm a sensitive action later. */
   @PreAuthorize("@accessRules.userWithPassword()")
   public void sendLoginCode() {
-    AccountName user = currentUser();
+    AccountName user = AccountSessions.requireCurrentAccount();
     if (!twoFactorService.usesEmailCodes(user)) {
       throw new BusinessRuleException(EMAIL_CODES_OFF, "This account doesn't use email codes.");
     }
@@ -50,14 +46,14 @@ public class UserTwoFactorService {
   /** Can be repeated: only the latest secret works. An earlier app works until the new one does. */
   @PreAuthorize("@accessRules.userWithRecentLogin()")
   public TotpSetupResponse startTotp() {
-    AccountName user = currentUser();
+    AccountName user = AccountSessions.requireCurrentAccount();
     return totpService.startSetup(user, userAccountService.getEmail(user));
   }
 
   @PreAuthorize("@accessRules.userWithRecentLogin()")
   public RecoveryCodesResponse turnOnTotp(TwoFactorCodeRequest request) {
     RecoveryCodesResponse recoveryCodes =
-        totpService.confirmSetup(currentUser(), request.code().value());
+        totpService.confirmSetup(AccountSessions.requireCurrentAccount(), request.code().value());
     accountSessions.addCodeFactor();
     return recoveryCodes;
   }
@@ -65,12 +61,12 @@ public class UserTwoFactorService {
   /** Sends a code, which proves that the User can read emails to their address. */
   @PreAuthorize("@accessRules.userWithRecentLogin()")
   public void startEmailCodes() {
-    sendCode(currentUser());
+    sendCode(AccountSessions.requireCurrentAccount());
   }
 
   @PreAuthorize("@accessRules.userWithRecentLogin()")
   public void turnOnEmailCodes(TwoFactorCodeRequest request) {
-    AccountName user = currentUser();
+    AccountName user = AccountSessions.requireCurrentAccount();
     String code = request.code().value();
     if (!codeCheck.passes(user, () -> emailCodeService.useCode(user, code))) {
       throw new BusinessRuleException(TotpService.CODE_WRONG, "This code isn't right.");
@@ -79,20 +75,21 @@ public class UserTwoFactorService {
     accountSessions.addCodeFactor();
   }
 
-  /** A User can't fix a missing key, so any refusal gets the same answer as a failed email. */
+  /** AC14: also ends the recovery codes, and an app that was being set up. */
+  @PreAuthorize("@accessRules.userWithRecentLogin()")
+  public void turnOffTotp() {
+    totpService.turnOff(AccountSessions.requireCurrentAccount());
+  }
+
+  /** AC14: also cancels a code that was already sent. */
+  @PreAuthorize("@accessRules.userWithRecentLogin()")
+  public void turnOffEmailCodes() {
+    userAccountService.turnOffEmailCodes(AccountSessions.requireCurrentAccount());
+  }
+
   private void sendCode(AccountName user) {
     String email = userAccountService.getEmail(user);
     SecretValue code = emailCodeService.createCode(user);
-    try {
-      accountEmailService.sendTwoFactorCode(email, code);
-    } catch (BusinessRuleException exception) {
-      log.error("A 2FA code couldn't be sent: {}", exception.getCode());
-      throw new ExternalServiceException(
-          EmailService.NOT_SENT, "The email couldn't be sent. Try again later.");
-    }
-  }
-
-  private static AccountName currentUser() {
-    return AccountSessions.currentAccount().orElseThrow();
+    accountEmailService.sendTwoFactorCode(email, code);
   }
 }

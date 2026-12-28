@@ -49,6 +49,11 @@ public class AccountSessions {
         .map(AccountName::parse);
   }
 
+  /** Like {@link #currentAccount}, for services whose access rule already refused guests. */
+  public static AccountName requireCurrentAccount() {
+    return currentAccount().orElseThrow();
+  }
+
   /**
    * Logs this browser in to the account of someone who just chose its password, in a new session.
    * Counts as entering that password now, so they can turn on 2FA at once (spec A2.2 AC10).

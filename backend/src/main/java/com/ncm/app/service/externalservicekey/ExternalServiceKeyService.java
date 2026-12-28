@@ -58,7 +58,7 @@ public class ExternalServiceKeyService {
     StoredExternalServiceKey stored =
         new StoredExternalServiceKey(
             name.name(), encrypted.nonce(), encrypted.ciphertext(), Instant.now());
-    AccountName admin = AccountSessions.currentAccount().orElseThrow();
+    AccountName admin = AccountSessions.requireCurrentAccount();
     externalServiceKeyRepository.saveKeyAndAuditRow(stored, admin.id());
     log.info("External Service Key {} updated", name);
     return keyStatus(name, stored);

@@ -27,6 +27,9 @@ public class UserAccount {
   /** Whether 2FA codes by email are on. */
   private boolean usesEmailCodes;
 
+  /** Whether Night mode is on. Null until the User chooses. */
+  private Boolean isDarkMode;
+
   @Version private long version;
 
   protected UserAccount() {}
@@ -43,7 +46,24 @@ public class UserAccount {
     this.passwordHash = passwordHash;
   }
 
+  /** Null removes the number. */
+  public void changePhoneNumber(String phoneNumber) {
+    this.phoneNumber = phoneNumber;
+  }
+
+  public void changeDarkMode(boolean isDarkMode) {
+    this.isDarkMode = isDarkMode;
+  }
+
   public void turnOnEmailCodes() {
     this.usesEmailCodes = true;
+  }
+
+  public void turnOffEmailCodes() {
+    this.usesEmailCodes = false;
+  }
+
+  public void markDeleted() {
+    this.isDeleted = true;
   }
 }

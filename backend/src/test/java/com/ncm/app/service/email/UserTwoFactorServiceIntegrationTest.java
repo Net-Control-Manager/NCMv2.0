@@ -8,6 +8,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -276,6 +277,8 @@ class UserTwoFactorServiceIntegrationTest extends IntegrationTest {
 
     assertRefused(send(LOGIN_CODE, admin), 403, "FORBIDDEN");
     assertRefused(send(EMAIL_CODES, admin), 403, "FORBIDDEN");
+    assertRefused(turnOff(TOTP, admin), 403, "FORBIDDEN");
+    assertRefused(turnOff(EMAIL_CODES, admin), 403, "FORBIDDEN");
     assertRefused(enterCode(admin, "EMAIL", "123456"), 401, "CODE_WRONG");
     assertMethods(admin);
   }
@@ -339,8 +342,81 @@ class UserTwoFactorServiceIntegrationTest extends IntegrationTest {
 
     assertRefused(send(LOGIN_CODE, testLogin.signIn(user)), 502, "EMAIL_NOT_SENT");
 
-    assertThat(log).contains("A 2FA code couldn't be sent");
+    assertThat(log).contains("The email two-factor-code couldn't be sent");
     assertThat(log.getAll()).doesNotContain(email);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {TOTP, EMAIL_CODES})
+  void AC17_aGuestCannotTurnAMethodOff(String path) throws Exception {
+    assertRefused(mockMvc.perform(delete(path).with(csrfToken())), 401, "UNAUTHORIZED");
+  }
+
+  @Test
+  void AC14_turningTotpOffLeavesNoSecretAndNoRecoveryCode() throws Exception {
+    AuthenticatorApp app = new AuthenticatorApp(totpService.startSetup(user, email).secret());
+    String recoveryCode = totpService.confirmSetup(user, app.code()).codes().getFirst();
+    userAccountService.turnOnEmailCodes(user);
+    totpService.startSetup(user, email);
+    Cookie cookie = testLogin.signInWithCode(user);
+
+    turnOff(TOTP, cookie).andExpect(status().isNoContent());
+
+    assertMethods(cookie, "EMAIL");
+    assertThat(storedRows("totp_secret")).isZero();
+    assertThat(storedRows("recovery_code")).isZero();
+    Cookie newLogin = testLogin.signIn(user);
+    assertOwedStep(newLogin, "SECOND_FACTOR");
+    assertRefused(enterCode(newLogin, "TOTP", app.nextCode()), 401, "CODE_WRONG");
+    assertRefused(enterCode(newLogin, "RECOVERY_CODE", recoveryCode), 401, "CODE_WRONG");
+  }
+
+  /** The code must not work later either, when email codes are turned on again. */
+  @Test
+  void AC14_turningEmailCodesOffCancelsACodeThatWasSent() throws Exception {
+    turnOnTotp();
+    Cookie waiting = askForLoginCode();
+    String code = emailedCode();
+    Cookie cookie = testLogin.signInWithCode(user);
+
+    turnOff(EMAIL_CODES, cookie).andExpect(status().isNoContent());
+
+    assertMethods(cookie, "TOTP", "RECOVERY_CODE");
+    assertRefused(send(LOGIN_CODE, waiting), 422, "EMAIL_CODES_OFF");
+    assertThat(storedRows("email_code")).isZero();
+    userAccountService.turnOnEmailCodes(user);
+    assertRefused(enterCode(waiting, "EMAIL", code), 401, "CODE_WRONG");
+  }
+
+  @Test
+  void AC14_AC17_withoutAnyMethodThePasswordCountsAgain() throws Exception {
+    userAccountService.turnOnEmailCodes(user);
+    turnOff(EMAIL_CODES, testLogin.signInWithCode(user)).andExpect(status().isNoContent());
+
+    Cookie cookie = testLogin.signIn(user);
+    assertOwedStep(cookie, "NONE");
+    startTotp(cookie);
+    assertAllRefused(
+        testLogin.signInWithOldPassword(user, Duration.ofMinutes(10)), "RECENT_PASSWORD_REQUIRED");
+  }
+
+  @Test
+  void AC14_turningAMethodOffThatIsNotOnChangesNothing() throws Exception {
+    turnOnTotp();
+    Cookie cookie = testLogin.signInWithCode(user);
+
+    turnOff(EMAIL_CODES, cookie).andExpect(status().isNoContent());
+
+    assertMethods(cookie, "TOTP", "RECOVERY_CODE");
+  }
+
+  private long storedRows(String table) {
+    return jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM " + table + " WHERE account_name = ?", Long.class, user.toString());
+  }
+
+  private ResultActions turnOff(String path, Cookie cookie) throws Exception {
+    return mockMvc.perform(delete(path).cookie(cookie).with(csrfToken()));
   }
 
   private Cookie askForLoginCode() throws Exception {
@@ -429,6 +505,8 @@ class UserTwoFactorServiceIntegrationTest extends IntegrationTest {
     assertRefused(confirm(TOTP_CONFIRM, cookie, "123456"), 403, code);
     assertRefused(send(EMAIL_CODES, cookie), 403, code);
     assertRefused(confirm(EMAIL_CODES_CONFIRM, cookie, "123456"), 403, code);
+    assertRefused(turnOff(TOTP, cookie), 403, code);
+    assertRefused(turnOff(EMAIL_CODES, cookie), 403, code);
   }
 
   private static void assertRefused(ResultActions response, int status, String code)

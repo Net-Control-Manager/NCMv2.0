@@ -3,7 +3,12 @@ server_tokens off;
 # Slows down password guessing across many accounts (ARCHITECTURE §8), and requests for
 # sign-up and password reset links, because each one sends an email. A net's participants can share
 # one address, so the limit is well above what one person needs.
-limit_req_zone $binary_remote_addr zone=login:1m rate=30r/m;
+# Reading one's own account sends nothing, so it isn't limited. Deleting it, on the same path, is.
+map "$request_method $uri" $login_limit_key {
+    "GET /api/v1/account" "";
+    default $binary_remote_addr;
+}
+limit_req_zone $login_limit_key zone=login:1m rate=30r/m;
 limit_req_status 429;
 
 server {
@@ -47,9 +52,9 @@ server {
     }
 
     # Every login path, for Users and Admins, with or without a further part such as a second step,
-    # every sign-up and password reset path, and the paths that turn on 2FA, which send emails and
-    # take codes.
-    location ~ ^/api/v1/((admin/)?login|sign-up|password-reset|account/two-factor)(/|$) {
+    # every sign-up and password reset path, and the account paths that send emails or take
+    # passwords or codes.
+    location ~ ^/api/v1/(((admin/)?login|sign-up|password-reset|account/(two-factor|email-change|password))(/|$)|account$) {
         limit_req zone=login burst=20 nodelay;
         proxy_pass $backend;
     }

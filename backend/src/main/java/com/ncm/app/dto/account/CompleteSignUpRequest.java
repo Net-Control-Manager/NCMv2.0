@@ -13,8 +13,7 @@ import jakarta.validation.constraints.Pattern;
 public record CompleteSignUpRequest(
     @NotNull SecretValue token,
     @NotNull SecretValue password,
-    @Pattern(regexp = "[+(\\d][\\d ().-]{4,29}", message = "must be a phone number")
-        String phoneNumber) {
+    @Pattern(regexp = PhoneNumbers.PATTERN, message = PhoneNumbers.MESSAGE) String phoneNumber) {
 
   /** Masked, because it holds personal data. */
   @Override

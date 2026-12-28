@@ -87,6 +87,13 @@ public class TotpService {
     return step.isPresent() && totpSecretRepository.useStep(name, step.getAsLong());
   }
 
+  /** Also ends a setup that wasn't confirmed, and the recovery codes. Never for an Admin (AC5). */
+  @Transactional
+  public void turnOff(AccountName account) {
+    totpSecretRepository.deleteSecrets(account.toString());
+    recoveryCodeService.deleteCodes(account);
+  }
+
   /** Authenticator apps show a code with a space in the middle, so spaces are ignored. */
   private OptionalLong matchingStep(String name, EncryptedValue encryptedSecret, String code) {
     byte[] secret = Base64.getDecoder().decode(totpEncryption.decrypt(name, encryptedSecret));

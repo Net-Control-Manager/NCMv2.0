@@ -56,4 +56,10 @@ public class EmailCodeService {
     }
     return isRight;
   }
+
+  /** Cancels the code that was already sent, if there is one. */
+  @Transactional
+  public void cancelCode(AccountName account) {
+    emailCodeRepository.deleteCode(account.toString());
+  }
 }

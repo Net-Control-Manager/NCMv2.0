@@ -12,7 +12,7 @@ public class RecoveryCodeRepository {
   private final JdbcClient jdbcClient;
 
   public void replaceCodes(String accountName, Collection<String> codeHashes) {
-    jdbcClient.sql("DELETE FROM recovery_code WHERE account_name = ?").param(accountName).update();
+    deleteCodes(accountName);
     for (String codeHash : codeHashes) {
       jdbcClient
           .sql("INSERT INTO recovery_code (account_name, code_hash) VALUES (?, ?)")
@@ -20,6 +20,10 @@ public class RecoveryCodeRepository {
           .param(codeHash)
           .update();
     }
+  }
+
+  public void deleteCodes(String accountName) {
+    jdbcClient.sql("DELETE FROM recovery_code WHERE account_name = ?").param(accountName).update();
   }
 
   /** Returns false if the account has no such code. One statement, so a code can't work twice. */

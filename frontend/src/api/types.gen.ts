@@ -14,6 +14,24 @@ export type ExternalServiceKeyStatusResponse = {
     updatedAt?: string;
 };
 
+export type ChangePreferencesRequest = {
+    isDarkMode: boolean;
+};
+
+export type AccountResponse = {
+    email: string;
+    phoneNumber?: string;
+    isDarkMode?: boolean;
+};
+
+export type ChangePhoneNumberRequest = {
+    phoneNumber?: string;
+};
+
+export type ChangePasswordRequest = {
+    newPassword: string;
+};
+
 export type SignUpRequest = {
     email: string;
 };
@@ -57,6 +75,14 @@ export type TwoFactorCodeRequest = {
     code: string;
 };
 
+export type ChangeEmailRequest = {
+    newEmail: string;
+};
+
+export type ConfirmEmailChangeRequest = {
+    token: string;
+};
+
 export type SystemInfoResponse = {
     name: string;
     version: string;
@@ -85,6 +111,54 @@ export type UpdateKeyResponses = {
 };
 
 export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
+
+export type ChangePreferencesData = {
+    body: ChangePreferencesRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/preferences';
+};
+
+export type ChangePreferencesResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type ChangePreferencesResponse = ChangePreferencesResponses[keyof ChangePreferencesResponses];
+
+export type ChangePhoneNumberData = {
+    body: ChangePhoneNumberRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/phone-number';
+};
+
+export type ChangePhoneNumberResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type ChangePhoneNumberResponse = ChangePhoneNumberResponses[keyof ChangePhoneNumberResponses];
+
+export type ChangePasswordData = {
+    body: ChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/password';
+};
+
+export type ChangePasswordResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
 
 export type RequestSignUpLinkData = {
     body: SignUpRequest;
@@ -208,6 +282,22 @@ export type CompleteSetupResponses = {
 
 export type CompleteSetupResponse = CompleteSetupResponses[keyof CompleteSetupResponses];
 
+export type TurnOffTotpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/totp';
+};
+
+export type TurnOffTotpResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TurnOffTotpResponse = TurnOffTotpResponses[keyof TurnOffTotpResponses];
+
 export type StartUserTotpData = {
     body?: never;
     path?: never;
@@ -240,6 +330,22 @@ export type TurnOnTotpResponses = {
 
 export type TurnOnTotpResponse = TurnOnTotpResponses[keyof TurnOnTotpResponses];
 
+export type TurnOffEmailCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/email-codes';
+};
+
+export type TurnOffEmailCodesResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TurnOffEmailCodesResponse = TurnOffEmailCodesResponses[keyof TurnOffEmailCodesResponses];
+
 export type StartEmailCodesData = {
     body?: never;
     path?: never;
@@ -271,6 +377,36 @@ export type TurnOnEmailCodesResponses = {
 };
 
 export type TurnOnEmailCodesResponse = TurnOnEmailCodesResponses[keyof TurnOnEmailCodesResponses];
+
+export type RequestEmailChangeData = {
+    body: ChangeEmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/email-change';
+};
+
+export type RequestEmailChangeResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type ConfirmEmailChangeData = {
+    body: ConfirmEmailChangeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/email-change/confirm';
+};
+
+export type ConfirmEmailChangeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ConfirmEmailChangeResponse = ConfirmEmailChangeResponses[keyof ConfirmEmailChangeResponses];
 
 export type GetSystemInfoData = {
     body?: never;
@@ -319,6 +455,38 @@ export type ListKeyStatusesResponses = {
 };
 
 export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
+
+export type DeleteAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type DeleteAccountResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
+export type GetAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type GetAccountResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
 
 export type LogInData = {
     body: {

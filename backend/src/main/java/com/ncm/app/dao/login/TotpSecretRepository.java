@@ -80,6 +80,11 @@ public class TotpSecretRepository {
         .update();
   }
 
+  /** Both the active secret and one that waits to be confirmed. */
+  public void deleteSecrets(String accountName) {
+    jdbcClient.sql("DELETE FROM totp_secret WHERE account_name = ?").param(accountName).update();
+  }
+
   /** Returns false if a code of this step or a later one was already used. */
   public boolean useStep(String accountName, long step) {
     return jdbcClient.sql(USE_STEP).param("step", step).param("accountName", accountName).update()

@@ -117,7 +117,8 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC19_theEmailChangeLinkIsHiddenInTheEmailLog(CapturedOutput log) {
-    service.sendEmailChangeLink(user, email);
+    service.sendEmailChangeLink(
+        email, oneUseLinkService.createEmailChangeLink(user.toString(), email));
 
     assertLinkSentButHidden("email-change-confirmation", SITE + "/account/confirm-email", log);
   }
@@ -163,6 +164,13 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
     service.sendEmailChangeNotice(email);
 
     assertNoticeSent("email-change-notice", SITE + "/login");
+  }
+
+  @Test
+  void AC15_anAddressThatHasAnAccountIsToldThatItCannotBeUsed() {
+    service.sendEmailChangeAddressInUse(email);
+
+    assertNoticeSent("email-change-address-in-use", "an NCM Admin can restore it");
   }
 
   @Test

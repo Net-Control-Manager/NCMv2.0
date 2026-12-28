@@ -42,6 +42,11 @@ public class RecoveryCodeService {
     return recoveryCodeRepository.deleteCode(account.toString(), hashOf(account, code));
   }
 
+  @Transactional
+  public void deleteCodes(AccountName account) {
+    recoveryCodeRepository.deleteCodes(account.toString());
+  }
+
   private String newCode() {
     byte[] bytes = new byte[CODE_BYTES];
     random.nextBytes(bytes);

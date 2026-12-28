@@ -7,13 +7,14 @@ import com.ncm.app.service.account.UserTwoFactorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Turns on 2FA for the logged-in User. */
+/** Turns 2FA on and off for the logged-in User. */
 @RestController
 @RequestMapping("/api/v1/account/two-factor")
 @RequiredArgsConstructor
@@ -31,6 +32,12 @@ class TwoFactorController {
     return userTwoFactorService.turnOnTotp(request);
   }
 
+  @DeleteMapping("/totp")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void turnOffTotp() {
+    userTwoFactorService.turnOffTotp();
+  }
+
   @PostMapping("/email-codes")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void startEmailCodes() {
@@ -41,5 +48,11 @@ class TwoFactorController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void turnOnEmailCodes(@Valid @RequestBody TwoFactorCodeRequest request) {
     userTwoFactorService.turnOnEmailCodes(request);
+  }
+
+  @DeleteMapping("/email-codes")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void turnOffEmailCodes() {
+    userTwoFactorService.turnOffEmailCodes();
   }
 }

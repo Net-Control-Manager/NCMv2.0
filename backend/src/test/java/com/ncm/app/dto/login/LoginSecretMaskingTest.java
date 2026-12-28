@@ -3,9 +3,14 @@ package com.ncm.app.dto.login;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ncm.app.dto.SecretValue;
+import com.ncm.app.dto.account.AccountResponse;
+import com.ncm.app.dto.account.ChangeEmailRequest;
+import com.ncm.app.dto.account.ChangePasswordRequest;
+import com.ncm.app.dto.account.ChangePhoneNumberRequest;
 import com.ncm.app.dto.account.CompleteAdminSetupRequest;
 import com.ncm.app.dto.account.CompletePasswordResetRequest;
 import com.ncm.app.dto.account.CompleteSignUpRequest;
+import com.ncm.app.dto.account.ConfirmEmailChangeRequest;
 import com.ncm.app.dto.account.PasswordResetLinkRequest;
 import com.ncm.app.dto.account.SignUpRequest;
 import java.util.List;
@@ -33,6 +38,18 @@ class LoginSecretMaskingTest {
                 .toString())
         .doesNotContain("TOKEN", "SECRET")
         .doesNotContain("PHONE");
+  }
+
+  @Test
+  void AC21_theTextFormOfAnAccountChangeShowsNoPersonalDataOrSecret() {
+    assertThat(new AccountResponse("EMAIL", "PHONE", true).toString())
+        .doesNotContain("EMAIL", "PHONE");
+    assertThat(new ChangeEmailRequest("EMAIL").toString()).doesNotContain("EMAIL");
+    assertThat(new ChangePhoneNumberRequest("PHONE").toString()).doesNotContain("PHONE");
+    assertThat(new ChangePasswordRequest(new SecretValue("SECRET")).toString())
+        .doesNotContain("SECRET");
+    assertThat(new ConfirmEmailChangeRequest(new SecretValue("TOKEN")).toString())
+        .doesNotContain("TOKEN");
   }
 
   @Test

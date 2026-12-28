@@ -811,3 +811,23 @@
 - My mistake, repaired: a cleanup option in the setup test also removed the images `ncm-backend` and `ncm-nginx`, which the development stack shares. The option is gone and the images were rebuilt. The containers and the database weren't affected.
 - ⚠️ Owner: the design of these pages is mine (spec §3.2). Please look at them.
 - Reused: `Form`, `TextField`, `Dialog`, `Panel`, `WithSession`, `AuthenticatorAppSetup`, `RecoveryCodesPanel`, `SecondFactorForm`, `useStayOnPage`.
+
+## 2026-12-28 — T16 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (498 backend tests and 1 skipped, 111 frontend tests). The Docker stack was rebuilt, V12 was applied to the development database, `npm run e2e` passes 8 tests and `npm run e2e:setup` passes 5 (no new pages).
+- What changed:
+  - Endpoints under `/api/v1/account`: read the account, change password, phone number, Night mode and email, delete it (`OwnAccountService`, `EmailChangeService`), and turn off TOTP or email codes. The page comes in T17.
+  - V12: the Night mode setting and one more email template.
+  - `AccountEmailService` now turns a missing External Service Key into `EMAIL_NOT_SENT` for every email about accounts. Before, only 2FA codes did that.
+  - nginx's login limit also covers the email change, the password change and the deletion.
+- Decided, with reasons in the spec's §6:
+  - Confirming a new email needs a login as the User who asked. A link sent to a mistyped address can't be used to take over the account.
+  - An address that already has an account isn't revealed: only that mailbox gets an email about it.
+  - Without the notice to the old address, the change isn't started.
+- Changed tests: the test for a missing key expects the new log text, and the email change test makes its link itself. No check was removed.
+- Checked on the real stack: guests get 401 or 403 on the new paths. nginx answers 429 after about 20 quick requests to delete the account, change the password or confirm an email, and doesn't limit reading the account, the phone number or Night mode.
+- Not checked on the real stack: these changes as a logged-in User, because creating one needs a real email. The integration tests cover them, and T17's browser tests will. Nothing was sent to SMTP2Go.
+- ⚠️ Owner:
+  - Please read the text of the new email in `V12__add_account_changes.sql`.
+  - Someone whose old address no longer exists can still change it only if SMTP2Go accepts the notice to the old address. I don't know how SMTP2Go answers for an address it has blocked.
+  - New question in TASKS.md: a limit of emails for email changes.
+- Reused: `OneUseLinkService`, `BackgroundEmailService`, `NewPasswordService`, `AccountSessions.endOthers` and `endAll`, `getSignUpStatus`, the access rules, `TestUsers`, `TestLogin`.

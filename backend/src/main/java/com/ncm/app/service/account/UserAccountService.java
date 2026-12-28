@@ -3,12 +3,16 @@ package com.ncm.app.service.account;
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.account.UserAccountRepository;
+import com.ncm.app.dao.account.UserEmailRepository;
 import com.ncm.app.dto.SecretValue;
+import com.ncm.app.dto.account.AccountResponse;
 import com.ncm.app.dto.account.SignUpAddressStatus;
+import com.ncm.app.dto.account.UsedLink;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.model.account.UserAccount;
+import com.ncm.app.service.login.EmailCodeService;
 import com.ncm.app.util.EmailAddresses;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +27,10 @@ public class UserAccountService {
   static final String EMAIL_IN_USE = "EMAIL_IN_USE";
 
   private final UserAccountRepository userAccountRepository;
+  private final UserEmailRepository userEmailRepository;
+  private final UserAccountMapper userAccountMapper;
   private final OneUseLinkService oneUseLinkService;
+  private final EmailCodeService emailCodeService;
 
   @Transactional(readOnly = true)
   public SignUpAddressStatus getSignUpStatus(String email) {
@@ -54,7 +61,7 @@ public class UserAccountService {
   public AccountName createUser(String email, String passwordHash, String phoneNumber) {
     UserAccount user = new UserAccount(EmailAddresses.normalize(email), passwordHash, phoneNumber);
     if (userAccountRepository.insertIfAddressIsFree(user) == 0) {
-      throw new BusinessRuleException(EMAIL_IN_USE, "This email address already has an account.");
+      throw emailInUse();
     }
     return new AccountName(AccountKind.USER, user.getId());
   }
@@ -72,20 +79,86 @@ public class UserAccountService {
         .map(user -> new AccountName(AccountKind.USER, user.getId()));
   }
 
+  @Transactional(readOnly = true)
+  public AccountResponse getAccount(AccountName account) {
+    return userAccountMapper.toResponse(findUser(account));
+  }
+
+  /**
+   * AC14.
+   *
+   * @param phoneNumber null removes the number
+   */
+  @Transactional
+  public AccountResponse changePhoneNumber(AccountName account, String phoneNumber) {
+    UserAccount user = findUser(account);
+    user.changePhoneNumber(phoneNumber);
+    return userAccountMapper.toResponse(user);
+  }
+
+  /** AC18. */
+  @Transactional
+  public AccountResponse changeDarkMode(AccountName account, boolean isDarkMode) {
+    UserAccount user = findUser(account);
+    user.changeDarkMode(isDarkMode);
+    return userAccountMapper.toResponse(user);
+  }
+
   /**
    * Also cancels a requested email change, as the notice to the old address promises: someone who
-   * knew the old password may have asked for it.
+   * knew the old password may have asked for it. An open reset link stops working too.
    */
   @Transactional
   public void changePassword(AccountName account, String passwordHash) {
     findUser(account).changePassword(passwordHash);
-    oneUseLinkService.cancelLink(LinkPurpose.EMAIL_CHANGE, account.toString());
+    cancelLinks(account);
+  }
+
+  /**
+   * Uses up an email change link and gives the account its new address (AC15). The address is
+   * checked again, because someone may have signed up with it after the request. Reset links and
+   * codes that were sent to the old address stop working.
+   */
+  @Transactional
+  public void changeEmailFromLink(AccountName account, SecretValue linkToken) {
+    UsedLink link = oneUseLinkService.useLink(LinkPurpose.EMAIL_CHANGE, linkToken);
+    if (!link.holder().equals(account.toString())) {
+      throw OneUseLinkService.linkInvalid();
+    }
+    if (!userEmailRepository.changeEmailIfFree(account.id(), link.newEmail())) {
+      throw emailInUse();
+    }
+    cancelLinks(account);
+    emailCodeService.cancelCode(account);
+  }
+
+  /** AC16: keeps all data, also the 2FA settings, so a restored account is as safe as before. */
+  @Transactional
+  public void deleteUser(AccountName account) {
+    findUser(account).markDeleted();
+    cancelLinks(account);
+    emailCodeService.cancelCode(account);
   }
 
   /** Only after a right code from an email to this User's address (AC12). */
   @Transactional
   public void turnOnEmailCodes(AccountName account) {
     findUser(account).turnOnEmailCodes();
+  }
+
+  @Transactional
+  public void turnOffEmailCodes(AccountName account) {
+    findUser(account).turnOffEmailCodes();
+    emailCodeService.cancelCode(account);
+  }
+
+  private void cancelLinks(AccountName account) {
+    oneUseLinkService.cancelLink(LinkPurpose.EMAIL_CHANGE, account.toString());
+    oneUseLinkService.cancelLink(LinkPurpose.PASSWORD_RESET, account.toString());
+  }
+
+  private static BusinessRuleException emailInUse() {
+    return new BusinessRuleException(EMAIL_IN_USE, "This email address already has an account.");
   }
 
   private UserAccount findUser(AccountName account) {

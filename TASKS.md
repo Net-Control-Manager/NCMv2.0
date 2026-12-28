@@ -29,7 +29,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T13. User login and 2FA endpoints, email codes.** *(A2.1 AC12; A2.2 AC11, AC12)*
 - [x] **T14. Password reset for Users and Admins.** *(A2.2 AC13)*
 - [x] **T15. Sign-up, login and reset pages, 2FA popup.** *(A2.2 AC8 to AC13)*
-- [ ] **T16. Account endpoints and preferences.** *(A2.2 AC14 to AC18)*
+- [x] **T16. Account endpoints and preferences.** *(A2.2 AC14 to AC18)*
 - [ ] **T17. Account page.** *(A2.2 AC14 to AC18)*
 - [ ] **T18. Admin endpoints** for Admins and Users. *(A2.2 AC6, AC7)*
 - [ ] **T19. Callsign tokens**, including Admin revocation. *(A2.2 AC7, AC21 to AC23)*
@@ -57,6 +57,10 @@ Criteria without a feature code belong to the feature named in the step's headin
   - This doesn't block the sprint. It should be decided before NCM goes public.
 - **Question: should a User with an authenticator app also be able to choose email codes after a password reset?** The reset link and the email code both go to the same mailbox. So someone who can read a User's email can reset the password and pass the second step with an email code, even if the User also has an authenticator app. AC12 lets a User choose either method at each login, so it is built that way. Admins aren't affected, because they can't use email codes.
   - Recommendation: after a reset, a User who has an authenticator app must use it (or a recovery code) for the next login. This changes AC12 and needs your approval. A User with only email codes would see no change.
+  - This doesn't block the sprint.
+
+- **Question: should the limit of emails per address also cover email changes?** (T16) A logged-in User can ask to change to any address, so they can send emails to a stranger. nginx allows about 30 requests a minute, and each request also emails the User's own address. The limit you approved covers only sign-up, password reset and 2FA codes.
+  - Recommendation: yes, at most 3 email change emails per new address per hour. Above that, the page gives its usual answer and sends nothing to the new address.
   - This doesn't block the sprint.
 
 ## Follow-ups

@@ -24,7 +24,7 @@ public class AdminSetupService {
   /** Can be repeated: only the latest secret works. */
   @PreAuthorize("@accessRules.adminInSetup()")
   public TotpSetupResponse startTotp() {
-    AccountName admin = currentAdmin();
+    AccountName admin = AccountSessions.requireCurrentAccount();
     return totpService.startSetup(admin, adminAccountService.getEmail(admin));
   }
 
@@ -35,16 +35,12 @@ public class AdminSetupService {
    */
   @PreAuthorize("@accessRules.adminInSetup()")
   public RecoveryCodesResponse completeSetup(CompleteAdminSetupRequest request) {
-    AccountName admin = currentAdmin();
+    AccountName admin = AccountSessions.requireCurrentAccount();
     String passwordHash = newPasswordService.hashNewPassword(request.newPassword());
     RecoveryCodesResponse recoveryCodes =
         adminAccountService.completeSetup(admin, request, passwordHash);
     accountSessions.endOthers(admin);
     accountSessions.addCodeFactor();
     return recoveryCodes;
-  }
-
-  private static AccountName currentAdmin() {
-    return AccountSessions.currentAccount().orElseThrow();
   }
 }
