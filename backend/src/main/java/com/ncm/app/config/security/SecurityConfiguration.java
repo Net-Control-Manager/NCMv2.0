@@ -38,13 +38,15 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 class SecurityConfiguration {
 
   private static final String ADMIN_PATHS = "/api/v1/admin/**";
-  private static final String LOGOUT_PATH = "/api/v1/logout";
+  static final String LOGOUT_PATH = "/api/v1/logout";
 
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       SecurityProblems securityProblems,
       CsrfTokenRepository csrfTokenRepository,
+      SessionAuthenticationStrategy loginSessionStrategy,
+      AuthenticationProvider adminLoginProvider,
       AuthenticationProvider secondFactorProvider) {
     return http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
         .authorizeHttpRequests(requests ->
@@ -55,6 +57,9 @@ class SecurityConfiguration {
                 .anyRequest()
                 .permitAll())
         .addFilterAfter(new SessionAgeLimitFilter(), SecurityContextHolderFilter.class)
+        .addFilterAt(
+            adminLoginFilter(adminLoginProvider, loginSessionStrategy, securityProblems),
+            UsernamePasswordAuthenticationFilter.class)
         .addFilterAt(
             new SecondFactorFilter(new ProviderManager(secondFactorProvider), securityProblems),
             UsernamePasswordAuthenticationFilter.class)
@@ -71,6 +76,18 @@ class SecurityConfiguration {
         // nginx sends the other security headers, for every response.
         .headers(headers -> headers.defaultsDisabled().cacheControl(Customizer.withDefaults()))
         .build();
+  }
+
+  /** Without a ProviderManager, which would add the internet address to the stored login. */
+  private static PasswordLoginFilter adminLoginFilter(
+      AuthenticationProvider adminLoginProvider,
+      SessionAuthenticationStrategy loginSessionStrategy,
+      SecurityProblems securityProblems) {
+    return new PasswordLoginFilter(
+        PasswordLoginFilter.ADMIN_PATH,
+        adminLoginProvider::authenticate,
+        loginSessionStrategy,
+        securityProblems);
   }
 
   /** The frontend reads this cookie and sends the token back in a header (ARCHITECTURE §8). */

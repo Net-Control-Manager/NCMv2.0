@@ -22,7 +22,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
  */
 class SecondFactorFilter extends AbstractAuthenticationProcessingFilter {
 
-  private static final String PATH = "/api/v1/login/second-factor";
+  static final String PATH = "/api/v1/login/second-factor";
 
   SecondFactorFilter(
       AuthenticationManager authenticationManager, AuthenticationFailureHandler failureHandler) {

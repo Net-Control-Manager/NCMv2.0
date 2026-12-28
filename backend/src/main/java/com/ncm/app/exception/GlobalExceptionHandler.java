@@ -95,6 +95,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   @ExceptionHandler
+  ProblemDetail toProblem(WrongPasswordException exception) {
+    return problem(HttpStatus.UNAUTHORIZED, "PASSWORD_WRONG", exception.getMessage());
+  }
+
+  @ExceptionHandler
   ProblemDetail toProblem(WrongCodeException exception) {
     return problem(HttpStatus.UNAUTHORIZED, "CODE_WRONG", exception.getMessage());
   }

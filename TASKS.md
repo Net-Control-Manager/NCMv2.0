@@ -15,7 +15,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T5. Frontend base.** Real Day and Night tokens, shared button/field/panel/dialog, form setup, session query, protected routes. *(AC20, AC22)*
 
 **Step 2: Admin accounts and login (A2.2)**
-- [ ] **T6. Admin accounts and login endpoint.** *(A2.2 AC3, AC4, AC5)*
+- [x] **T6. Admin accounts and login endpoint.** *(A2.2 AC3, AC4, AC5)*
 - [ ] **T7. First Admin.** Creation at startup, required setup, `.env.example`, Compose, CI, README. *(A2.2 AC1, AC2)*
 - [ ] **T8. Admin login and setup pages**, with a browser test. *(A2.2 AC2, AC4)*
 

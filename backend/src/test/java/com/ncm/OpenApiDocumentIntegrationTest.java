@@ -32,7 +32,9 @@ class OpenApiDocumentIntegrationTest extends IntegrationTest {
             .getResponse()
             .getContentAsString();
 
-    assertThat(document).contains("/api/v1/system/info");
+    assertThat(document)
+        .contains("/api/v1/system/info")
+        .contains("/api/v1/admin/login", "/api/v1/login/second-factor", "/api/v1/logout");
     Files.writeString(DOCUMENT, document);
   }
 }

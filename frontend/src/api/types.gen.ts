@@ -45,3 +45,57 @@ export type GetSessionResponses = {
 };
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type LogInAdminData = {
+    body: {
+        email: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/login';
+};
+
+export type LogInAdminResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type LogInAdminResponse = LogInAdminResponses[keyof LogInAdminResponses];
+
+export type EnterSecondFactorData = {
+    body: {
+        method: 'TOTP' | 'RECOVERY_CODE';
+        code: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/login/second-factor';
+};
+
+export type EnterSecondFactorResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type EnterSecondFactorResponse = EnterSecondFactorResponses[keyof EnterSecondFactorResponses];
+
+export type LogOutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/logout';
+};
+
+export type LogOutResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type LogOutResponse = LogOutResponses[keyof LogOutResponses];

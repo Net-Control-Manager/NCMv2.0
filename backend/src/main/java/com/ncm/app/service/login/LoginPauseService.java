@@ -4,10 +4,10 @@ import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.login.LoginAttemptRepository;
 import com.ncm.app.exception.LoginPausedException;
+import com.ncm.app.util.EmailAddresses;
 import com.ncm.app.util.Sha256;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -73,6 +73,6 @@ public class LoginPauseService {
 
   private static String passwordKey(AccountKind kind, String email, String address) {
     return Sha256.hexOf(
-        String.join(" ", "password", kind.name(), address, email.strip().toLowerCase(Locale.ROOT)));
+        String.join(" ", "password", kind.name(), address, EmailAddresses.normalize(email)));
   }
 }

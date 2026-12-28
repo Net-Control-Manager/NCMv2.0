@@ -158,6 +158,12 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void A22_AC4_aWrongPasswordBecomes401() throws Exception {
+    expectProblem(
+        "/wrong-password", 401, "PASSWORD_WRONG", "The email address or password isn't right.");
+  }
+
+  @Test
   void AC13_aWrongCodeBecomes401() throws Exception {
     expectProblem(
         "/wrong-code", 401, "CODE_WRONG", "This code isn't right, or it was already used.");
@@ -274,6 +280,11 @@ class GlobalExceptionHandlerTest {
     @GetMapping("/paused")
     void paused() {
       throw new LoginPausedException();
+    }
+
+    @GetMapping("/wrong-password")
+    void wrongPassword() {
+      throw new WrongPasswordException();
     }
 
     @GetMapping("/wrong-code")

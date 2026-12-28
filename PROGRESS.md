@@ -645,3 +645,18 @@
 - Proved: a too light grey in `tokens.css` makes the contrast test fail.
 - ⚠️ Owner: please look at the design. Every colour, size and space is in `tokens.css`.
 - Reused: `AccessRules`, `theme.ts`, `renderWithQueryClient`, the stylelint rules for tokens.
+
+## 2026-12-28 — T6 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (270 backend tests, 30 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 5 tests (no new pages).
+- What changed:
+  - Table `admin_account` (V8) and `POST /api/v1/admin/login`. Spring Security checks the password; `AdminLoginProvider` adds the login pause.
+  - New error code `PASSWORD_WRONG` (401), the same for a wrong password and an unknown address.
+  - The Admin login, second step and logout are in the API document, and the frontend client has `logInAdmin`, `enterSecondFactor` and `logOut`.
+- Proved on the real Docker stack (A2.1 AC14), with an unknown address and two throwaway containers that called nginx from different addresses:
+  - After 5 wrong passwords, the sixth attempt was paused, also with forged `X-Forwarded-For`, `X-Real-IP` and `Forwarded` headers.
+  - With a different forged address on every attempt, the sixth was still paused.
+  - The other container could still try the same email. So the app uses the caller's address, not nginx's.
+  - The right password during a pause was tested only in the integration tests, because the development database has no Admin yet.
+- Only partly covered until User accounts exist: A2.2 AC3 (same email in both, one password never opens the other) and AC4 (`/login` reveals nothing; a User login ends an Admin's session). T13 must add those tests.
+- No code creates an Admin yet: T7 adds the first one. Tests use `TestAdmins`.
+- Reused: `LoginPauseService`, `loginSessionStrategy`, `SecurityProblems`, the pattern of `SecondFactorFilter`, `TestLogin`.
