@@ -45,9 +45,7 @@ class SessionServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC20_aUserWith2faOwesTheCodeUntilItIsGiven() throws Exception {
-    AuthenticatorApp app =
-        new AuthenticatorApp(totpService.startSetup(user, "a@example.com").secret());
-    totpService.confirmSetup(user, app.code());
+    turnOnTotp(user);
 
     assertSession(sessionOf(testLogin.signIn(user)), "USER", "SECOND_FACTOR");
     assertSession(sessionOf(testLogin.signInWithCode(user)), "USER", "NONE");
@@ -55,8 +53,21 @@ class SessionServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC20_anAdminOwesTheCodeUntilItIsGiven() throws Exception {
+    turnOnTotp(admin);
+
     assertSession(sessionOf(testLogin.signIn(admin)), "ADMIN", "SECOND_FACTOR");
     assertSession(sessionOf(testLogin.signInWithCode(admin)), "ADMIN", "NONE");
+  }
+
+  @Test
+  void A22_AC2_anAdminWithoutTotpOwesTheSetup() throws Exception {
+    assertSession(sessionOf(testLogin.signIn(admin)), "ADMIN", "ADMIN_SETUP");
+  }
+
+  private void turnOnTotp(AccountName account) {
+    AuthenticatorApp app =
+        new AuthenticatorApp(totpService.startSetup(account, "a@example.com").secret());
+    totpService.confirmSetup(account, app.code());
   }
 
   private ResultActions sessionOf(Cookie sessionCookie) throws Exception {

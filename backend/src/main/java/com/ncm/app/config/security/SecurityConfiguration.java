@@ -1,6 +1,7 @@
 package com.ncm.app.config.security;
 
 import java.util.List;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -35,9 +36,11 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
  */
 @Configuration
 @EnableMethodSecurity
+@EnableConfigurationProperties(FirstAdminSettings.class)
 class SecurityConfiguration {
 
   private static final String ADMIN_PATHS = "/api/v1/admin/**";
+  private static final String ADMIN_SETUP_PATHS = "/api/v1/admin-setup/**";
   static final String LOGOUT_PATH = "/api/v1/logout";
 
   @Bean
@@ -54,6 +57,8 @@ class SecurityConfiguration {
                 .requestMatchers(ADMIN_PATHS)
                 .access(
                     LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.required()))
+                .requestMatchers(ADMIN_SETUP_PATHS)
+                .access(LoginRules.account(AccountKind.ADMIN))
                 .anyRequest()
                 .permitAll())
         .addFilterAfter(new SessionAgeLimitFilter(), SecurityContextHolderFilter.class)

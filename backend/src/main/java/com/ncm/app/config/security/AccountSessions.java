@@ -98,6 +98,17 @@ public class AccountSessions {
         .forEach(sessionRepository::deleteById);
   }
 
+  /**
+   * Logs the account out in every other browser. Call it before {@link #addCodeFactor}: that gives
+   * this session a new ID, which the database gets only at the end of the request.
+   */
+  public void endOthers(AccountName account) {
+    String currentId = currentRequest().getRequest().getSession().getId();
+    sessionRepository.findByPrincipalName(account.toString()).keySet().stream()
+        .filter(id -> !id.equals(currentId))
+        .forEach(sessionRepository::deleteById);
+  }
+
   private void saveLogin(
       Authentication authentication, SessionAuthenticationStrategy sessionStrategy) {
     ServletRequestAttributes current = currentRequest();

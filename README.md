@@ -39,6 +39,12 @@ From the repository root:
    your password manager: without them, the stored External Service Keys can't be read, and nobody
    can log in with an authenticator app.
 
+   Set `NCM_FIRST_ADMIN_EMAIL` to your email address and `NCM_FIRST_ADMIN_PASSWORD` to the output
+   of `openssl rand -base64 24`. The first start creates the first Admin from them, and fails if they
+   are missing or still placeholders. The Admin logs in with them once, and must then choose a new
+   password, enter their name and set up an authenticator app. **Remove both lines from `.env` once
+   the Admin exists**: they aren't needed or read again.
+
    Set `POSTGRES_PASSWORD` before the first start, and don't change it afterwards: the database keeps
    the one it was created with. The other database passwords are applied again on every start.
 
@@ -95,6 +101,10 @@ docker compose --env-file /opt/ncm/.env -f docker-compose.yml -f docker-compose.
 Use the same command for every update. It brings the databases up to date before the new version
 starts, and stops if that fails. If an update adds a variable to `.env.example`, set it in the
 settings file first; the command names any that is missing.
+
+On the first start, `NCM_FIRST_ADMIN_EMAIL` and `NCM_FIRST_ADMIN_PASSWORD` create the first Admin. If the
+backend doesn't start, its log says what is wrong with them. Remove both from the settings file once
+the Admin exists.
 
 Keep a copy of every value in the settings file in your password manager, above all
 `NCM_CONFIG_ENCRYPTION_KEY` and `NCM_TOTP_ENCRYPTION_KEY`.

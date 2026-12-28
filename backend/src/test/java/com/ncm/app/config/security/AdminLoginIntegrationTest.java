@@ -110,7 +110,7 @@ class AdminLoginIntegrationTest extends IntegrationTest {
                     .with(csrfToken())));
 
     assertSession(userCookie, "GUEST", "NONE");
-    assertSession(adminCookie, "ADMIN", "SECOND_FACTOR");
+    assertSession(adminCookie, "ADMIN", "ADMIN_SETUP");
   }
 
   @Test

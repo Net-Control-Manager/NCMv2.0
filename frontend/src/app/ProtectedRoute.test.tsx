@@ -53,6 +53,7 @@ test.each([
   ['/admin/keys', 'GUEST', 'NONE', 'Admin login'],
   ['/admin/keys', 'USER', 'NONE', 'Admin login'],
   ['/admin/keys', 'ADMIN', 'SECOND_FACTOR', 'Admin login'],
+  ['/admin/keys', 'ADMIN', 'ADMIN_SETUP', 'Admin login'],
   ['/admin/keys', 'ADMIN', 'NONE', 'Keys page'],
 ] as const)('AC20_opening %s as %s who owes %s shows: %s', async (path, visitor, step, page) => {
   visitorIs(visitor, step);

@@ -26,6 +26,9 @@ public class SessionService {
   }
 
   private LoginStep owedStep() {
+    if (accessRules.owesAdminSetup()) {
+      return LoginStep.ADMIN_SETUP;
+    }
     return accessRules.owesSecondFactor() ? LoginStep.SECOND_FACTOR : LoginStep.NONE;
   }
 

@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, LogInAdminData, LogInAdminResponses, LogOutData, LogOutResponses } from './types.gen';
+import type { CompleteSetupData, CompleteSetupResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, LogInAdminData, LogInAdminResponses, LogOutData, LogOutResponses, StartTotpData, StartTotpResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,17 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+export const startTotp = <ThrowOnError extends boolean = true>(options?: Options<StartTotpData, ThrowOnError>): RequestResult<StartTotpResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StartTotpResponses, unknown, ThrowOnError>({ url: '/api/v1/admin-setup/totp', ...options });
+
+export const completeSetup = <ThrowOnError extends boolean = true>(options: Options<CompleteSetupData, ThrowOnError>): RequestResult<CompleteSetupResponses, unknown, ThrowOnError> => (options.client ?? client).post<CompleteSetupResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin-setup/complete',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const getSystemInfo = <ThrowOnError extends boolean = true>(options?: Options<GetSystemInfoData, ThrowOnError>): RequestResult<GetSystemInfoResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSystemInfoResponses, unknown, ThrowOnError>({ url: '/api/v1/system/info', ...options });
 

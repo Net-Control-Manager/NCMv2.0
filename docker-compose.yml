@@ -94,6 +94,9 @@ services:
       NCM_CONFIG_APP_PASSWORD: ${NCM_CONFIG_APP_PASSWORD:?set it in .env}
       NCM_CONFIG_ENCRYPTION_KEY: ${NCM_CONFIG_ENCRYPTION_KEY:?set it in .env}
       NCM_TOTP_ENCRYPTION_KEY: ${NCM_TOTP_ENCRYPTION_KEY:?set it in .env}
+      # Needed only while no Admin exists. The backend itself then refuses to start without them.
+      NCM_FIRST_ADMIN_EMAIL: ${NCM_FIRST_ADMIN_EMAIL:-}
+      NCM_FIRST_ADMIN_PASSWORD: ${NCM_FIRST_ADMIN_PASSWORD:-}
     networks: [database, web]
     depends_on:
       migrate:

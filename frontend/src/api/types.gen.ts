@@ -4,6 +4,22 @@ export type ClientOptions = {
     baseUrl: 'http://localhost' | (string & {});
 };
 
+export type TotpSetupResponse = {
+    secret: string;
+    setupUri: string;
+};
+
+export type CompleteAdminSetupRequest = {
+    newPassword: string;
+    firstName: string;
+    lastName: string;
+    code: string;
+};
+
+export type RecoveryCodesResponse = {
+    codes: Array<string>;
+};
+
 export type SystemInfoResponse = {
     name: string;
     version: string;
@@ -11,8 +27,40 @@ export type SystemInfoResponse = {
 
 export type SessionResponse = {
     visitor: 'GUEST' | 'USER' | 'ADMIN';
-    owedStep: 'NONE' | 'SECOND_FACTOR';
+    owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
 };
+
+export type StartTotpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin-setup/totp';
+};
+
+export type StartTotpResponses = {
+    /**
+     * OK
+     */
+    200: TotpSetupResponse;
+};
+
+export type StartTotpResponse = StartTotpResponses[keyof StartTotpResponses];
+
+export type CompleteSetupData = {
+    body: CompleteAdminSetupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin-setup/complete';
+};
+
+export type CompleteSetupResponses = {
+    /**
+     * OK
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type CompleteSetupResponse = CompleteSetupResponses[keyof CompleteSetupResponses];
 
 export type GetSystemInfoData = {
     body?: never;

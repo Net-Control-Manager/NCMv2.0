@@ -7,6 +7,7 @@ import com.ncm.app.config.security.LoginRules;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.SingleResultAuthorizationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,16 @@ public class AccessRules {
     return LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.requiredWithin(RECENT));
   }
 
+  /**
+   * A2.2 AC2: an Admin who hasn't completed the setup, which is what turns on TOTP. Afterwards the
+   * setup is closed, or a stolen password could replace the authenticator app.
+   */
+  public AuthorizationManager<Object> adminInSetup() {
+    return hasTwoFactor()
+        ? SingleResultAuthorizationManager.denyAll()
+        : LoginRules.account(AccountKind.ADMIN);
+  }
+
   /** A2.1 AC13: a fully logged-in User. Only a User with 2FA needs a code. */
   public AuthorizationManager<Object> user() {
     return hasTwoFactor()
@@ -45,6 +56,12 @@ public class AccessRules {
   public AuthorizationManager<Object> userWithRecentLogin() {
     LoginFactor factor = hasTwoFactor() ? LoginFactor.CODE : LoginFactor.PASSWORD;
     return LoginRules.accountWithFactor(AccountKind.USER, factor.requiredWithin(RECENT));
+  }
+
+  /** A2.2 AC2: whether this visitor must complete the Admin setup first. */
+  public boolean owesAdminSetup() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    return adminInSetup().authorize(() -> authentication, this).isGranted();
   }
 
   /** A2.1 AC20: whether this visitor's password was accepted, but not yet the code they need. */

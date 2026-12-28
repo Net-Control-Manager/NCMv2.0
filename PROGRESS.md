@@ -660,3 +660,19 @@
 - Only partly covered until User accounts exist: A2.2 AC3 (same email in both, one password never opens the other) and AC4 (`/login` reveals nothing; a User login ends an Admin's session). T13 must add those tests.
 - No code creates an Admin yet: T7 adds the first one. Tests use `TestAdmins`.
 - Reused: `LoginPauseService`, `loginSessionStrategy`, `SecurityProblems`, the pattern of `SecondFactorFilter`, `TestLogin`.
+
+## 2026-12-28 — T7 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (299 backend tests, 31 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 5 tests (no new pages).
+- What changed:
+  - `FirstAdminTask` creates the first Admin at startup from `NCM_FIRST_ADMIN_EMAIL` and `NCM_FIRST_ADMIN_PASSWORD`, only if there is none. Both are in `.env.example`, Compose, CI, README and the test base class. Compose doesn't require them.
+  - `AdminSetupService` and its two endpoints under `/api/v1/admin-setup`: new password, name and TOTP, saved together. No new migration was needed.
+  - `GET /api/v1/session` gives the new step `ADMIN_SETUP`.
+  - `SecretValue` can be used in request bodies.
+- Changed tests: two tests expected `SECOND_FACTOR` for an Admin without TOTP. That Admin now owes `ADMIN_SETUP`. One test now sets up TOTP first, and the other expects the new step.
+- Checked on the real Docker stack:
+  - With no Admin, a missing password and the placeholder each stop the backend with exit code 1 and a message that names the variable. The log doesn't show the email address.
+  - With real values the first Admin was created and could log in, owed the setup, and got 403 on an Admin path.
+  - Once the Admin existed, the backend started with both variables empty.
+- Not checked on the real stack: completing the setup, because that would use up the owner's first Admin. The integration tests cover it, and T8 adds a browser test.
+- ⚠️ Owner: generated values for both variables were added to the local `.env`, with the address `first-admin@example.com`. After T8, log in with them, complete the setup and remove both lines. No email can reach that address, so set a real one when Admins can be changed (T18).
+- Reused: `NewPasswordService`, `TotpService`, `AccountSessions`, `AccessRules`, `EmailAddresses`, `TestAdmins`, `TestLogin`.
