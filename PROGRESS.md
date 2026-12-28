@@ -630,3 +630,18 @@
 - ⚠️ Owner:
   - A generated `NCM_TOTP_ENCRYPTION_KEY` was added to the local `.env`. Keep a copy in the password manager, and set another one on the server.
 - Reused: `LoginAttemptRepository`, `Sha256`, `SecurityProblems`, the encryption of External Service Keys, `TestLogin`.
+
+## 2026-12-28 — T5 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (256 backend tests, 30 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 5 tests.
+- What changed:
+  - `GET /api/v1/session` also tells which login step is owed. `AccessRules.owesSecondFactor()` decides it with the rules that services use.
+  - `tokens.css` has the real Day and Night values. Shared components in `src/components/`: `Page`, `Panel`, `Button`, `ButtonRow`, `ErrorMessage`, `Form`, `TextField`, `Dialog`.
+  - Forms: `useSchemaForm` (React Hook Form + Zod) with `Form`, which also shows the API's errors at the right field.
+  - `useSession`, `ProtectedRoute` and `createQueryClient`. No page is protected yet: T8 adds the first.
+  - New packages, all approved: react-hook-form 7.94.0, zod 4.6.7, `@hookform/resolvers` 7.0.37, `@radix-ui/react-dialog` 1.3.8.
+- The Content-Security-Policy stays as strict as it was. Zod's generated code is turned off, and the dialog has its own backdrop, because both would have been blocked.
+- Checked in Chromium with a temporary page (not committed) under the same Content-Security-Policy: Day and Night mode, 1280 and 360 pixels wide, keyboard only. No browser errors and no sideways scrolling.
+- Checked in Chromium: the browser keeps and returns the session cookie and the CSRF cookie through the Vite dev server. The session cookie came from a stand-in server, because there is no login yet (T8). Safari and Firefox were not checked.
+- Proved: a too light grey in `tokens.css` makes the contrast test fail.
+- ⚠️ Owner: please look at the design. Every colour, size and space is in `tokens.css`.
+- Reused: `AccessRules`, `theme.ts`, `renderWithQueryClient`, the stylelint rules for tokens.

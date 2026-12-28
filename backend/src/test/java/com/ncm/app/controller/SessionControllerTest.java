@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ncm.app.dto.LoginStep;
 import com.ncm.app.dto.SessionResponse;
 import com.ncm.app.dto.VisitorType;
 import com.ncm.app.service.SessionService;
@@ -30,12 +31,14 @@ class SessionControllerTest {
   }
 
   @Test
-  void tellsWhoTheVisitorIs() throws Exception {
-    when(sessionService.getCurrentSession()).thenReturn(new SessionResponse(VisitorType.GUEST));
+  void AC20_tellsWhoTheVisitorIsAndWhichStepTheyOwe() throws Exception {
+    when(sessionService.getCurrentSession())
+        .thenReturn(new SessionResponse(VisitorType.USER, LoginStep.SECOND_FACTOR));
 
     mockMvc
         .perform(get("/api/v1/session"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.visitor").value("GUEST"));
+        .andExpect(jsonPath("$.visitor").value("USER"))
+        .andExpect(jsonPath("$.owedStep").value("SECOND_FACTOR"));
   }
 }

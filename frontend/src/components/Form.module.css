@@ -1,0 +1,6 @@
+.form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--size-form);
+  margin: 0 auto;
+}

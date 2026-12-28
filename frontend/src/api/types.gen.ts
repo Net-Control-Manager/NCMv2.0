@@ -11,6 +11,7 @@ export type SystemInfoResponse = {
 
 export type SessionResponse = {
     visitor: 'GUEST' | 'USER' | 'ADMIN';
+    owedStep: 'NONE' | 'SECOND_FACTOR';
 };
 
 export type GetSystemInfoData = {

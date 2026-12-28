@@ -20,11 +20,6 @@
   background: var(--color-control-active);
 }
 
-.track:focus-visible {
-  outline: var(--size-outline) solid var(--color-text);
-  outline-offset: var(--size-outline);
-}
-
 .thumb {
   width: var(--size-switch-thumb);
   height: var(--size-switch-thumb);

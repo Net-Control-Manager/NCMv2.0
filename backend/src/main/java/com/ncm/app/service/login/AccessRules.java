@@ -7,6 +7,8 @@ import com.ncm.app.config.security.LoginRules;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 /**
@@ -43,6 +45,15 @@ public class AccessRules {
   public AuthorizationManager<Object> userWithRecentLogin() {
     LoginFactor factor = hasTwoFactor() ? LoginFactor.CODE : LoginFactor.PASSWORD;
     return LoginRules.accountWithFactor(AccountKind.USER, factor.requiredWithin(RECENT));
+  }
+
+  /** A2.1 AC20: whether this visitor's password was accepted, but not yet the code they need. */
+  public boolean owesSecondFactor() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    return AccountSessions.currentAccount()
+        .map(account -> account.kind() == AccountKind.ADMIN ? admin() : user())
+        .filter(rule -> !rule.authorize(() -> authentication, this).isGranted())
+        .isPresent();
   }
 
   /** Read on every call, so turning 2FA on also applies to sessions that already exist. */
