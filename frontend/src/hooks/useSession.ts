@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getSession } from '../api';
+import { getSession, type SessionResponse } from '../api';
 
 export const SESSION_QUERY_KEY = ['session'];
 
@@ -13,4 +13,9 @@ export function useSession() {
     queryFn: async ({ signal }) => (await getSession({ signal })).data,
     staleTime: Infinity,
   });
+}
+
+/** Whether this is a User who doesn't owe a login step. */
+export function isLoggedInUser(session: SessionResponse | undefined) {
+  return session?.visitor === 'USER' && session.owedStep === 'NONE';
 }

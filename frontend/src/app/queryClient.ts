@@ -1,4 +1,6 @@
-import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import { hashKey, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import type { SessionResponse } from '../api';
+import { ACCOUNT_QUERY_KEY } from '../hooks/useAccount';
 import { SESSION_QUERY_KEY } from '../hooks/useSession';
 import { readProblem } from '../lib/problem';
 
@@ -14,8 +16,16 @@ export function createQueryClient() {
     }
   }
 
+  /** So the next User in this browser never sees the last one's account. */
+  function forgetOldAccount(answer: unknown, { queryHash }: { queryHash: string }) {
+    if (queryHash !== hashKey(SESSION_QUERY_KEY)) return;
+    if ((answer as SessionResponse).visitor !== 'USER') {
+      queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY });
+    }
+  }
+
   const queryClient = new QueryClient({
-    queryCache: new QueryCache({ onError: checkSession }),
+    queryCache: new QueryCache({ onError: checkSession, onSuccess: forgetOldAccount }),
     mutationCache: new MutationCache({ onError: checkSession }),
     defaultOptions: {
       // An answer from the API itself won't change by asking again.

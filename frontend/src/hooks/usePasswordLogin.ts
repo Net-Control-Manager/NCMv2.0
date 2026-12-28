@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { logIn, logInAdmin, type LogInData } from '../../../api';
-import { SESSION_QUERY_KEY } from '../../../hooks/useSession';
+import { logIn, logInAdmin, type LogInData } from '../api';
+import { SESSION_QUERY_KEY } from './useSession';
 
 const LOG_IN = { USER: logIn, ADMIN: logInAdmin };
 

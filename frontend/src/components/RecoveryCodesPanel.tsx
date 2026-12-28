@@ -18,7 +18,7 @@ export function RecoveryCodesPanel({ codes, onSaved }: RecoveryCodesPanelProps) 
   return (
     <Panel
       title="Save your recovery codes"
-      description="If you lose your authenticator app, these codes are the only way to log in. Each works once. Save them somewhere safe, such as a password manager: you can't see them again."
+      description="If you lose your authenticator app, you can log in with one of these codes instead. Each works once. Save them somewhere safe, such as a password manager: you can't see them again."
     >
       <ul className={styles.codes}>
         {codes.map((code) => (

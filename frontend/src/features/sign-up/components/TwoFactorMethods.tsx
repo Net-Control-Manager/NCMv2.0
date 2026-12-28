@@ -6,23 +6,26 @@ interface TwoFactorMethodsProps {
   onChooseTotp: () => void;
   onChooseEmail: () => void;
   onDecline: () => void;
-  isSending: boolean;
-  sendError: unknown;
+  /** While the chosen method is made ready, such as by sending a code. */
+  isStarting: boolean;
+  startError: unknown;
 }
 
 export function TwoFactorMethods({
   onChooseTotp,
   onChooseEmail,
   onDecline,
-  isSending,
-  sendError,
+  isStarting,
+  startError,
 }: TwoFactorMethodsProps) {
   return (
     <>
-      {!!sendError && <ProblemMessage error={sendError} />}
+      {!!startError && <ProblemMessage error={startError} />}
       <ButtonRow>
-        <Button onClick={onChooseTotp}>Use an authenticator app</Button>
-        <Button onClick={onChooseEmail} disabled={isSending}>
+        <Button onClick={onChooseTotp} disabled={isStarting}>
+          Use an authenticator app
+        </Button>
+        <Button onClick={onChooseEmail} disabled={isStarting}>
           Get codes by email
         </Button>
         <Button variant="secondary" onClick={onDecline}>

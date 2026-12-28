@@ -1,5 +1,5 @@
-import { Panel } from '../../../components/Panel';
-import { SecondFactorChoice } from '../../../components/SecondFactorChoice';
+import { Panel } from './Panel';
+import { SecondFactorChoice } from './SecondFactorChoice';
 
 export function SecondFactorPanel() {
   return (

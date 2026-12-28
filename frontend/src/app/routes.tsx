@@ -61,6 +61,31 @@ export const routes: RouteObject[] = [
         }),
       },
       {
+        path: '/account/confirm-email',
+        lazy: async () => ({
+          Component: (await import('../features/account/components/ConfirmEmailChangePage'))
+            .ConfirmEmailChangePage,
+        }),
+      },
+      {
+        path: '/account/deleted',
+        lazy: async () => ({
+          Component: (await import('../features/account/components/AccountDeletedPage'))
+            .AccountDeletedPage,
+        }),
+      },
+      {
+        element: <ProtectedRoute account="USER" />,
+        children: [
+          {
+            path: '/account',
+            lazy: async () => ({
+              Component: (await import('../features/account/components/AccountPage')).AccountPage,
+            }),
+          },
+        ],
+      },
+      {
         element: <ProtectedRoute account="ADMIN" />,
         children: [
           {

@@ -83,7 +83,7 @@ npm run dev
 | `./mvnw -pl backend test` | Backend tests only |
 | `cd frontend && npm run lint && npm run test` | Frontend checks only |
 | `cd frontend && npm run e2e` | Browser tests, against the running stack. First time only: `npx playwright install chromium` |
-| `cd frontend && npm run e2e:setup` | Browser tests of the first Admin's setup and of sign-up, login, 2FA and password resets, in a stack of its own |
+| `cd frontend && npm run e2e:setup` | Browser tests of the first Admin's setup and of sign-up, login, 2FA, password resets and the account page, in a stack of its own |
 
 The first Admin's setup can be done only once per database, so `npm run e2e:setup` never uses the
 development stack. It starts a second Compose project, `ncm-setup-test`, with an empty database and

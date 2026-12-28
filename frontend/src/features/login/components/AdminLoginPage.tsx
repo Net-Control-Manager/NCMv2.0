@@ -4,8 +4,8 @@ import { ButtonLink } from '../../../components/ButtonLink';
 import { Page } from '../../../components/Page';
 import { WithSession } from '../../../components/WithSession';
 import { AdminSetupPanel } from './AdminSetupPanel';
-import { PasswordPanel } from './PasswordPanel';
-import { SecondFactorPanel } from './SecondFactorPanel';
+import { PasswordPanel } from '../../../components/PasswordPanel';
+import { SecondFactorPanel } from '../../../components/SecondFactorPanel';
 
 const NEXT_STEP = {
   SECOND_FACTOR: <SecondFactorPanel />,

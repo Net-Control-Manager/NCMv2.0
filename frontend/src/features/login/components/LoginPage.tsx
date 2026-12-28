@@ -3,8 +3,8 @@ import type { SessionResponse } from '../../../api';
 import { ButtonLink } from '../../../components/ButtonLink';
 import { Page } from '../../../components/Page';
 import { WithSession } from '../../../components/WithSession';
-import { PasswordPanel } from './PasswordPanel';
-import { SecondFactorPanel } from './SecondFactorPanel';
+import { PasswordPanel } from '../../../components/PasswordPanel';
+import { SecondFactorPanel } from '../../../components/SecondFactorPanel';
 
 const PASSWORD_STEP = (
   <PasswordPanel account="USER" title="Sign into NCM" description="Use your NCM account.">

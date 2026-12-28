@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Dialog } from '../../../components/Dialog';
-import { useStartEmailCodes } from '../hooks/useStartEmailCodes';
-import { EmailCodesSetup } from './EmailCodesSetup';
-import { TotpSetup } from './TotpSetup';
+import { EmailCodesSetup } from '../../../components/EmailCodesSetup';
+import { RecentLoginDialog } from '../../../components/RecentLoginDialog';
+import { TotpSetup } from '../../../components/TotpSetup';
+import { useStartEmailCodes } from '../../../hooks/useStartEmailCodes';
+import { useStartUserTotp } from '../../../hooks/useStartUserTotp';
 import { TwoFactorMethods } from './TwoFactorMethods';
 
 const DESCRIPTIONS = {
@@ -19,51 +21,56 @@ interface TwoFactorDialogProps {
 
 export function TwoFactorDialog({ onTurnOnTotp, onFinished }: TwoFactorDialogProps) {
   const [method, setMethod] = useState<keyof typeof DESCRIPTIONS>('NONE');
-  const [sentCodes, setSentCodes] = useState(0);
-  const emailCode = useStartEmailCodes();
-
-  function sendCode() {
-    emailCode.mutate(undefined, {
-      onSuccess: () => {
-        setMethod('EMAIL');
-        setSentCodes((count) => count + 1);
-      },
-    });
-  }
+  const totp = useStartUserTotp();
+  const emailCodes = useStartEmailCodes();
 
   function goBack() {
     setMethod('NONE');
   }
 
   return (
-    <Dialog
-      title="Protect your account"
-      description={DESCRIPTIONS[method]}
-      isOpen
-      onClose={onFinished}
-    >
-      {method === 'NONE' && (
-        <TwoFactorMethods
-          onChooseTotp={() => {
-            setMethod('TOTP');
-          }}
-          onChooseEmail={sendCode}
-          onDecline={onFinished}
-          isSending={emailCode.isPending}
-          sendError={emailCode.error}
-        />
-      )}
-      {method === 'TOTP' && <TotpSetup onTurnOn={onTurnOnTotp} onBack={goBack} />}
-      {method === 'EMAIL' && (
-        <EmailCodesSetup
-          key={sentCodes}
-          onTurnedOn={onFinished}
-          onSendAgain={sendCode}
-          isSending={emailCode.isPending}
-          sendError={emailCode.error}
-          onBack={goBack}
-        />
-      )}
-    </Dialog>
+    <>
+      <Dialog
+        title="Protect your account"
+        description={DESCRIPTIONS[method]}
+        isOpen
+        onClose={onFinished}
+      >
+        {method === 'NONE' && (
+          <TwoFactorMethods
+            onChooseTotp={() => {
+              totp.mutate(undefined, {
+                onSuccess: (totpSetup) => {
+                  if (totpSetup) setMethod('TOTP');
+                },
+              });
+            }}
+            onChooseEmail={() => {
+              emailCodes.mutate(undefined, {
+                onSuccess: (sentCode) => {
+                  if (sentCode) setMethod('EMAIL');
+                },
+              });
+            }}
+            onDecline={onFinished}
+            isStarting={totp.isPending || emailCodes.isPending}
+            startError={totp.error ?? emailCodes.error}
+          />
+        )}
+        {method === 'TOTP' && totp.data && (
+          <TotpSetup
+            totpSetup={totp.data}
+            onTurnOn={onTurnOnTotp}
+            backLabel="Back"
+            onBack={goBack}
+          />
+        )}
+        {method === 'EMAIL' && (
+          <EmailCodesSetup onTurnedOn={onFinished} backLabel="Back" onBack={goBack} />
+        )}
+      </Dialog>
+      <RecentLoginDialog {...totp.recentLoginDialog} />
+      <RecentLoginDialog {...emailCodes.recentLoginDialog} />
+    </>
   );
 }

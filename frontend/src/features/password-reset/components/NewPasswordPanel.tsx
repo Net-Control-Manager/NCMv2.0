@@ -21,7 +21,7 @@ export function NewPasswordPanel({ onSubmit }: NewPasswordPanelProps) {
         onSubmit={({ newPassword }) => onSubmit(newPassword)}
         submitLabel="Change password"
       >
-        <NewPasswordFields />
+        <NewPasswordFields autoFocus />
       </Form>
     </Panel>
   );

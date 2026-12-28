@@ -3,12 +3,12 @@ import { z } from 'zod';
 import type { ExternalServiceKeyStatusResponse } from '../../../api';
 import { Form } from '../../../components/Form';
 import { Panel } from '../../../components/Panel';
+import { RecentLoginDialog } from '../../../components/RecentLoginDialog';
 import { TextField } from '../../../components/TextField';
+import { useRecentLogin } from '../../../hooks/useRecentLogin';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import { useChangeKey } from '../hooks/useChangeKey';
-import { useRecentCode } from '../hooks/useRecentCode';
 import { KeyStatus } from './KeyStatus';
-import { RecentCodeDialog } from './RecentCodeDialog';
 
 const KEY_TEXTS = {
   SMTP2GO_API_KEY: {
@@ -27,11 +27,11 @@ export function ExternalServiceKeyPanel({ name, updatedAt }: ExternalServiceKeyS
   const form = useSchemaForm(schema, { value: '' });
   const [isJustSaved, setIsJustSaved] = useState(false);
   const changeKey = useChangeKey(name);
-  const { isCodeRequested, answerCodeRequest, runWithRecentCode } = useRecentCode();
+  const { runWithRecentLogin, recentLoginDialog } = useRecentLogin();
 
   async function save({ value }: z.infer<typeof schema>) {
     setIsJustSaved(false);
-    const isSaved = await runWithRecentCode(() => changeKey(value));
+    const isSaved = !!(await runWithRecentLogin(() => changeKey(value)));
     if (isSaved) form.resetField('value');
     setIsJustSaved(isSaved);
     // The dialog and the disabled button both lose the focus.
@@ -49,8 +49,7 @@ export function ExternalServiceKeyPanel({ name, updatedAt }: ExternalServiceKeyS
           isMasked
         />
       </Form>
-      {/* Outside the form: React would also send this form when the dialog's form is sent. */}
-      <RecentCodeDialog isOpen={isCodeRequested} onAnswer={answerCodeRequest} />
+      <RecentLoginDialog {...recentLoginDialog} />
     </Panel>
   );
 }

@@ -831,3 +831,23 @@
   - Someone whose old address no longer exists can still change it only if SMTP2Go accepts the notice to the old address. I don't know how SMTP2Go answers for an address it has blocked.
   - New question in TASKS.md: a limit of emails for email changes.
 - Reused: `OneUseLinkService`, `BackgroundEmailService`, `NewPasswordService`, `AccountSessions.endOthers` and `endAll`, `getSignUpStatus`, the access rules, `TestUsers`, `TestLogin`.
+
+## 2026-12-28 — T17 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (498 backend tests and 1 skipped, 157 frontend tests). The Docker stack was rebuilt, `npm run e2e` passes 8 tests and `npm run e2e:setup` passes 10.
+- What changed:
+  - `/account`: change the email address, phone number, password and 2FA methods, and delete the account. `/account/confirm-email` for the email change link, `/account/deleted` after a deletion, and "Your account" in the header.
+  - The recent-code dialog of the keys page now also asks for a password, and is shared (`useRecentLogin`, `useSensitiveAction`, `RecentLoginDialog`). The 2FA popup after sign-up uses it too, for a popup that was left open for long.
+  - Night mode is saved to a User's account.
+  - The parts that several features need moved to `components/` and `hooks/`.
+  - Closing a dialog now returns the focus to the button that opened it, also if the dialog starts in a field. The new `isBusy` of `Button` keeps the focus while an action runs.
+  - The data of one User's account is forgotten when that login ends, so the next User in the same browser never sees it.
+- Changed tests: the Night mode tests wait until the visitor is known, because the switch works only then. The helper `fill` looks only for input fields. The steps that both browser test files need are in `steps.ts`. No check was removed.
+- Browser tests on the separate stack: password change, email change in a logged-out browser, both 2FA methods on and the app off again, deletion, and Night mode on a second browser with every theme since the page load recorded.
+- Also checked once on the separate stack, by really waiting 10 minutes: a password change that asked for the password (first a wrong one, then the right one) and a deletion that asked for an emailed code. Both finished by themselves. This test isn't kept, because it takes too long.
+- Checked in Chromium with invented API answers: Day and Night mode, 1280 and 360 pixels wide, and by keyboard.
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox (T20).
+- Known and left: after turning the app off, its button is gone, so the focus isn't on a button. The recovery codes on the account page can be lost by pressing "Log out" while they are shown, as after sign-up. The User can set up the app again for new ones.
+- ⚠️ Owner:
+  - The design and texts of these pages are mine (spec §3.2). Please look at them.
+  - The browser keeps a copy of the account's Night mode setting for the first screen (spec §6). ARCHITECTURE §9.2 keeps server data only in TanStack Query. I read this copy as a display setting, like the theme that was already kept there. Without it, a Night mode User would see a flash of Day mode.
+- Reused: `Form`, `TextField`, `Dialog`, `Panel`, `NewPasswordFields`, `TotpSetup`, `EmailCodesSetup`, `RecoveryCodesPanel`, `SecondFactorChoice`, `PasswordPanel`, `LinkRefusedPanel`, `useLinkToken`, the SMTP2Go stand-in.

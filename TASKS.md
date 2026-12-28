@@ -30,7 +30,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T14. Password reset for Users and Admins.** *(A2.2 AC13)*
 - [x] **T15. Sign-up, login and reset pages, 2FA popup.** *(A2.2 AC8 to AC13)*
 - [x] **T16. Account endpoints and preferences.** *(A2.2 AC14 to AC18)*
-- [ ] **T17. Account page.** *(A2.2 AC14 to AC18)*
+- [x] **T17. Account page.** *(A2.2 AC14 to AC18)*
 - [ ] **T18. Admin endpoints** for Admins and Users. *(A2.2 AC6, AC7)*
 - [ ] **T19. Callsign tokens**, including Admin revocation. *(A2.2 AC7, AC21 to AC23)*
 - [ ] **T20. Final check.** Log check (A2.1 AC21), docs, statuses, every criterion has a test.

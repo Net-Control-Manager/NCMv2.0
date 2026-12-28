@@ -11,6 +11,9 @@ body {
   font-family: var(--font-family-base);
   font-size: var(--font-size-base);
   line-height: var(--line-height-base);
+
+  /* A long email address must not make a phone scroll sideways. */
+  overflow-wrap: anywhere;
 }
 
 /* The same focus ring everywhere, for people who use the keyboard. */

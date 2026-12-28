@@ -1,7 +1,7 @@
 import { TextField } from './TextField';
 
 /** For a form with `newPasswordSchema`. Typed twice, because a typing mistake locks someone out. */
-export function NewPasswordFields() {
+export function NewPasswordFields({ autoFocus }: { autoFocus?: boolean }) {
   return (
     <>
       <TextField
@@ -10,7 +10,7 @@ export function NewPasswordFields() {
         hint="At least 12 characters."
         type="password"
         autoComplete="new-password"
-        autoFocus
+        autoFocus={autoFocus}
       />
       <TextField
         name="repeatedPassword"

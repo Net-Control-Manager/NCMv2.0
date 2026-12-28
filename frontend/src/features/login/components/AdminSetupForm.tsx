@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { CompleteAdminSetupRequest } from '../../../api';
-import { AuthenticatorAppSetup } from '../../../components/AuthenticatorAppSetup';
+import { AuthenticatorAppSetup } from './AuthenticatorAppSetup';
 import { Form } from '../../../components/Form';
 import { NewPasswordFields } from '../../../components/NewPasswordFields';
 import { TextField } from '../../../components/TextField';
@@ -35,10 +35,10 @@ export function AdminSetupForm({ onSubmit }: AdminSetupFormProps) {
       }
       submitLabel="Finish setup"
     >
-      <NewPasswordFields />
+      <NewPasswordFields autoFocus />
       <TextField name="firstName" label="First name" autoComplete="given-name" />
       <TextField name="lastName" label="Last name" autoComplete="family-name" />
-      <AuthenticatorAppSetup account="ADMIN" />
+      <AuthenticatorAppSetup />
       <TotpCodeField />
     </Form>
   );

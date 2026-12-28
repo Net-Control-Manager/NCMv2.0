@@ -1,7 +1,7 @@
 import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useSession } from '../hooks/useSession';
-import { useLogOut } from './useLogOut';
+import { useLogOut } from '../hooks/useLogOut';
 
 /** Not shown during an Admin's setup, because leaving it could lose the new recovery codes. */
 export function LogOutButton() {

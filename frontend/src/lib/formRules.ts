@@ -4,6 +4,18 @@ const MIN_PASSWORD_CHARACTERS = 12;
 
 export const emailRule = z.email('Enter your email address.');
 
+/** For the password of an existing account. */
+export const passwordRule = z.string().min(1, 'Enter your password.');
+
+/** The backend's rule for phone numbers, or empty. */
+export const phoneNumberRule = z
+  .string()
+  .trim()
+  .regex(
+    /^([+(\d][\d ().-]{4,29})?$/,
+    'Enter a phone number, such as +1 555 123 4567, or leave this empty.',
+  );
+
 export const codeRule = z.string().trim().min(1, 'Enter the code.');
 
 /** For `NewPasswordFields`. The backend also refuses passwords that are too long or were leaked. */

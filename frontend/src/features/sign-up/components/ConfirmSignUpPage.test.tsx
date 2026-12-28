@@ -3,6 +3,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import {
   completeSignUp,
+  getAccount,
+  logIn,
   startEmailCodes,
   startUserTotp,
   turnOnEmailCodes,
@@ -199,6 +201,20 @@ test('AC10_thePopupCannotBeClosedWhileTheRecoveryCodesAreOnTheirWay', async () =
   sendCodes();
 
   expect(await screen.findByText('AAAA-BBBB-CCCC-DDDD')).toBeInTheDocument();
+});
+
+test('AC17_aPopupThatWasOpenForLongAsksForThePasswordFirst', async () => {
+  vi.mocked(startUserTotp).mockRejectedValueOnce({ code: 'RECENT_PASSWORD_REQUIRED' });
+  vi.mocked(getAccount).mockResolvedValue(answer({ email: 'user@example.com' }));
+  vi.mocked(logIn).mockResolvedValue(answer(undefined));
+  visitorIs('USER');
+  await signUp();
+  press('Use an authenticator app');
+
+  await fill('Password', NEW_PASSWORD);
+  press(/Continue/);
+
+  expect(await screen.findByText('ABCD EFGH')).toBeInTheDocument();
 });
 
 test('AC10_emailCodesAreTurnedOnWithACodeFromTheEmail', async () => {

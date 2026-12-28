@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
 import { expect, test, vi } from 'vitest';
-import { visitorIs } from '../testing/mockedApi';
+import { getAccount } from '../api';
+import { answer, visitorIs } from '../testing/mockedApi';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
 import { routes } from './routes';
 
@@ -21,12 +22,42 @@ test.each([
   ['/password-reset', 'Reset your password'],
   ['/password-reset/confirm#a-token', 'Reset your password'],
   ['/admin/password-reset', 'Reset your Admin password'],
+  ['/account', 'Log in'],
+  ['/account/confirm-email#a-token', 'Change your email address'],
 ])('%s shows the page "%s"', async (path, title) => {
   visitorIs('GUEST');
 
   open(path);
 
   expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+});
+
+test('AC14_aLoggedInUserReachesTheirAccountFromTheHeader', async () => {
+  visitorIs('USER');
+  vi.mocked(getAccount).mockResolvedValue(answer({ email: 'user@example.com' }));
+  open('/');
+
+  fireEvent.click(await screen.findByRole('link', { name: 'Your account' }));
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Your account' }),
+  ).toBeInTheDocument();
+});
+
+test.each([
+  ['GUEST', 'NONE'],
+  ['USER', 'SECOND_FACTOR'],
+  ['ADMIN', 'NONE'],
+] as const)('no account page is offered to %s who owes %s', async (visitor, owedStep) => {
+  visitorIs(visitor, owedStep);
+  open('/admin/password-reset');
+
+  await screen.findByRole('heading', { level: 1 });
+  await waitFor(() => {
+    expect(screen.getByRole('switch')).toBeEnabled();
+  });
+
+  expect(screen.queryByRole('link', { name: 'Your account' })).not.toBeInTheDocument();
 });
 
 test('says so when a page cannot be loaded', async () => {

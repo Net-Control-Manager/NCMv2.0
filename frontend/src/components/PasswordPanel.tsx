@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
 import { z } from 'zod';
-import { EmailField } from '../../../components/EmailField';
-import { Form } from '../../../components/Form';
-import { OtherActions } from '../../../components/OtherActions';
-import { Panel } from '../../../components/Panel';
-import { TextField } from '../../../components/TextField';
-import { useSchemaForm } from '../../../hooks/useSchemaForm';
-import { emailRule } from '../../../lib/formRules';
+import { CurrentPasswordField } from './CurrentPasswordField';
+import { EmailField } from './EmailField';
+import { Form } from './Form';
+import { OtherActions } from './OtherActions';
+import { Panel } from './Panel';
+import { useSchemaForm } from '../hooks/useSchemaForm';
+import { emailRule, passwordRule } from '../lib/formRules';
 import { type LoginAccount, usePasswordLogin } from '../hooks/usePasswordLogin';
 
 const schema = z.object({
   email: emailRule,
-  password: z.string().min(1, 'Enter your password.'),
+  password: passwordRule,
 });
 
 interface PasswordPanelProps {
@@ -30,12 +30,7 @@ export function PasswordPanel({ account, title, description, children }: Passwor
     <Panel title={title} description={description}>
       <Form form={form} onSubmit={logIn} submitLabel="Log in">
         <EmailField />
-        <TextField
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-        />
+        <CurrentPasswordField />
       </Form>
       <OtherActions>{children}</OtherActions>
     </Panel>
