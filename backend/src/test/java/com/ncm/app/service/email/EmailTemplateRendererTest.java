@@ -86,7 +86,9 @@ class EmailTemplateRendererTest {
     assertThat(sent.textBody()).contains("654321");
     assertThat(logged.subject()).isEqualTo("Code [hidden]");
     assertThat(logged.htmlBody()).contains("<a href=\"[hidden]\">W1AW</a>");
-    assertThat(logged.toString()).doesNotContain("123456", "654321", "reset");
+    assertThat(logged.subject()).doesNotContain("123456", "654321", "reset");
+    assertThat(logged.htmlBody()).doesNotContain("123456", "654321", "reset");
+    assertThat(logged.textBody()).doesNotContain("123456", "654321", "reset");
   }
 
   @Test

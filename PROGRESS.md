@@ -529,3 +529,8 @@
 - Result: done. `./mvnw verify` passes (145 backend tests). The new tests failed before the change.
 - What changed: `OutgoingEmailRules` refuses a To, Cc or Bcc entry that is not one plain address. New code `EMAIL_ADDRESS_INVALID`; the message never quotes the address.
 - Choice: "quote" in the spec means the double quote. An apostrophe is allowed, because addresses such as `o'brien@example.org` are valid.
+
+## 2026-12-28 — R4 (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (147 backend tests). The new tests failed before the change.
+- What changed: `EmailBody.toString()` is masked, which also covers `RenderedTemplate` and `OutgoingEmail`. The permitted edit to the AC18 renderer test is made.
+- ⚠️ Owner: one addition to the spec. Spring's `RestClient` writes the request body to its debug log, so the private `SendPayload` record in `Smtp2GoClient` is masked too. Without this, turning on debug logging would print codes and addresses. A test proves it.

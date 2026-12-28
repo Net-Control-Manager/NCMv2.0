@@ -28,7 +28,7 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 - [x] **R1. Never log a provider response that could quote a secret.** *(Finding 1; AC18)*
 - [x] **R2. Refuse a layout that would break emails.** *(Finding 2; AC9)*
 - [x] **R3. Each recipient entry is exactly one address.** *(Finding 4)*
-- [ ] **R4. Rendered emails don't print their content.** *(Finding 6)*
+- [x] **R4. Rendered emails don't print their content.** *(Finding 6)*
 - [ ] **R5. Refuse a key with control characters when it is entered.** *(Finding 7)*
 - [ ] **R6. Documentation.** *(Findings 3, 5, 8)*
 - [ ] **R7. Final check.**

@@ -117,7 +117,14 @@ class Smtp2GoClient {
       @JsonProperty("html_body") String htmlBody,
       @JsonProperty("text_body") String textBody,
       @JsonProperty("custom_headers") List<Header> customHeaders,
-      List<Attachment> attachments) {}
+      List<Attachment> attachments) {
+
+    /** Masked, because Spring writes the request body to its debug log. */
+    @Override
+    public String toString() {
+      return "SendPayload[****]";
+    }
+  }
 
   private record Header(String header, String value) {}
 
