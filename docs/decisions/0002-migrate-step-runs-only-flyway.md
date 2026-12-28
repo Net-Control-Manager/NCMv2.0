@@ -1,6 +1,6 @@
 # 0002 — The migrate step runs only Flyway
 
-**Date:** 2026-12-18  **Status:** accepted (owner, option C of Q4); not built yet
+**Date:** 2026-12-18  **Status:** accepted (owner, option C of Q4); built 2026-12-28 (A1.3 T2)
 **Source:** A1 review finding 4; investigation in `docs/specs/A1-review-fixes.md` R12 and `PROGRESS.md`
 
 ## Context
@@ -15,6 +15,6 @@ Options considered:
 Option C. Only Flyway runs with the `ncm_migrator` password. The Flyway version stays the one Spring Boot manages, and no extra image is needed.
 
 ## Consequences
-- **Must be built before the first `@Scheduled` job or startup runner** (TASKS.md follow-up).
+- Built as `com.ncm.app.config.DatabaseMigration`. Integration tests migrate through the same class, so the deployment path is what the tests exercise.
 - The schema name and migrator user are set in two places: the app config and the entry point.
-- Expected start command: Spring Boot's `PropertiesLauncher` with `-Dloader.main=<entry point class>`. Check that this works when it's built.
+- Start command (the `migrate` entrypoint in `docker-compose.yml`): `java -Dloader.main=com.ncm.app.config.DatabaseMigration -cp /app/ncm-backend.jar org.springframework.boot.loader.launch.PropertiesLauncher`. Confirmed working on 2026-12-28.

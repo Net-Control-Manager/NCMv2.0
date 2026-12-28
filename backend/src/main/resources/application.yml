@@ -6,11 +6,8 @@ spring:
     username: ncm_app
     password: ${NCM_APP_PASSWORD}
   flyway:
-    # The running app never migrates. The migrate service in docker-compose.yml turns this on.
+    # The running app never migrates: the migrate step runs DatabaseMigration (decision 0002).
     enabled: false
-    user: ncm_migrator
-    password: ${NCM_MIGRATOR_PASSWORD}
-    default-schema: ncm
   jpa:
     open-in-view: false
     hibernate:

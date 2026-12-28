@@ -1,8 +1,10 @@
 package com.ncm;
 
+import com.ncm.app.config.DatabaseMigration;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -44,14 +46,21 @@ public abstract class IntegrationTest {
               MountableFile.forHostPath(REPOSITORY_ROOT.resolve("docker/postgres/init")),
               "/docker-entrypoint-initdb.d");
 
+  private static final String TEST_MIGRATIONS = "classpath:db/testmigration";
+
   static {
     POSTGRES.start();
+    ncmFlyway().migrate();
+  }
+
+  /** The same Flyway setup the {@code migrate} step uses, plus the test-only migrations. */
+  protected static Flyway ncmFlyway() {
+    return DatabaseMigration.ncmFlyway(ncmDatabaseUrl(), MIGRATOR_PASSWORD, TEST_MIGRATIONS);
   }
 
   @DynamicPropertySource
   static void databaseProperties(DynamicPropertyRegistry registry) {
     registry.add("NCM_DB_URL", IntegrationTest::ncmDatabaseUrl);
-    registry.add("NCM_MIGRATOR_PASSWORD", () -> MIGRATOR_PASSWORD);
     registry.add("NCM_APP_PASSWORD", () -> APP_PASSWORD);
   }
 

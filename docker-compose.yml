@@ -32,16 +32,18 @@ services:
       timeout: 3s
       retries: 20
 
-  # Applies database migrations, then exits. The only service besides postgres that gets
-  # the ncm_migrator password.
+  # Applies database migrations, then exits. It runs only Flyway, never the app (decision 0002),
+  # and is the only service besides postgres that gets the ncm_migrator password.
   migrate:
     <<: *backend
+    entrypoint:
+      - java
+      - -Dloader.main=com.ncm.app.config.DatabaseMigration
+      - -cp
+      - /app/ncm-backend.jar
+      - org.springframework.boot.loader.launch.PropertiesLauncher
     environment:
-      SPRING_PROFILES_ACTIVE: dev
-      SPRING_FLYWAY_ENABLED: "true"
-      SPRING_MAIN_WEB_APPLICATION_TYPE: none
       NCM_DB_URL: ${NCM_DB_URL:?set it in .env}
-      NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
       NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
     networks: [database]
     depends_on:

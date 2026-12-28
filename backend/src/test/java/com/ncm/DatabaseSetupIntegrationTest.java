@@ -14,12 +14,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class DatabaseSetupIntegrationTest extends IntegrationTest {
 
   private final JdbcTemplate jdbcTemplate;
-  private final Flyway flyway;
+  private final Flyway flyway = ncmFlyway();
 
   @Autowired
-  DatabaseSetupIntegrationTest(JdbcTemplate jdbcTemplate, Flyway flyway) {
+  DatabaseSetupIntegrationTest(JdbcTemplate jdbcTemplate) {
     this.jdbcTemplate = jdbcTemplate;
-    this.flyway = flyway;
   }
 
   @Test

@@ -349,3 +349,10 @@
 - Reused: the existing ArchUnit rules and their style.
 - Proof (one run with eight throwaway classes, all deleted, none committed): `ArchitectureTest` failed 9 of 14 rules, and each named the throwaway class: layers (a controller holding a `dao` and a `model` field), util/exception depending on `service`, a class in `com.ncm.proof`, a `@RestController` in `service`, a `@Service` in `exception`, an `@Entity` in `dto`, a `@Scheduled` method in `service`, a service returning `List<ProofModel>`, and AC2 (controller → `ProofRepository`).
 - Note: the `dao`, `model` and `task` placement rules have `allowEmptyShould(true)` until those layers have classes (T3/T4 remove it where classes appear).
+
+## 2026-12-28 — T2
+- Result: done. Backend tests pass (48). Docker stack rebuilt: `migrate` ran Flyway ("Schema "ncm" is up to date") and `Exited (0)`, the backend is healthy, and `/api/v1/system/info` returns 200.
+- What changed: new `app.config.DatabaseMigration`, a plain `main` that runs Flyway's Java API for `ncm` and exits, without Spring (decision 0002, option C, now built). The `migrate` service starts it through `PropertiesLauncher -Dloader.main=…`. `IntegrationTest` migrates through `DatabaseMigration.ncmFlyway` (plus the test-only location) before the context starts, and `DatabaseSetupIntegrationTest` reads Flyway info from the same setup. Spring's Flyway stays disabled. The app config no longer holds the migrator user or password, and the test profile no longer turns Spring's Flyway on.
+- Security improvement: `migrate` now gets only `NCM_DB_URL` and `NCM_MIGRATOR_PASSWORD`. Before, it also got `NCM_APP_PASSWORD` (variable names checked only). The backend has no migrator password.
+- Reused: Spring Boot's managed Flyway version (no new dependency; `spring-boot-starter-flyway` stays for `flyway-core`).
+- Note: without Spring, Flyway logs through Logback's default console setup (INFO, plain text), also in `prod`. Flyway logs no credentials.
