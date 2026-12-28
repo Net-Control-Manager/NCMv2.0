@@ -421,3 +421,8 @@
 - ⚠️ Owner: `ArchitectureTest.AC1_servicesNeverReturnModelClasses` is narrowed to methods of **public** classes. A package-private MapStruct mapper must return entities (dto → entity, ARCHITECTURE §4.2), and nothing outside its package can call it. Re-proved: a throwaway public `@Service` returning `Optional<EmailLog>` still fails the rule (removed, not committed). Please confirm this narrowing.
 - Tests (`EmailLogServiceIntegrationTest`): AC10 every detail stored; syslog IDs only; finished once. AC11 recipient search ignores case across To, Cc and Bcc; status, template, batch and time filters; newest-first paging; unknown status refused.
 - Reused: `NotFoundException`, `BusinessRuleException`, the MapStruct setup, the `IntegrationTest` base.
+
+## 2026-12-28 — Handoff after T6
+- Result: session paused at the owner's request (context nearly full). T0–T6 done, T7–T9 open.
+- The next session starts at T7. The step-by-step workplan, confirmed facts, and open ⚠️ owner items are in TASKS.md under "Handoff workplan".
+- Working tree clean; the Docker dev stack is running and healthy with both databases migrated (`config` V2, `ncm` V2; V3/V4 apply on the next `migrate` run).

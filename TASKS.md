@@ -24,6 +24,71 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 
 - [ ] **T9. Docs + final check.** ARCHITECTURE §1, §6, §8.1, §12; `.env.example`; README; spec §7; ROADMAP A1.3 status; follow-ups below. `./mvnw verify`, Docker stack from an empty volume, `npm run e2e`. Confirm every AC has a test or a recorded proof.
 
+## Handoff workplan (written 2026-12-28 after T6, for the next session)
+T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./mvnw verify` green at 98 backend tests). **Start at T7.** Read the A1.3 spec §7 and the PROGRESS.md entries T0–T6 first; they hold every decision made so far.
+
+### Facts confirmed in this sprint (rely on them)
+- **Layers** (ARCHITECTURE §4.1/§4.4, enforced by `ArchitectureTest`): `controller → service, dto`; `service → dao, model, dto, config`; `dao → model, config`; `model` only for `service`/`dao`; `dto` not usable by `model` or `dao`. So: enums used by entities live in `model` and DTOs expose them as `String`; query filters for `dao` are records in `model` (see `EmailLogFilter`). Email code uses topic subpackages `service/email`, `dto/email`, `model/email`, `dao/email`.
+- **MapStruct mappers** are package-private interfaces in the service subpackage (`EmailTemplateMapper`, `EmailLogMapper`). Ignore unmapped target fields explicitly with `@Mapping(ignore = true)`.
+- **Services the email code calls (already built):**
+  - `ExternalServiceKeyService.requireKeyValue(ExternalServiceKeyName)` → `SecretValue`, or throws `BusinessRuleException` `EXTERNAL_SERVICE_KEY_MISSING`. Keys: `SMTP2GO_API_KEY`, `SMTP2GO_SENDER_ADDRESS`. Read it on every send (that is AC6 hot reload); never cache, never log the value.
+  - `EmailTemplateService.renderTemplate(templateKey, Map<String, ?> values)` → `RenderedEmail(subject, htmlBody, textBody)`, already wrapped in the layout. Throws `NotFoundException` or `BusinessRuleException` (`EMAIL_TEMPLATE_VALUE_MISSING`).
+  - `EmailLogService.recordPending(PendingEmail)` → `UUID`; `markSent(id, providerEmailId)`; `markFailed(id, safeReason)`. Each is its own transaction. The failure reason goes only to the database.
+- **Integration tests** extend `com.ncm.IntegrationTest` (one shared container and context). Keep tests independent with unique keys (`"test-" + UUID.randomUUID()`). Test-only data goes in `db/testmigration` (ncm) or `db/config-testmigration`. Prove log hygiene with `OutputCaptureExtension`.
+- **Flyway placeholder replacement is off** (`DatabaseMigration`), so migrations may contain `${`.
+- **Git Bash:** prefix `docker compose exec … /path` with `MSYS_NO_PATHCONV=1`. The local `.env` already has all `NCM_CONFIG_*` variables. Python isn't installed: use `perl`/`sed` or the Edit tool.
+- `./mvnw verify` takes several minutes; running it in the background is fine.
+
+### T7 steps
+1. **Check SMTP2Go's API before coding** (web-fetch https://developers.smtp2go.com/docs/send-an-email). Expected, **not yet verified**: `POST https://api.smtp2go.com/v3/email/send`, API key in header `X-Smtp2go-Api-Key`, JSON `sender`, `to[]`, `cc[]`, `bcc[]`, `subject`, `html_body`, `text_body`, `attachments[{filename, fileblob (base64), mimetype}]`, `custom_headers[{header, value}]` for Reply-To; the response has `data.email_id`, `data.succeeded`, `data.failed`. Also record its size limit (for Q6) in PROGRESS.
+2. `application.yml`: non-secret `ncm.smtp2go.base-url: https://api.smtp2go.com/v3`.
+3. DTOs in `dto/email`:
+   - `EmailDetails`: to, cc, bcc, replyTo, an optional `from` (default: the `SMTP2GO_SENDER_ADDRESS` key), and attachments.
+   - `EmailAttachment(fileName, contentType, byte[] content)`.
+   - `EmailBody(subject, htmlBody, textBody)`, needing at least one of the two bodies.
+   - Request and response records for the SMTP2Go JSON, kept package-private in the client if possible.
+4. `service/email/Smtp2GoClient` (`@Component`):
+   - `RestClient` built from the injected `RestClient.Builder` plus the base URL.
+   - Reads the API key per call and returns the provider email ID.
+   - A non-2xx response, or `failed > 0`, becomes an exception carrying only safe text (HTTP status), never addresses or the key.
+5. `service/email/EmailService`: `sendEmailBasic(EmailDetails, EmailBody)` and `sendEmailTemplate(EmailDetails, templateKey, values)`, each returning the email log ID.
+   - Before sending: validate that there is at least one recipient, and that the total attachment size is within one constant (`EMAIL_ATTACHMENTS_TOO_LARGE`, AC16).
+   - Then: `recordPending` → client → `markSent`, or `markFailed` then throw.
+   - **No `@Transactional`** on the send methods, so no transaction is open during the HTTP call.
+6. **Decision to make (ask or record ⚠️):** which exception a failed send throws. Recommended without owner approval: `BusinessRuleException("EMAIL_NOT_SENT", …)`, because a new domain exception changes ARCHITECTURE §5.6 and needs the owner. If the owner prefers a new `ExternalServiceException` → 502, add it to `GlobalExceptionHandler` with a test, and update §5.6.
+7. Tests:
+   - `Smtp2GoClientTest`: unit test with `MockRestServiceServer.bindTo(RestClient.builder())`. Covers the request JSON, the key header, base64 attachments, and error mapping. AC6: change the key between two sends and expect the new header value.
+   - `EmailServiceIntegrationTest`: real database; set keys through `ExternalServiceKeyService.updateKey`; replace the client with `@MockitoBean`. Covers AC12 basic HTML and text with attachments, AC13 template, AC14 failure logged `FAILED` and thrown, AC16 oversize refused before any log row. JaCoCo needs ≥ 80% on `*Service`.
+
+### T8 steps
+- `EmailService.sendBulkEmailTemplate(BulkEmailRequest)`. The request holds the template key, shared details (from, replyTo, attachments) and a list of recipients, each with an address and its own values.
+- One batch ID (`UUID`) is passed into each `PendingEmail.bulkBatchId`. Every recipient is sent individually with no Cc/Bcc of the others.
+- A recipient's failure is caught (only the domain exception from T7) and the batch carries on.
+- Returns `BulkEmailResult(batchId, sentCount, failedEmailLogIds)`.
+- Reuse T7's single-send path through a private method; don't duplicate it (CPD fails the build).
+- Tests for AC15: batch ID on every log, per-recipient isolation, partial failure.
+
+### T9 steps
+- ARCHITECTURE:
+  - §1 Email row: "SMTP2Go HTTP API (Spring `RestClient`); Mustache templates (jmustache, map-only lookups)".
+  - §6: the `ncm_config` database, its roles, AES-256-GCM, the audit table.
+  - §8.1: `NCM_CONFIG_ENCRYPTION_KEY`; its placeholder is invalid on purpose.
+  - §12: `migrate` runs `DatabaseMigration` for both databases.
+  - §4 is already updated (T1).
+- Spec §7: add the T5/T6 decisions from PROGRESS (map-only collector, layout wrap via `{{{body}}}`, Flyway placeholders off, filter record in `model`, enums as text in DTOs, the narrowed ArchUnit rule) and T7/T8 decisions. Set the status to done.
+- ROADMAP A1.3: done, with the note "keys endpoint → A2.7".
+- Final checks:
+  - `./mvnw verify`, then `docker compose up -d --build --wait`, then `npm run e2e`.
+  - Optionally a fresh-volume check: **ask before `docker compose down -v`**.
+  - Confirm every AC1–AC16 has a named test or a recorded proof, and list any gap in PROGRESS.
+  - Add a PROGRESS summary with all ⚠️ owner items.
+
+### Open ⚠️ owner items so far
+- The `AC1_servicesNeverReturnModelClasses` rule is narrowed to public classes (T6).
+- An existing server volume needs the README step that adds `ncm_config` (T3).
+- Keep a master copy of `NCM_CONFIG_ENCRYPTION_KEY`; rotating it isn't built (T4).
+- Q5 and Q6 below, and the failed-send exception choice (T7 step 6).
+
 ## Needs owner
 - Q2: Real design token values (placeholders until then).
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
