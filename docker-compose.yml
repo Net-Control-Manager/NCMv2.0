@@ -34,8 +34,38 @@ services:
       timeout: 3s
       retries: 20
 
+  # Creates any missing database, role or grant, then exits. Postgres runs the init scripts itself
+  # only on an empty volume; this step also brings older volumes up to date on every deployment.
+  database-setup:
+    <<: *locked-down
+    # Same image as postgres. Dependabot updates both.
+    image: postgis/postgis:18-3.7@sha256:7ef5be7f9886f2e5d47862ab9beb1f69e773e72d0148efaf77354784ed532142
+    user: postgres
+    read_only: true
+    # Replaces the image's data volume, which would otherwise pile up unused.
+    tmpfs: [/var/lib/postgresql]
+    entrypoint:
+      - sh
+      - -euc
+      - >-
+        for script in /docker-entrypoint-initdb.d/*.sql; do
+        psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -h postgres -U postgres -f "$$script";
+        done
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+      NCM_CONFIG_MIGRATOR_PASSWORD: ${NCM_CONFIG_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_CONFIG_APP_PASSWORD: ${NCM_CONFIG_APP_PASSWORD:?set it in .env}
+    volumes:
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [database]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # Applies database migrations, then exits. It runs only Flyway, never the app (decision 0002),
-  # and is the only service besides postgres that gets the migrator passwords.
+  # and with postgres and database-setup is the only service that gets the migrator passwords.
   migrate:
     <<: *backend
     entrypoint:
@@ -51,8 +81,8 @@ services:
       NCM_CONFIG_MIGRATOR_PASSWORD: ${NCM_CONFIG_MIGRATOR_PASSWORD:?set it in .env}
     networks: [database]
     depends_on:
-      postgres:
-        condition: service_healthy
+      database-setup:
+        condition: service_completed_successfully
 
   backend:
     <<: *backend
