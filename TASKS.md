@@ -1,60 +1,52 @@
-# TASKS — Sprint A1.3_2026-12-28: Email Service
+# TASKS — Sprint A2.1-A2.2_2026-12-28: Spring Security and User Accounts
 
-**Spec:** `docs/specs/M.A1/A1.3-email-service.md` (owner decisions and acceptance criteria are in its §7)  **Branch:** `sprint/A1.3_2026-12-28`
-Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvnw verify` green.
+**Specs:** `docs/specs/M.A2/A2.1-spring-security-setup.md`, `docs/specs/M.A2/A2.2-user-accounts.md` (acceptance criteria in §4 of each; owner decisions in A2.1 §5)  **Branch:** `sprint/A2.1-A2.2_2026-12-28`
+Do tasks in order. One task = one commit, prefixed `A2.1:` or `A2.2:`. Done = `./mvnw verify` green, and `npm run e2e` too when the task adds pages.
+Criteria without a feature code belong to the feature named in the step's heading.
 "Prove" = break the guardrail on purpose, confirm the failure, remove the breakage, record it in PROGRESS.md. Never commit the breakage.
 
-- [x] **T0. Sprint setup.** Branch, this file, spec §7 (owner decisions + acceptance criteria), PROGRESS entry with the dependency approval.
+- [x] **T0. Sprint setup.** Branch, specs, TASKS.md, approved document changes, ROADMAP status, PROGRESS entry.
 
-- [x] **T1. Global layered package tree.** Move `system/*` into `com.ncm.app.controller`, `app.service` and `app.dto`, and `common/*` into `app.exception`. Tests move with them. Rewrite `ArchitectureTest` as layer rules (owner-approved gate change): controller → service, dto; service → dao, model, dto, util, exception; dao → model; task → service; public service methods never return `model` types; `exception` depends on no other layer. Keep the field-injection, `@SuperBuilder` and DTO-record rules. Prove each new rule. Update ARCHITECTURE §3.3, §4.1, §4.2, §4.4, §5.6 and CLAUDE.md. Regenerated API client must be unchanged. *(Spec §3.1; AC1)*
+**Step 1: Spring Security (A2.1)**
+- [ ] **T1. Security base.** Starters, filter chain, CSRF in backend and frontend, 401/403/400 errors, endpoint list test, proxy headers. *(AC3, AC6, AC7, AC8)*
+- [ ] **T2. Sessions.** Spring Session JDBC tables, cookie settings and renewal, per-account time limits, ending all sessions of an account. *(AC4, AC5)*
+- [ ] **T3. Passwords and login pauses.** Encoder, password rules, leak check, failure counters, nginx limits. *(AC1, AC2, AC14)*
+- [ ] **T4. Second factor.** TOTP, encrypted secrets, recovery codes, factor authority, recent-2FA rule. *(AC9, AC10, AC11, AC13, AC15)*
+- [ ] **T5. Frontend base.** Real Day and Night tokens, shared button/field/panel/dialog, form setup, session query, protected routes. *(AC20, AC22)*
 
-- [x] **T2. Migration-only entry point (decision 0002, option C).** `app.config.DatabaseMigration`: a plain `main` that runs Flyway's Java API and exits, without Spring. The `migrate` service (dev and prod Compose) starts it through `PropertiesLauncher -Dloader.main=…`. `IntegrationTest` migrates through the same class. Mark decision 0002 as built. *(AC2)*
+**Step 2: Admin accounts and login (A2.2)**
+- [ ] **T6. Admin accounts and login endpoint.** *(A2.2 AC3, AC4, AC5)*
+- [ ] **T7. First Admin.** Creation at startup, required setup, `.env.example`, Compose, CI, README. *(A2.2 AC1, AC2)*
+- [ ] **T8. Admin login and setup pages**, with a browser test. *(A2.2 AC2, AC4)*
 
-- [x] **T3. `ncm_config` database.** New init script: database `ncm_config`, schema `config`, roles `ncm_config_migrator` and `ncm_config_app`; `ncm_app` can't connect. Migrations in `db/config-migration`, applied by `DatabaseMigration`. Second `DataSource` with `JdbcClient` (no JPA); the JPA datasource stays `@Primary`. Env vars `NCM_CONFIG_DB_URL`, `NCM_CONFIG_APP_PASSWORD`, `NCM_CONFIG_MIGRATOR_PASSWORD` (migrate only) in `.env.example` and Compose (`${VAR:?}`). Integration tests for the role isolation. README: existing dev volumes need `docker compose down -v`. *(Spec §3.2; AC2, AC3)*
+**Step 3: External Service Keys (A2.1)**
+- [ ] **T9. Keys endpoint.** Admin check, recent 2FA, Admin in the audit. *(AC16, AC17, AC18)*
+- [ ] **T10. Keys page.** Then the owner enters the real keys and one real email with an attachment is sent. *(AC17, AC19)*
 
-- [x] **T4. Encrypted External Service Keys.** `KeyEncryption` (JDK AES-256-GCM, random 12-byte nonce, key name as associated data), key from `NCM_CONFIG_ENCRYPTION_KEY` (32 bytes, base64); startup fails if missing or invalid. Tables `external_service_key` and append-only `external_service_key_change`. `ExternalServiceKeyService`: `updateKey`, `requireKeyValue` (`EXTERNAL_SERVICE_KEY_MISSING`), `listKeyStatuses` (never the value). Key names are an enum. Values held in a masked `SecretValue`. *(Spec §3.2; AC4–AC7)*
-
-- [x] **T5. Email templates (Mustache).** Add `spring-boot-starter-mustache` (owner approved 2026-12-28). Migration: `email_template` + seeded accessible layout. `EmailTemplateRenderer` (escaped values, layout partial from the DB). `EmailTemplateService`: `listTemplates`, `getTemplate`, `updateTemplate` (409 on version conflict), `previewTemplate`. *(Spec §3.3 constraints, deliverable 1; AC8, AC9)*
-
-- [x] **T6. Email log.** Migration: `email_log`. `EmailLogService`: `recordPending`, `markSent`, `markFailed` (short transactions), paginated `searchEmailLogs` (recipient, status, template, date range, batch ID). Syslog lines carry IDs only. *(Spec deliverable 2; AC10, AC11)*
-
-- [x] **T7. SMTP2Go client + `EmailService`.** `Smtp2GoClient` on `RestClient` (base URL property; API key read from `ExternalServiceKeyService` per call). Check the request/response format against SMTP2Go's docs. `sendEmailBasic`, `sendEmailTemplate`, attachments, attachment size limit. Tests with `MockRestServiceServer`. *(Spec §3.3; AC6, AC12–AC14, AC16)*
-
-- [x] **T8. Bulk send.** `sendBulkEmailTemplate`: one email per recipient, shared batch ID, continues after a failure, returns a summary. *(Spec §3.3; AC15)*
-
-- [x] **T9. Docs + final check.** ARCHITECTURE §1, §6, §8.1, §12; `.env.example`; README; spec §7; ROADMAP A1.3 status; follow-ups below. `./mvnw verify`, Docker stack from an empty volume, `npm run e2e`. Confirm every AC has a test or a recorded proof.
-
-## Review fixes (spec `docs/specs/M.A1/A1.3-review-fixes.md`, one commit each)
-- [x] **R1. Never log a provider response that could quote a secret.** *(Finding 1; AC18)*
-- [x] **R2. Refuse a layout that would break emails.** *(Finding 2; AC9)*
-- [x] **R3. Each recipient entry is exactly one address.** *(Finding 4)*
-- [x] **R4. Rendered emails don't print their content.** *(Finding 6)*
-- [x] **R5. Refuse a key with control characters when it is entered.** *(Finding 7)*
-- [x] **R6. Documentation.** *(Findings 3, 5, 8)*
-- [x] **R7. Final check.**
+**Step 4: The rest of A2.2**
+- [ ] **T11. User accounts, one-use links and email templates.** *(A2.2 AC19, AC20)*
+- [ ] **T12. Sign-up endpoints.** *(A2.2 AC8, AC9)*
+- [ ] **T13. User login and 2FA endpoints, email codes.** *(A2.1 AC12; A2.2 AC11, AC12)*
+- [ ] **T14. Password reset for Users and Admins.** *(A2.2 AC13)*
+- [ ] **T15. Sign-up, login and reset pages, 2FA popup.** *(A2.2 AC8 to AC13)*
+- [ ] **T16. Account endpoints and preferences.** *(A2.2 AC14 to AC18)*
+- [ ] **T17. Account page.** *(A2.2 AC14 to AC18)*
+- [ ] **T18. Admin endpoints** for Admins and Users. *(A2.2 AC6, AC7)*
+- [ ] **T19. Callsign tokens**, including Admin revocation. *(A2.2 AC7, AC21 to AC23)*
+- [ ] **T20. Final check.** Log check (A2.1 AC21), docs, statuses, every criterion has a test.
 
 ## Needs owner
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
-- For the A2.1 + A2.2 sprint plan (all earlier questions are answered; the decisions are in the specs):
-  - Name the exact TOTP library and, if needed, QR code library for the owner to confirm.
-  - Propose whether one person may use the same email address for their User and their Admin account, and whether Admins get their own login page.
-  - Write acceptance criteria for A2.1 and A2.2; neither spec has any.
+- After T10: enter the real SMTP2Go keys on the keys page and send one real email with an attachment (A1.3 was tested only against a mock server).
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
-- A2.1 (owner, 2026-12-28; was A2.7): admin REST endpoint and page for External Service Keys, with admin authorization in the service and the "recent 2FA" check on `ExternalServiceKeyService`.
-- First sprint that can enter the SMTP2Go keys: send one real email with an attachment through SMTP2Go. A1.3 was tested only against a mock server.
-- A2.1 build step 3: record which Admin changed an External Service Key. Needs a new `config` migration (existing rows have no Admin), an Admin parameter on `updateKey`, and a test. ARCHITECTURE §6 already describes it (owner approved, 2026-12-28); remove its "until then" note when this is built.
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
 - A2.7: check a template's value names when an Admin saves it. A misspelled name is found only when an email is sent. This needs a list of each template's allowed values. Also turn `{{>name}}` (including another template) into a clear error: today it gives a 500, on saving a layout and on sending a template.
 - A2.7: authorization on `EmailTemplateService` and `EmailLogService` when their admin endpoints are added.
-- A2.1: email 2FA codes use `EmailService` (A1.3). Send after the transaction commits: `EmailService` refuses to run inside one (decision 0003). Emails also need the two SMTP2Go keys in the database, and nothing can enter them until the keys endpoint exists.
-- First endpoint that returns a `Location` header: set `server.forward-headers-strategy` so links use the public HTTPS address (nginx already sends the headers).
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
-- A2.1 (Spring Security): the catch-all in `GlobalExceptionHandler` will also catch Spring Security's `AccessDeniedException` and `AuthenticationException` and return 500. Let them through to Spring Security (or map them to 403/401 with codes), with a test for each.
 - First feature that stores a location: add `hibernate-spatial`.
-- First request body: add `spring-boot-starter-validation`.
 - `@hey-api/openapi-ts` update: remove the npm `overrides` block in `frontend/package.json` once it ships patched `cross-spawn`, `semver` and `js-yaml`. Dependabot won't update overrides.
 - `@hey-api/openapi-ts` update: if it starts failing on a missing input file, remove the file check in `frontend/openapi-ts.config.ts` (R4).
 - gitleaks update: the image version **and digest** are set by hand in `.githooks/pre-commit` and `.github/workflows/ci.yml`. Dependabot doesn't update them. Keep them identical.
@@ -64,6 +56,10 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - Each review: check what ArchUnit can't. `@Setter` is used only on entities, and `@Builder` is never used on entities.
 - Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
 - Production deployment: `docker-compose.prod.yml` was rehearsed locally with a self-signed certificate (2026-12-28). It has never run on the server with a real domain and certificate.
+- A2.5: issue callsign tokens, build the home page sign-in popup (`signin-popup.png`), and link tokens to Stations.
+- A2.5: DOMAIN links a User to one Station, but spec A2.2 lists a Ham and a GMRS Station. Decide which.
+- A2.7: pages for the Admin endpoints from T18 (Admins, Users, station tokens).
+- A5: column order as a User preference.
 
 ## Blocked
 - (none)

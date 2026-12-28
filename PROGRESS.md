@@ -569,3 +569,10 @@
 - Likely cause: some GitHub runners have GitHub's `outbound-proxy` on `127.0.0.2:443` (actions/runner-images issue 15496, reported for arm64; other projects report it elsewhere). Linux then refuses `0.0.0.0:443`. Reproduced in a container: with a listener on `127.0.0.2:443`, `0.0.0.0:443` fails and `127.0.0.1:443` works. Not confirmed for our run, because its log doesn't show what held the port.
 - What changed: `.github/docker-compose.ci.yml` publishes nginx on `127.0.0.1` only, and only CI uses it. A failed run now also lists the listening ports.
 - Checked: the stack started with the CI file, and `npm run e2e` passed 5 tests. Development and production are unchanged.
+
+## 2026-12-28 — T0 (sprint A2.1 + A2.2)
+- Result: done (docs only).
+- Owner approvals (2026-12-28): the whole sprint plan, every item under "Smaller choices", every document change listed in the plan, and all acceptance criteria. The owner also asked for T0 to T20 to be built in one go, stopping only for a question that needs them.
+- What changed: branch created from `develop`; acceptance criteria and owner decisions added to both specs; the sign-up flow (A2.2 §3.2) and the sprint's scope for callsign tokens (§3.4) changed; ARCHITECTURE §1, §6, §8 and §8.1; ROADMAP; a new TASKS.md.
+- ARCHITECTURE §6 now says every key audit row holds the Admin. That becomes true in T9.
+- Follow-ups that this sprint builds are gone from TASKS.md: the keys endpoint and page, the Admin in the key audit, a real email, 2FA codes after commit, forwarded headers, security errors, and Bean Validation. The others are carried over unchanged.
