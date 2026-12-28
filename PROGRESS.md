@@ -430,3 +430,24 @@
 ## 2026-12-28 — Owner decisions after handoff
 - T7 failed send: the owner chose a new `ExternalServiceException` mapped to HTTP 502, code `EMAIL_NOT_SENT`, with a fixed detail. ARCHITECTURE §5.6 (and the §5.2 table) may be updated for it. The handoff workplan (TASKS.md, T7 step 6) is updated. I had recommended `BusinessRuleException` only to avoid a doc change, which was the wrong reason: the failure is the provider's, not a broken business rule.
 - New standing rule in CLAUDE.md ("Design decisions"): pick the best design, never the option that avoids a doc change. If the best design conflicts with a document, take the conflict and the reasons to the owner.
+
+## 2026-12-28 — T7
+- Result: done. `./mvnw verify` passes (118 backend tests).
+- What changed:
+  - `EmailService`: `sendEmailBasic(EmailDetails, EmailBody)` and `sendEmailTemplate(EmailDetails, templateKey, values)`. Both return the email log ID.
+  - `Smtp2GoClient` on `RestClient` (`Smtp2GoConfiguration`: base URL `ncm.smtp2go.base-url`, 10 s connect and 120 s read timeout, never follows redirects, so the API key can't go to another host).
+  - `ExternalServiceException(code, message)` → HTTP 502, in `GlobalExceptionHandler`, ARCHITECTURE §5.2 and §5.6 (owner approved). Code `EMAIL_NOT_SENT` with a fixed message.
+  - `OutgoingEmailRules`, checked before anything is logged or sent: a To address, a body, no line breaks in header values (they could add a hidden recipient), and the attachment limit.
+  - `RenderedEmail` is renamed to `EmailBody`: a rendered template and a basic email have the same three fields, so they share one record.
+- SMTP2Go's API, checked against its docs (https://developers.smtp2go.com/reference/send-standard-email): the expected request and response format was right. HTTP 200 can still contain refused recipients, so the client checks `failed`. `fastaccept` stays off, because with it on SMTP2Go doesn't report refused recipients.
+- Q6 answered (owner: as high as SMTP2Go allows). SMTP2Go's limit is 50 MB for the whole email, including content, attachments and headers (https://developers.smtp2go.com/docs/adding-attachments). Encoding makes files about 37% larger, so the limit is **36 MB of files** (about 49.3 MB as sent), which leaves about 0.7 MB for the body and headers. Many recipients' mail servers accept less than this (often 20–25 MB); such an email bounces after SMTP2Go accepted it.
+- Decisions (go into spec §7 in T9):
+  - The send methods refuse to run inside a transaction (`Propagation.NEVER`). The workplan said "no `@Transactional`", but then a caller's transaction would stay open during the HTTP call, and its rollback would erase the `FAILED` log row. Callers such as A2.2 must send after their own transaction commits.
+  - `EmailService` reads the API key on every send, before the log row is written, and passes it to the client. A missing key therefore leaves no `PENDING` row behind.
+  - SMTP2Go's error text travels in `EmailRefusedException.reason` and goes only to the email log.
+  - If there is no usable response (e.g. a timeout), the email is logged `FAILED` with "may have been sent". There is no automatic retry, because it could send twice.
+  - One email to several recipients counts as failed if SMTP2Go refuses any of them. The reason gives both counts.
+- ArchUnit narrowing (T6): confirmed by the owner, on condition that it doesn't adversely impact the app. It doesn't: `ArchitectureTest` runs only in the build, and public services are still checked.
+- Tests: `Smtp2GoClientTest` (AC12, AC14), `EmailServiceIntegrationTest` (AC6, AC12, AC13, AC14, AC16), `GlobalExceptionHandlerTest` (502).
+- Not tested: a real send through SMTP2Go. That needs a real API key and a verified sender.
+- Reused: `ExternalServiceKeyService`, `EmailTemplateService`, `EmailLogService`, `EmailLogMapper`, the `IntegrationTest` base.

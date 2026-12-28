@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ncm.IntegrationTest;
+import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailLayoutResponse;
 import com.ncm.app.dto.email.EmailTemplateResponse;
-import com.ncm.app.dto.email.RenderedEmail;
 import com.ncm.app.dto.email.UpdateEmailLayoutRequest;
 import com.ncm.app.dto.email.UpdateEmailTemplateRequest;
 import com.ncm.app.exception.BusinessRuleException;
@@ -35,7 +35,7 @@ class EmailTemplateServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC9_rendersInsideTheSeededAccessibleLayout() {
-    RenderedEmail email = service.renderTemplate(GREETING, VALUES);
+    EmailBody email = service.renderTemplate(GREETING, VALUES);
 
     assertThat(email.subject()).isEqualTo("Hello W1AW");
     assertThat(email.htmlBody())
@@ -57,7 +57,7 @@ class EmailTemplateServiceIntegrationTest extends IntegrationTest {
         new UpdateEmailTemplateRequest(
             "Draft {{callsign}}", "<p>{{callsign}}</p>", "{{callsign}}", 0);
 
-    RenderedEmail preview = service.previewTemplateDraft(draft, Map.of("callsign", "<K5ABC>"));
+    EmailBody preview = service.previewTemplateDraft(draft, Map.of("callsign", "<K5ABC>"));
 
     assertThat(preview.subject()).isEqualTo("Draft <K5ABC>");
     assertThat(preview.htmlBody()).contains("<p>&lt;K5ABC&gt;</p>");

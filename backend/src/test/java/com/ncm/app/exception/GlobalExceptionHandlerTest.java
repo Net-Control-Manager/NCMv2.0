@@ -68,6 +68,11 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void AC14_externalServiceFailureBecomes502WithItsOwnCode() throws Exception {
+    expectProblem("/external-service", 502, "EMAIL_NOT_SENT", "The email couldn't be sent.");
+  }
+
+  @Test
   void unexpectedErrorHidesItsDetails() throws Exception {
     expectProblem("/unexpected", 500, "INTERNAL_SERVER_ERROR", "An unexpected error occurred.");
   }
@@ -151,6 +156,11 @@ class GlobalExceptionHandlerTest {
     @GetMapping("/rule")
     void rule() {
       throw new BusinessRuleException("NET_ALREADY_CLOSED", "The net is closed.");
+    }
+
+    @GetMapping("/external-service")
+    void externalService() {
+      throw new ExternalServiceException("EMAIL_NOT_SENT", "The email couldn't be sent.");
     }
 
     @GetMapping("/unexpected")

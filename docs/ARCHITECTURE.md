@@ -183,6 +183,7 @@ Allowed, restricted to this list:
 | Not found | — | 404 |
 | Version conflict | — | 409 |
 | Business rule violation | — | 422 |
+| External service failed | — | 502 |
 
 ### 5.3 Errors
 - All errors use **RFC 9457 Problem Details** (`ProblemDetail`), produced only by `app.exception.GlobalExceptionHandler`.
@@ -199,7 +200,7 @@ Allowed, restricted to this list:
 - The generated client in `frontend/src/api/` is committed, because the Docker build uses it. CI fails if it differs from a freshly generated one, and the frontend build fails if the OpenAPI document is missing.
 
 ### 5.6 Domain exceptions
-`app.exception` defines: `NotFoundException`, `PermissionDeniedException`, `BusinessRuleException(code, message)`, `ConflictException`. Services throw these; only the global handler converts them to HTTP.
+`app.exception` defines: `NotFoundException`, `PermissionDeniedException`, `BusinessRuleException(code, message)`, `ConflictException`, `ExternalServiceException(code, message)`. Services throw these; only the global handler converts them to HTTP. An `ExternalServiceException` message is fixed text and never quotes the external service's own error.
 
 ---
 

@@ -1,0 +1,232 @@
+package com.ncm.app.service.email;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.ncm.IntegrationTest;
+import com.ncm.app.dto.ExternalServiceKeyName;
+import com.ncm.app.dto.SecretValue;
+import com.ncm.app.dto.email.EmailAttachment;
+import com.ncm.app.dto.email.EmailAttachmentSummary;
+import com.ncm.app.dto.email.EmailBody;
+import com.ncm.app.dto.email.EmailDetails;
+import com.ncm.app.dto.email.EmailLogResponse;
+import com.ncm.app.dto.email.EmailLogSearchCriteria;
+import com.ncm.app.dto.email.EmailLogSummaryResponse;
+import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.exception.ExternalServiceException;
+import com.ncm.app.service.externalservicekey.ExternalServiceKeyService;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@ExtendWith(OutputCaptureExtension.class)
+class EmailServiceIntegrationTest extends IntegrationTest {
+
+  private static final String SENDER = "ncm@example.org";
+  private static final SecretValue API_KEY = new SecretValue("api-test");
+  private static final EmailBody TEXT = new EmailBody("Subject", null, "Hi");
+
+  private final EmailService service;
+  private final EmailLogService emailLogService;
+  private final ExternalServiceKeyService externalServiceKeyService;
+  private final PlatformTransactionManager transactionManager;
+  private final String recipient = "test-" + UUID.randomUUID() + "@example.org";
+
+  @MockitoBean private Smtp2GoClient smtp2GoClient;
+
+  @Autowired
+  EmailServiceIntegrationTest(
+      EmailService service,
+      EmailLogService emailLogService,
+      ExternalServiceKeyService externalServiceKeyService,
+      PlatformTransactionManager transactionManager) {
+    this.service = service;
+    this.emailLogService = emailLogService;
+    this.externalServiceKeyService = externalServiceKeyService;
+    this.transactionManager = transactionManager;
+  }
+
+  @BeforeEach
+  void setKeysAndAcceptEmails() {
+    externalServiceKeyService.updateKey(
+        ExternalServiceKeyName.SMTP2GO_SENDER_ADDRESS, new SecretValue(SENDER));
+    externalServiceKeyService.updateKey(ExternalServiceKeyName.SMTP2GO_API_KEY, API_KEY);
+    when(smtp2GoClient.send(any(), any())).thenReturn("smtp2go-1");
+  }
+
+  @Test
+  void AC6_nextSendUsesTheUpdatedKeyWithoutRestart() {
+    service.sendEmailBasic(to(recipient), TEXT);
+    SecretValue newKey = new SecretValue("api-new");
+    externalServiceKeyService.updateKey(ExternalServiceKeyName.SMTP2GO_API_KEY, newKey);
+    service.sendEmailBasic(to(recipient), TEXT);
+
+    OutgoingEmail email = new OutgoingEmail(SENDER, to(recipient), TEXT, null, null);
+    verify(smtp2GoClient).send(API_KEY, email);
+    verify(smtp2GoClient).send(newKey, email);
+  }
+
+  @Test
+  void AC12_sendsAndLogsAnHtmlEmailWithAnAttachment() {
+    EmailDetails details =
+        new EmailDetails(
+            List.of(recipient),
+            null,
+            null,
+            "net@example.org",
+            "reply@example.org",
+            List.of(new EmailAttachment("a.txt", "text/plain", new byte[5])));
+    EmailBody body = new EmailBody("Subject", "<p>Hi</p>", null);
+
+    UUID id = service.sendEmailBasic(details, body);
+
+    verify(smtp2GoClient)
+        .send(API_KEY, new OutgoingEmail("net@example.org", details, body, null, null));
+    EmailLogResponse logged = emailLogService.getEmailLog(id);
+    assertThat(logged.status()).isEqualTo("SENT");
+    assertThat(logged.providerEmailId()).isEqualTo("smtp2go-1");
+    assertThat(logged.sender()).isEqualTo("net@example.org");
+    assertThat(logged.replyTo()).isEqualTo("reply@example.org");
+    assertThat(logged.htmlBody()).isEqualTo("<p>Hi</p>");
+    assertThat(logged.attachments())
+        .containsExactly(new EmailAttachmentSummary("a.txt", "text/plain", 5));
+  }
+
+  @Test
+  void AC12_sendsPlainTextFromTheDefaultSender() {
+    EmailLogResponse logged =
+        emailLogService.getEmailLog(service.sendEmailBasic(to(recipient), TEXT));
+
+    assertThat(logged.sender()).isEqualTo(SENDER);
+    assertThat(logged.textBody()).isEqualTo("Hi");
+    assertThat(logged.htmlBody()).isNull();
+  }
+
+  @Test
+  void AC13_sendsARenderedTemplate() {
+    UUID id =
+        service.sendEmailTemplate(
+            to(recipient), "test-greeting", Map.of("callsign", "K5ABC", "netName", "Skywarn"));
+
+    EmailLogResponse logged = emailLogService.getEmailLog(id);
+    assertThat(logged.templateKey()).isEqualTo("test-greeting");
+    assertThat(logged.toAddresses()).containsExactly(recipient);
+    assertThat(logged.htmlBody()).contains("<strong>K5ABC</strong>");
+    assertThat(logged.textBody()).contains("K5ABC");
+  }
+
+  @Test
+  void AC14_providerFailureIsLoggedAndRaisedWithoutTheProvidersText(CapturedOutput log) {
+    when(smtp2GoClient.send(any(), any()))
+        .thenThrow(new EmailRefusedException("HTTP 400: mailbox blocked"));
+
+    assertThatThrownBy(() -> service.sendEmailBasic(to(recipient), TEXT))
+        .isInstanceOfSatisfying(
+            ExternalServiceException.class,
+            exception -> assertThat(exception.getCode()).isEqualTo("EMAIL_NOT_SENT"))
+        .hasMessageNotContaining("mailbox blocked")
+        .hasNoCause();
+
+    UUID id = logsFor(recipient).getFirst().id();
+    EmailLogResponse logged = emailLogService.getEmailLog(id);
+    assertThat(logged.status()).isEqualTo("FAILED");
+    assertThat(logged.failureReason()).isEqualTo("HTTP 400: mailbox blocked");
+    assertThat(log.getOut()).doesNotContain("mailbox blocked").doesNotContain(recipient);
+  }
+
+  @Test
+  void AC14_refusesToSendInsideATransactionThatCouldEraseTheLog() {
+    TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+
+    assertThatThrownBy(() ->
+            transaction.executeWithoutResult(status -> service.sendEmailBasic(to(recipient), TEXT)))
+        .isInstanceOf(IllegalTransactionStateException.class);
+    verifyNoInteractions(smtp2GoClient);
+  }
+
+  @Test
+  void AC16_attachmentsOverTheLimitAreRefusedBeforeLoggingOrSending() {
+    int half = (int) (OutgoingEmailRules.MAX_ATTACHMENT_BYTES / 2);
+    EmailAttachment first = new EmailAttachment("a.bin", "application/pdf", new byte[half]);
+    EmailAttachment second = new EmailAttachment("b.bin", "application/pdf", new byte[half + 1]);
+    EmailDetails details =
+        new EmailDetails(List.of(recipient), null, null, null, null, List.of(first, second));
+
+    expectRefused(details, TEXT, "EMAIL_ATTACHMENTS_TOO_LARGE");
+  }
+
+  @Test
+  void AC16_attachmentsAtTheLimitAreSent() {
+    byte[] content = new byte[(int) OutgoingEmailRules.MAX_ATTACHMENT_BYTES];
+    EmailDetails details =
+        new EmailDetails(
+            List.of(recipient),
+            null,
+            null,
+            null,
+            null,
+            List.of(new EmailAttachment("a.bin", "application/pdf", content)));
+
+    UUID id = service.sendEmailBasic(details, TEXT);
+
+    assertThat(emailLogService.getEmailLog(id).status()).isEqualTo("SENT");
+  }
+
+  @Test
+  void refusesAnEmailWithoutARecipient() {
+    expectRefused(
+        new EmailDetails(null, List.of(recipient), null, null, null, null),
+        TEXT,
+        "EMAIL_RECIPIENT_MISSING");
+  }
+
+  @Test
+  void refusesAnEmailWithoutABody() {
+    expectRefused(to(recipient), new EmailBody("Subject", null, null), "EMAIL_BODY_MISSING");
+  }
+
+  @Test
+  void refusesLineBreaksThatCouldAddMailHeaders() {
+    expectRefused(
+        to(recipient),
+        new EmailBody("Subject\r\nBcc: victim@example.org", null, "Hi"),
+        "EMAIL_HEADER_LINE_BREAK");
+  }
+
+  private void expectRefused(EmailDetails details, EmailBody body, String code) {
+    assertThatThrownBy(() -> service.sendEmailBasic(details, body))
+        .isInstanceOfSatisfying(
+            BusinessRuleException.class,
+            exception -> assertThat(exception.getCode()).isEqualTo(code));
+    assertThat(logsFor(recipient)).isEmpty();
+    verifyNoInteractions(smtp2GoClient);
+  }
+
+  private List<EmailLogSummaryResponse> logsFor(String address) {
+    return emailLogService
+        .searchEmailLogs(
+            new EmailLogSearchCriteria(address, null, null, null, null, null),
+            PageRequest.of(0, 10))
+        .getContent();
+  }
+
+  private static EmailDetails to(String address) {
+    return new EmailDetails(List.of(address), null, null, null, null, null);
+  }
+}

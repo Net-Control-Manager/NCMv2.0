@@ -61,6 +61,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.UNPROCESSABLE_CONTENT, exception.getCode(), exception.getMessage());
   }
 
+  @ExceptionHandler
+  ProblemDetail toProblem(ExternalServiceException exception) {
+    return problem(HttpStatus.BAD_GATEWAY, exception.getCode(), exception.getMessage());
+  }
+
   /**
    * Hides the details from the caller, because they can reveal how the system works. The error ID
    * lets the caller's report be matched to the log.

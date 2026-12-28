@@ -2,9 +2,9 @@ package com.ncm.app.service.email;
 
 import com.ncm.app.dao.email.EmailLayoutRepository;
 import com.ncm.app.dao.email.EmailTemplateRepository;
+import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailLayoutResponse;
 import com.ncm.app.dto.email.EmailTemplateResponse;
-import com.ncm.app.dto.email.RenderedEmail;
 import com.ncm.app.dto.email.UpdateEmailLayoutRequest;
 import com.ncm.app.dto.email.UpdateEmailTemplateRequest;
 import com.ncm.app.exception.ConflictException;
@@ -82,7 +82,7 @@ public class EmailTemplateService {
 
   /** Renders a saved template inside the layout, for sending or preview (A1.3 AC8, AC9). */
   @Transactional(readOnly = true)
-  public RenderedEmail renderTemplate(String templateKey, Map<String, ?> values) {
+  public EmailBody renderTemplate(String templateKey, Map<String, ?> values) {
     EmailTemplate template = requireTemplate(templateKey);
     TemplateText text =
         new TemplateText(
@@ -92,7 +92,7 @@ public class EmailTemplateService {
 
   /** Renders an unsaved edit, for the admin portal's side-by-side preview (A1.3 AC8). */
   @Transactional(readOnly = true)
-  public RenderedEmail previewTemplateDraft(
+  public EmailBody previewTemplateDraft(
       UpdateEmailTemplateRequest draft, Map<String, ?> sampleValues) {
     TemplateText text =
         new TemplateText(draft.subjectTemplate(), draft.htmlTemplate(), draft.textTemplate());

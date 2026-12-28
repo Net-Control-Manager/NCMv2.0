@@ -1,5 +1,7 @@
 package com.ncm.app.service.email;
 
+import com.ncm.app.dto.email.EmailAttachment;
+import com.ncm.app.dto.email.EmailAttachmentSummary;
 import com.ncm.app.dto.email.EmailLogResponse;
 import com.ncm.app.dto.email.EmailLogSearchCriteria;
 import com.ncm.app.dto.email.EmailLogSummaryResponse;
@@ -20,6 +22,19 @@ interface EmailLogMapper {
   @Mapping(target = "providerEmailId", ignore = true)
   @Mapping(target = "failureReason", ignore = true)
   EmailLog toEntity(PendingEmail pendingEmail);
+
+  @Mapping(target = "toAddresses", source = "details.to")
+  @Mapping(target = "ccAddresses", source = "details.cc")
+  @Mapping(target = "bccAddresses", source = "details.bcc")
+  @Mapping(target = "replyTo", source = "details.replyTo")
+  @Mapping(target = "attachments", source = "details.attachments")
+  @Mapping(target = "subject", source = "body.subject")
+  @Mapping(target = "htmlBody", source = "body.htmlBody")
+  @Mapping(target = "textBody", source = "body.textBody")
+  PendingEmail toPendingEmail(OutgoingEmail email);
+
+  @Mapping(target = "sizeBytes", expression = "java(attachment.content().length)")
+  EmailAttachmentSummary toSummary(EmailAttachment attachment);
 
   EmailLogFilter toFilter(EmailLogSearchCriteria criteria);
 

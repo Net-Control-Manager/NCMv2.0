@@ -18,7 +18,7 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 
 - [x] **T6. Email log.** Migration: `email_log`. `EmailLogService`: `recordPending`, `markSent`, `markFailed` (short transactions), paginated `searchEmailLogs` (recipient, status, template, date range, batch ID). Syslog lines carry IDs only. *(Spec deliverable 2; AC10, AC11)*
 
-- [ ] **T7. SMTP2Go client + `EmailService`.** `Smtp2GoClient` on `RestClient` (base URL property; API key read from `ExternalServiceKeyService` per call). Check the request/response format against SMTP2Go's docs. `sendEmailBasic`, `sendEmailTemplate`, attachments, attachment size limit. Tests with `MockRestServiceServer`. *(Spec §3.3; AC6, AC12–AC14, AC16)*
+- [x] **T7. SMTP2Go client + `EmailService`.** `Smtp2GoClient` on `RestClient` (base URL property; API key read from `ExternalServiceKeyService` per call). Check the request/response format against SMTP2Go's docs. `sendEmailBasic`, `sendEmailTemplate`, attachments, attachment size limit. Tests with `MockRestServiceServer`. *(Spec §3.3; AC6, AC12–AC14, AC16)*
 
 - [ ] **T8. Bulk send.** `sendBulkEmailTemplate`: one email per recipient, shared batch ID, continues after a failure, returns a summary. *(Spec §3.3; AC15)*
 
@@ -84,16 +84,15 @@ T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./
   - Add a PROGRESS summary with all ⚠️ owner items.
 
 ### Open ⚠️ owner items so far
-- The `AC1_servicesNeverReturnModelClasses` rule is narrowed to public classes (T6).
+- (Confirmed by the owner, 2026-12-28) The `AC1_servicesNeverReturnModelClasses` rule is narrowed to public classes (T6).
 - An existing server volume needs the README step that adds `ncm_config` (T3).
 - Keep a master copy of `NCM_CONFIG_ENCRYPTION_KEY`; rotating it isn't built (T4).
-- Q5 and Q6 below.
+- Q5 below.
 
 ## Needs owner
 - Q2: Real design token values (placeholders until then).
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
 - Q5: How long should email logs be kept? Until decided, they are kept indefinitely (no deletion code).
-- Q6: Maximum total attachment size per email. Until decided: one constant set to SMTP2Go's limit (checked in T7).
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.

@@ -3,7 +3,7 @@ package com.ncm.app.service.email;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ncm.app.dto.email.RenderedEmail;
+import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.service.email.EmailTemplateRenderer.LayoutText;
 import com.ncm.app.service.email.EmailTemplateRenderer.TemplateText;
@@ -21,7 +21,7 @@ class EmailTemplateRendererTest {
 
   @Test
   void AC8_escapesValuesInHtmlButNotInText() {
-    RenderedEmail email = renderer.render(GREETING, LAYOUT, Map.of("callsign", "<b>&</b>"));
+    EmailBody email = renderer.render(GREETING, LAYOUT, Map.of("callsign", "<b>&</b>"));
 
     assertThat(email.htmlBody()).contains("<p>Hello &lt;b&gt;&amp;&lt;/b&gt;</p>");
     assertThat(email.textBody()).startsWith("Hello <b>&</b>");
@@ -30,7 +30,7 @@ class EmailTemplateRendererTest {
 
   @Test
   void AC8_escapesTheSubjectInsideTheHtmlLayout() {
-    RenderedEmail email = renderer.render(GREETING, LAYOUT, Map.of("callsign", "<script>"));
+    EmailBody email = renderer.render(GREETING, LAYOUT, Map.of("callsign", "<script>"));
 
     assertThat(email.htmlBody()).contains("<title>Hello &lt;script&gt;</title>");
   }
@@ -50,7 +50,7 @@ class EmailTemplateRendererTest {
     TemplateText list =
         new TemplateText("s", "{{#stations}}<li>{{callsign}}</li>{{/stations}}", "t");
 
-    RenderedEmail email =
+    EmailBody email =
         renderer.render(
             list, LAYOUT, Map.of("stations", java.util.List.of(Map.of("callsign", "W1AW"))));
 
@@ -59,7 +59,7 @@ class EmailTemplateRendererTest {
 
   @Test
   void AC9_wrapsBothBodiesInTheLayout() {
-    RenderedEmail email = renderer.render(GREETING, LAYOUT, Map.of("callsign", "W1AW"));
+    EmailBody email = renderer.render(GREETING, LAYOUT, Map.of("callsign", "W1AW"));
 
     assertThat(email.htmlBody())
         .isEqualTo("<html><title>Hello W1AW</title><p>Hello W1AW</p></html>");
@@ -68,7 +68,7 @@ class EmailTemplateRendererTest {
 
   @Test
   void subjectIsAlwaysOneLine() {
-    RenderedEmail email = renderer.render(GREETING, LAYOUT, Map.of("callsign", "W1AW\r\nBcc: x"));
+    EmailBody email = renderer.render(GREETING, LAYOUT, Map.of("callsign", "W1AW\r\nBcc: x"));
 
     assertThat(email.subject()).isEqualTo("Hello W1AW Bcc: x");
   }

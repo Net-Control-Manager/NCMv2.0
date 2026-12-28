@@ -1,6 +1,6 @@
 package com.ncm.app.service.email;
 
-import com.ncm.app.dto.email.RenderedEmail;
+import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.exception.BusinessRuleException;
 import com.samskivert.mustache.BasicCollector;
 import com.samskivert.mustache.Mustache;
@@ -27,11 +27,11 @@ class EmailTemplateRenderer {
   private final Mustache.Compiler textCompiler = compiler(false);
 
   /** Renders the template's parts with the values, then wraps each body in the layout. */
-  RenderedEmail render(TemplateText template, LayoutText layout, Map<String, ?> values) {
+  EmailBody render(TemplateText template, LayoutText layout, Map<String, ?> values) {
     String subject = singleLine(renderText(template.subject(), values));
     String htmlBody = renderHtml(template.html(), values);
     String textBody = renderText(template.text(), values);
-    return new RenderedEmail(
+    return new EmailBody(
         subject,
         renderHtml(layout.html(), Map.of(SUBJECT, subject, BODY, htmlBody)),
         renderText(layout.text(), Map.of(SUBJECT, subject, BODY, textBody)));
