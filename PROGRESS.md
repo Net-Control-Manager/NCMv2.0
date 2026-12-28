@@ -543,3 +543,18 @@
 - Result: done (docs and one Javadoc).
 - What changed: spec A1.3 §7.2 (key audit, Admin check in A2.1, errors after sending, and the decisions from R1–R5), the Javadoc of `ExternalServiceKeyService`, two broken paths to `A1-review-fixes.md`, and three follow-ups in TASKS.md.
 - Found while testing R2: a layout or template that includes another one (`{{>name}}`) gives a 500 instead of a clear error. A layout like that isn't saved. Added to the A2.7 follow-up.
+
+## 2026-12-28 — R7 and summary (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (148 backend tests, 6 frontend tests) and `frontend/src/api/` is unchanged. The Docker stack was rebuilt and is healthy; `npm run e2e` passes 5 tests.
+- Findings:
+  - 1 (provider text could quote a secret): fixed, 4a0f6bb.
+  - 2 (a layout can break every email): fixed, 6584997. The same gap for a single template is a follow-up for A2.7.
+  - 3 (key audit has no "who"): documented, 898319b. Built in A2.1, when Admins exist.
+  - 4 (several addresses in one entry): fixed, 8d9fa91.
+  - 5 (database error after sending): documented, 898319b. Reporting for a stopped batch is a follow-up.
+  - 6 (rendered emails print their content): fixed, c3184bf.
+  - 7 (bad API key found too late): fixed, 5526952. The catch in `Smtp2GoClient` stays, as the spec says.
+  - 8 (docs out of step): fixed, f669abe and 898319b.
+- ⚠️ Owner:
+  - Approve the ARCHITECTURE §6 change: key audit rows also hold the Admin (TASKS.md "Needs owner").
+  - R4 has one addition that the spec didn't name: the request record in `Smtp2GoClient` is masked, because Spring's debug log would print it.

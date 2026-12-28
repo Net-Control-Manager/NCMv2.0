@@ -31,7 +31,7 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 - [x] **R4. Rendered emails don't print their content.** *(Finding 6)*
 - [x] **R5. Refuse a key with control characters when it is entered.** *(Finding 7)*
 - [x] **R6. Documentation.** *(Findings 3, 5, 8)*
-- [ ] **R7. Final check.**
+- [x] **R7. Final check.**
 
 ## Needs owner
 - ARCHITECTURE §6 says key audit rows hold "key name and time"; spec A1.3 says "name, time, who". Recommended: change §6 to include the Admin, and build it in A2.1 (build step 3).
