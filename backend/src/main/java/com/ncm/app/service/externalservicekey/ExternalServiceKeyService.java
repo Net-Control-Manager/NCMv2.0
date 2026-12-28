@@ -31,6 +31,7 @@ public class ExternalServiceKeyService {
 
   static final String KEY_MISSING = "EXTERNAL_SERVICE_KEY_MISSING";
   static final String KEY_BLANK = "EXTERNAL_SERVICE_KEY_BLANK";
+  static final String KEY_INVALID = "EXTERNAL_SERVICE_KEY_INVALID";
 
   private final ExternalServiceKeyRepository externalServiceKeyRepository;
   private final KeyEncryption keyEncryption;
@@ -39,6 +40,10 @@ public class ExternalServiceKeyService {
   public void updateKey(ExternalServiceKeyName name, SecretValue value) {
     if (value.value().isBlank()) {
       throw new BusinessRuleException(KEY_BLANK, "An External Service Key can't be blank.");
+    }
+    if (value.value().chars().anyMatch(Character::isISOControl)) {
+      throw new BusinessRuleException(
+          KEY_INVALID, "An External Service Key can't contain line breaks or control characters.");
     }
     EncryptedValue encrypted = keyEncryption.encrypt(name.name(), value.value());
     externalServiceKeyRepository.saveKeyAndAuditRow(

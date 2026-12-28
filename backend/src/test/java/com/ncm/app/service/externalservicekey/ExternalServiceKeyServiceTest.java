@@ -47,6 +47,18 @@ class ExternalServiceKeyServiceTest {
   }
 
   @Test
+  void updateKeyRefusesAControlCharacterWithoutQuotingTheValue() {
+    assertThatThrownBy(() ->
+            service.updateKey(
+                ExternalServiceKeyName.SMTP2GO_API_KEY, new SecretValue("api-pasted\n")))
+        .isInstanceOf(BusinessRuleException.class)
+        .hasMessageNotContaining("api-pasted")
+        .extracting("code")
+        .isEqualTo("EXTERNAL_SERVICE_KEY_INVALID");
+    verify(repository, never()).saveKeyAndAuditRow(any());
+  }
+
+  @Test
   void AC7_listsEveryAllowedKeyWithoutItsValue() {
     Instant updatedAt = Instant.parse("2026-12-28T12:00:00Z");
     when(repository.findAllKeys())
