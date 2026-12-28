@@ -24,7 +24,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T10. Keys page.** *(AC17, AC19)* The real email with an attachment is **still open**: see "Needs owner".
 
 **Step 4: The rest of A2.2**
-- [ ] **T11. User accounts, one-use links and email templates.** *(A2.2 AC19, AC20)*
+- [x] **T11. User accounts, one-use links and email templates.** *(A2.2 AC19, AC20)*
 - [ ] **T12. Sign-up endpoints.** *(A2.2 AC8, AC9)*
 - [ ] **T13. User login and 2FA endpoints, email codes.** *(A2.1 AC12; A2.2 AC11, AC12)*
 - [ ] **T14. Password reset for Users and Admins.** *(A2.2 AC13)*
@@ -49,6 +49,7 @@ Criteria without a feature code belong to the feature named in the step's headin
   unset NCM_REAL_EMAIL_API_KEY NCM_REAL_EMAIL_SENDER NCM_REAL_EMAIL_RECIPIENT
   ```
   Don't put these values in `.env` or another file. `BUILD SUCCESS` with `Skipped: 0` means SMTP2Go accepted the email. Then open the attachment `ncm-test.txt` in your inbox: it must read "This attachment arrived intact: é ✓ 73". If the test fails, its message gives SMTP2Go's reason.
+- Before the first real sign-up: check in your SMTP2Go account that click tracking is off. Tracking replaces the links in emails with SMTP2Go's own, so SMTP2Go would see the links that give access to accounts, and they might not open the right page.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.

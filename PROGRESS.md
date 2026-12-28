@@ -731,3 +731,17 @@
   - The real email with an attachment is still open. The exact steps are under "Needs owner" in TASKS.md.
   - `RealEmailTest` takes the API key from an environment variable. ARCHITECTURE §8.1 says External Service Keys aren't environment variables. That still holds for the app: only this test does it, in your own shell. Its variables aren't in `.env.example`, so nobody is led to save the key in a file.
 - Reused: `Form`, `TextField`, `Panel`, `Dialog`, `ProtectedRoute`, `useSession`, `readProblem`, `IntegrationTest`, `TestLogin`.
+
+## 2026-12-28 — T11 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (351 backend tests and 1 skipped, 61 frontend tests). The Docker stack was rebuilt, V9 and V10 were applied to the development database, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - `user_account` and `one_use_link` (V9), and nine email templates (V10).
+  - `OneUseLinkService` creates and uses up links, `AccountEmailService` sends every email about accounts, and `UserAccountService` creates Users. Expired links are deleted every night.
+  - The backend now gets `NCM_DOMAIN`, and refuses to start if it isn't just a domain.
+- No endpoint uses these yet: T12 to T18 do. Which email goes to whom, and what a visitor sees if one can't be sent, is up to those tasks.
+- Tests send nothing: SMTP2Go is replaced in all of them. How the emails look in a real inbox is not checked. That is part of T20's inbox checks.
+- ⚠️ Owner:
+  - Please read the texts in `V10__create_account_email_templates.sql`. Admins can't edit templates until A2.7.
+  - Check that click tracking is off in SMTP2Go: see "Needs owner" in TASKS.md.
+  - The spec says that a new link cancels the old one only for password resets. Email changes and Admin invitations do it too, because that is safer. See the spec's §6.
+- Reused: `EmailService`, `SecretValue`, `Sha256`, `EmailAddresses`, `AccountName`, `TestLogin`, `TestAdmins`.

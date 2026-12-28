@@ -62,6 +62,9 @@ ncm:
     # Creates the first Admin (spec A2.2 AC1). Needed only while no Admin exists.
     email: ${NCM_FIRST_ADMIN_EMAIL:}
     password: ${NCM_FIRST_ADMIN_PASSWORD:}
+  site:
+    # The domain NCM is served on. Links in emails start with it.
+    domain: ${NCM_DOMAIN}
   # The email provider (spec A1.3 §3.3). Its API key is an External Service Key, not a setting.
   smtp2go:
     base-url: https://api.smtp2go.com/v3
