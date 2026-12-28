@@ -233,9 +233,10 @@ Allowed, restricted to this list:
 
 ## 8. Security
 
-- **Users** log in with email + password, plus 2FA (TOTP and email codes) when enabled. Only Users have passwords.
+- **Users** log in with email + password, plus 2FA (TOTP and email codes) when enabled.
+- **Admins** log in with their own accounts, separate from User accounts, so that a compromised everyday account never gives Admin rights (owner, 2026-12-28). An Admin who also uses NCM as an operator has a second, normal User account. 2FA is required for Admins. Only Users and Admins have passwords.
 - Sessions: server-side, stored with Spring Session JDBC, sent as `HttpOnly`, `Secure`, `SameSite=Lax` cookie. CSRF protection enabled (cookie-to-header pattern for the SPA).
-- **Station cookies:** unauthenticated participants act as a Station via a separate signed, `HttpOnly`, `Secure` cookie with no expiry. Each cookie maps to a server-side token record (station, created time, last used), so it can be revoked. Only **Admins** can revoke station tokens. The user can sign out (deletes their own token). Issuance rules live in the check-in spec.
+- **Station cookies:** unauthenticated participants act as a Station via a separate signed, `HttpOnly`, `Secure` cookie with no expiry (owner's business decision, 2026-12-28; don't shorten it). Browsers cap a cookie's life at about 400 days, so the app renews it on every visit. Each cookie maps to a server-side token record (station, created time, last used), so it can be revoked. Only **Admins** can revoke station tokens; the app also revokes one when a User rightfully claims its Station (spec A2.2 §3.4). The user can sign out (deletes their own token). Issuance rules live in the check-in spec.
 - Authorization checks live in services (or method security on service methods), never only in the frontend.
 - Passwords hashed with Spring Security's default `DelegatingPasswordEncoder`.
 - Never log personal data: emails, phone numbers, passwords, codes, locations.

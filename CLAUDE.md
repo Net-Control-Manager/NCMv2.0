@@ -58,7 +58,7 @@ Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:
 - Components render; logic goes in hooks. One component per file.
 - Styling: the component's own `.module.css`, using only tokens from `tokens.css`. No hard-coded colors/sizes, no inline styles, no `!important`. Day and Night mode must both work.
 - Never edit the generated `src/api/` folder.
-- Match `design/` files. If a design is missing or unclear, use existing components and log it in PROGRESS.md; don't invent a new visual style.
+- Match `design/` files. If the spec says you design a page, do so. Otherwise, if a design is missing or unclear, use existing components and log it in PROGRESS.md; don't invent a new visual style.
 
 **Security**
 - **Security comes first in every design decision** (owner's rule). When options differ in security, pick the more secure one or ask; never trade it away for convenience without the owner's approval.

@@ -8,7 +8,7 @@ NCM is a net logging app for amateur radio operators and emergency communication
 2) Ham Stations.  Ham stations are amateur radio operators who are participating in the net and whose actions are logged in NCM.  Ham stations have an FCC-issued callsign and are permanently in the database as a verified Ham station.  Ham stations may be given certain edit permissions in a given net.
 3) Non-Ham Stations.  Non-Ham stations are individuals participating in a net whose actions are logged in NCM, but are not licensed by the FCC.  Non-Ham stations may exist in a net log simply to acknowledge their existence at the incident, or they may also speak on the radio under the authority of another ham's license.  Non-Ham stations may be given certain edit permissions in a given net.
 4) Guests.  Guests are individuals who are not participating in a net but are browsing NCM.  Guests have zero access to edit any data on the app.
-5) Admins.  Admins have certain superuser access rights to administrate the app.
+5) Admins.  Admins have certain superuser access rights to administrate the app.  Admin accounts are separate from user accounts, so an admin who also operates nets has two accounts.
 
 ## Glossary (use these exact terms in code and UI)
 - **Net** - a session on an amateur radio frequency where radio operators connect and speak to each other, which is led by a Net Control Operator and activities are logged in a standardized format.  Nets may be initiated for emergency incidents, volunteer events, social chats, etc.  One event might have multiple nets if multiple teams of radio operators are working on separate tasks.

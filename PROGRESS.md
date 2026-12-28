@@ -501,3 +501,11 @@
 - Reused: `SecretValue` (T4), the template renderer (T5).
 - ROADMAP "Current Focus" is now A2.1 and A2.2.
 - ⚠️ Owner: Q8–Q13 in TASKS.md must be answered before A2 can be planned. A2.1 and A2.2 also have no acceptance criteria yet.
+
+## 2026-12-28 — Owner decisions for A2.1 and A2.2 (Q2, Q8–Q13)
+- Result: done (docs only).
+- Q8: the station cookie never expires. Q9: Admins are separate accounts from Users. Q10: unauthenticated licensees are identified by a token in their cookie, with no temporary User. Q11: the first Admin gets an initial password from an environment variable, and must change it and set up TOTP at first login. Q12: dependencies approved; the exact TOTP and QR libraries are named in the sprint plan. Q2 and Q13: the developing agent designs the pages and token values, and the owner adjusts them.
+- Q9 and Q8 overrule my recommendations. Don't reopen them.
+- Updated: ARCHITECTURE §8, DOMAIN, PRODUCT, specs A2.1 and A2.2, CLAUDE.md (design rule), TASKS.md.
+- Added while updating: browsers cap cookies at about 400 days, so "forever" needs a renewal on every visit; and only a hash of the token is stored.
+- Next: the owner's review of sprint A1.3 (`REVIEW.md`), then its fixes, then planning A2.1 + A2.2.

@@ -90,15 +90,11 @@ T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./
 - See "Needs owner" below.
 
 ## Needs owner
-- Q2: Real design token values (placeholders until then).
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
-- Planning A2.1 + A2.2 needs these answers (the build order, and code and link lifetimes, are decided; see the specs):
-  - Q8: How long does a station sign-in cookie last? Spec A2.2 §3.4 says 7 days; ARCHITECTURE §8 says no expiry. Recommended: 7 days, because a shorter life is safer; then update ARCHITECTURE.
-  - Q9: Are Admins separate accounts or Users with an Admin role? Spec A2.2 §3.1 lists separate Admin accounts; DOMAIN says a User is the only thing that can log in. Recommended: one User account type with a role, so there is one login to secure; then update DOMAIN and the spec.
-  - Q10: How do unauthenticated licensees work: a temporary User, or their own token record? Spec A2.2 §3.4 asks for a proposal, and ARCHITECTURE §8 already describes a token record per station. Recommended: the token record, because they have no password and no account.
-  - Q11: How does the first Admin get in? Admins must use 2FA, but email codes need the SMTP2Go keys, which only an Admin can enter. Recommended: the first Admin sets up an authenticator app (TOTP) at first login. Their initial password comes from an environment variable and must be changed at first login.
-  - Q12: Dependency approvals: Spring Security, Spring Session JDBC and Bean Validation starters, a TOTP library, and possibly a QR code library and the frontend form libraries named in ARCHITECTURE §1.
-  - Q13: UI designs for sign-up, login, password reset, 2FA, /account and the keys page. Only `signin-popup.png` exists in the A2 spec folder. Q2 (colours and spacing) belongs with this.
+- For the A2.1 + A2.2 sprint plan (all earlier questions are answered; the decisions are in the specs):
+  - Name the exact TOTP library and, if needed, QR code library for the owner to confirm.
+  - Propose whether one person may use the same email address for their User and their Admin account, and whether Admins get their own login page.
+  - Write acceptance criteria for A2.1 and A2.2; neither spec has any.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
