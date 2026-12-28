@@ -6,6 +6,7 @@ import com.ncm.app.dto.email.EmailDetails;
 import com.ncm.app.exception.BusinessRuleException;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /** What must be true of an email before it is logged and sent (spec A1.3 §7). */
@@ -14,6 +15,7 @@ final class OutgoingEmailRules {
   static final String RECIPIENT_MISSING = "EMAIL_RECIPIENT_MISSING";
   static final String BODY_MISSING = "EMAIL_BODY_MISSING";
   static final String LINE_BREAK = "EMAIL_HEADER_LINE_BREAK";
+  static final String ADDRESS_INVALID = "EMAIL_ADDRESS_INVALID";
   static final String ATTACHMENTS_TOO_LARGE = "EMAIL_ATTACHMENTS_TOO_LARGE";
 
   /**
@@ -22,12 +24,17 @@ final class OutgoingEmailRules {
    */
   static final long MAX_ATTACHMENT_BYTES = 36_000_000;
 
+  /** Not full email validation: only what keeps an entry from holding a second address. */
+  private static final Pattern SINGLE_ADDRESS =
+      Pattern.compile("[^\\s,;\"<>@]+@[^\\s,;\"<>@]+", Pattern.UNICODE_CHARACTER_CLASS);
+
   private OutgoingEmailRules() {}
 
   static void requireSendable(OutgoingEmail email) {
     requireRecipient(email.details());
     requireBody(email.body());
     requireSingleLineHeaders(email);
+    requireSingleAddresses(email.details());
     requireAttachmentsWithinLimit(email.details().attachments());
   }
 
@@ -60,6 +67,18 @@ final class OutgoingEmailRules {
     if (hasLineBreak) {
       throw new BusinessRuleException(
           LINE_BREAK, "Email addresses, subjects and file names can't contain line breaks.");
+    }
+  }
+
+  /** If SMTP2Go split an entry, a second person would get the email. */
+  private static void requireSingleAddresses(EmailDetails details) {
+    boolean areAllSingle =
+        Stream.of(details.to(), details.cc(), details.bcc())
+            .flatMap(List::stream)
+            .allMatch(entry -> SINGLE_ADDRESS.matcher(entry).matches());
+    if (!areAllSingle) {
+      throw new BusinessRuleException(
+          ADDRESS_INVALID, "Each recipient must be exactly one email address, without a name.");
     }
   }
 

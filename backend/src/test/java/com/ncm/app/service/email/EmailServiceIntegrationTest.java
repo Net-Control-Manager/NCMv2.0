@@ -29,6 +29,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -300,6 +302,64 @@ class EmailServiceIntegrationTest extends IntegrationTest {
         to(recipient),
         new EmailBody("Subject\r\nBcc: victim@example.org", null, "Hi"),
         "EMAIL_HEADER_LINE_BREAK");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "%s,other@example.org",
+        "%s, other@example.org",
+        "%s;other@example.org",
+        " ",
+        "",
+        "NCM <%s>",
+        "\"%s\"",
+        "@example.org",
+        "operator@",
+        "operator"
+      })
+  void refusesAnEntryThatIsNotExactlyOneAddress(String pattern) {
+    List<String> entry = List.of(pattern.replace("%s", recipient));
+    List<String> valid = List.of(recipient);
+
+    expectAddressRefused(new EmailDetails(entry, null, null, null, null, null));
+    expectAddressRefused(new EmailDetails(valid, entry, null, null, null, null));
+    expectAddressRefused(new EmailDetails(valid, null, entry, null, null, null));
+  }
+
+  @Test
+  void acceptsAnApostropheInAnAddressAndADisplayNameForTheSender() {
+    EmailDetails details =
+        new EmailDetails(
+            List.of("o'brien-" + recipient),
+            null,
+            null,
+            "NCM <ncm@example.org>",
+            "Net Control <reply@example.org>",
+            null);
+
+    UUID id = service.sendEmailBasic(details, TEXT);
+
+    assertThat(emailLogService.getEmailLog(id).status()).isEqualTo("SENT");
+  }
+
+  @Test
+  void AC15_oneBadAddressRefusesTheBatchBeforeAnythingIsSent() {
+    BulkEmailRequest request =
+        bulk(bulkRecipient("a", "K5AAA"), bulkRecipient("b@example.org,b", "K5BBB"));
+
+    assertThatThrownBy(() -> service.sendBulkEmailTemplate(request))
+        .isInstanceOfSatisfying(
+            BusinessRuleException.class,
+            exception -> assertThat(exception.getCode()).isEqualTo("EMAIL_ADDRESS_INVALID"));
+    assertThat(logsFor("a-" + recipient)).isEmpty();
+    verifyNoInteractions(smtp2GoClient);
+  }
+
+  private void expectAddressRefused(EmailDetails details) {
+    expectRefused(details, TEXT, "EMAIL_ADDRESS_INVALID");
+    assertThatThrownBy(() -> service.sendEmailBasic(details, TEXT))
+        .hasMessageNotContaining("example.org");
   }
 
   private void expectRefused(EmailDetails details, EmailBody body, String code) {
