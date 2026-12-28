@@ -18,8 +18,8 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A2 - Users, Stations, & Auth
 | Code | Feature                 | Status  | Notes |
 |------|-------------------------|---------|-------|
-| A2.1 | Spring Security Setup   | planned |       |
-| A2.2 | User Accounts           | planned |       |
+| A2.1 | Spring Security Setup   | specced |       |
+| A2.2 | User Accounts           | specced |       |
 | A2.3 | FCC License Data Import | planned |       |
 | A2.4 | FCC / Station Sync      | planned |       |
 | A2.5 | User Station Claim      | planned |       |
