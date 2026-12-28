@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { expectToFitAPhone } from '../fitsAPhone';
 import type { Inbox } from './inbox';
 import {
   askForLink,
@@ -97,6 +98,7 @@ test('AC14_twoMethodsAreOnAtOnceAndTurningTheAppOffLeavesTheOther', async ({ pag
   await enterCode(page, 'Code from your email', await inbox.nextCode(), 'Turn on');
   await expect(page.getByRole('heading', { name: 'Codes by email: on' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Authenticator app: on' })).toBeVisible();
+  await test.step('A2.1 AC22: the account page fits a phone', () => expectToFitAPhone(page));
 
   await page.getByRole('button', { name: 'Turn off app' }).click();
   await page.getByRole('button', { name: 'Turn off', exact: true }).click();

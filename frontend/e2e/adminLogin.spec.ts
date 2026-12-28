@@ -46,6 +46,22 @@ test('AC14_aForgedAddressDoesNotAvoidTheLoginPause', async ({ page }) => {
   );
 });
 
+test('A21_AC22_theLoginWorksByKeyboardAlone', async ({ page }) => {
+  await page.goto('/admin/login');
+  const password = page.getByLabel('Password');
+
+  await page.getByLabel('Email address').focus();
+  await page.keyboard.type(unknownEmail());
+  await page.keyboard.press('Tab');
+  await expect(password).toBeFocused();
+  await page.keyboard.type('a wrong password');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('alert')).toBeVisible();
+});
+
 test('tells the visitor to wait when nginx refuses more logins', async ({ page }) => {
   // The page nginx sends. Reaching the real limit would also block the other tests.
   await page.route('**/api/v1/admin/login', (route) =>

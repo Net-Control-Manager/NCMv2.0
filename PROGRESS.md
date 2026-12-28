@@ -923,3 +923,22 @@
   - A revoked station token is recorded by its ID. The token is deleted, so nobody can see later which callsign it had. If you want that, the record would have to hold the callsign.
   - The app can't change or delete a record. Someone with the database's own administrator password still can.
 - Reused: the append-only pattern of `external_service_key_change`, `AccountSessions`, the pattern of `EndpointProtectionTest`, `TestLogin`.
+
+## 2026-12-28 — T20 (sprint A2.1 + A2.2, final check)
+- Result: done, except the checks in a real inbox (TASKS.md, "Needs owner"). `./mvnw verify` green: 656 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- Bugs found and fixed:
+  - Postgres wrote the row's values into its log when a unique address was used twice at the same moment, and the full statement for any error. Its log now holds neither (`docker-compose.yml`). The new test found the address in the log before the fix.
+  - The browser's copy of the User's Night mode was removed only when the API answered after the logout. It is now removed at the logout itself. The new test failed without the fix. `theme.ts` moved from `app/theme/` to `lib/`, because a shared hook now uses it.
+- Log check (A2.1 AC21): the last test of `npm run e2e:setup` searches the logs of all containers (backend, nginx, Postgres, the setup steps) for every value that the browser tests used: passwords, 2FA and recovery codes, authenticator secrets, link tokens, session and CSRF tokens, key values, email addresses and phone numbers. None was found. The log of the development stack holds no value from `.env` and no email address.
+- Not covered by the log check: station tokens (no endpoint issues them; an integration test checks the backend's log), the log format of the production profile, and errors that no test causes. In the `dev` profile, unexpected errors are logged with their messages (ARCHITECTURE §8), which can hold personal data.
+- Criteria: a script listed the tests by criterion, and the doubtful ones were read. New tests: the logs (A2.1 AC21), a login after a real restart of the backend (A2.1 AC4), every public page, the keys page and the account page at 320 pixels in both modes, and the login by keyboard (A2.1 AC22). Suspending a User is now also tried on a real stack (A2.2 AC7).
+- Protection: a script listed all 39 endpoints with their access rules. Each matches the specs and the public list. The backend's security, login and account code was read as a whole. In the frontend, the session, theme, login and link code was read, but not every component.
+- ARCHITECTURE §9.2: the approved exception for the Night mode copy. Nothing else changed there.
+- No unused code, CSS classes, tokens, leftover files or TODOs from this sprint were found.
+- Statuses: A2.1 and A2.2 stay "in progress" in ROADMAP until the inbox checks and the first green CI run.
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox, production.
+- ⚠️ Owner:
+  - Decide before NCM goes public: with IPv6, someone can change address and avoid the login pause. Options and advice are in TASKS.md, "Needs owner", step 8.
+  - New follow-up: a login with the old password at the very moment of a password change can still start a session. Only accounts without 2FA are affected.
+  - DOMAIN and spec A2.2 differ on two points, both listed as A2.5 follow-ups: one or two Stations per User, and what happens to a temporary Station that has been in a net. DOMAIN was not changed.
+- Reused: the SMTP2Go stand-in, `callApi` and the steps of the browser tests, `useForgetLogin`.

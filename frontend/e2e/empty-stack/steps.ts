@@ -1,7 +1,8 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { expect, type Page } from '@playwright/test';
 import { Inbox } from './inbox';
+import { rememberCookies, rememberPrivate } from './privateValues';
 
 /** nginx allows 20 login and email requests at once, and then one every 2 seconds. */
 const TIME_FOR_FOUR_REQUESTS = 8_000;
@@ -16,7 +17,11 @@ export function newInbox() {
 }
 
 export function newPassword() {
-  return randomBytes(18).toString('base64');
+  return rememberPrivate(randomBytes(18).toString('base64'));
+}
+
+export function newPhoneNumber() {
+  return rememberPrivate(`+1 555 ${randomInt(1_000_000, 10_000_000).toString()}`);
 }
 
 export async function askForLink(page: Page, path: string, email: string) {
@@ -38,6 +43,7 @@ export async function signUp(page: Page, inbox: Inbox, password: string) {
   await askForLink(page, '/signup', inbox.address);
   const link = await inbox.nextLink();
   await page.goto(link);
+  await page.getByLabel('Phone number (optional)').fill(newPhoneNumber());
   await choosePassword(page, password, 'Create account');
   await expect(page.getByRole('dialog', { name: 'Protect your account' })).toBeVisible();
   return link;
@@ -58,4 +64,5 @@ export async function expectLoggedInAtHome(page: Page) {
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Log in' })).toBeHidden();
+  await rememberCookies(page);
 }

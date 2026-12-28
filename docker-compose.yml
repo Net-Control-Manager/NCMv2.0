@@ -17,6 +17,9 @@ x-backend: &backend
 services:
   postgres:
     image: postgis/postgis:18-3.7@sha256:7ef5be7f9886f2e5d47862ab9beb1f69e773e72d0148efaf77354784ed532142
+    # An error would otherwise quote the row and the statement in the log, with email addresses and
+    # role passwords (spec A2.1 AC21).
+    command: [postgres, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
       NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}

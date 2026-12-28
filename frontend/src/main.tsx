@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { client } from './api/client.gen';
 import { App } from './app/App';
-import { applyTheme, readFirstTheme } from './app/theme/theme';
+import { applyTheme, readFirstTheme } from './lib/theme';
 import { sendCsrfToken } from './lib/csrf';
 import { explainRateLimit } from './lib/rateLimit';
 import './app/theme/tokens.css';

@@ -2,7 +2,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { listKeyStatuses, logOut, startTotp } from '../api';
+import { getAccount, getSession, listKeyStatuses, logOut, startTotp } from '../api';
+import { readFirstTheme } from '../lib/theme';
 import { answer, visitorIs } from '../testing/mockedApi';
 import { createQueryClient } from './queryClient';
 import { routes } from './routes';
@@ -45,6 +46,23 @@ test('loggingOutForgetsWhatWasLoadedAndLeadsToTheLogin', async () => {
     expect(queryClient.getQueryData(['externalServiceKeys'])).toBeUndefined();
   });
   expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
+});
+
+test('AC18_loggingOutRemovesTheThemeOfTheAccountFromTheBrowserAtOnce', async () => {
+  visitorIs('USER');
+  vi.mocked(getAccount).mockResolvedValue(answer({ email: 'user@example.com', isDarkMode: true }));
+  open('/');
+  await waitFor(() => {
+    expect(readFirstTheme()).toBe('night');
+  });
+  vi.mocked(getSession).mockRejectedValue(new Error('offline'));
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+
+  await waitFor(() => {
+    expect(readFirstTheme()).toBe('day');
+  });
+  expect(localStorage).toHaveLength(0);
 });
 
 test('says so when the logout fails', async () => {

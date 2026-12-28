@@ -1,12 +1,24 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import type { AdminResponse } from '../../src/api';
+import type { AdminResponse, PagedModelUserResponse } from '../../src/api';
+import { expectToFitAPhone } from '../fitsAPhone';
 import { FIRST_ADMIN } from './firstAdmin';
-import { choosePassword, enterCode, newInbox, newPassword } from './steps';
+import { rememberCookies, rememberPrivate } from './privateValues';
+import {
+  choosePassword,
+  enterCode,
+  newInbox,
+  newPassword,
+  signUp,
+  waitForLoginLimit,
+} from './steps';
 import { readSecret, totpCode } from './totpCode';
 
 const KEYS_PAGE = '/admin/external-service-keys';
 const RECOVERY_CODE = /^([A-Z2-7]{4}-){3}[A-Z2-7]{4}$/;
+
+// Not made by the helpers in steps.ts, which remember their values themselves.
+for (const value of Object.values(FIRST_ADMIN)) rememberPrivate(value);
 
 async function enterPassword(page: Page, password: string) {
   await page.goto('/admin/login');
@@ -82,7 +94,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
     recoveryCodes = await page.getByRole('listitem').allTextContents();
     expect(recoveryCodes).toHaveLength(10);
-    for (const code of recoveryCodes) expect(code).toMatch(RECOVERY_CODE);
+    for (const code of recoveryCodes) expect(rememberPrivate(code)).toMatch(RECOVERY_CODE);
   });
 
   await test.step('a reload asks first, and then the Admin is logged in', async () => {
@@ -102,7 +114,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
 
   await test.step('A2.1 AC19: the Admin sets a key, and its value is never shown', async () => {
     await expect(apiKeyPanel(page).getByRole('status')).toHaveText('This key is not set.');
-    const value = `made-up-${randomUUID()}`;
+    const value = rememberPrivate(`made-up-${randomUUID()}`);
     await saveApiKey(page, value);
     await expectSavedAndForgotten(page, value);
   });
@@ -111,7 +123,10 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await senderAddressPanel(page).getByLabel('New value').fill('ncm@example.com');
     await senderAddressPanel(page).getByRole('button', { name: 'Save' }).click();
     await expect(senderAddressPanel(page).getByRole('status')).toHaveText(/^Saved\./);
+    await rememberCookies(page);
   });
+
+  await test.step('A2.1 AC22: the keys page fits a phone', () => expectToFitAPhone(page));
 
   await test.step('A2.2 AC6: an invited Admin sets up their account and is removed', async () => {
     const inbox = newInbox();
@@ -152,6 +167,21 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     expect(users.status()).toBe(200);
     expect(await users.json()).toMatchObject({ content: [], page: { totalElements: 0 } });
   });
+
+  await test.step('A2.2 AC7: suspending a User ends their login at once', async () => {
+    const inbox = newInbox();
+    const user = await newVisitor();
+    await waitForLoginLimit();
+    await signUp(user, inbox, newPassword());
+    expect((await user.request.get('/api/v1/account')).status()).toBe(200);
+
+    const search = await callApi(page, 'POST', 'users/search', { email: inbox.address });
+    const { content } = (await search.json()) as PagedModelUserResponse;
+    const id = content[0]?.id ?? '';
+    expect((await callApi(page, 'POST', `users/${id}/suspend`)).status()).toBe(200);
+    expect((await user.request.get('/api/v1/account')).status()).toBe(401);
+    expect((await callApi(page, 'POST', `users/${id}/unsuspend`)).status()).toBe(200);
+  });
   expect(browserErrors).toEqual([]);
 
   await test.step('A2.1 AC17: without a recent code, the page asks and then saves', async () => {
@@ -167,7 +197,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
         }),
       { times: 1 },
     );
-    const value = `made-up-${randomUUID()}`;
+    const value = rememberPrivate(`made-up-${randomUUID()}`);
     await saveApiKey(page, value);
     const dialog = page.getByRole('dialog', { name: "Confirm it's you" });
     await dialog.getByRole('button', { name: 'Use a recovery code' }).click();

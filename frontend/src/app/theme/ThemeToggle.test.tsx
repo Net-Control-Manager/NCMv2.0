@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { type AccountResponse, changePreferences, getAccount } from '../../api';
 import { answer, visitorIs } from '../../testing/mockedApi';
 import { renderWithQueryClient } from '../../testing/renderWithQueryClient';
-import { applyTheme, readFirstTheme, readSavedTheme } from './theme';
+import { applyTheme, readFirstTheme, readSavedTheme } from '../../lib/theme';
 import { ThemeToggle } from './ThemeToggle';
 
 vi.mock('../../api');

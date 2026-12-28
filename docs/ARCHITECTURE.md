@@ -282,6 +282,7 @@ Browser code (`src/`) is type-checked without Node types (`tsconfig.app.json`), 
 
 ### 9.2 State
 - **Server data:** TanStack Query is the only place server data is held. Components never copy server data into local or global state.
+  - **One exception (owner, 2026-12-28):** the browser may keep a copy of the User's Night mode setting, so the page doesn't flash light while it loads. The copy holds only `day` or `night`, the account's setting wins once it is loaded, and the copy is removed at logout. No other server data may be copied.
 - **Live updates:** WebSocket events update or invalidate the TanStack Query cache; components re-render from the cache.
 - **UI-only state** (open dialogs, selected tab, theme): component state, or Zustand only when shared across distant components.
 

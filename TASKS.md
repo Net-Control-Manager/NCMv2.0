@@ -36,23 +36,38 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T19a. Authenticator app after a password reset.** The next login needs the app or a recovery code. *(A2.2 AC24, changes AC12)*
 - [x] **T19b. Limit of emails per address**, for sign-up, password reset, 2FA codes and email changes. *(A2.2 AC25)*
 - [x] **T19c. Record of Admin actions**, with the Admin who did it. *(A2.2 AC26)*
-- [ ] **T20. Final check.** Log check (A2.1 AC21), docs, statuses, every criterion has a test.
+- [x] **T20. Final check.** Log check (A2.1 AC21), docs, statuses, every criterion has a test. The checks in a real inbox are **still open**: see "Needs owner". No automated test covers them, nor Safari, Firefox, a real phone or a screen reader (part of A2.1 AC22).
 
 ## Needs owner
-- After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
-- Now possible: log in as the first Admin at <https://localhost/admin/login> with the two `NCM_FIRST_ADMIN_` values in `.env`, complete the setup, then remove both lines from `.env`.
-- After that: you land on the External Service Keys page. Enter the real SMTP2Go API key (`api-` and 32 characters) and a sender address that is verified in your SMTP2Go account. T20's inbox checks need both.
-- **Open: one real email with an attachment** (A1.3 was tested only against a mock server). The app can't send a test email, so a test that runs only when asked sends it. It uses the app's own email code, and a database of its own that is deleted afterwards. It doesn't read the keys from the keys page, so type them once more. With Docker running, in Git Bash in the repository folder:
-  ```
-  read -rsp "API key: " NCM_REAL_EMAIL_API_KEY; echo
-  read -rp "Verified sender address: " NCM_REAL_EMAIL_SENDER
-  read -rp "Your own address: " NCM_REAL_EMAIL_RECIPIENT
-  export NCM_REAL_EMAIL_API_KEY NCM_REAL_EMAIL_SENDER NCM_REAL_EMAIL_RECIPIENT
-  ./mvnw -pl backend test -Dtest=RealEmailTest
-  unset NCM_REAL_EMAIL_API_KEY NCM_REAL_EMAIL_SENDER NCM_REAL_EMAIL_RECIPIENT
-  ```
-  Don't put these values in `.env` or another file. `BUILD SUCCESS` with `Skipped: 0` means SMTP2Go accepted the email. Then open the attachment `ncm-test.txt` in your inbox: it must read "This attachment arrived intact: é ✓ 73". If the test fails, its message gives SMTP2Go's reason.
-- Before the first real sign-up: check in your SMTP2Go account that click tracking is off. Tracking replaces the links in emails with SMTP2Go's own, so SMTP2Go would see the links that give access to accounts, and they might not open the right page.
+In this order. Steps 1 to 6 finish A2.1 and A2.2.
+
+1. **Save two keys.** Copy `NCM_CONFIG_ENCRYPTION_KEY` and `NCM_TOTP_ENCRYPTION_KEY` from `.env` to your password manager. Without them, the stored External Service Keys can't be read and nobody can log in with an authenticator app.
+2. **Complete the first Admin's setup.** Log in at <https://localhost/admin/login> with the two `NCM_FIRST_ADMIN_` values in `.env`, and save the recovery codes. Then remove both lines from `.env`.
+3. **Prepare SMTP2Go.** In your SMTP2Go account, verify a sender address and check that click tracking is off. Tracking replaces the links in emails, so SMTP2Go would see links that give access to accounts, and they might not open the right page. Then enter the API key and the sender address on the External Service Keys page, where you land after step 2.
+4. **Send one real email with an attachment.** NCM has no button for this, so a test sends it. It doesn't read the keys page, so type the values once more. With Docker running, in Git Bash in the repository folder:
+   ```
+   read -rsp "API key: " NCM_REAL_EMAIL_API_KEY; echo
+   read -rp "Verified sender address: " NCM_REAL_EMAIL_SENDER
+   read -rp "Your own address: " NCM_REAL_EMAIL_RECIPIENT
+   export NCM_REAL_EMAIL_API_KEY NCM_REAL_EMAIL_SENDER NCM_REAL_EMAIL_RECIPIENT
+   ./mvnw -pl backend test -Dtest=RealEmailTest
+   unset NCM_REAL_EMAIL_API_KEY NCM_REAL_EMAIL_SENDER NCM_REAL_EMAIL_RECIPIENT
+   ```
+   Don't put these values in `.env` or another file. `BUILD SUCCESS` with `Skipped: 0` means that SMTP2Go accepted the email. Then open the attachment `ncm-test.txt` in your inbox: it must read "This attachment arrived intact: é ✓ 73". If the test fails, its message gives SMTP2Go's reason.
+5. **Check the account emails in a real inbox.** Use two extra addresses that you can read, called A and B here (for example `name+a@…` and `name+b@…`). Address B can't sign up again after the last check. Open the links on this computer, because they lead to `localhost`.
+   - Sign-up: enter A at <https://localhost/signup>, open the link and choose a password.
+   - Email code: choose "Get codes by email" in the popup and enter the code. Log out, log in and use a new code.
+   - Password reset: log out, use "Forgot your password?" on the login page, open the link and choose a password. Log in again.
+   - Email change: on "Your account", change the address to B. A gets a notice, and B gets the link. Confirm it.
+   - Deletion: delete the account. B gets a notice.
+   - Admin password reset: use "Forgot your password?" at <https://localhost/admin/login>. The next Admin login still needs your authenticator app.
+   - Each email must arrive, look right and not be in the spam folder. Then check the email log. Every link and code must read `[hidden]`:
+     ```
+     docker compose exec postgres psql -U postgres ncm -c "SELECT template_key, status, text_body FROM ncm.email_log ORDER BY created_at DESC LIMIT 15"
+     ```
+6. **Push, and check that CI is green.** Then make the CI check required on `main`, and set A1.1 and A1.2 to done in ROADMAP (AC13 of A1). If steps 4 and 5 went well too, set A2.1 and A2.2 to done.
+7. **Look at the design and the texts** of the new pages and emails (spec A2.2 §3.2). Every colour, size and space is in `tokens.css`.
+8. **Decide before NCM goes public: the login pause and IPv6.** The pause counts wrong passwords per internet address (A2.1 AC14). With IPv6, one home connection usually has a huge number of addresses, so someone can change address after every 5 guesses and avoid the pause. nginx's limit has the same gap. Options: (a) count all IPv6 addresses of one connection (the first 64 bits) as one, or (b) keep single addresses. Recommended: (a). People on the same connection would then share a pause for the same account, as they already do with IPv4. It changes nothing for IPv4.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
@@ -72,9 +87,11 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
 - Production deployment: `docker-compose.prod.yml` was rehearsed locally with a self-signed certificate (2026-12-28). It has never run on the server with a real domain and certificate.
 - Production deployment: check that nginx sees each visitor's real address, over IPv4 and IPv6. If Docker shows them all as one address, the login pause and the login limit apply to everyone together (A2.1 AC14).
+- Before NCM goes public: a login with the old password that is being checked at the very moment of a password change or reset can still start a session. It matters only for accounts without 2FA, and the time for it is a fraction of a second. A fix needs a number in the account that goes up with each new password and is compared with the session.
 - A2.5: issue callsign tokens with `StationTokenService.signIn` after checking who may use the callsign, and limit how often that endpoint can be called. Build the home page sign-in popup (`signin-popup.png`) and a sign-out button for stations, call `endAll` when a User claims a Station, and link tokens to Stations.
 - A2.5: decide what a callsign sign-in does while a User or Admin is logged in in the same browser.
 - A2.5: DOMAIN links a User to one Station, but spec A2.2 lists a Ham and a GMRS Station. Decide which.
+- A2.5: spec A2.2 §3.4 erases a temporary Station when its token ends, but in DOMAIN each timeline entry names its Station and is never changed or deleted. Decide what happens to a temporary Station that has been in a net.
 - A2.7: pages for the Admin endpoints from T18 (Admins, Users, station tokens). Until then, Admins are invited through the API.
 - A2.7, **before NCM goes public** (owner's decision, 2026-12-28): an Admin can turn off the authenticator app of a User who lost both the app and the recovery codes. The Admin first checks who the User is and needs a 2FA code from the last 10 minutes. The User's sessions end, the User is told by email, and the action is recorded with the Admin who did it.
 - A2.7: a page for the record of Admin actions (A2.2 AC26). It joins two tables: `admin_action` in `ncm`, and `external_service_key_change` in `ncm_config`. Until then they can only be read in the database.

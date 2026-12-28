@@ -46,6 +46,9 @@ From the repository root:
    password, enter their name and set up an authenticator app. **Remove both lines from `.env` once
    the Admin exists**: they aren't needed or read again.
 
+   After the setup, the Admin lands on the External Service Keys page. Enter the SMTP2Go API key and a
+   sender address that is verified there. Until then NCM can't send emails, so nobody can sign up.
+
    Set `POSTGRES_PASSWORD` before the first start, and don't change it afterwards: the database keeps
    the one it was created with. The other database passwords are applied again on every start.
 
@@ -89,8 +92,10 @@ The first Admin's setup can be done only once per database, so `npm run e2e:setu
 development stack. It starts a second Compose project, `ncm-setup-test`, with an empty database and
 an Admin of its own, on ports 8443 and 8025 (which must be free), and removes that project and its
 database afterwards. That stack never contacts SMTP2Go: a small stand-in takes its emails, and the
-tests read them there. It needs your `.env`, but doesn't change it. The development stack can keep running. If
-a run is interrupted, the next one removes what was left.
+tests read them there. The last test searches the logs of all containers for every password, code,
+token, email address and phone number that the others used. It needs your `.env`, but doesn't change
+it. The development stack can keep running. If a run is interrupted, the next one removes what was
+left.
 
 After changing an endpoint, run `./mvnw verify`, or `./mvnw -pl backend test` followed by
 `npm run generate-api` in `frontend`, to update the generated API client, and commit the

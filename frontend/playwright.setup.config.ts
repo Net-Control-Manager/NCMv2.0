@@ -21,5 +21,6 @@ export default defineConfig({
       dependencies: ['admin-setup'],
       use: devices['Desktop Chrome'],
     },
+    { name: 'logs', testMatch: 'logs.spec.ts', dependencies: ['accounts'] },
   ],
 });

@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { rememberPrivate } from './privateValues';
 
 interface Email {
   to: string[];
@@ -12,7 +13,7 @@ export class Inbox {
   private read = 0;
 
   constructor(address: string) {
-    this.address = address;
+    this.address = rememberPrivate(address);
   }
 
   /** Waits, because NCM sends most emails after it has answered. */
@@ -30,12 +31,13 @@ export class Inbox {
   async nextLink() {
     const { text_body: body } = await this.nextEmail();
     const { pathname, hash } = new URL(/https:\S+#\S+/.exec(body)?.[0] ?? '');
+    rememberPrivate(hash.slice(1));
     return pathname + hash;
   }
 
   async nextCode() {
     const { text_body: body } = await this.nextEmail();
-    return /\b\d{6}\b/.exec(body)?.[0] ?? '';
+    return rememberPrivate(/\b\d{6}\b/.exec(body)?.[0] ?? '');
   }
 
   private async emails() {

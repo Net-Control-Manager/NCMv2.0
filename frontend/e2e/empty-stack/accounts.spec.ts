@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { FIRST_ADMIN } from './firstAdmin';
 import { Inbox } from './inbox';
+import { compose } from './stack';
 import {
   askForLink,
   choosePassword,
@@ -159,6 +160,22 @@ test('AC8_AC10_aUserDeclines2faAndASecondSignUpLooksTheSame', async ({ page }) =
 
   await askForLink(page, '/signup', inbox.address);
   expect((await inbox.nextEmail()).subject).toBe('You already have a Net Control Manager account');
+});
+
+test('A21_AC4_aLoginSurvivesARestartOfTheBackend', async ({ page }) => {
+  // The backend needs some time to start again.
+  test.slow();
+  await signUp(page, newInbox(), newPassword());
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expectLoggedInAtHome(page);
+
+  compose('restart', 'backend');
+
+  await expect(async () => {
+    expect((await page.request.get('/api/v1/account')).status()).toBe(200);
+  }).toPass({ timeout: 60_000 });
+  await page.reload();
+  await expectLoggedInAtHome(page);
 });
 
 test('AC13_anAdminResetsTheirPasswordAndStillOwesACode', async ({ page }) => {

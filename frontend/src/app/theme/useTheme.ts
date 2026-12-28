@@ -10,7 +10,7 @@ import {
   saveAccountTheme,
   saveTheme,
   type Theme,
-} from './theme';
+} from '../../lib/theme';
 
 /**
  * A logged-in User has the theme of their account on every device (spec A2.2 AC18). The browser's
