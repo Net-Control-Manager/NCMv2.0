@@ -5,6 +5,7 @@ import com.ncm.app.model.StoredExternalServiceKey;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -24,8 +25,8 @@ public class ExternalServiceKeyRepository {
               updated_at = EXCLUDED.updated_at
         RETURNING key_name, updated_at
       )
-      INSERT INTO external_service_key_change (key_name, changed_at)
-      SELECT key_name, updated_at FROM saved
+      INSERT INTO external_service_key_change (key_name, changed_at, admin_id)
+      SELECT key_name, updated_at, :adminId FROM saved
       """;
 
   private static final String SELECT_KEYS =
@@ -37,13 +38,15 @@ public class ExternalServiceKeyRepository {
     this.jdbcClient = configDatabase.jdbcClient();
   }
 
-  public void saveKeyAndAuditRow(StoredExternalServiceKey key) {
+  /** Records the Admin who made the change in the audit row. */
+  public void saveKeyAndAuditRow(StoredExternalServiceKey key, UUID adminId) {
     jdbcClient
         .sql(SAVE_KEY_AND_AUDIT_ROW)
         .param("keyName", key.keyName())
         .param("nonce", key.nonce())
         .param("ciphertext", key.ciphertext())
         .param("updatedAt", Timestamp.from(key.updatedAt()))
+        .param("adminId", adminId)
         .update();
   }
 

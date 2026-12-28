@@ -5,9 +5,14 @@ import com.ncm.app.config.security.AccountSessions;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.Duration;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.session.web.http.SessionRepositoryFilter;
 import org.springframework.stereotype.Component;
@@ -34,12 +39,48 @@ public class TestLogin {
 
   /** Like {@link #signIn}, with the second login step done just now. */
   public Cookie signInWithCode(AccountName account) throws Exception {
-    return responseTo(
-            () -> {
-              accountSessions.signIn(account);
-              accountSessions.addCodeFactor();
+    return responseToSignInWithCode(account, () -> {}).getCookie(SESSION_COOKIE);
+  }
+
+  /** Runs something as this account, fully logged in just now. Afterwards nobody is logged in. */
+  public void runWithCode(AccountName account, Runnable action) throws Exception {
+    responseToSignInWithCode(account, action);
+  }
+
+  /** Like {@link #runWithCode}, but the account still owes the second login step. */
+  public void runWithoutCode(AccountName account, Runnable action) throws Exception {
+    responseTo(() -> {
+      accountSessions.signIn(account);
+      action.run();
+    });
+  }
+
+  /** Like {@link #signInWithCode}, but the code was entered this long ago. */
+  public Cookie signInWithOldCode(AccountName account, Duration age) throws Exception {
+    return responseToSignInWithCode(account, () -> ageCode(age)).getCookie(SESSION_COOKIE);
+  }
+
+  private MockHttpServletResponse responseToSignInWithCode(AccountName account, Runnable next)
+      throws Exception {
+    return responseTo(() -> {
+      accountSessions.signIn(account);
+      accountSessions.addCodeFactor();
+      next.run();
+    });
+  }
+
+  /** The stored session holds this same context object, and is saved at the end of the request. */
+  private static void ageCode(Duration age) {
+    SecurityContext context = SecurityContextHolder.getContext();
+    GrantedAuthority oldCode =
+        FactorGrantedAuthority.withFactor("CODE").issuedAt(Instant.now().minus(age)).build();
+    context.setAuthentication(
+        context.getAuthentication().toBuilder()
+            .authorities(authorities -> {
+              authorities.removeIf(factor -> oldCode.getAuthority().equals(factor.getAuthority()));
+              authorities.add(oldCode);
             })
-        .getCookie(SESSION_COOKIE);
+            .build());
   }
 
   public MockHttpServletResponse responseToSignIn(AccountName account, Cookie... cookies)

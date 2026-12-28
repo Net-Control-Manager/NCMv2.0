@@ -20,7 +20,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T8. Admin login and setup pages**, with a browser test. *(A2.2 AC2, AC4)*
 
 **Step 3: External Service Keys (A2.1)**
-- [ ] **T9. Keys endpoint.** Admin check, recent 2FA, Admin in the audit. *(AC16, AC17, AC18)*
+- [x] **T9. Keys endpoint.** Admin check, recent 2FA, Admin in the audit. *(AC16, AC17, AC18)*
 - [ ] **T10. Keys page.** Then the owner enters the real keys and one real email with an attachment is sent. *(AC17, AC19)*
 
 **Step 4: The rest of A2.2**

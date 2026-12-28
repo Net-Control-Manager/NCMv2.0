@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { CompleteSetupData, CompleteSetupResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, LogInAdminData, LogInAdminResponses, LogOutData, LogOutResponses, StartTotpData, StartTotpResponses } from './types.gen';
+import type { CompleteSetupData, CompleteSetupResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogOutData, LogOutResponses, StartTotpData, StartTotpResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -18,6 +18,15 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
+export const updateKey = <ThrowOnError extends boolean = true>(options: Options<UpdateKeyData, ThrowOnError>): RequestResult<UpdateKeyResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateKeyResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/external-service-keys/{name}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const startTotp = <ThrowOnError extends boolean = true>(options?: Options<StartTotpData, ThrowOnError>): RequestResult<StartTotpResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StartTotpResponses, unknown, ThrowOnError>({ url: '/api/v1/admin-setup/totp', ...options });
 
 export const completeSetup = <ThrowOnError extends boolean = true>(options: Options<CompleteSetupData, ThrowOnError>): RequestResult<CompleteSetupResponses, unknown, ThrowOnError> => (options.client ?? client).post<CompleteSetupResponses, unknown, ThrowOnError>({
@@ -32,6 +41,8 @@ export const completeSetup = <ThrowOnError extends boolean = true>(options: Opti
 export const getSystemInfo = <ThrowOnError extends boolean = true>(options?: Options<GetSystemInfoData, ThrowOnError>): RequestResult<GetSystemInfoResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSystemInfoResponses, unknown, ThrowOnError>({ url: '/api/v1/system/info', ...options });
 
 export const getSession = <ThrowOnError extends boolean = true>(options?: Options<GetSessionData, ThrowOnError>): RequestResult<GetSessionResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSessionResponses, unknown, ThrowOnError>({ url: '/api/v1/session', ...options });
+
+export const listKeyStatuses = <ThrowOnError extends boolean = true>(options?: Options<ListKeyStatusesData, ThrowOnError>): RequestResult<ListKeyStatusesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListKeyStatusesResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/external-service-keys', ...options });
 
 export const logInAdmin = <ThrowOnError extends boolean = true>(options: Options<LogInAdminData, ThrowOnError>): RequestResult<LogInAdminResponses, unknown, ThrowOnError> => (options.client ?? client).post<LogInAdminResponses, unknown, ThrowOnError>({
     ...urlSearchParamsBodySerializer,

@@ -4,6 +4,16 @@ export type ClientOptions = {
     baseUrl: 'http://localhost' | (string & {});
 };
 
+export type UpdateExternalServiceKeyRequest = {
+    value: string;
+};
+
+export type ExternalServiceKeyStatusResponse = {
+    name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS';
+    isSet: boolean;
+    updatedAt?: string;
+};
+
 export type TotpSetupResponse = {
     secret: string;
     setupUri: string;
@@ -29,6 +39,24 @@ export type SessionResponse = {
     visitor: 'GUEST' | 'USER' | 'ADMIN';
     owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
 };
+
+export type UpdateKeyData = {
+    body: UpdateExternalServiceKeyRequest;
+    path: {
+        name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS';
+    };
+    query?: never;
+    url: '/api/v1/admin/external-service-keys/{name}';
+};
+
+export type UpdateKeyResponses = {
+    /**
+     * OK
+     */
+    200: ExternalServiceKeyStatusResponse;
+};
+
+export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
 
 export type StartTotpData = {
     body?: never;
@@ -93,6 +121,22 @@ export type GetSessionResponses = {
 };
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type ListKeyStatusesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/external-service-keys';
+};
+
+export type ListKeyStatusesResponses = {
+    /**
+     * OK
+     */
+    200: Array<ExternalServiceKeyStatusResponse>;
+};
+
+export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
 
 export type LogInAdminData = {
     body: {

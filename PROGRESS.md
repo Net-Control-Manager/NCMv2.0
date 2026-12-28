@@ -698,3 +698,18 @@
   - There is no "Log out" button yet. An Admin's login ends by itself (A2.1 AC5).
   - The build now warns that the JavaScript file is larger than 500 kB. It's only a warning.
 - Reused: `Form`, `TextField`, `Panel`, `Dialog`, `useSchemaForm`, `useSession`, `readProblem`.
+
+## 2026-12-28 — T9 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (309 backend tests, 48 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - `GET /api/v1/admin/external-service-keys` and `PUT /api/v1/admin/external-service-keys/{name}`. No answer contains a value.
+  - `ExternalServiceKeyService` checks the caller itself: a fully logged-in Admin to list, and a code from the last 10 minutes to change a key.
+  - The audit table has `admin_id` (V3 in `ncm_config`), taken from the session.
+- Changed tests: the existing key and email tests now change keys as a logged-in Admin. Every email in them is still sent with nobody logged in, so they also show that sending needs no Admin. The audit test expects the extra column. No check was removed.
+- Proved, by breaking `ExternalServiceKeyService` on purpose and restoring it (same checksum afterwards):
+  - Without both checks, 3 tests fail: `AC16_theServiceItselfRefusesEveryoneButAFullyLoggedInAdmin`, `AC17_changingAKeyNeedsACodeFromTheLast10Minutes` and the endpoint list test (AC7).
+  - With only the Admin check on changing a key, `AC17_changingAKeyNeedsACodeFromTheLast10Minutes` fails.
+- Checked in a throwaway PostgreSQL container: V3 keeps an old audit row without an Admin, refuses a new one, and survives a dump and restore.
+- Checked on the real stack: V3 was applied, and a guest gets 401. Changing a key there as an Admin was not tried, because the owner's first Admin still waits for its setup. T10's browser test covers it.
+- The "until then" note in ARCHITECTURE §6 and the key follow-ups in TASKS.md were already removed in T0, so neither needed a change.
+- Reused: `AccessRules`, `AccountSessions.currentAccount()`, `SecretValue`, `TestLogin`.

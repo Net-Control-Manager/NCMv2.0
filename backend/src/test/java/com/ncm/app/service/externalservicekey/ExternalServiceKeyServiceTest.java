@@ -47,7 +47,7 @@ class ExternalServiceKeyServiceTest {
         .isInstanceOf(BusinessRuleException.class)
         .extracting("code")
         .isEqualTo("EXTERNAL_SERVICE_KEY_BLANK");
-    verify(repository, never()).saveKeyAndAuditRow(any());
+    verify(repository, never()).saveKeyAndAuditRow(any(), any());
   }
 
   @Test
@@ -59,7 +59,7 @@ class ExternalServiceKeyServiceTest {
         .hasMessageNotContaining("api-pasted")
         .extracting("code")
         .isEqualTo("EXTERNAL_SERVICE_KEY_INVALID");
-    verify(repository, never()).saveKeyAndAuditRow(any());
+    verify(repository, never()).saveKeyAndAuditRow(any(), any());
   }
 
   @Test

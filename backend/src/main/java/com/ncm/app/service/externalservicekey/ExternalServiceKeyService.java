@@ -2,6 +2,8 @@ package com.ncm.app.service.externalservicekey;
 
 import com.ncm.app.config.SecretEncryption;
 import com.ncm.app.config.SecretEncryption.EncryptedValue;
+import com.ncm.app.config.security.AccountName;
+import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dao.ExternalServiceKeyRepository;
 import com.ncm.app.dto.ExternalServiceKeyName;
 import com.ncm.app.dto.ExternalServiceKeyStatusResponse;
@@ -16,11 +18,12 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 /**
- * The only way to read or change External Service Keys (spec A1.3 §3.2). Keeping every access here
- * lets A2.1 add the Admin check in one place, and a "recent 2FA" check can follow there later.
+ * The only way to read or change External Service Keys (spec A1.3 §3.2). Every access goes through
+ * here, so the checks on who is asking are in one place.
  *
  * <p>No {@code @Transactional}: the keys live in {@code ncm_config}, and each write is one
  * statement.
@@ -37,8 +40,13 @@ public class ExternalServiceKeyService {
   private final ExternalServiceKeyRepository externalServiceKeyRepository;
   private final SecretEncryption externalServiceKeyEncryption;
 
-  /** Stores the key encrypted and audits the change (A1.3 AC4, AC7). Takes effect at once (AC6). */
-  public void updateKey(ExternalServiceKeyName name, SecretValue value) {
+  /**
+   * Stores the key encrypted and audits the change with the logged-in Admin (A1.3 AC4, AC7; A2.1
+   * AC17, AC18). Takes effect at once (A1.3 AC6).
+   */
+  @PreAuthorize("@accessRules.adminWithRecentCode()")
+  public ExternalServiceKeyStatusResponse updateKey(
+      ExternalServiceKeyName name, SecretValue value) {
     if (value.value().isBlank()) {
       throw new BusinessRuleException(KEY_BLANK, "An External Service Key can't be blank.");
     }
@@ -47,13 +55,20 @@ public class ExternalServiceKeyService {
           KEY_INVALID, "An External Service Key can't contain line breaks or control characters.");
     }
     EncryptedValue encrypted = externalServiceKeyEncryption.encrypt(name.name(), value.value());
-    externalServiceKeyRepository.saveKeyAndAuditRow(
+    StoredExternalServiceKey stored =
         new StoredExternalServiceKey(
-            name.name(), encrypted.nonce(), encrypted.ciphertext(), Instant.now()));
+            name.name(), encrypted.nonce(), encrypted.ciphertext(), Instant.now());
+    AccountName admin = AccountSessions.currentAccount().orElseThrow();
+    externalServiceKeyRepository.saveKeyAndAuditRow(stored, admin.id());
     log.info("External Service Key {} updated", name);
+    return keyStatus(name, stored);
   }
 
-  /** Reads the current value on every call, so a changed key needs no restart (A1.3 AC6). */
+  /**
+   * For services that call an external service, never for an endpoint. It has no Admin check,
+   * because the app also sends emails when no Admin is logged in. Reads the current value on every
+   * call, so a changed key needs no restart (A1.3 AC6).
+   */
   public SecretValue requireKeyValue(ExternalServiceKeyName name) {
     StoredExternalServiceKey stored =
         externalServiceKeyRepository
@@ -66,6 +81,7 @@ public class ExternalServiceKeyService {
   }
 
   /** Lists every allowed key with whether it is set, never its value (A1.3 AC7). */
+  @PreAuthorize("@accessRules.admin()")
   public List<ExternalServiceKeyStatusResponse> listKeyStatuses() {
     Map<String, StoredExternalServiceKey> storedByName =
         externalServiceKeyRepository.findAllKeys().stream()
