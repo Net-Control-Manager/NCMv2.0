@@ -21,10 +21,12 @@ class AdminLoginProvider extends PasswordLoginProvider {
     this.adminAccountRepository = adminAccountRepository;
   }
 
+  /** Leaves out removed Admins, and invited ones who have no password yet (spec A2.2 AC6). */
   @Override
   Optional<UserDetails> findAccount(String email) {
     return adminAccountRepository
-        .findByEmail(email)
+        .findActiveByEmail(email)
+        .filter(admin -> admin.getPasswordHash() != null)
         .map(admin -> toUserDetails(admin.getId(), admin.getPasswordHash()));
   }
 }

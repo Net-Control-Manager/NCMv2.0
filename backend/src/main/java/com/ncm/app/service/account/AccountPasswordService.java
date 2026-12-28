@@ -21,8 +21,8 @@ public class AccountPasswordService {
   private final LoginPauseService loginPauseService;
 
   /**
-   * Leaves out Users who are suspended or deleted, and Admins who haven't completed their setup:
-   * those must log in with the password they were given (AC2).
+   * Leaves out Users who are suspended or deleted, removed Admins, and Admins who haven't completed
+   * their setup: those need the password they were given (AC2) or a new invitation (AC6).
    */
   @Transactional(readOnly = true)
   public Optional<AccountName> findResettableAccount(AccountKind kind, String email) {
@@ -46,7 +46,7 @@ public class AccountPasswordService {
     String holder = oneUseLinkService.useLink(LinkPurpose.PASSWORD_RESET, linkToken).holder();
     AccountName account = AccountName.parse(holder);
     String email = getEmail(account);
-    if (findResettableAccount(account.kind(), email).isEmpty()) {
+    if (!findResettableAccount(account.kind(), email).equals(Optional.of(account))) {
       throw OneUseLinkService.linkInvalid();
     }
     changePassword(account, passwordHash);

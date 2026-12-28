@@ -16,30 +16,54 @@ public class AdminAccount {
   @Id private UUID id;
 
   private String email;
+
+  /** Null until an invited Admin opens the link. */
   private String passwordHash;
+
+  /** False while the password is the first Admin's initial one, which someone else may know. */
+  private boolean isPasswordChosen;
 
   private String firstName;
   private String lastName;
+
+  /** Optional. */
+  private String phoneNumber;
+
+  private boolean isDeleted;
 
   /** An object, not a number, so that Spring Data sees a new account by its missing version. */
   @Version private Long version;
 
   protected AdminAccount() {}
 
-  /** Expects the address as {@code EmailAddresses.normalize} writes it. */
+  /**
+   * Expects the address as {@code EmailAddresses.normalize} writes it.
+   *
+   * @param passwordHash of an initial password, or null for an invited Admin
+   */
   public AdminAccount(String email, String passwordHash) {
     this.id = UUID.randomUUID();
     this.email = email;
     this.passwordHash = passwordHash;
   }
 
+  /** To one that the Admin chose. */
   public void changePassword(String passwordHash) {
     this.passwordHash = passwordHash;
+    this.isPasswordChosen = true;
   }
 
-  public void completeSetup(String firstName, String lastName, String passwordHash) {
+  public void changeName(String firstName, String lastName) {
     this.firstName = firstName;
     this.lastName = lastName;
-    this.passwordHash = passwordHash;
+  }
+
+  /** Null removes the number. */
+  public void changePhoneNumber(String phoneNumber) {
+    this.phoneNumber = phoneNumber;
+  }
+
+  public void markDeleted() {
+    this.isDeleted = true;
   }
 }

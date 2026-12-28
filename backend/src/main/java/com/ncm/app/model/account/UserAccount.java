@@ -66,4 +66,16 @@ public class UserAccount {
   public void markDeleted() {
     this.isDeleted = true;
   }
+
+  public void restore() {
+    this.isDeleted = false;
+  }
+
+  public void suspend() {
+    this.isSuspended = true;
+  }
+
+  public void unsuspend() {
+    this.isSuspended = false;
+  }
 }

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
+import type { AdminResponse } from '../../src/api';
 import { FIRST_ADMIN } from './firstAdmin';
+import { choosePassword, enterCode, newInbox, newPassword } from './steps';
 import { readSecret, totpCode } from './totpCode';
 
 const KEYS_PAGE = '/admin/external-service-keys';
@@ -28,6 +30,17 @@ function apiKeyPanel(page: Page) {
 async function saveApiKey(page: Page, value: string) {
   await apiKeyPanel(page).getByLabel('New value').fill(value);
   await apiKeyPanel(page).getByRole('button', { name: 'Save' }).click();
+}
+
+/** As a page does it. The Admin pages that will use these endpoints come in A2.7. */
+async function callApi(page: Page, method: string, path: string, data?: object) {
+  const cookies = await page.context().cookies();
+  const token = cookies.find(({ name }) => name === 'XSRF-TOKEN')?.value ?? '';
+  return page.request.fetch(`/api/v1/admin/${path}`, {
+    method,
+    data,
+    headers: { 'X-XSRF-TOKEN': token },
+  });
 }
 
 async function expectSavedAndForgotten(page: Page, value: string) {
@@ -98,6 +111,46 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await senderAddressPanel(page).getByLabel('New value').fill('ncm@example.com');
     await senderAddressPanel(page).getByRole('button', { name: 'Save' }).click();
     await expect(senderAddressPanel(page).getByRole('status')).toHaveText(/^Saved\./);
+  });
+
+  await test.step('A2.2 AC6: an invited Admin sets up their account and is removed', async () => {
+    const inbox = newInbox();
+    const password = newPassword();
+    const invitation = { email: inbox.address };
+    expect((await callApi(page, 'POST', 'admins/invitations', invitation)).status()).toBe(202);
+    const invited = await newVisitor();
+
+    await invited.goto(await inbox.nextLink());
+    await expect(invited).toHaveURL('/admin/invitation');
+    await choosePassword(invited, password, 'Continue');
+    await expect(invited).toHaveURL('/admin/login');
+    await expect(invited.getByLabel('New password')).toHaveCount(0);
+    await invited.getByLabel('First name').fill('Invited');
+    await invited.getByLabel('Last name').fill('Admin');
+    const invitedSecret = await readSecret(invited);
+    await enterCode(invited, 'Code from your app', totpCode(invitedSecret), 'Finish setup');
+    await invited.getByRole('button', { name: 'I saved these codes' }).click();
+    await expect(invited).toHaveURL(KEYS_PAGE);
+
+    const admins = (await (await callApi(page, 'GET', 'admins')).json()) as AdminResponse[];
+    const id = admins.find(({ email }) => email === inbox.address)?.id ?? '';
+    const newAddress = newInbox();
+    const change = { newEmail: newAddress.address };
+    expect((await callApi(page, 'POST', `admins/${id}/email-change`, change)).status()).toBe(202);
+    await invited.goto(await newAddress.nextLink());
+    await invited.getByRole('button', { name: 'Confirm new address' }).click();
+    await expect(
+      invited.getByRole('heading', { name: 'Your email address is changed' }),
+    ).toBeVisible();
+
+    expect((await callApi(page, 'DELETE', `admins/${id}`)).status()).toBe(204);
+    expect(await adminEndpointStatus(invited)).toBe(401);
+  });
+
+  await test.step('A2.2 AC7: an Admin searches Users', async () => {
+    const users = await callApi(page, 'POST', 'users/search?size=5', { email: 'nobody' });
+    expect(users.status()).toBe(200);
+    expect(await users.json()).toMatchObject({ content: [], page: { totalElements: 0 } });
   });
   expect(browserErrors).toEqual([]);
 

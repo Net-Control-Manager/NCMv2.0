@@ -1,45 +1,24 @@
 import { z } from 'zod';
-import type { CompleteAdminSetupRequest } from '../../../api';
-import { AuthenticatorAppSetup } from './AuthenticatorAppSetup';
+import type { AdminSetupResponse, CompleteAdminSetupRequest } from '../../../api';
 import { Form } from '../../../components/Form';
-import { NewPasswordFields } from '../../../components/NewPasswordFields';
-import { TextField } from '../../../components/TextField';
-import { TotpCodeField } from '../../../components/TotpCodeField';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
-import { codeRule, newPasswordSchema } from '../../../lib/formRules';
+import { adminSetupRules } from '../adminSetupRules';
+import { AdminSetupFields } from './AdminSetupFields';
 
-const schema = newPasswordSchema.safeExtend({
-  firstName: z.string().trim().min(1, 'Enter your first name.'),
-  lastName: z.string().trim().min(1, 'Enter your last name.'),
-  code: codeRule,
-});
+const schema = z.object(adminSetupRules);
 
-interface AdminSetupFormProps {
+export interface AdminSetupFormProps {
+  setup: AdminSetupResponse;
   onSubmit: (request: CompleteAdminSetupRequest) => Promise<unknown>;
 }
 
-export function AdminSetupForm({ onSubmit }: AdminSetupFormProps) {
-  const form = useSchemaForm(schema, {
-    newPassword: '',
-    repeatedPassword: '',
-    firstName: '',
-    lastName: '',
-    code: '',
-  });
+/** For an invited Admin, who chose their password on the page of the invitation link. */
+export function AdminSetupForm({ setup, onSubmit }: AdminSetupFormProps) {
+  const form = useSchemaForm(schema, { firstName: '', lastName: '', code: '' });
 
   return (
-    <Form
-      form={form}
-      onSubmit={({ newPassword, firstName, lastName, code }) =>
-        onSubmit({ newPassword, firstName, lastName, code })
-      }
-      submitLabel="Finish setup"
-    >
-      <NewPasswordFields autoFocus />
-      <TextField name="firstName" label="First name" autoComplete="given-name" />
-      <TextField name="lastName" label="Last name" autoComplete="family-name" />
-      <AuthenticatorAppSetup />
-      <TotpCodeField />
+    <Form form={form} onSubmit={onSubmit} submitLabel="Finish setup">
+      <AdminSetupFields setup={setup} autoFocus />
     </Form>
   );
 }

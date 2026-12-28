@@ -22,6 +22,8 @@ test.each([
   ['/password-reset', 'Reset your password'],
   ['/password-reset/confirm#a-token', 'Reset your password'],
   ['/admin/password-reset', 'Reset your Admin password'],
+  ['/admin/invitation#a-token', 'Become an Admin'],
+  ['/admin/confirm-email#a-token', 'Change your Admin email address'],
   ['/account', 'Log in'],
   ['/account/confirm-email#a-token', 'Change your email address'],
 ])('%s shows the page "%s"', async (path, title) => {

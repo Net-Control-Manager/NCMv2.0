@@ -15,11 +15,19 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(logInAdmin).mockResolvedValue(answer(undefined));
   vi.mocked(enterSecondFactor).mockResolvedValue(answer(undefined));
-  vi.mocked(startTotp).mockResolvedValue(
-    answer({ secret: 'ABCDEFGH', setupUri: 'otpauth://totp/NCM:admin?secret=ABCDEFGH' }),
-  );
+  setupIsFor({ needsNewPassword: true });
   vi.mocked(completeSetup).mockResolvedValue(answer({ codes: RECOVERY_CODES }));
 });
+
+function setupIsFor({ needsNewPassword }: { needsNewPassword: boolean }) {
+  vi.mocked(startTotp).mockResolvedValue(
+    answer({
+      secret: 'ABCDEFGH',
+      setupUri: 'otpauth://totp/NCM:admin?secret=ABCDEFGH',
+      needsNewPassword,
+    }),
+  );
+}
 
 function openLoginPage() {
   const router = createMemoryRouter(
@@ -122,7 +130,7 @@ test('AC2_theSetupCanAskForTheQrCodeAgain', async () => {
   visitorIs('ADMIN', 'ADMIN_SETUP');
   vi.mocked(startTotp).mockRejectedValueOnce(new Error('offline'));
   openLoginPage();
-  expect(await screen.findByRole('alert')).toHaveTextContent('The QR code could not be loaded.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('The setup could not be loaded.');
 
   press('Try again');
 
@@ -139,6 +147,23 @@ test('AC2_theSetupSendsPasswordNameAndCodeTogether', async () => {
       lastName: 'Lovelace',
       code: '123 456',
     },
+  });
+});
+
+test('AC6_anInvitedAdminIsNotAskedForAPasswordAgain', async () => {
+  visitorIs('ADMIN', 'ADMIN_SETUP');
+  setupIsFor({ needsNewPassword: false });
+  openLoginPage();
+  await fill('First name', 'Ada');
+  await fill('Last name', 'Lovelace');
+  await fill('Code from your app', '123456');
+  expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();
+
+  press(/Finish setup/);
+
+  expect(await screen.findByText('AAAA-BBBB-CCCC-DDDD')).toBeInTheDocument();
+  expect(completeSetup).toHaveBeenCalledWith({
+    body: { firstName: 'Ada', lastName: 'Lovelace', code: '123456' },
   });
 });
 

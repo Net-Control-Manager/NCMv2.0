@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { listKeyStatuses, logOut } from '../api';
+import { listKeyStatuses, logOut, startTotp } from '../api';
 import { answer, visitorIs } from '../testing/mockedApi';
 import { createQueryClient } from './queryClient';
 import { routes } from './routes';
@@ -13,6 +13,9 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listKeyStatuses).mockResolvedValue(answer([]));
   vi.mocked(logOut).mockResolvedValue(answer(undefined));
+  vi.mocked(startTotp).mockResolvedValue(
+    answer({ secret: 'ABCDEFGH', setupUri: 'otpauth://totp/NCM', needsNewPassword: true }),
+  );
 });
 
 function open(path: string) {

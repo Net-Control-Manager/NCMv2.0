@@ -29,6 +29,11 @@ spring:
         # request fails instead of using ever more memory.
         max-size: 8
         queue-capacity: 1000
+  data:
+    web:
+      pageable:
+        # The most items in one page of a list (ARCHITECTURE §5.4).
+        max-page-size: 100
   session:
     jdbc:
       # Flyway creates the tables (V5).

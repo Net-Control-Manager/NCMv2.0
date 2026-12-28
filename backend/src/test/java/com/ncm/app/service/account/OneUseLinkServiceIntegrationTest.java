@@ -73,7 +73,9 @@ class OneUseLinkServiceIntegrationTest extends IntegrationTest {
   }
 
   @ParameterizedTest
-  @EnumSource(mode = EnumSource.Mode.EXCLUDE, names = "EMAIL_CHANGE")
+  @EnumSource(
+      mode = EnumSource.Mode.EXCLUDE,
+      names = {"EMAIL_CHANGE", "ADMIN_EMAIL_CHANGE"})
   void aLinkWorksOnce(LinkPurpose purpose) {
     SecretValue token = tokenOf(service.createLink(purpose, holder));
 

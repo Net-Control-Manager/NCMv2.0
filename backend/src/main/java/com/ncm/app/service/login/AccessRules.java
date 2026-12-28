@@ -24,15 +24,18 @@ public class AccessRules {
   private static final Duration RECENT = Duration.ofMinutes(10);
 
   private final TwoFactorService twoFactorService;
+  private final BlockedAccountService blockedAccountService;
 
   /** A2.1 AC16: a fully logged-in Admin. Every Admin needs a code. */
   public AuthorizationManager<Object> admin() {
-    return LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.required());
+    return unlessBlocked(
+        LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.required()));
   }
 
   /** A2.1 AC17: an Admin who entered a code in the last 10 minutes. */
   public AuthorizationManager<Object> adminWithRecentCode() {
-    return LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.requiredWithin(RECENT));
+    return unlessBlocked(
+        LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.requiredWithin(RECENT)));
   }
 
   /**
@@ -42,7 +45,7 @@ public class AccessRules {
   public AuthorizationManager<Object> adminInSetup() {
     return hasTwoFactor()
         ? SingleResultAuthorizationManager.denyAll()
-        : LoginRules.account(AccountKind.ADMIN);
+        : unlessBlocked(LoginRules.account(AccountKind.ADMIN));
   }
 
   /**
@@ -50,20 +53,22 @@ public class AccessRules {
    * enter that code.
    */
   public AuthorizationManager<Object> userWithPassword() {
-    return LoginRules.account(AccountKind.USER);
+    return unlessBlocked(LoginRules.account(AccountKind.USER));
   }
 
   /** A2.1 AC13: a fully logged-in User. Only a User with 2FA needs a code. */
   public AuthorizationManager<Object> user() {
-    return hasTwoFactor()
-        ? LoginRules.accountWithFactor(AccountKind.USER, LoginFactor.CODE.required())
-        : LoginRules.account(AccountKind.USER);
+    return unlessBlocked(
+        hasTwoFactor()
+            ? LoginRules.accountWithFactor(AccountKind.USER, LoginFactor.CODE.required())
+            : LoginRules.account(AccountKind.USER));
   }
 
   /** A2.2 AC17: a User who entered a code, or without 2FA the password, in the last 10 minutes. */
   public AuthorizationManager<Object> userWithRecentLogin() {
     LoginFactor factor = hasTwoFactor() ? LoginFactor.CODE : LoginFactor.PASSWORD;
-    return LoginRules.accountWithFactor(AccountKind.USER, factor.requiredWithin(RECENT));
+    return unlessBlocked(
+        LoginRules.accountWithFactor(AccountKind.USER, factor.requiredWithin(RECENT)));
   }
 
   /** A2.2 AC2: whether this visitor must complete the Admin setup first. */
@@ -79,6 +84,16 @@ public class AccessRules {
         .map(account -> account.kind() == AccountKind.ADMIN ? admin() : user())
         .filter(rule -> !rule.authorize(() -> authentication, this).isGranted())
         .isPresent();
+  }
+
+  /**
+   * Removing or suspending an account ends its sessions. A login at that same moment could still
+   * start a new one, so the account itself is checked on every call too.
+   */
+  private AuthorizationManager<Object> unlessBlocked(AuthorizationManager<Object> rule) {
+    return AccountSessions.currentAccount().filter(blockedAccountService::isBlocked).isPresent()
+        ? SingleResultAuthorizationManager.denyAll()
+        : rule;
   }
 
   /** Read on every call, so turning 2FA on also applies to sessions that already exist. */

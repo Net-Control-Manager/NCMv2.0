@@ -3,6 +3,8 @@ package com.ncm.app.dao.account;
 import com.ncm.app.model.account.UserAccount;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -23,6 +25,16 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
   Optional<UserAccount> findActiveByEmail(@Param("email") String email);
 
   boolean existsByIdAndUsesEmailCodesTrue(UUID id);
+
+  @Query(
+      """
+      SELECT count(user) > 0 FROM UserAccount user
+      WHERE user.id = :id AND (user.isSuspended OR user.isDeleted)
+      """)
+  boolean isSuspendedOrDeleted(@Param("id") UUID id);
+
+  /** Also finds suspended and deleted accounts. */
+  Page<UserAccount> findByEmailContaining(String partOfEmail, Pageable pageable);
 
   /**
    * Saves a new account and returns 1, or returns 0 if any account has its address. One statement,

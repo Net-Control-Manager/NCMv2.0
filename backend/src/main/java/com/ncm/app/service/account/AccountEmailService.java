@@ -75,14 +75,20 @@ public class AccountEmailService {
     send(oldEmail, "email-change-notice", loginPage());
   }
 
+  /** Admins have no account page: a password reset is how they cancel the request. */
+  public void sendAdminEmailChangeNotice(String oldEmail) {
+    String resetPage = siteSettings.addressOf("/admin/password-reset");
+    send(oldEmail, "admin-email-change-notice", Map.of("resetPage", resetPage));
+  }
+
   /** AC16. */
   public void sendAccountDeletedNotice(String email) {
     send(email, "account-deleted-notice", Map.of());
   }
 
-  public void sendAdminInvitation(String email) {
-    String holder = EmailAddresses.normalize(email);
-    SecretValue link = oneUseLinkService.createLink(LinkPurpose.ADMIN_INVITATION, holder);
+  public void sendAdminInvitation(AccountName invited, String email) {
+    SecretValue link =
+        oneUseLinkService.createLink(LinkPurpose.ADMIN_INVITATION, invited.toString());
     send(email, "admin-invitation", Map.of(LINK, link));
   }
 

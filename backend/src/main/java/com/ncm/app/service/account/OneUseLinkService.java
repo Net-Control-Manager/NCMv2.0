@@ -1,6 +1,7 @@
 package com.ncm.app.service.account;
 
 import com.ncm.app.config.SiteSettings;
+import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.account.OneUseLinkRepository;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.UsedLink;
@@ -45,6 +46,12 @@ public class OneUseLinkService {
   @Transactional
   public SecretValue createEmailChangeLink(String accountName, String newEmail) {
     return saveNewLink(LinkPurpose.EMAIL_CHANGE, accountName, newEmail);
+  }
+
+  /** Like {@link #createEmailChangeLink}, for an Admin. */
+  @Transactional
+  public SecretValue createAdminEmailChangeLink(AccountName admin, String newEmail) {
+    return saveNewLink(LinkPurpose.ADMIN_EMAIL_CHANGE, admin.toString(), newEmail);
   }
 
   /**

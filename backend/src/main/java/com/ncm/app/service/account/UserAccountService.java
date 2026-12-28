@@ -2,12 +2,13 @@ package com.ncm.app.service.account;
 
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
+import com.ncm.app.dao.account.AccountEmailRepository;
 import com.ncm.app.dao.account.UserAccountRepository;
-import com.ncm.app.dao.account.UserEmailRepository;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.AccountResponse;
 import com.ncm.app.dto.account.SignUpAddressStatus;
 import com.ncm.app.dto.account.UsedLink;
+import com.ncm.app.dto.account.UserResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.account.LinkPurpose;
@@ -16,6 +17,8 @@ import com.ncm.app.service.login.EmailCodeService;
 import com.ncm.app.util.EmailAddresses;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +30,7 @@ public class UserAccountService {
   static final String EMAIL_IN_USE = "EMAIL_IN_USE";
 
   private final UserAccountRepository userAccountRepository;
-  private final UserEmailRepository userEmailRepository;
+  private final AccountEmailRepository accountEmailRepository;
   private final UserAccountMapper userAccountMapper;
   private final OneUseLinkService oneUseLinkService;
   private final EmailCodeService emailCodeService;
@@ -125,19 +128,48 @@ public class UserAccountService {
     if (!link.holder().equals(account.toString())) {
       throw OneUseLinkService.linkInvalid();
     }
-    if (!userEmailRepository.changeEmailIfFree(account.id(), link.newEmail())) {
+    if (!accountEmailRepository.changeUserEmailIfFree(account.id(), link.newEmail())) {
       throw emailInUse();
     }
-    cancelLinks(account);
-    emailCodeService.cancelCode(account);
+    cancelLinksAndCode(account);
   }
 
   /** AC16: keeps all data, also the 2FA settings, so a restored account is as safe as before. */
   @Transactional
   public void deleteUser(AccountName account) {
     findUser(account).markDeleted();
-    cancelLinks(account);
-    emailCodeService.cancelCode(account);
+    cancelLinksAndCode(account);
+  }
+
+  /** AC7: also finds suspended and deleted Users. */
+  @Transactional(readOnly = true)
+  public Page<UserResponse> searchUsers(String partOfEmail, Pageable pageable) {
+    return userAccountRepository
+        .findByEmailContaining(EmailAddresses.normalize(partOfEmail), pageable)
+        .map(userAccountMapper::toUserResponse);
+  }
+
+  @Transactional
+  public UserResponse suspendUser(AccountName account) {
+    UserAccount user = findUser(account);
+    user.suspend();
+    cancelLinksAndCode(account);
+    return userAccountMapper.toUserResponse(user);
+  }
+
+  @Transactional
+  public UserResponse unsuspendUser(AccountName account) {
+    UserAccount user = findUser(account);
+    user.unsuspend();
+    return userAccountMapper.toUserResponse(user);
+  }
+
+  /** The 2FA settings were kept, so they protect the account again. */
+  @Transactional
+  public UserResponse restoreUser(AccountName account) {
+    UserAccount user = findUser(account);
+    user.restore();
+    return userAccountMapper.toUserResponse(user);
   }
 
   /** Only after a right code from an email to this User's address (AC12). */
@@ -149,6 +181,11 @@ public class UserAccountService {
   @Transactional
   public void turnOffEmailCodes(AccountName account) {
     findUser(account).turnOffEmailCodes();
+    emailCodeService.cancelCode(account);
+  }
+
+  private void cancelLinksAndCode(AccountName account) {
+    cancelLinks(account);
     emailCodeService.cancelCode(account);
   }
 

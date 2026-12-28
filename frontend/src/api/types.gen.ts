@@ -14,6 +14,21 @@ export type ExternalServiceKeyStatusResponse = {
     updatedAt?: string;
 };
 
+export type ChangeAdminRequest = {
+    firstName: string;
+    lastName: string;
+    phoneNumber?: string;
+};
+
+export type AdminResponse = {
+    id: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    phoneNumber?: string;
+    isSetupComplete: boolean;
+};
+
 export type ChangePreferencesRequest = {
     isDarkMode: boolean;
 };
@@ -55,13 +70,50 @@ export type PasswordResetResponse = {
     account: 'GUEST' | 'USER' | 'ADMIN';
 };
 
-export type TotpSetupResponse = {
+export type UserResponse = {
+    id: string;
+    email: string;
+    phoneNumber?: string;
+    isSuspended: boolean;
+    isDeleted: boolean;
+};
+
+export type UserSearchRequest = {
+    email: string;
+};
+
+export type PageMetadata = {
+    size: number;
+    number: number;
+    totalElements: number;
+    totalPages: number;
+};
+
+export type PagedModelUserResponse = {
+    content: Array<UserResponse>;
+    page: PageMetadata;
+};
+
+export type ChangeEmailRequest = {
+    newEmail: string;
+};
+
+export type InviteAdminRequest = {
+    email: string;
+};
+
+export type ConfirmEmailChangeRequest = {
+    token: string;
+};
+
+export type AdminSetupResponse = {
     secret: string;
     setupUri: string;
+    needsNewPassword: boolean;
 };
 
 export type CompleteAdminSetupRequest = {
-    newPassword: string;
+    newPassword?: string;
     firstName: string;
     lastName: string;
     code: string;
@@ -71,16 +123,18 @@ export type RecoveryCodesResponse = {
     codes: Array<string>;
 };
 
+export type AcceptAdminInvitationRequest = {
+    token: string;
+    password: string;
+};
+
+export type TotpSetupResponse = {
+    secret: string;
+    setupUri: string;
+};
+
 export type TwoFactorCodeRequest = {
     code: string;
-};
-
-export type ChangeEmailRequest = {
-    newEmail: string;
-};
-
-export type ConfirmEmailChangeRequest = {
-    token: string;
 };
 
 export type SystemInfoResponse = {
@@ -111,6 +165,42 @@ export type UpdateKeyResponses = {
 };
 
 export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
+
+export type RemoveAdminData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/admins/{id}';
+};
+
+export type RemoveAdminResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveAdminResponse = RemoveAdminResponses[keyof RemoveAdminResponses];
+
+export type ChangeAdminData = {
+    body: ChangeAdminRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/admins/{id}';
+};
+
+export type ChangeAdminResponses = {
+    /**
+     * OK
+     */
+    200: AdminResponse;
+};
+
+export type ChangeAdminResponse = ChangeAdminResponses[keyof ChangeAdminResponses];
 
 export type ChangePreferencesData = {
     body: ChangePreferencesRequest;
@@ -250,6 +340,135 @@ export type SendLoginCodeResponses = {
 
 export type SendLoginCodeResponse = SendLoginCodeResponses[keyof SendLoginCodeResponses];
 
+export type UnsuspendUserData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/unsuspend';
+};
+
+export type UnsuspendUserResponses = {
+    /**
+     * OK
+     */
+    200: UserResponse;
+};
+
+export type UnsuspendUserResponse = UnsuspendUserResponses[keyof UnsuspendUserResponses];
+
+export type SuspendUserData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/suspend';
+};
+
+export type SuspendUserResponses = {
+    /**
+     * OK
+     */
+    200: UserResponse;
+};
+
+export type SuspendUserResponse = SuspendUserResponses[keyof SuspendUserResponses];
+
+export type RestoreUserData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/restore';
+};
+
+export type RestoreUserResponses = {
+    /**
+     * OK
+     */
+    200: UserResponse;
+};
+
+export type RestoreUserResponse = RestoreUserResponses[keyof RestoreUserResponses];
+
+export type SearchUsersData = {
+    body: UserSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/users/search';
+};
+
+export type SearchUsersResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelUserResponse;
+};
+
+export type SearchUsersResponse = SearchUsersResponses[keyof SearchUsersResponses];
+
+export type RequestAdminEmailChangeData = {
+    body: ChangeEmailRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/admins/{id}/email-change';
+};
+
+export type RequestAdminEmailChangeResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type InviteAdminData = {
+    body: InviteAdminRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/admins/invitations';
+};
+
+export type InviteAdminResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type ConfirmAdminEmailChangeData = {
+    body: ConfirmEmailChangeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/admins/email-change/confirm';
+};
+
+export type ConfirmAdminEmailChangeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ConfirmAdminEmailChangeResponse = ConfirmAdminEmailChangeResponses[keyof ConfirmAdminEmailChangeResponses];
+
 export type StartTotpData = {
     body?: never;
     path?: never;
@@ -261,7 +480,7 @@ export type StartTotpResponses = {
     /**
      * OK
      */
-    200: TotpSetupResponse;
+    200: AdminSetupResponse;
 };
 
 export type StartTotpResponse = StartTotpResponses[keyof StartTotpResponses];
@@ -281,6 +500,22 @@ export type CompleteSetupResponses = {
 };
 
 export type CompleteSetupResponse = CompleteSetupResponses[keyof CompleteSetupResponses];
+
+export type AcceptAdminInvitationData = {
+    body: AcceptAdminInvitationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin-invitation/accept';
+};
+
+export type AcceptAdminInvitationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type AcceptAdminInvitationResponse = AcceptAdminInvitationResponses[keyof AcceptAdminInvitationResponses];
 
 export type TurnOffTotpData = {
     body?: never;
@@ -455,6 +690,22 @@ export type ListKeyStatusesResponses = {
 };
 
 export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
+
+export type ListAdminsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/admins';
+};
+
+export type ListAdminsResponses = {
+    /**
+     * OK
+     */
+    200: Array<AdminResponse>;
+};
+
+export type ListAdminsResponse = ListAdminsResponses[keyof ListAdminsResponses];
 
 export type DeleteAccountData = {
     body?: never;

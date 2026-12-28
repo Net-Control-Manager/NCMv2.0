@@ -1,8 +1,8 @@
 package com.ncm.app.controller;
 
+import com.ncm.app.dto.account.AdminSetupResponse;
 import com.ncm.app.dto.account.CompleteAdminSetupRequest;
 import com.ncm.app.dto.login.RecoveryCodesResponse;
-import com.ncm.app.dto.login.TotpSetupResponse;
 import com.ncm.app.service.account.AdminSetupService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ class AdminSetupController {
   private final AdminSetupService adminSetupService;
 
   @PostMapping("/totp")
-  TotpSetupResponse startTotp() {
+  AdminSetupResponse startTotp() {
     return adminSetupService.startTotp();
   }
 

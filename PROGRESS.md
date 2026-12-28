@@ -851,3 +851,17 @@
   - The design and texts of these pages are mine (spec §3.2). Please look at them.
   - The browser keeps a copy of the account's Night mode setting for the first screen (spec §6). ARCHITECTURE §9.2 keeps server data only in TanStack Query. I read this copy as a display setting, like the theme that was already kept there. Without it, a Night mode User would see a flash of Day mode.
 - Reused: `Form`, `TextField`, `Dialog`, `Panel`, `NewPasswordFields`, `TotpSetup`, `EmailCodesSetup`, `RecoveryCodesPanel`, `SecondFactorChoice`, `PasswordPanel`, `LinkRefusedPanel`, `useLinkToken`, the SMTP2Go stand-in.
+
+## 2026-12-28 — T18 (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC6, AC7 except station tokens, which are T19). `./mvnw verify` green: 553 backend tests + 1 skipped (`RealEmailTest`), 174 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 10 passed, now with an invitation, an Admin's email change and a removal, with emails caught by the stand-in.
+- What changed: endpoints for Admins to list, invite, change and remove Admins, and to search, suspend, unsuspend and restore Users. V13 adds a removed mark and "password was chosen" to `admin_account`, a link purpose for an Admin's email change, and one email template. New pages `/admin/invitation` and `/admin/confirm-email`, because their links must open something now. The management pages come in A2.7. All choices are in spec A2.2 §6.
+- An invited Admin chooses their password once: the setup asks for a new one only if the password was given to them, as for the first Admin.
+- Security: two Admins can't remove each other at the same moment (tested with a removal that waits for the other's lock). Every access rule now also checks that the account isn't removed, suspended or deleted, because a login at that same moment could leave a session behind.
+- User search is a POST: nginx's log format was checked in the running container, and it writes the full address of every request, including the part after `?`.
+- Adapted tests: `AccountEmailServiceIntegrationTest` (an invitation now belongs to an account, not an address), `OneUseLinkServiceIntegrationTest` (a second purpose needs a new address), `EndpointProtectionTest` (accepting an invitation is public), `AdminLoginPage.test` and `LogOutButton.test` (the setup first loads what it needs; the error text changed with it).
+- Checked in Chromium with invented API answers: both pages in Day and Night mode, 1280 and 360 pixels wide.
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox (T20). The 10-minute rule was tested with an old code, not by waiting.
+- ⚠️ Owner:
+  - The texts and design of the two pages, and of the email `admin-email-change-notice` (V13), are mine. Please look at them.
+  - NCM doesn't record which Admin suspended or restored a User, or invited, changed or removed an Admin. The spec doesn't ask for it. Only changes to External Service Keys have an audit. Consider one for A2.7.
+- Reused: `OneUseLinkService`, `AccountEmailService`, `NewPasswordService`, `AccountSessions`, `PasswordPanel`, `SecondFactorPanel`, `NewPasswordFields`, `LinkRefusedPanel`, `useLinkToken`, the SMTP2Go stand-in.

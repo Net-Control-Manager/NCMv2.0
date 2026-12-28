@@ -26,6 +26,20 @@ export const routes: RouteObject[] = [
         }),
       },
       {
+        path: '/admin/invitation',
+        lazy: async () => ({
+          Component: (await import('../features/admin-account/components/AdminInvitationPage'))
+            .AdminInvitationPage,
+        }),
+      },
+      {
+        path: '/admin/confirm-email',
+        lazy: async () => ({
+          Component: (await import('../features/admin-account/components/ConfirmAdminEmailPage'))
+            .ConfirmAdminEmailPage,
+        }),
+      },
+      {
         path: '/signup',
         lazy: async () => ({
           Component: (await import('../features/sign-up/components/SignUpPage')).SignUpPage,

@@ -2,6 +2,7 @@ package com.ncm.app.service.account;
 
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.config.security.AccountSessions;
+import com.ncm.app.dto.account.AdminSetupResponse;
 import com.ncm.app.dto.account.CompleteAdminSetupRequest;
 import com.ncm.app.dto.login.RecoveryCodesResponse;
 import com.ncm.app.dto.login.TotpSetupResponse;
@@ -23,9 +24,11 @@ public class AdminSetupService {
 
   /** Can be repeated: only the latest secret works. */
   @PreAuthorize("@accessRules.adminInSetup()")
-  public TotpSetupResponse startTotp() {
+  public AdminSetupResponse startTotp() {
     AccountName admin = AccountSessions.requireCurrentAccount();
-    return totpService.startSetup(admin, adminAccountService.getEmail(admin));
+    TotpSetupResponse totp = totpService.startSetup(admin, adminAccountService.getEmail(admin));
+    return new AdminSetupResponse(
+        totp.secret(), totp.setupUri(), adminAccountService.needsNewPassword(admin));
   }
 
   /**
@@ -36,7 +39,10 @@ public class AdminSetupService {
   @PreAuthorize("@accessRules.adminInSetup()")
   public RecoveryCodesResponse completeSetup(CompleteAdminSetupRequest request) {
     AccountName admin = AccountSessions.requireCurrentAccount();
-    String passwordHash = newPasswordService.hashNewPassword(request.newPassword());
+    String passwordHash =
+        request.newPassword() == null
+            ? null
+            : newPasswordService.hashNewPassword(request.newPassword());
     RecoveryCodesResponse recoveryCodes =
         adminAccountService.completeSetup(admin, request, passwordHash);
     accountSessions.endOthers(admin);

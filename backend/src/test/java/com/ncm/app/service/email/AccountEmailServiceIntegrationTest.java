@@ -125,7 +125,7 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC19_theAdminInvitationLinkIsHiddenInTheEmailLog(CapturedOutput log) {
-    service.sendAdminInvitation(email);
+    service.sendAdminInvitation(new AccountName(AccountKind.ADMIN, UUID.randomUUID()), email);
 
     assertLinkSentButHidden("admin-invitation", SITE + "/admin/invitation", log);
   }
