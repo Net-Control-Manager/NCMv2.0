@@ -676,3 +676,25 @@
 - Not checked on the real stack: completing the setup, because that would use up the owner's first Admin. The integration tests cover it, and T8 adds a browser test.
 - ⚠️ Owner: generated values for both variables were added to the local `.env`, with the address `first-admin@example.com`. After T8, log in with them, complete the setup and remove both lines. No email can reach that address, so set a real one when Admins can be changed (T18).
 - Reused: `NewPasswordService`, `TotpService`, `AccountSessions`, `AccessRules`, `EmailAddresses`, `TestAdmins`, `TestLogin`.
+
+## 2026-12-28 — T8 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (backend tests unchanged, 48 frontend tests). `npm run e2e` passes 8 tests against the development stack, twice in a row, and `npm run e2e:setup` passes its one test.
+- What changed:
+  - `/admin/login` with the password, the code from the app or a recovery code, and the first setup with QR code and recovery codes (`features/login`).
+  - `npm run e2e:setup` completes a real setup and three logins in a Compose project of its own (`ncm-setup-test`, port 8443), and removes it afterwards. CI runs it after the other browser tests. The CI step itself has not run yet.
+  - nginx's 429 page now gives a clear message (`lib/rateLimit.ts`).
+  - `WithSession` holds the loading and error screens that were in `ProtectedRoute`.
+  - Passwords and codes that were sent are dropped from the browser's query cache as soon as the form is gone.
+  - New package, approved: qrcode.react 4.2.0.
+- Checked in Chromium, with the Content-Security-Policy unchanged:
+  - Day and Night mode at 1280 and 360 pixels wide, with invented data: no browser errors, no sideways scrolling, and a QR reader could read the QR code in all four.
+  - With the keyboard only: login, both kinds of code, the setup, and the message after pressing Back on the recovery codes.
+  - Through the Vite dev server, against the throwaway stack: a real setup, a reload and a second login. Both cookies work there. The QR secret is asked for once, also in React's StrictMode.
+  - A real 429 from nginx shows the message.
+- Checked in the browser test: a forged `X-Forwarded-For` doesn't avoid the login pause (A2.1 AC14).
+- Not checked: Safari, Firefox and a real phone.
+- ⚠️ Owner:
+  - Your first Admin still waits for its setup: see "Needs owner" in TASKS.md. After it, you land on the home page, which looks the same as for a guest until T10 adds the first Admin page.
+  - There is no "Log out" button yet. An Admin's login ends by itself (A2.1 AC5).
+  - The build now warns that the JavaScript file is larger than 500 kB. It's only a warning.
+- Reused: `Form`, `TextField`, `Panel`, `Dialog`, `useSchemaForm`, `useSession`, `readProblem`.

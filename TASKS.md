@@ -17,7 +17,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 **Step 2: Admin accounts and login (A2.2)**
 - [x] **T6. Admin accounts and login endpoint.** *(A2.2 AC3, AC4, AC5)*
 - [x] **T7. First Admin.** Creation at startup, required setup, `.env.example`, Compose, CI, README. *(A2.2 AC1, AC2)*
-- [ ] **T8. Admin login and setup pages**, with a browser test. *(A2.2 AC2, AC4)*
+- [x] **T8. Admin login and setup pages**, with a browser test. *(A2.2 AC2, AC4)*
 
 **Step 3: External Service Keys (A2.1)**
 - [ ] **T9. Keys endpoint.** Admin check, recent 2FA, Admin in the audit. *(AC16, AC17, AC18)*
@@ -37,7 +37,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 
 ## Needs owner
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
-- After T8: log in as the first Admin at `/admin/login` with the two `NCM_FIRST_ADMIN_` values in `.env`, complete the setup, then remove both lines from `.env`.
+- Now possible: log in as the first Admin at <https://localhost/admin/login> with the two `NCM_FIRST_ADMIN_` values in `.env`, complete the setup, then remove both lines from `.env`.
 - After T10: enter the real SMTP2Go keys on the keys page and send one real email with an attachment (A1.3 was tested only against a mock server).
 
 ## Follow-ups

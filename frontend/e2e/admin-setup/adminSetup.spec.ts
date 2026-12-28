@@ -1,0 +1,111 @@
+import { expect, type Page, test } from '@playwright/test';
+import { FIRST_ADMIN } from './firstAdmin';
+import { totpCode } from './totpCode';
+
+const RECOVERY_CODE = /^([A-Z2-7]{4}-){3}[A-Z2-7]{4}$/;
+
+async function enterPassword(page: Page, password: string) {
+  await page.goto('/admin/login');
+  await page.getByLabel('Email address').fill(FIRST_ADMIN.email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Log in' }).click();
+}
+
+async function readSecret(page: Page) {
+  const secret = await page.getByText(/^([A-Z2-7]{4} ){7}[A-Z2-7]{4}$/).textContent();
+  return secret?.replaceAll(' ', '') ?? '';
+}
+
+async function adminEndpointStatus(page: Page) {
+  return (await page.request.get('/api/v1/admin/unknown')).status();
+}
+
+/** One test, because the setup can be done only once and the logins need what it gives. */
+test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ page, browser }) => {
+  const browserErrors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') browserErrors.push(message.text());
+  });
+
+  await test.step('the setup comes first', async () => {
+    await enterPassword(page, FIRST_ADMIN.initialPassword);
+    await expect(page.getByRole('heading', { name: 'Set up your account' })).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: 'QR code for your authenticator app' }),
+    ).toBeVisible();
+    expect(await adminEndpointStatus(page)).toBe(403);
+  });
+
+  const secret = await readSecret(page);
+  let recoveryCodes: string[] = [];
+  await test.step('the setup gives 10 recovery codes', async () => {
+    await page.getByLabel('New password', { exact: true }).fill(FIRST_ADMIN.newPassword);
+    await page.getByLabel('Repeat the new password').fill(FIRST_ADMIN.newPassword);
+    await page.getByLabel('First name').fill('Setup');
+    await page.getByLabel('Last name').fill('Test');
+    await page.getByLabel('Code from your app').fill(totpCode(secret));
+    await page.getByRole('button', { name: 'Finish setup' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+    recoveryCodes = await page.getByRole('listitem').allTextContents();
+    expect(recoveryCodes).toHaveLength(10);
+    for (const code of recoveryCodes) expect(code).toMatch(RECOVERY_CODE);
+  });
+
+  await test.step('a reload asks first, and then the Admin is logged in', async () => {
+    const question = page.waitForEvent('dialog');
+    const reload = page.evaluate(() => {
+      window.location.reload();
+    });
+    const dialog = await question;
+    expect(dialog.type()).toBe('beforeunload');
+    await dialog.dismiss();
+    await reload;
+
+    await page.getByRole('button', { name: 'I saved these codes' }).click();
+    await expect(page).toHaveURL('/');
+    expect(await adminEndpointStatus(page)).toBe(404);
+  });
+  expect(browserErrors).toEqual([]);
+
+  await test.step('the initial password no longer works', async () => {
+    const otherPage = await newVisitor();
+    await enterPassword(otherPage, FIRST_ADMIN.initialPassword);
+    await expect(otherPage.getByRole('alert')).toHaveText(
+      "The email address or password isn't right.",
+    );
+  });
+
+  await test.step('the next login needs a code from the app', async () => {
+    const otherPage = await newVisitor();
+    await enterPassword(otherPage, FIRST_ADMIN.newPassword);
+    const code = otherPage.getByLabel('Code from your app');
+    // Wrong on purpose: no authenticator app shows letters.
+    await code.fill('abcdef');
+    await otherPage.getByRole('button', { name: 'Continue' }).click();
+    await expect(otherPage.getByRole('alert')).toHaveText(
+      "This code isn't right, or it was already used.",
+    );
+    expect(await adminEndpointStatus(otherPage)).toBe(403);
+
+    // The setup used the current code, and each code works once.
+    await code.fill(totpCode(secret, 1));
+    await otherPage.getByRole('button', { name: 'Continue' }).click();
+    await expect(otherPage).toHaveURL('/');
+    expect(await adminEndpointStatus(otherPage)).toBe(404);
+  });
+
+  await test.step('a recovery code works instead', async () => {
+    const otherPage = await newVisitor();
+    await enterPassword(otherPage, FIRST_ADMIN.newPassword);
+    await otherPage.getByRole('button', { name: 'Use a recovery code' }).click();
+    await otherPage.getByLabel('Recovery code').fill(recoveryCodes[0] ?? '');
+    await otherPage.getByRole('button', { name: 'Continue' }).click();
+    await expect(otherPage).toHaveURL('/');
+  });
+
+  async function newVisitor() {
+    const context = await browser.newContext(test.info().project.use);
+    return context.newPage();
+  }
+});

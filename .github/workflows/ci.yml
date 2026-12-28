@@ -70,6 +70,11 @@ jobs:
           npx playwright install --with-deps chromium
           npm run e2e
 
+      # Starts and removes a second stack with an empty database.
+      - name: Browser test of the first Admin's setup
+        working-directory: frontend
+        run: npm run e2e:setup
+
       - name: Show container logs
         if: failure()
         run: docker compose logs

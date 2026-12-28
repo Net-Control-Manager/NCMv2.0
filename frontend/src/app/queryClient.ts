@@ -20,6 +20,8 @@ export function createQueryClient() {
     defaultOptions: {
       // An answer from the API itself won't change by asking again.
       queries: { retry: (failures, error) => !readProblem(error) && failures < MAX_RETRIES },
+      // What was sent can hold passwords and codes. Don't keep it after the form is gone.
+      mutations: { gcTime: 0 },
     },
   });
   return queryClient;

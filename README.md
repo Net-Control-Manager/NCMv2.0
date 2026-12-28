@@ -41,7 +41,8 @@ From the repository root:
 
    Set `NCM_FIRST_ADMIN_EMAIL` to your email address and `NCM_FIRST_ADMIN_PASSWORD` to the output
    of `openssl rand -base64 24`. The first start creates the first Admin from them, and fails if they
-   are missing or still placeholders. The Admin logs in with them once, and must then choose a new
+   are missing or still placeholders. The Admin logs in with them once, at
+   <https://localhost/admin/login>, and must then choose a new
    password, enter their name and set up an authenticator app. **Remove both lines from `.env` once
    the Admin exists**: they aren't needed or read again.
 
@@ -82,6 +83,13 @@ npm run dev
 | `./mvnw -pl backend test` | Backend tests only |
 | `cd frontend && npm run lint && npm run test` | Frontend checks only |
 | `cd frontend && npm run e2e` | Browser tests, against the running stack. First time only: `npx playwright install chromium` |
+| `cd frontend && npm run e2e:setup` | Browser test of the first Admin's setup and login, in a stack of its own |
+
+The first Admin's setup can be done only once per database, so `npm run e2e:setup` never uses the
+development stack. It starts a second Compose project, `ncm-setup-test`, with an empty database and
+an Admin of its own, on port 8443 (which must be free), and removes that project and its database
+afterwards. It needs your `.env`, but doesn't change it. The development stack can keep running. If
+a run is interrupted, the next one removes what was left.
 
 After changing an endpoint, run `./mvnw verify`, or `./mvnw -pl backend test` followed by
 `npm run generate-api` in `frontend`, to update the generated API client, and commit the
