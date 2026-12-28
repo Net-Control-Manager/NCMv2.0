@@ -39,6 +39,10 @@ public class UserAccount {
     this.phoneNumber = phoneNumber;
   }
 
+  public void changePassword(String passwordHash) {
+    this.passwordHash = passwordHash;
+  }
+
   public void turnOnEmailCodes() {
     this.usesEmailCodes = true;
   }

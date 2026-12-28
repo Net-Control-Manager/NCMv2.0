@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.CompleteAdminSetupRequest;
+import com.ncm.app.dto.account.CompletePasswordResetRequest;
 import com.ncm.app.dto.account.CompleteSignUpRequest;
+import com.ncm.app.dto.account.PasswordResetLinkRequest;
 import com.ncm.app.dto.account.SignUpRequest;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -31,5 +33,14 @@ class LoginSecretMaskingTest {
                 .toString())
         .doesNotContain("TOKEN", "SECRET")
         .doesNotContain("PHONE");
+  }
+
+  @Test
+  void AC21_theTextFormOfAPasswordResetShowsNoPersonalDataOrSecret() {
+    assertThat(new PasswordResetLinkRequest("EMAIL").toString()).doesNotContain("EMAIL");
+    assertThat(
+            new CompletePasswordResetRequest(new SecretValue("TOKEN"), new SecretValue("SECRET"))
+                .toString())
+        .doesNotContain("TOKEN", "SECRET");
   }
 }

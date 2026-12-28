@@ -56,6 +56,14 @@ public class OneUseLinkRepository {
         .optional();
   }
 
+  public void delete(LinkPurpose purpose, String holder) {
+    jdbcClient
+        .sql("DELETE FROM one_use_link WHERE purpose = ? AND holder = ?")
+        .param(purpose.name())
+        .param(holder)
+        .update();
+  }
+
   public void deleteExpired(Instant now) {
     jdbcClient
         .sql("DELETE FROM one_use_link WHERE expires_at <= ?")

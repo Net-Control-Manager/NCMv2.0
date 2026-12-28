@@ -56,9 +56,18 @@ public class OneUseLinkService {
     return oneUseLinkRepository
         .deleteWorking(Sha256.hexOf(token.value()), purpose, Instant.now())
         .map(link -> new UsedLink(link.holder(), link.newEmail()))
-        .orElseThrow(() ->
-            new BusinessRuleException(
-                LINK_INVALID, "This link no longer works. Ask for a new one."));
+        .orElseThrow(OneUseLinkService::linkInvalid);
+  }
+
+  /** Cancels the holder's link for this purpose, if there is one. */
+  @Transactional
+  public void cancelLink(LinkPurpose purpose, String holder) {
+    oneUseLinkRepository.delete(purpose, holder);
+  }
+
+  /** Also for a link whose account may no longer use it, so the answer doesn't say why. */
+  static BusinessRuleException linkInvalid() {
+    return new BusinessRuleException(LINK_INVALID, "This link no longer works. Ask for a new one.");
   }
 
   /** Links that no longer work (spec A2.2 §3.2) aren't kept. */

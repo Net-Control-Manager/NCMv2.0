@@ -1,8 +1,8 @@
 server_tokens off;
 
-# Slows down password guessing across many accounts (ARCHITECTURE §8), and sign-up requests, because
-# each one sends an email. A net's participants can
-# share one address, so the limit is well above what one person needs.
+# Slows down password guessing across many accounts (ARCHITECTURE §8), and requests for
+# sign-up and password reset links, because each one sends an email. A net's participants can share
+# one address, so the limit is well above what one person needs.
 limit_req_zone $binary_remote_addr zone=login:1m rate=30r/m;
 limit_req_status 429;
 
@@ -47,8 +47,9 @@ server {
     }
 
     # Every login path, for Users and Admins, with or without a further part such as a second step,
-    # every sign-up path, and the paths that turn on 2FA, which send emails and take codes.
-    location ~ ^/api/v1/((admin/)?login|sign-up|account/two-factor)(/|$) {
+    # every sign-up and password reset path, and the paths that turn on 2FA, which send emails and
+    # take codes.
+    location ~ ^/api/v1/((admin/)?login|sign-up|password-reset|account/two-factor)(/|$) {
         limit_req zone=login burst=20 nodelay;
         proxy_pass $backend;
     }

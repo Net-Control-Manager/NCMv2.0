@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, SendLoginCodeData, SendLoginCodeResponses, StartEmailCodesData, StartEmailCodesResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
+import type { CompletePasswordResetData, CompletePasswordResetResponses, CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, RequestAdminResetLinkData, RequestAdminResetLinkResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, RequestUserResetLinkData, RequestUserResetLinkResponses, SendLoginCodeData, SendLoginCodeResponses, StartEmailCodesData, StartEmailCodesResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -38,6 +38,33 @@ export const requestSignUpLink = <ThrowOnError extends boolean = true>(options: 
 
 export const completeSignUp = <ThrowOnError extends boolean = true>(options: Options<CompleteSignUpData, ThrowOnError>): RequestResult<CompleteSignUpResponses, unknown, ThrowOnError> => (options.client ?? client).post<CompleteSignUpResponses, unknown, ThrowOnError>({
     url: '/api/v1/sign-up/complete',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const requestUserResetLink = <ThrowOnError extends boolean = true>(options: Options<RequestUserResetLinkData, ThrowOnError>): RequestResult<RequestUserResetLinkResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestUserResetLinkResponses, unknown, ThrowOnError>({
+    url: '/api/v1/password-reset/user-link',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const completePasswordReset = <ThrowOnError extends boolean = true>(options: Options<CompletePasswordResetData, ThrowOnError>): RequestResult<CompletePasswordResetResponses, unknown, ThrowOnError> => (options.client ?? client).post<CompletePasswordResetResponses, unknown, ThrowOnError>({
+    url: '/api/v1/password-reset/complete',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const requestAdminResetLink = <ThrowOnError extends boolean = true>(options: Options<RequestAdminResetLinkData, ThrowOnError>): RequestResult<RequestAdminResetLinkResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestAdminResetLinkResponses, unknown, ThrowOnError>({
+    url: '/api/v1/password-reset/admin-link',
     ...options,
     headers: {
         'Content-Type': 'application/json',

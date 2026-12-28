@@ -10,6 +10,7 @@ import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.util.EmailAddresses;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,6 +62,24 @@ public class UserAccountService {
   @Transactional(readOnly = true)
   public String getEmail(AccountName account) {
     return findUser(account).getEmail();
+  }
+
+  /** Leaves out suspended and deleted Users, like the login (AC11). */
+  @Transactional(readOnly = true)
+  public Optional<AccountName> findActiveUser(String email) {
+    return userAccountRepository
+        .findActiveByEmail(EmailAddresses.normalize(email))
+        .map(user -> new AccountName(AccountKind.USER, user.getId()));
+  }
+
+  /**
+   * Also cancels a requested email change, as the notice to the old address promises: someone who
+   * knew the old password may have asked for it.
+   */
+  @Transactional
+  public void changePassword(AccountName account, String passwordHash) {
+    findUser(account).changePassword(passwordHash);
+    oneUseLinkService.cancelLink(LinkPurpose.EMAIL_CHANGE, account.toString());
   }
 
   /** Only after a right code from an email to this User's address (AC12). */

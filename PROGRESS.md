@@ -780,3 +780,18 @@
 - Not checked on the real stack: a User's login and an emailed code, because creating a User there needs a real email. The integration tests cover both. Nothing was sent to SMTP2Go.
 - ⚠️ Owner: the open question about a limit of emails per address now also mentions 2FA codes. See "Needs owner" in TASKS.md.
 - Reused: `PasswordLoginFilter`, `SecondFactorProvider`, `LoginPauseService`, `TotpService`, `AccountEmailService`, `AccountSessions.addCodeFactor`, `TestAdmins`, `TestLogin`.
+
+## 2026-12-28 — T14 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (448 backend tests and 1 skipped, 61 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - Three endpoints under `/api/v1/password-reset` (`PasswordResetService`, `AccountPasswordService`). The pages come in T15.
+  - `UserAccountService.changePassword` also cancels a requested email change. T16 uses it too.
+  - nginx's login limit also covers the password reset paths.
+- Decided: a reset ends the password pause only for the internet address that completed it, and never the pause after wrong 2FA codes. Reasons are in the spec's §6.
+- The equal answers are tested by comparing status and body, and by holding the email back until the answer has arrived. Time isn't measured.
+- Checked on the real stack: an unknown address gets 202 on both requests, an unknown link gets `LINK_INVALID`, nginx answers 429 after about 20 quick requests, and the logs don't hold the address used.
+- Not checked on the real stack: a complete reset, because it needs a real email. The integration tests cover it. Nothing was sent to SMTP2Go.
+- ⚠️ Owner:
+  - Someone who can read a User's email can reset the password and also get the email code, even if the User has an authenticator app. See the question under "Needs owner" in TASKS.md.
+  - The open question about a limit of emails per address now also covers password resets as built.
+- Reused: `BackgroundEmailService`, `AccountEmailService`, `OneUseLinkService`, `NewPasswordService`, `LoginPauseService`, `AccountSessions.endAll`, `TestUsers`, `TestAdmins`, `TestLogin`.

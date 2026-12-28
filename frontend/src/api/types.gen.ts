@@ -24,6 +24,19 @@ export type CompleteSignUpRequest = {
     phoneNumber?: string;
 };
 
+export type PasswordResetLinkRequest = {
+    email: string;
+};
+
+export type CompletePasswordResetRequest = {
+    token: string;
+    password: string;
+};
+
+export type PasswordResetResponse = {
+    account: 'GUEST' | 'USER' | 'ADMIN';
+};
+
 export type TotpSetupResponse = {
     secret: string;
     setupUri: string;
@@ -102,6 +115,50 @@ export type CompleteSignUpResponses = {
 };
 
 export type CompleteSignUpResponse = CompleteSignUpResponses[keyof CompleteSignUpResponses];
+
+export type RequestUserResetLinkData = {
+    body: PasswordResetLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-reset/user-link';
+};
+
+export type RequestUserResetLinkResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type CompletePasswordResetData = {
+    body: CompletePasswordResetRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-reset/complete';
+};
+
+export type CompletePasswordResetResponses = {
+    /**
+     * OK
+     */
+    200: PasswordResetResponse;
+};
+
+export type CompletePasswordResetResponse = CompletePasswordResetResponses[keyof CompletePasswordResetResponses];
+
+export type RequestAdminResetLinkData = {
+    body: PasswordResetLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-reset/admin-link';
+};
+
+export type RequestAdminResetLinkResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
 
 export type SendLoginCodeData = {
     body?: never;

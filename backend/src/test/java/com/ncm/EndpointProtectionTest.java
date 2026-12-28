@@ -24,6 +24,9 @@ class EndpointProtectionTest {
   /** Endpoints anyone may call. */
   private static final Set<String> PUBLIC_ENDPOINTS =
       Set.of(
+          "PasswordResetController.completePasswordReset",
+          "PasswordResetController.requestAdminResetLink",
+          "PasswordResetController.requestUserResetLink",
           "SessionController.getSession",
           "SignUpController.completeSignUp",
           "SignUpController.requestSignUpLink",

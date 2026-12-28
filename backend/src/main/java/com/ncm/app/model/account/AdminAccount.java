@@ -33,6 +33,10 @@ public class AdminAccount {
     this.passwordHash = passwordHash;
   }
 
+  public void changePassword(String passwordHash) {
+    this.passwordHash = passwordHash;
+  }
+
   public void completeSetup(String firstName, String lastName, String passwordHash) {
     this.firstName = firstName;
     this.lastName = lastName;
