@@ -64,6 +64,7 @@ Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:
 - **Security comes first in every design decision** (owner's rule). When options differ in security, pick the more secure one or ask; never trade it away for convenience without the owner's approval.
 - No secrets anywhere in the repo. Use env vars and add new ones to `.env.example` with placeholder values.
 - Never log emails, phone numbers, passwords, codes or locations.
+- Codes and links that give access (2FA, password reset, confirmation) go to `EmailService.sendEmailTemplate` as a `SecretValue`, never as a plain string and never through `sendEmailBasic`. Otherwise the email log keeps them readable.
 - Authorization is checked in services, never only in the UI.
 
 **Design decisions** (owner's rule, 2026-12-28)

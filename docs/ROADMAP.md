@@ -1,9 +1,9 @@
 # Net Control Manager - Roadmap
 
 ## Current Focus
-**Milestone:** M.A1 - Foundation
-**Feature:** A1 - Foundation (A1.3)
-**Spec:** `docs/specs/M.A1/A1.3-email-service.md`
+**Milestone:** M.A2 - Users, Stations, & Auth
+**Feature:** A2.1 and A2.2, in one development cycle (build order in the A2.1 spec)
+**Spec:** `docs/specs/M.A2/A2.1-spring-security-setup.md`, `docs/specs/M.A2/A2.2-user-accounts.md`
 **Sprint Tasks:** `TASKS.md` (needs to be updated during sprint planning)
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)

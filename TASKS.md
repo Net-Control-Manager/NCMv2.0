@@ -87,13 +87,18 @@ T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./
 - (Confirmed by the owner, 2026-12-28) The `AC1_servicesNeverReturnModelClasses` rule is narrowed to public classes (T6).
 - (Solved, 2026-12-28) An existing server volume gets `ncm_config` from the `database-setup` step.
 - Keep a master copy of `NCM_CONFIG_ENCRYPTION_KEY`; rotating it isn't built (T4).
-- Q5 and Q7 below.
+- See "Needs owner" below.
 
 ## Needs owner
 - Q2: Real design token values (placeholders until then).
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
-- Q5: Email logs hold full email bodies, so Admins could read 2FA codes and reset links in them. Mask these before logging? Recommended: yes. Decide before the first such email is built (A2.1/A2.2). (Retention is decided: kept forever, `ncm.email-log.retention-days`.)
-- Q7: The External Service Keys page moves to A2.1 (owner, 2026-12-28), but it needs a logged-in Admin, and user accounts and Admins are A2.2. Decide when planning A2.1: how the first Admin logs in, or whether part of A2.2 comes along. The endpoint must never be reachable without Admin login.
+- Planning A2.1 + A2.2 needs these answers (the build order, and code and link lifetimes, are decided; see the specs):
+  - Q8: How long does a station sign-in cookie last? Spec A2.2 §3.4 says 7 days; ARCHITECTURE §8 says no expiry. Recommended: 7 days, because a shorter life is safer; then update ARCHITECTURE.
+  - Q9: Are Admins separate accounts or Users with an Admin role? Spec A2.2 §3.1 lists separate Admin accounts; DOMAIN says a User is the only thing that can log in. Recommended: one User account type with a role, so there is one login to secure; then update DOMAIN and the spec.
+  - Q10: How do unauthenticated licensees work: a temporary User, or their own token record? Spec A2.2 §3.4 asks for a proposal, and ARCHITECTURE §8 already describes a token record per station. Recommended: the token record, because they have no password and no account.
+  - Q11: How does the first Admin get in? Admins must use 2FA, but email codes need the SMTP2Go keys, which only an Admin can enter. Recommended: the first Admin sets up an authenticator app (TOTP) at first login. Their initial password comes from an environment variable and must be changed at first login.
+  - Q12: Dependency approvals: Spring Security, Spring Session JDBC and Bean Validation starters, a TOTP library, and possibly a QR code library and the frontend form libraries named in ARCHITECTURE §1.
+  - Q13: UI designs for sign-up, login, password reset, 2FA, /account and the keys page. Only `signin-popup.png` exists in the A2 spec folder. Q2 (colours and spacing) belongs with this.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.

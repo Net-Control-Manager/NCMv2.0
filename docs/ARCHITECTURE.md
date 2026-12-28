@@ -239,6 +239,7 @@ Allowed, restricted to this list:
 - Authorization checks live in services (or method security on service methods), never only in the frontend.
 - Passwords hashed with Spring Security's default `DelegatingPasswordEncoder`.
 - Never log personal data: emails, phone numbers, passwords, codes, locations.
+- The email log in the database is the one place that stores addresses and email text, for Admins. Codes and links that give access are hidden there too: pass them to `EmailService.sendEmailTemplate` as a `SecretValue`, never through `sendEmailBasic`.
 - Unexpected errors are logged with exception messages only in `dev` (`ncm.errors.log-exception-messages`). Every other profile logs only the error ID, the exception class names and the stack frames, because messages can contain personal data (database errors quote row values).
 
 ### 8.1 Secrets

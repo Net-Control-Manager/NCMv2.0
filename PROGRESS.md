@@ -491,3 +491,13 @@
 - Not done: Let's Encrypt (certificate, renewal, key readable by nginx). It needs the domain name (P8).
 - ⚠️ Owner: Q5 (mask codes and links in the email log) and Q7 (Admin login for the keys page) in TASKS.md.
 - Next: plan A2.1, with a new TASKS.md that carries over "Needs owner" and "Follow-ups". Set ROADMAP "Current Focus" to it.
+
+## 2026-12-28 — Hidden codes in the email log, and A2 preparation
+- Result: done. `./mvnw verify` passes (128 backend tests, 6 frontend tests).
+- Owner decisions: A2.1 and A2.2 are one development cycle (build order in the A2.1 spec); lifetimes for codes and links (A2.2 spec §3.2); codes and links are hidden in the email log.
+- What changed (AC18): a template value passed as a `SecretValue` is sent to the recipient but stored as `[hidden]` in the email log, in the subject and both bodies, at any depth, for single and bulk sends. The template is rendered twice, so the log can't pick up the real value from the sent text. Rules added to ARCHITECTURE §8 and CLAUDE.md.
+- Limit: this works only if the feature passes the code or link as a `SecretValue`. The A2.2 spec asks for a test per email.
+- Not built: the lifetimes. They belong to the A2 login code.
+- Reused: `SecretValue` (T4), the template renderer (T5).
+- ROADMAP "Current Focus" is now A2.1 and A2.2.
+- ⚠️ Owner: Q8–Q13 in TASKS.md must be answered before A2 can be planned. A2.1 and A2.2 also have no acceptance criteria yet.
