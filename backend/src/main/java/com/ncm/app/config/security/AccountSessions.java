@@ -10,9 +10,11 @@ import org.springframework.security.authentication.AuthenticationTrustResolver;
 import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -36,7 +38,10 @@ public class AccountSessions {
   private final SecurityContextRepository securityContextRepository =
       new HttpSessionSecurityContextRepository();
 
-  /** The account that this request is logged in as, or empty for a guest. */
+  /**
+   * The account that this request is logged in as, or empty for a guest. It may still owe the
+   * second login step, so this never decides what someone may do: the access rules do.
+   */
   public static Optional<AccountName> currentAccount() {
     return Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
         .filter(TRUST::isAuthenticated)
@@ -51,13 +56,24 @@ public class AccountSessions {
             account.toString(),
             null,
             List.of(new SimpleGrantedAuthority("ROLE_" + account.kind())));
-    ServletRequestAttributes current = currentRequest();
-    loginSessionStrategy.onAuthentication(
-        authentication, current.getRequest(), current.getResponse());
-    SecurityContext context = SecurityContextHolder.createEmptyContext();
-    context.setAuthentication(authentication);
-    SecurityContextHolder.setContext(context);
-    securityContextRepository.saveContext(context, current.getRequest(), current.getResponse());
+    saveLogin(authentication, loginSessionStrategy);
+  }
+
+  /**
+   * Counts this session as confirmed by a code, for someone who just turned on 2FA with a right
+   * code. Otherwise they would have to log in again at once.
+   */
+  public void addCodeFactor() {
+    GrantedAuthority codeFactor = LoginFactor.CODE.grantedNow();
+    Authentication authentication =
+        SecurityContextHolder.getContext().getAuthentication().toBuilder()
+            .authorities(authorities -> {
+              authorities.removeIf(
+                  earlier -> codeFactor.getAuthority().equals(earlier.getAuthority()));
+              authorities.add(codeFactor);
+            })
+            .build();
+    saveLogin(authentication, new ChangeSessionIdAuthenticationStrategy());
   }
 
   /**
@@ -80,6 +96,16 @@ public class AccountSessions {
         .findByPrincipalName(account.toString())
         .keySet()
         .forEach(sessionRepository::deleteById);
+  }
+
+  private void saveLogin(
+      Authentication authentication, SessionAuthenticationStrategy sessionStrategy) {
+    ServletRequestAttributes current = currentRequest();
+    sessionStrategy.onAuthentication(authentication, current.getRequest(), current.getResponse());
+    SecurityContext context = SecurityContextHolder.createEmptyContext();
+    context.setAuthentication(authentication);
+    SecurityContextHolder.setContext(context);
+    securityContextRepository.saveContext(context, current.getRequest(), current.getResponse());
   }
 
   private static ServletRequestAttributes currentRequest() {

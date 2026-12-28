@@ -1,4 +1,4 @@
-package com.ncm.app.dao;
+package com.ncm.app.dao.login;
 
 import java.sql.Timestamp;
 import java.time.Instant;

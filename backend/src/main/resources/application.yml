@@ -55,6 +55,9 @@ ncm:
     password: ${NCM_CONFIG_APP_PASSWORD}
     # AES-256-GCM key for External Service Keys: 32 random bytes, base64. Never stored in a database.
     encryption-key: ${NCM_CONFIG_ENCRYPTION_KEY}
+  totp:
+    # AES-256-GCM key for TOTP secrets (spec A2.1 AC10): 32 random bytes, base64.
+    encryption-key: ${NCM_TOTP_ENCRYPTION_KEY}
   # The email provider (spec A1.3 §3.3). Its API key is an External Service Key, not a setting.
   smtp2go:
     base-url: https://api.smtp2go.com/v3

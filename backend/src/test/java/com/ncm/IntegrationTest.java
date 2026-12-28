@@ -39,6 +39,7 @@ public abstract class IntegrationTest {
   private static final String CONFIG_MIGRATOR_PASSWORD = UUID.randomUUID().toString();
   private static final String CONFIG_APP_PASSWORD = UUID.randomUUID().toString();
   private static final String ENCRYPTION_KEY = randomEncryptionKey();
+  private static final String TOTP_ENCRYPTION_KEY = randomEncryptionKey();
 
   private static final PostgreSQLContainer POSTGRES =
       new PostgreSQLContainer(postgresImage())
@@ -83,6 +84,7 @@ public abstract class IntegrationTest {
     registry.add("NCM_CONFIG_DB_URL", IntegrationTest::configDatabaseUrl);
     registry.add("NCM_CONFIG_APP_PASSWORD", () -> CONFIG_APP_PASSWORD);
     registry.add("NCM_CONFIG_ENCRYPTION_KEY", () -> ENCRYPTION_KEY);
+    registry.add("NCM_TOTP_ENCRYPTION_KEY", () -> TOTP_ENCRYPTION_KEY);
   }
 
   private static String randomEncryptionKey() {

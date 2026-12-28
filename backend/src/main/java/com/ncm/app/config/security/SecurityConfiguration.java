@@ -5,11 +5,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -41,11 +44,20 @@ class SecurityConfiguration {
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       SecurityProblems securityProblems,
-      CsrfTokenRepository csrfTokenRepository) {
+      CsrfTokenRepository csrfTokenRepository,
+      AuthenticationProvider secondFactorProvider) {
     return http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
         .authorizeHttpRequests(requests ->
-            requests.requestMatchers(ADMIN_PATHS).hasRole("ADMIN").anyRequest().permitAll())
+            requests
+                .requestMatchers(ADMIN_PATHS)
+                .access(
+                    LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.required()))
+                .anyRequest()
+                .permitAll())
         .addFilterAfter(new SessionAgeLimitFilter(), SecurityContextHolderFilter.class)
+        .addFilterAt(
+            new SecondFactorFilter(new ProviderManager(secondFactorProvider), securityProblems),
+            UsernamePasswordAuthenticationFilter.class)
         .exceptionHandling(errors ->
             errors.authenticationEntryPoint(securityProblems).accessDeniedHandler(securityProblems))
         .logout(logout ->

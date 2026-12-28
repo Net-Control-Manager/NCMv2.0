@@ -34,9 +34,10 @@ From the repository root:
    cp .env.example .env
    ```
 
-   Also set `NCM_CONFIG_ENCRYPTION_KEY` to the output of `openssl rand -base64 32`; the backend
-   won't start with the placeholder. Keep a copy in your password manager: without it, the stored
-   External Service Keys can't be read.
+   Also set `NCM_CONFIG_ENCRYPTION_KEY` and `NCM_TOTP_ENCRYPTION_KEY`, each to its own output of
+   `openssl rand -base64 32`; the backend won't start with the placeholders. Keep a copy of both in
+   your password manager: without them, the stored External Service Keys can't be read, and nobody
+   can log in with an authenticator app.
 
    Set `POSTGRES_PASSWORD` before the first start, and don't change it afterwards: the database keeps
    the one it was created with. The other database passwords are applied again on every start.
@@ -96,6 +97,6 @@ starts, and stops if that fails. If an update adds a variable to `.env.example`,
 settings file first; the command names any that is missing.
 
 Keep a copy of every value in the settings file in your password manager, above all
-`NCM_CONFIG_ENCRYPTION_KEY`.
+`NCM_CONFIG_ENCRYPTION_KEY` and `NCM_TOTP_ENCRYPTION_KEY`.
 
 This needs a domain with a Let's Encrypt certificate, which isn't set up yet.

@@ -11,7 +11,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T1. Security base.** Starters, filter chain, CSRF in backend and frontend, 401/403/400 errors, endpoint list test, proxy headers. *(AC3, AC6, AC7, AC8)*
 - [x] **T2. Sessions.** Spring Session JDBC tables, cookie settings and renewal, per-account time limits, ending all sessions of an account. *(AC4, AC5)*
 - [x] **T3. Passwords and login pauses.** Encoder, password rules, leak check, failure counters, nginx limits. *(AC1, AC2, AC14)*
-- [ ] **T4. Second factor.** TOTP, encrypted secrets, recovery codes, factor authority, recent-2FA rule. *(AC9, AC10, AC11, AC13, AC15)*
+- [x] **T4. Second factor.** TOTP, encrypted secrets, recovery codes, factor authority, recent-2FA rule. *(AC9, AC10, AC11, AC13, AC15)*
 - [ ] **T5. Frontend base.** Real Day and Night tokens, shared button/field/panel/dialog, form setup, session query, protected routes. *(AC20, AC22)*
 
 **Step 2: Admin accounts and login (A2.2)**

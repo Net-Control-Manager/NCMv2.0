@@ -93,6 +93,7 @@ services:
       NCM_CONFIG_DB_URL: ${NCM_CONFIG_DB_URL:?set it in .env}
       NCM_CONFIG_APP_PASSWORD: ${NCM_CONFIG_APP_PASSWORD:?set it in .env}
       NCM_CONFIG_ENCRYPTION_KEY: ${NCM_CONFIG_ENCRYPTION_KEY:?set it in .env}
+      NCM_TOTP_ENCRYPTION_KEY: ${NCM_TOTP_ENCRYPTION_KEY:?set it in .env}
     networks: [database, web]
     depends_on:
       migrate:

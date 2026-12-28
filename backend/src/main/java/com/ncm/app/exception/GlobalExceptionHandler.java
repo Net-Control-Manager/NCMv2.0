@@ -14,7 +14,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
 import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.authorization.FactorAuthorizationDecision;
+import org.springframework.security.authorization.RequiredFactorError;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.validation.FieldError;
@@ -90,6 +94,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.UNAUTHORIZED, "LOGIN_PAUSED", exception.getMessage());
   }
 
+  @ExceptionHandler
+  ProblemDetail toProblem(WrongCodeException exception) {
+    return problem(HttpStatus.UNAUTHORIZED, "CODE_WRONG", exception.getMessage());
+  }
+
   /** A broken login check, such as an unreachable database, is our error and not the visitor's. */
   @ExceptionHandler
   ProblemDetail toProblem(AuthenticationServiceException exception) {
@@ -106,6 +115,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   ProblemDetail toProblem(AccessDeniedException exception) {
     if (!TRUST_RESOLVER.isAuthenticated(SecurityContextHolder.getContext().getAuthentication())) {
       return notLoggedIn();
+    }
+    if (exception instanceof AuthorizationDeniedException denied
+        && denied.getAuthorizationResult() instanceof FactorAuthorizationDecision decision) {
+      return factorNeeded(decision.getFactorErrors().getFirst());
     }
     return problem(
         HttpStatus.FORBIDDEN, HttpStatus.FORBIDDEN.name(), "You are not allowed to do this.");
@@ -163,6 +176,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static FieldProblem fieldProblem(FieldError error) {
     String message = error.isBindingFailure() ? "is not valid" : error.getDefaultMessage();
     return new FieldProblem(error.getField(), message);
+  }
+
+  /** Tells the frontend what to ask for, so it can then repeat the request (A2.1 AC13, AC17). */
+  private static ProblemDetail factorNeeded(RequiredFactorError error) {
+    String authority = error.getRequiredFactor().getAuthority();
+    if (FactorGrantedAuthority.PASSWORD_AUTHORITY.equals(authority)) {
+      return problem(
+          HttpStatus.FORBIDDEN, "RECENT_PASSWORD_REQUIRED", "Enter your password again first.");
+    }
+    if (error.isExpired()) {
+      return problem(HttpStatus.FORBIDDEN, "RECENT_CODE_REQUIRED", "Enter a new 2FA code first.");
+    }
+    return problem(HttpStatus.FORBIDDEN, "SECOND_FACTOR_REQUIRED", "Enter your 2FA code first.");
   }
 
   private static ProblemDetail notLoggedIn() {

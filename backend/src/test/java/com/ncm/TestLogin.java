@@ -24,13 +24,30 @@ public class TestLogin {
   private final SessionRepositoryFilter<?> sessionRepositoryFilter;
   private final AccountSessions accountSessions;
 
-  /** Returns the session cookie, to send with later requests. */
+  /**
+   * Returns the session cookie, to send with later requests. An account with 2FA still owes the
+   * second login step.
+   */
   public Cookie signIn(AccountName account) throws Exception {
     return responseToSignIn(account).getCookie(SESSION_COOKIE);
   }
 
+  /** Like {@link #signIn}, with the second login step done just now. */
+  public Cookie signInWithCode(AccountName account) throws Exception {
+    return responseTo(
+            () -> {
+              accountSessions.signIn(account);
+              accountSessions.addCodeFactor();
+            })
+        .getCookie(SESSION_COOKIE);
+  }
+
   public MockHttpServletResponse responseToSignIn(AccountName account, Cookie... cookies)
       throws Exception {
+    return responseTo(() -> accountSessions.signIn(account), cookies);
+  }
+
+  private MockHttpServletResponse responseTo(Runnable login, Cookie... cookies) throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest();
     request.setCookies(cookies);
     MockHttpServletResponse response = new MockHttpServletResponse();
@@ -38,18 +55,16 @@ public class TestLogin {
         request,
         response,
         (wrappedRequest, wrappedResponse) ->
-            signInDuring(
-                account,
-                (HttpServletRequest) wrappedRequest,
-                (HttpServletResponse) wrappedResponse));
+            runDuring(
+                login, (HttpServletRequest) wrappedRequest, (HttpServletResponse) wrappedResponse));
     return response;
   }
 
-  private void signInDuring(
-      AccountName account, HttpServletRequest request, HttpServletResponse response) {
+  private static void runDuring(
+      Runnable login, HttpServletRequest request, HttpServletResponse response) {
     RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request, response));
     try {
-      accountSessions.signIn(account);
+      login.run();
     } finally {
       RequestContextHolder.resetRequestAttributes();
       SecurityContextHolder.clearContext();

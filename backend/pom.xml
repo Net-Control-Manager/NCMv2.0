@@ -25,6 +25,7 @@
     <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <springdoc.version>3.3.0</springdoc.version>
+    <java-otp.version>1.0.0</java-otp.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 
@@ -62,6 +63,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-mustache</artifactId>
+    </dependency>
+    <!-- TOTP codes from authenticator apps (spec A2.1; owner approved 2026-12-28). -->
+    <dependency>
+      <groupId>com.eatthepath</groupId>
+      <artifactId>java-otp</artifactId>
+      <version>${java-otp.version}</version>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>

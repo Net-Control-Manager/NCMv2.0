@@ -615,3 +615,18 @@
 - Tests replace Have I Been Pwned with `LeakedPasswordStub`. The real check is tested against a local server.
 - ⚠️ Owner: new follow-up in TASKS.md. On the production server, check that nginx sees each visitor's real address.
 - Reused: `BusinessRuleException`, `SecretValue`, `AccountKind`, the `IntegrationTest` base, the client setup from `Smtp2GoConfiguration` as a pattern.
+
+## 2026-12-28 — T4 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (252 backend tests, 8 frontend tests), with the API client unchanged. The Docker stack was rebuilt and is healthy, and `npm run e2e` passes 5 tests.
+- What changed:
+  - `TotpService` turns on an authenticator app and checks its codes; `RecoveryCodeService` makes and checks recovery codes. Tables in V7.
+  - `SecondFactorFilter` and `SecondFactorProvider` are the second login step. `LoginPauseService` also counts wrong codes.
+  - `AccessRules` holds the four rules that services use from now on. The URL rule for `/api/v1/admin/**` now needs the code too.
+  - New required setting `NCM_TOTP_ENCRYPTION_KEY`, in `.env.example`, Compose, CI, README and the test base class.
+  - `KeyEncryption` is now `config.SecretEncryption`, with one key per kind of secret. Its tests moved with it; only names and the variable in the error message changed.
+  - `LoginAttemptRepository` moved to `dao.login`, next to the new repositories.
+- Checked on the real image: with the placeholder key the backend exits with 1 and names the variable, never the value.
+- Not there yet: no endpoint turns TOTP on (T7, T16), and the password logins come in T6 and T13. The second step isn't in the API document yet; T6 adds it together with the login endpoints. `GET /api/v1/session` doesn't show an owed second step yet (T5).
+- ⚠️ Owner:
+  - A generated `NCM_TOTP_ENCRYPTION_KEY` was added to the local `.env`. Keep a copy in the password manager, and set another one on the server.
+- Reused: `LoginAttemptRepository`, `Sha256`, `SecurityProblems`, the encryption of External Service Keys, `TestLogin`.

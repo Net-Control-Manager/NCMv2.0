@@ -1,12 +1,13 @@
 package com.ncm.app.service.externalservicekey;
 
+import com.ncm.app.config.SecretEncryption;
+import com.ncm.app.config.SecretEncryption.EncryptedValue;
 import com.ncm.app.dao.ExternalServiceKeyRepository;
 import com.ncm.app.dto.ExternalServiceKeyName;
 import com.ncm.app.dto.ExternalServiceKeyStatusResponse;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.model.StoredExternalServiceKey;
-import com.ncm.app.service.externalservicekey.KeyEncryption.EncryptedValue;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -34,7 +35,7 @@ public class ExternalServiceKeyService {
   static final String KEY_INVALID = "EXTERNAL_SERVICE_KEY_INVALID";
 
   private final ExternalServiceKeyRepository externalServiceKeyRepository;
-  private final KeyEncryption keyEncryption;
+  private final SecretEncryption externalServiceKeyEncryption;
 
   /** Stores the key encrypted and audits the change (A1.3 AC4, AC7). Takes effect at once (AC6). */
   public void updateKey(ExternalServiceKeyName name, SecretValue value) {
@@ -45,7 +46,7 @@ public class ExternalServiceKeyService {
       throw new BusinessRuleException(
           KEY_INVALID, "An External Service Key can't contain line breaks or control characters.");
     }
-    EncryptedValue encrypted = keyEncryption.encrypt(name.name(), value.value());
+    EncryptedValue encrypted = externalServiceKeyEncryption.encrypt(name.name(), value.value());
     externalServiceKeyRepository.saveKeyAndAuditRow(
         new StoredExternalServiceKey(
             name.name(), encrypted.nonce(), encrypted.ciphertext(), Instant.now()));
@@ -61,7 +62,7 @@ public class ExternalServiceKeyService {
                 new BusinessRuleException(
                     KEY_MISSING, "External Service Key " + name + " is not set."));
     EncryptedValue encrypted = new EncryptedValue(stored.nonce(), stored.ciphertext());
-    return new SecretValue(keyEncryption.decrypt(stored.keyName(), encrypted));
+    return new SecretValue(externalServiceKeyEncryption.decrypt(stored.keyName(), encrypted));
   }
 
   /** Lists every allowed key with whether it is set, never its value (A1.3 AC7). */
