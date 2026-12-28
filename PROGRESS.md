@@ -509,3 +509,8 @@
 - Updated: ARCHITECTURE §8, DOMAIN, PRODUCT, specs A2.1 and A2.2, CLAUDE.md (design rule), TASKS.md.
 - Added while updating: browsers cap cookies at about 400 days, so "forever" needs a renewal on every visit; and only a hash of the token is stored.
 - Next: the owner's review of sprint A1.3 (`REVIEW.md`), then its fixes, then planning A2.1 + A2.2.
+
+## 2026-12-28 — R0 (spec A1.3-review-fixes)
+- Result: done (docs only).
+- What changed: R1–R7 added to TASKS.md and the finished handoff workplan removed. `REVIEW.md` and the spec are committed.
+- Checked the spec against earlier owner decisions before starting, as the owner asked: no conflicts.
