@@ -562,3 +562,10 @@
 ## 2026-12-28 — Owner approval: Admin in the key audit
 - Result: done (docs only). ARCHITECTURE §6 now says key audit rows also hold the Admin who made the change. It is built in A2.1 (build step 3), and the follow-up in TASKS.md is updated.
 - Next: the owner pushes and merges the branch. Then plan A2.1 + A2.2.
+
+## 2026-12-28 — CI fix: port 443 in use on the runner
+- Result: fixed locally; needs a push to confirm in CI.
+- Problem: the first CI run failed at "Start the stack": `failed to bind host port 0.0.0.0:443 … address already in use`. The steps before it, including `./mvnw verify`, had passed.
+- Likely cause: some GitHub runners have GitHub's `outbound-proxy` on `127.0.0.2:443` (actions/runner-images issue 15496, reported for arm64; other projects report it elsewhere). Linux then refuses `0.0.0.0:443`. Reproduced in a container: with a listener on `127.0.0.2:443`, `0.0.0.0:443` fails and `127.0.0.1:443` works. Not confirmed for our run, because its log doesn't show what held the port.
+- What changed: `.github/docker-compose.ci.yml` publishes nginx on `127.0.0.1` only, and only CI uses it. A failed run now also lists the listening ports.
+- Checked: the stack started with the CI file, and `npm run e2e` passed 5 tests. Development and production are unchanged.
