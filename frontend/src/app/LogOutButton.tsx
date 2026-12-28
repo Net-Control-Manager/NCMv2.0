@@ -3,12 +3,16 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { useSession } from '../hooks/useSession';
 import { useLogOut } from '../hooks/useLogOut';
 
-/** Not shown during an Admin's setup, because leaving it could lose the new recovery codes. */
+/**
+ * Ends the login of a User or an Admin. Signing out a station is something else.
+ * Not shown during an Admin's setup, because leaving it could lose the new recovery codes.
+ */
 export function LogOutButton() {
   const { data: session } = useSession();
   const { mutate: logOut, isPending, isError } = useLogOut();
 
-  if (!session || session.visitor === 'GUEST' || session.owedStep === 'ADMIN_SETUP') return null;
+  const hasLogin = session?.visitor === 'USER' || session?.visitor === 'ADMIN';
+  if (!hasLogin || session.owedStep === 'ADMIN_SETUP') return null;
   return (
     <>
       {isError && <ErrorMessage>You are still logged in. Try again.</ErrorMessage>}

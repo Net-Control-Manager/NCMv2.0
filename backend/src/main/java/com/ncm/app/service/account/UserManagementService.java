@@ -5,14 +5,12 @@ import com.ncm.app.config.security.AccountName;
 import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dto.account.UserResponse;
 import com.ncm.app.dto.account.UserSearchRequest;
-import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.service.SortRules;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -20,8 +18,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class UserManagementService {
-
-  static final String SORT_UNKNOWN = "SORT_UNKNOWN";
 
   private static final String EMAIL = "email";
 
@@ -33,13 +29,8 @@ public class UserManagementService {
 
   @PreAuthorize("@accessRules.admin()")
   public Page<UserResponse> searchUsers(UserSearchRequest request, Pageable pageable) {
-    if (!pageable.getSort().stream().map(Sort.Order::getProperty).allMatch(SORT_FIELDS::contains)) {
-      throw new BusinessRuleException(SORT_UNKNOWN, "Users can't be sorted by that field.");
-    }
-    // The address is different for each User, so no User is on two pages or on none.
-    Sort sort = pageable.getSort().and(Sort.by(EMAIL));
     return userAccountService.searchUsers(
-        request.email(), PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort));
+        request.email(), SortRules.sortedPage(pageable, SORT_FIELDS, EMAIL));
   }
 
   @PreAuthorize("@accessRules.adminWithRecentCode()")

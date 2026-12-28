@@ -31,6 +31,7 @@ class EndpointProtectionTest {
           "SessionController.getSession",
           "SignUpController.completeSignUp",
           "SignUpController.requestSignUpLink",
+          "StationController.signOutStation",
           "SystemInfoController.getSystemInfo");
 
   @ArchTest

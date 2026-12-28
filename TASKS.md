@@ -32,7 +32,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T16. Account endpoints and preferences.** *(A2.2 AC14 to AC18)*
 - [x] **T17. Account page.** *(A2.2 AC14 to AC18)*
 - [x] **T18. Admin endpoints** for Admins and Users. *(A2.2 AC6, AC7)*
-- [ ] **T19. Callsign tokens**, including Admin revocation. *(A2.2 AC7, AC21 to AC23)*
+- [x] **T19. Callsign tokens**, including Admin revocation. *(A2.2 AC7, AC21 to AC23)*
 - [ ] **T20. Final check.** Log check (A2.1 AC21), docs, statuses, every criterion has a test.
 
 ## Needs owner
@@ -81,7 +81,8 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
 - Production deployment: `docker-compose.prod.yml` was rehearsed locally with a self-signed certificate (2026-12-28). It has never run on the server with a real domain and certificate.
 - Production deployment: check that nginx sees each visitor's real address, over IPv4 and IPv6. If Docker shows them all as one address, the login pause and the login limit apply to everyone together (A2.1 AC14).
-- A2.5: issue callsign tokens, build the home page sign-in popup (`signin-popup.png`), and link tokens to Stations.
+- A2.5: issue callsign tokens with `StationTokenService.signIn` after checking who may use the callsign, and limit how often that endpoint can be called. Build the home page sign-in popup (`signin-popup.png`) and a sign-out button for stations, call `endAll` when a User claims a Station, and link tokens to Stations.
+- A2.5: decide what a callsign sign-in does while a User or Admin is logged in in the same browser.
 - A2.5: DOMAIN links a User to one Station, but spec A2.2 lists a Ham and a GMRS Station. Decide which.
 - A2.7: pages for the Admin endpoints from T18 (Admins, Users, station tokens). Until then, Admins are invited through the API.
 - A5: column order as a User preference.

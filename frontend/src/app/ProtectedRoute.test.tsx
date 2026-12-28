@@ -47,10 +47,12 @@ function open(path: string) {
 
 test.each([
   ['/account', 'GUEST', 'NONE', 'User login'],
+  ['/account', 'STATION', 'NONE', 'User login'],
   ['/account', 'ADMIN', 'NONE', 'User login'],
   ['/account', 'USER', 'SECOND_FACTOR', 'User login'],
   ['/account', 'USER', 'NONE', 'Account page'],
   ['/admin/keys', 'GUEST', 'NONE', 'Admin login'],
+  ['/admin/keys', 'STATION', 'NONE', 'Admin login'],
   ['/admin/keys', 'USER', 'NONE', 'Admin login'],
   ['/admin/keys', 'ADMIN', 'SECOND_FACTOR', 'Admin login'],
   ['/admin/keys', 'ADMIN', 'ADMIN_SETUP', 'Admin login'],

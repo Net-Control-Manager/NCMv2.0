@@ -67,7 +67,7 @@ export type CompletePasswordResetRequest = {
 };
 
 export type PasswordResetResponse = {
-    account: 'GUEST' | 'USER' | 'ADMIN';
+    account: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
 };
 
 export type UserResponse = {
@@ -92,6 +92,22 @@ export type PageMetadata = {
 export type PagedModelUserResponse = {
     content: Array<UserResponse>;
     page: PageMetadata;
+};
+
+export type StationTokenSearchRequest = {
+    callsign: string;
+};
+
+export type PagedModelStationTokenResponse = {
+    content: Array<StationTokenResponse>;
+    page: PageMetadata;
+};
+
+export type StationTokenResponse = {
+    id: string;
+    callsign: string;
+    createdAt: string;
+    lastUsedAt: string;
 };
 
 export type ChangeEmailRequest = {
@@ -143,7 +159,7 @@ export type SystemInfoResponse = {
 };
 
 export type SessionResponse = {
-    visitor: 'GUEST' | 'USER' | 'ADMIN';
+    visitor: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
     owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
     secondStepMethods: Array<'TOTP' | 'RECOVERY_CODE' | 'EMAIL'>;
 };
@@ -249,6 +265,22 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type SignOutStationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/station/sign-out';
+};
+
+export type SignOutStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SignOutStationResponse = SignOutStationResponses[keyof SignOutStationResponses];
 
 export type RequestSignUpLinkData = {
     body: SignUpRequest;
@@ -422,6 +454,35 @@ export type SearchUsersResponses = {
 };
 
 export type SearchUsersResponse = SearchUsersResponses[keyof SearchUsersResponses];
+
+export type SearchStationTokensData = {
+    body: StationTokenSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/station-tokens/search';
+};
+
+export type SearchStationTokensResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelStationTokenResponse;
+};
+
+export type SearchStationTokensResponse = SearchStationTokensResponses[keyof SearchStationTokensResponses];
 
 export type RequestAdminEmailChangeData = {
     body: ChangeEmailRequest;
@@ -738,6 +799,24 @@ export type GetAccountResponses = {
 };
 
 export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type RevokeStationTokenData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/station-tokens/{id}';
+};
+
+export type RevokeStationTokenResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RevokeStationTokenResponse = RevokeStationTokenResponses[keyof RevokeStationTokenResponses];
 
 export type LogInData = {
     body: {

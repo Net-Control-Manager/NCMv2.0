@@ -79,6 +79,7 @@ test('AC11_aUserCanLogOut', async () => {
 
 test.each([
   ['GUEST', 'NONE', 'Password'],
+  ['STATION', 'NONE', 'Password'],
   ['ADMIN', 'ADMIN_SETUP', 'First name'],
 ] as const)('no logout is offered to %s who owes %s', async (visitor, owedStep, field) => {
   visitorIs(visitor, owedStep);

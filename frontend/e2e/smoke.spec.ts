@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('AC8_showsTheVersion', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'NCM' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'NCM', exact: true })).toBeVisible();
   await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
 });
 

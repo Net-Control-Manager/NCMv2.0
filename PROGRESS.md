@@ -865,3 +865,17 @@
   - The texts and design of the two pages, and of the email `admin-email-change-notice` (V13), are mine. Please look at them.
   - NCM doesn't record which Admin suspended or restored a User, or invited, changed or removed an Admin. The spec doesn't ask for it. Only changes to External Service Keys have an audit. Consider one for A2.7.
 - Reused: `OneUseLinkService`, `AccountEmailService`, `NewPasswordService`, `AccountSessions`, `PasswordPanel`, `SecondFactorPanel`, `NewPasswordFields`, `LinkRefusedPanel`, `useLinkToken`, the SMTP2Go stand-in.
+
+## 2026-12-28 — T19 (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC7 for station tokens, AC21 to AC23). `./mvnw verify` green: 586 backend tests + 1 skipped (`RealEmailTest`), 177 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 10 passed.
+- What changed: token logic for browsers signed in with a callsign (`StationTokenService`, `StationCookie`, V14), the visitor `STATION` in the session answer, `POST /station/sign-out`, and endpoints for Admins to find and revoke tokens. All choices are in spec A2.2 §6.
+- What visitors can reach: no endpoint issues a token, so nobody can be a station yet. A2.5 calls `StationTokenService.signIn(callsign)` after its own checks, and `endAll(callsign)` when a User claims a Station.
+- "Log out" is now shown only to Users and Admins, because it wouldn't sign a station out. Stations get their own button in A2.5.
+- The check of the sort field moved from the User search to `SortRules`, so both searches share it. Its error text now says "This list" instead of "Users".
+- Checked on the real stack with a temporary row in `station_token`, removed by its own sign-out: station recognized, cookie renewed for 400 days, 401 on account and Admin paths, 403 without a CSRF token, guest after the sign-out, and neither token nor callsign in the container logs.
+- Adapted tests: `EndpointProtectionTest` (signing a station out is public). `smoke.spec.ts` failed once: since T15 its search for the heading "NCM" could also find "Sign into NCM", depending on timing. It now looks for exactly "NCM".
+- Not checked: the station cookie in a real browser, because nothing issues one yet. Revoking was tested only in integration tests, not on the real stack.
+- ⚠️ Owner:
+  - After a User or Admin logs out, a browser that was signed in with a callsign is that station again. Spec §3.4 lists what ends a token, and a login or logout isn't on that list.
+  - As noted for T18, NCM doesn't record which Admin revoked a token. Consider an audit for A2.7.
+- Reused: `Sha256`, the access rules, the search pattern of `UserManagementService`, `TestLogin`, `CsrfToken`.
