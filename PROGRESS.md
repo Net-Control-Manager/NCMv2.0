@@ -942,3 +942,8 @@
   - New follow-up: a login with the old password at the very moment of a password change can still start a session. Only accounts without 2FA are affected.
   - DOMAIN and spec A2.2 differ on two points, both listed as A2.5 follow-ups: one or two Stations per User, and what happens to a temporary Station that has been in a net. DOMAIN was not changed.
 - Reused: the SMTP2Go stand-in, `callApi` and the steps of the browser tests, `useForgetLogin`.
+
+## 2026-12-28 — three fixes postponed (documents only)
+- Result: done. No code changed and no tests run.
+- What changed: the owner postponed three fixes and wants them documented: the login pause with IPv6, a login at the moment of a password change, and the callsign in the record of Admin actions. They are in TASKS.md, "Postponed fixes", and wait for the owner's go-ahead. The first moved there from "Needs owner", the second from "Follow-ups".
+- Next: the owner takes the steps in TASKS.md, "Needs owner", and says when to move on.

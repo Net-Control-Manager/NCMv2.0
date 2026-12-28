@@ -67,7 +67,12 @@ In this order. Steps 1 to 6 finish A2.1 and A2.2.
      ```
 6. **Push, and check that CI is green.** Then make the CI check required on `main`, and set A1.1 and A1.2 to done in ROADMAP (AC13 of A1). If steps 4 and 5 went well too, set A2.1 and A2.2 to done.
 7. **Look at the design and the texts** of the new pages and emails (spec A2.2 §3.2). Every colour, size and space is in `tokens.css`.
-8. **Decide before NCM goes public: the login pause and IPv6.** The pause counts wrong passwords per internet address (A2.1 AC14). With IPv6, one home connection usually has a huge number of addresses, so someone can change address after every 5 guesses and avoid the pause. nginx's limit has the same gap. Options: (a) count all IPv6 addresses of one connection (the first 64 bits) as one, or (b) keep single addresses. Recommended: (a). People on the same connection would then share a pause for the same account, as they already do with IPv4. It changes nothing for IPv4.
+
+## Postponed fixes
+Postponed by the owner on 2026-12-28. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.
+1. **Login pause and IPv6 (A2.1 AC14).** The pause counts wrong passwords per internet address. With IPv6, one home connection usually has a huge number of addresses, so someone can change address after every 5 guesses and avoid the pause. nginx's login limit has the same gap. Recommended fix: count all IPv6 addresses of one connection (the first 64 bits) as one, in the pause and in nginx. People on the same connection then share a pause for the same account, as they already do with IPv4. Nothing changes for IPv4. This changes a business rule, so the owner confirms it first and it goes into spec A2.1.
+2. **Login at the moment of a password change.** A login with the old password that is being checked at the very moment of a password change or reset can still start a session. It matters only for accounts without 2FA, and the time for it is a fraction of a second. Recommended fix: a number in the account that goes up with each new password and is compared with the session.
+3. **Callsign in the record of Admin actions (A2.2 AC26).** When an Admin revokes a station token, the record holds only the token's ID, and the token itself is deleted. So nobody can see later which callsign it had. Recommended fix: store the callsign in the record. Callsigns are public in the FCC database, but AC26, the spec and the rule in ARCHITECTURE §8 say the record holds no personal data, so the owner first confirms that a callsign is allowed there. Records made before the fix can't be completed.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
@@ -87,7 +92,6 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
 - Production deployment: `docker-compose.prod.yml` was rehearsed locally with a self-signed certificate (2026-12-28). It has never run on the server with a real domain and certificate.
 - Production deployment: check that nginx sees each visitor's real address, over IPv4 and IPv6. If Docker shows them all as one address, the login pause and the login limit apply to everyone together (A2.1 AC14).
-- Before NCM goes public: a login with the old password that is being checked at the very moment of a password change or reset can still start a session. It matters only for accounts without 2FA, and the time for it is a fraction of a second. A fix needs a number in the account that goes up with each new password and is compared with the session.
 - A2.5: issue callsign tokens with `StationTokenService.signIn` after checking who may use the callsign, and limit how often that endpoint can be called. Build the home page sign-in popup (`signin-popup.png`) and a sign-out button for stations, call `endAll` when a User claims a Station, and link tokens to Stations.
 - A2.5: decide what a callsign sign-in does while a User or Admin is logged in in the same browser.
 - A2.5: DOMAIN links a User to one Station, but spec A2.2 lists a Ham and a GMRS Station. Decide which.
