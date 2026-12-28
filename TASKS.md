@@ -20,7 +20,7 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 
 - [x] **T7. SMTP2Go client + `EmailService`.** `Smtp2GoClient` on `RestClient` (base URL property; API key read from `ExternalServiceKeyService` per call). Check the request/response format against SMTP2Go's docs. `sendEmailBasic`, `sendEmailTemplate`, attachments, attachment size limit. Tests with `MockRestServiceServer`. *(Spec §3.3; AC6, AC12–AC14, AC16)*
 
-- [ ] **T8. Bulk send.** `sendBulkEmailTemplate`: one email per recipient, shared batch ID, continues after a failure, returns a summary. *(Spec §3.3; AC15)*
+- [x] **T8. Bulk send.** `sendBulkEmailTemplate`: one email per recipient, shared batch ID, continues after a failure, returns a summary. *(Spec §3.3; AC15)*
 
 - [ ] **T9. Docs + final check.** ARCHITECTURE §1, §6, §8.1, §12; `.env.example`; README; spec §7; ROADMAP A1.3 status; follow-ups below. `./mvnw verify`, Docker stack from an empty volume, `npm run e2e`. Confirm every AC has a test or a recorded proof.
 

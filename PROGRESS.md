@@ -451,3 +451,13 @@
 - Tests: `Smtp2GoClientTest` (AC12, AC14), `EmailServiceIntegrationTest` (AC6, AC12, AC13, AC14, AC16), `GlobalExceptionHandlerTest` (502).
 - Not tested: a real send through SMTP2Go. That needs a real API key and a verified sender.
 - Reused: `ExternalServiceKeyService`, `EmailTemplateService`, `EmailLogService`, `EmailLogMapper`, the `IntegrationTest` base.
+
+## 2026-12-28 — T8
+- Result: done. `./mvnw verify` passes (121 backend tests).
+- What changed: `EmailService.sendBulkEmailTemplate(BulkEmailRequest)` returns `BulkEmailResult(batchId, sentCount, failedEmailLogIds)`. New DTOs `BulkEmailRequest`, `BulkEmailRecipient` and `BulkEmailResult`. Single and bulk sends share one private `deliver` method, which logs, sends and records the result; a single send then throws on failure, and a bulk send counts it.
+- Decisions (go into spec §7 in T9):
+  - Every email in the batch is rendered and checked before the first one is sent. A missing template value for one recipient therefore refuses the whole batch, instead of stopping it halfway.
+  - Only a failed send is skipped over. Other errors, such as a lost database connection, stop the batch.
+  - Emails are sent one after another, in the caller's thread. A large batch takes a while, so a web request shouldn't wait for one.
+- Tests (`EmailServiceIntegrationTest`, AC15): one email per recipient with a shared batch ID and only their own values; continues after a failure and reports it; a mistake for one recipient is refused before anything is sent.
+- Reused: T7's send path, `OutgoingEmailRules`, `EmailTemplateService`.

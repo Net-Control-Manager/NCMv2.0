@@ -2,10 +2,14 @@ package com.ncm.app.service.email;
 
 import com.ncm.app.dto.ExternalServiceKeyName;
 import com.ncm.app.dto.SecretValue;
+import com.ncm.app.dto.email.BulkEmailRecipient;
+import com.ncm.app.dto.email.BulkEmailRequest;
+import com.ncm.app.dto.email.BulkEmailResult;
 import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailDetails;
 import com.ncm.app.exception.ExternalServiceException;
 import com.ncm.app.service.externalservicekey.ExternalServiceKeyService;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,40 +39,86 @@ public class EmailService {
 
   /** Sends a plain-text or HTML email and returns its email log ID (A1.3 AC12, AC14). */
   public UUID sendEmailBasic(EmailDetails details, EmailBody body) {
-    return send(new OutgoingEmail(senderOf(details), details, body, null, null));
+    return sendOrThrow(
+        new OutgoingEmail(senderOrDefault(details.from()), details, body, null, null));
   }
 
   /** Sends a template filled with the values; returns the email log ID (A1.3 AC13, AC14). */
   public UUID sendEmailTemplate(EmailDetails details, String templateKey, Map<String, ?> values) {
     EmailBody body = emailTemplateService.renderTemplate(templateKey, values);
-    return send(new OutgoingEmail(senderOf(details), details, body, templateKey, null));
+    return sendOrThrow(
+        new OutgoingEmail(senderOrDefault(details.from()), details, body, templateKey, null));
   }
 
-  private String senderOf(EmailDetails details) {
-    if (details.from() != null) {
-      return details.from();
+  /**
+   * Sends each recipient their own email, so nobody sees another's address, and carries on when one
+   * fails (A1.3 AC15). Every email is rendered and checked first, so a mistake in the request is
+   * refused before anything is sent.
+   */
+  public BulkEmailResult sendBulkEmailTemplate(BulkEmailRequest request) {
+    UUID batchId = UUID.randomUUID();
+    String sender = senderOrDefault(request.from());
+    List<OutgoingEmail> emails =
+        request.recipients().stream()
+            .map(recipient -> bulkEmail(request, recipient, sender, batchId))
+            .toList();
+    emails.forEach(OutgoingEmailRules::requireSendable);
+    List<Delivery> deliveries = emails.stream().map(this::deliver).toList();
+    List<UUID> failedEmailLogIds =
+        deliveries.stream()
+            .filter(delivery -> !delivery.isSent())
+            .map(Delivery::emailLogId)
+            .toList();
+    return new BulkEmailResult(
+        batchId, deliveries.size() - failedEmailLogIds.size(), failedEmailLogIds);
+  }
+
+  private OutgoingEmail bulkEmail(
+      BulkEmailRequest request, BulkEmailRecipient recipient, String sender, UUID batchId) {
+    EmailDetails details =
+        new EmailDetails(
+            List.of(recipient.address()),
+            null,
+            null,
+            sender,
+            request.replyTo(),
+            request.attachments());
+    EmailBody body = emailTemplateService.renderTemplate(request.templateKey(), recipient.values());
+    return new OutgoingEmail(sender, details, body, request.templateKey(), batchId);
+  }
+
+  private String senderOrDefault(String from) {
+    if (from != null) {
+      return from;
     }
     return externalServiceKeyService
         .requireKeyValue(ExternalServiceKeyName.SMTP2GO_SENDER_ADDRESS)
         .value();
   }
 
-  private UUID send(OutgoingEmail email) {
+  private UUID sendOrThrow(OutgoingEmail email) {
     OutgoingEmailRules.requireSendable(email);
+    Delivery delivery = deliver(email);
+    if (!delivery.isSent()) {
+      throw new ExternalServiceException(NOT_SENT, "The email couldn't be sent. Try again later.");
+    }
+    return delivery.emailLogId();
+  }
+
+  /** Logs the email, sends it, and logs how that went. The API key is read every time (AC6). */
+  private Delivery deliver(OutgoingEmail email) {
     SecretValue apiKey =
         externalServiceKeyService.requireKeyValue(ExternalServiceKeyName.SMTP2GO_API_KEY);
     UUID emailLogId = emailLogService.recordPending(emailLogMapper.toPendingEmail(email));
-    String providerEmailId = sendOrMarkFailed(apiKey, email, emailLogId);
-    emailLogService.markSent(emailLogId, providerEmailId);
-    return emailLogId;
-  }
-
-  private String sendOrMarkFailed(SecretValue apiKey, OutgoingEmail email, UUID emailLogId) {
     try {
-      return smtp2GoClient.send(apiKey, email);
+      String providerEmailId = smtp2GoClient.send(apiKey, email);
+      emailLogService.markSent(emailLogId, providerEmailId);
+      return new Delivery(emailLogId, true);
     } catch (EmailRefusedException exception) {
       emailLogService.markFailed(emailLogId, exception.getReason());
-      throw new ExternalServiceException(NOT_SENT, "The email couldn't be sent. Try again later.");
+      return new Delivery(emailLogId, false);
     }
   }
+
+  private record Delivery(UUID emailLogId, boolean isSent) {}
 }

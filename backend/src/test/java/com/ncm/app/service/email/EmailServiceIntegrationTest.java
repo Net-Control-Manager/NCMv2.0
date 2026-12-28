@@ -10,6 +10,9 @@ import static org.mockito.Mockito.when;
 import com.ncm.IntegrationTest;
 import com.ncm.app.dto.ExternalServiceKeyName;
 import com.ncm.app.dto.SecretValue;
+import com.ncm.app.dto.email.BulkEmailRecipient;
+import com.ncm.app.dto.email.BulkEmailRequest;
+import com.ncm.app.dto.email.BulkEmailResult;
 import com.ncm.app.dto.email.EmailAttachment;
 import com.ncm.app.dto.email.EmailAttachmentSummary;
 import com.ncm.app.dto.email.EmailBody;
@@ -158,6 +161,68 @@ class EmailServiceIntegrationTest extends IntegrationTest {
             transaction.executeWithoutResult(status -> service.sendEmailBasic(to(recipient), TEXT)))
         .isInstanceOf(IllegalTransactionStateException.class);
     verifyNoInteractions(smtp2GoClient);
+  }
+
+  @Test
+  void AC15_sendsOneEmailPerRecipientWithASharedBatchId() {
+    BulkEmailResult result =
+        service.sendBulkEmailTemplate(
+            bulk(bulkRecipient("a", "K5AAA"), bulkRecipient("b", "K5BBB")));
+
+    assertThat(result.sentCount()).isEqualTo(2);
+    assertThat(result.failedEmailLogIds()).isEmpty();
+    EmailLogResponse first = onlyLogFor("a-" + recipient);
+    EmailLogResponse second = onlyLogFor("b-" + recipient);
+    assertThat(List.of(first.bulkBatchId(), second.bulkBatchId())).containsOnly(result.batchId());
+    assertThat(first.toAddresses()).containsExactly("a-" + recipient);
+    assertThat(first.ccAddresses()).isEmpty();
+    assertThat(first.bccAddresses()).isEmpty();
+    assertThat(first.textBody()).contains("K5AAA").doesNotContain("K5BBB");
+    assertThat(second.textBody()).contains("K5BBB").doesNotContain("K5AAA");
+  }
+
+  @Test
+  void AC15_continuesAfterAFailureAndReportsIt() {
+    when(smtp2GoClient.send(any(), any()))
+        .thenThrow(new EmailRefusedException("HTTP 400"))
+        .thenReturn("smtp2go-2");
+
+    BulkEmailResult result =
+        service.sendBulkEmailTemplate(
+            bulk(bulkRecipient("a", "K5AAA"), bulkRecipient("b", "K5BBB")));
+
+    assertThat(result.sentCount()).isEqualTo(1);
+    assertThat(result.failedEmailLogIds()).containsExactly(onlyLogFor("a-" + recipient).id());
+    assertThat(onlyLogFor("a-" + recipient).status()).isEqualTo("FAILED");
+    assertThat(onlyLogFor("b-" + recipient).status()).isEqualTo("SENT");
+  }
+
+  @Test
+  void AC15_aMistakeForOneRecipientIsRefusedBeforeAnyoneIsSentAnything() {
+    BulkEmailRequest request =
+        bulk(
+            bulkRecipient("a", "K5AAA"),
+            new BulkEmailRecipient("b-" + recipient, Map.of("callsign", "K5BBB")));
+
+    assertThatThrownBy(() -> service.sendBulkEmailTemplate(request))
+        .isInstanceOf(BusinessRuleException.class);
+    assertThat(logsFor("a-" + recipient)).isEmpty();
+    verifyNoInteractions(smtp2GoClient);
+  }
+
+  private BulkEmailRecipient bulkRecipient(String prefix, String callsign) {
+    return new BulkEmailRecipient(
+        prefix + "-" + recipient, Map.of("callsign", callsign, "netName", "Skywarn"));
+  }
+
+  private static BulkEmailRequest bulk(BulkEmailRecipient... recipients) {
+    return new BulkEmailRequest("test-greeting", null, null, null, List.of(recipients));
+  }
+
+  private EmailLogResponse onlyLogFor(String address) {
+    List<EmailLogSummaryResponse> logs = logsFor(address);
+    assertThat(logs).hasSize(1);
+    return emailLogService.getEmailLog(logs.getFirst().id());
   }
 
   @Test
