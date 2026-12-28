@@ -538,3 +538,8 @@
 ## 2026-12-28 — R5 (spec A1.3-review-fixes)
 - Result: done. `./mvnw verify` passes (148 backend tests). The new tests failed before the change.
 - What changed: `updateKey` refuses a value with a control character. New code `EXTERNAL_SERVICE_KEY_INVALID`; the message never quotes the value. The catch in `Smtp2GoClient` stays, as the spec says.
+
+## 2026-12-28 — R6 (spec A1.3-review-fixes)
+- Result: done (docs and one Javadoc).
+- What changed: spec A1.3 §7.2 (key audit, Admin check in A2.1, errors after sending, and the decisions from R1–R5), the Javadoc of `ExternalServiceKeyService`, two broken paths to `A1-review-fixes.md`, and three follow-ups in TASKS.md.
+- Found while testing R2: a layout or template that includes another one (`{{>name}}`) gives a 500 instead of a clear error. A layout like that isn't saved. Added to the A2.7 follow-up.

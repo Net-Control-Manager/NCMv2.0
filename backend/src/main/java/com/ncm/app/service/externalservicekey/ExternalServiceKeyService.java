@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * The only way to read or change External Service Keys (spec A1.3 §3.2). Keeping every access here
- * lets the admin portal (A2.7) add its admin and recent-2FA checks in one place.
+ * lets A2.1 add the Admin check in one place, and a "recent 2FA" check can follow there later.
  *
  * <p>No {@code @Transactional}: the keys live in {@code ncm_config}, and each write is one
  * statement.
