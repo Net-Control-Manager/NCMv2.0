@@ -1,5 +1,6 @@
 package com.ncm.app.service.email;
 
+import com.ncm.app.config.EmailLogSettings;
 import com.ncm.app.dao.email.EmailLogRepository;
 import com.ncm.app.dto.email.EmailLogResponse;
 import com.ncm.app.dto.email.EmailLogSearchCriteria;
@@ -9,6 +10,7 @@ import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.email.EmailLog;
 import com.ncm.app.model.email.EmailLogStatus;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.UUID;
@@ -33,6 +35,7 @@ public class EmailLogService {
 
   private final EmailLogRepository emailLogRepository;
   private final EmailLogMapper emailLogMapper;
+  private final EmailLogSettings emailLogSettings;
 
   /** Logs an email before it is sent, so even a send that crashes leaves a record (A1.3 AC10). */
   @Transactional
@@ -70,6 +73,17 @@ public class EmailLogService {
   @Transactional(readOnly = true)
   public EmailLogResponse getEmailLog(UUID emailLogId) {
     return emailLogMapper.toResponse(requireEmailLog(emailLogId));
+  }
+
+  /** Deletes logs older than the retention setting, if there is one (A1.3 AC17). */
+  @Transactional
+  public void deleteExpiredEmailLogs() {
+    if (emailLogSettings.isKeptForever()) {
+      return;
+    }
+    Instant cutoff = Instant.now().minus(Duration.ofDays(emailLogSettings.retentionDays()));
+    int deletedCount = emailLogRepository.deleteCreatedBefore(cutoff);
+    log.info("Deleted {} expired email logs", deletedCount);
   }
 
   private EmailLog requireEmailLog(UUID emailLogId) {

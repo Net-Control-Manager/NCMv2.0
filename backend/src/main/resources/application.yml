@@ -41,3 +41,7 @@ ncm:
   # The email provider (spec A1.3 §3.3). Its API key is an External Service Key, not a setting.
   smtp2go:
     base-url: https://api.smtp2go.com/v3
+  email-log:
+    # Days to keep the email log; 0 keeps it forever (owner, 2026-12-28). With any other number, a
+    # nightly job permanently deletes older logs.
+    retention-days: 0

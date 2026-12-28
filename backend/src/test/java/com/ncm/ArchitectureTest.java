@@ -146,7 +146,6 @@ class ArchitectureTest {
           .should()
           .beDeclaredInClassesThat()
           .resideInAPackage(TASK)
-          .allowEmptyShould(true)
           .because("scheduled jobs live in app.task (ARCHITECTURE §4.1, §12)");
 
   // Only public classes: a package-private mapper may return entities (ARCHITECTURE §4.2), and

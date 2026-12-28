@@ -2,10 +2,12 @@ package com.ncm.app.dao.email;
 
 import com.ncm.app.model.email.EmailLog;
 import com.ncm.app.model.email.EmailLogFilter;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -36,4 +38,9 @@ public interface EmailLogRepository extends JpaRepository<EmailLog, UUID> {
       countQuery = "SELECT count(*) " + SEARCH_FILTERS,
       nativeQuery = true)
   Page<EmailLog> searchEmailLogs(@Param("filter") EmailLogFilter filter, Pageable pageable);
+
+  /** Deletes the logs and, through Hibernate, their attachment rows. */
+  @Modifying
+  @Query("DELETE FROM EmailLog l WHERE l.createdAt < :createdBefore")
+  int deleteCreatedBefore(@Param("createdBefore") Instant createdBefore);
 }
