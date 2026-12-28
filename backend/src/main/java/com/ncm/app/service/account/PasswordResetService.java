@@ -8,6 +8,8 @@ import com.ncm.app.dto.account.CompletePasswordResetRequest;
 import com.ncm.app.dto.account.PasswordResetLinkRequest;
 import com.ncm.app.dto.account.PasswordResetResponse;
 import com.ncm.app.service.email.BackgroundEmailService;
+import com.ncm.app.service.email.EmailLimitService;
+import com.ncm.app.service.email.LimitedEmail;
 import com.ncm.app.service.login.NewPasswordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 public class PasswordResetService {
 
   private final BackgroundEmailService backgroundEmailService;
+  private final EmailLimitService emailLimitService;
   private final AccountEmailService accountEmailService;
   private final AccountPasswordService accountPasswordService;
   private final NewPasswordService newPasswordService;
@@ -25,11 +28,11 @@ public class PasswordResetService {
 
   /** Never says or shows that an Admin account has this address (AC4). */
   public void requestUserLink(PasswordResetLinkRequest request) {
-    sendLinkInBackground(AccountKind.USER, request.email());
+    sendLinkInBackground(LimitedEmail.USER_PASSWORD_RESET, AccountKind.USER, request.email());
   }
 
   public void requestAdminLink(PasswordResetLinkRequest request) {
-    sendLinkInBackground(AccountKind.ADMIN, request.email());
+    sendLinkInBackground(LimitedEmail.ADMIN_PASSWORD_RESET, AccountKind.ADMIN, request.email());
   }
 
   /**
@@ -47,11 +50,21 @@ public class PasswordResetService {
     return new PasswordResetResponse(VisitorType.valueOf(account.kind().name()));
   }
 
-  /** Looks the address up in the background too, so the answer's timing reveals nothing. */
-  private void sendLinkInBackground(AccountKind kind, String email) {
+  /**
+   * Checks the limit (AC25) and looks the address up in the background too, so the answer's timing
+   * reveals nothing. The limit comes first, because a new link cancels the earlier one.
+   */
+  private void sendLinkInBackground(LimitedEmail limitedEmail, AccountKind kind, String email) {
     backgroundEmailService.sendInBackground(() ->
-        accountPasswordService
-            .findResettableAccount(kind, email)
-            .ifPresent(account -> accountEmailService.sendPasswordResetLink(account, email)));
+        emailLimitService
+            .countEmail(limitedEmail, email)
+            .ifPresent(counted ->
+                emailLimitService.send(counted, () -> sendLinkIfResettable(kind, email))));
+  }
+
+  private void sendLinkIfResettable(AccountKind kind, String email) {
+    accountPasswordService
+        .findResettableAccount(kind, email)
+        .ifPresent(account -> accountEmailService.sendPasswordResetLink(account, email));
   }
 }

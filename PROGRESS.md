@@ -894,3 +894,17 @@
   - New question in TASKS.md: a User who has lost both the app and the recovery codes can't log in after a reset, and NCM offers them nothing. Before this task, email codes still helped a User who had them on.
   - The text on the login page is mine. Please look at it.
 - Reused: `TotpService`, `RecoveryCodeService`, `AccessRules`, `LoginRules`, `SecondFactorPanel`, the SMTP2Go stand-in, the steps of the browser tests.
+
+## 2026-12-28 — T19b (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC25). `./mvnw verify` green: 637 backend tests + 1 skipped (`RealEmailTest`), 180 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 11 passed.
+- Owner decisions (approved 2026-12-28) are in spec A2.2 §5: the limits per address, and that email changes count too.
+- What changed: NCM counts sign-up, password reset, 2FA code and email change emails per address (V16, `EmailLimitService`) and sends none over the limit. All choices are in spec A2.2 §6.
+- The counter of the login pause wasn't reused: it starts its time again at every attempt, so someone who logs in every 50 minutes would run out of codes.
+- When the login page is told that there were too many codes, it shows the field for the last code. Before, a User who opened the page again couldn't have entered it.
+- Proved, each by breaking the code: with counting split into two statements, 20 requests at the same time went over the limit. With the code made before the check, the last code stopped working. Without joining Unicode forms, two spellings of one address counted separately. The tests failed as they should, and all three are back.
+- Not checked: the limits on the real stack or in a browser (only in integration tests with real parallel requests, and in the login page's component test). No test-only setting exists: the browser tests stay under the limits.
+- ⚠️ Owner, nothing blocks:
+  - Someone who types another person's address three times can stop new emails of that kind to it for up to an hour. The links already sent keep working for their normal time (15 minutes for a reset).
+  - Additions such as `name+1@gmail.com` are different addresses for NCM, so each has its own limit, although they reach one inbox. NCM can't know every provider's rules. nginx's limit per internet address still applies.
+  - The text of the error is mine. Please look at it.
+- Reused: the one-statement counting of `LoginAttemptRepository`, `Sha256`, `EmailAddresses`, `BackgroundEmailService`, the nightly job pattern, `ProblemMessage`.

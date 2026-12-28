@@ -5,6 +5,8 @@ import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dto.account.CompleteSignUpRequest;
 import com.ncm.app.dto.account.SignUpRequest;
 import com.ncm.app.service.email.BackgroundEmailService;
+import com.ncm.app.service.email.EmailLimitService;
+import com.ncm.app.service.email.LimitedEmail;
 import com.ncm.app.service.login.NewPasswordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,14 +17,18 @@ import org.springframework.stereotype.Service;
 public class SignUpService {
 
   private final BackgroundEmailService backgroundEmailService;
+  private final EmailLimitService emailLimitService;
   private final AccountEmailService accountEmailService;
   private final UserAccountService userAccountService;
   private final NewPasswordService newPasswordService;
   private final AccountSessions accountSessions;
 
-  /** Only the email tells whether the address already has an account (AC8). */
+  /**
+   * Only the email tells whether the address already has an account (AC8). Over the limit (AC25)
+   * nothing is sent. That is checked in the background too, so the answer never shows it.
+   */
   public void requestLink(SignUpRequest request) {
-    backgroundEmailService.sendInBackground(() -> sendEmailFor(request.email()));
+    backgroundEmailService.sendInBackground(() -> sendWithinLimit(request.email()));
   }
 
   /**
@@ -34,6 +40,12 @@ public class SignUpService {
     AccountName user =
         userAccountService.createUserFromLink(request.token(), passwordHash, request.phoneNumber());
     accountSessions.signIn(user);
+  }
+
+  private void sendWithinLimit(String email) {
+    emailLimitService
+        .countEmail(LimitedEmail.SIGN_UP, email)
+        .ifPresent(counted -> emailLimitService.send(counted, () -> sendEmailFor(email)));
   }
 
   private void sendEmailFor(String email) {

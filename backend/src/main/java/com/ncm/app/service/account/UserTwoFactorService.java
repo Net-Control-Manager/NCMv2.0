@@ -2,11 +2,13 @@ package com.ncm.app.service.account;
 
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.config.security.AccountSessions;
-import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.login.RecoveryCodesResponse;
 import com.ncm.app.dto.login.TotpSetupResponse;
 import com.ncm.app.dto.login.TwoFactorCodeRequest;
 import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.service.email.CountedEmail;
+import com.ncm.app.service.email.EmailLimitService;
+import com.ncm.app.service.email.LimitedEmail;
 import com.ncm.app.service.login.CodeCheck;
 import com.ncm.app.service.login.EmailCodeService;
 import com.ncm.app.service.login.TotpService;
@@ -25,6 +27,7 @@ public class UserTwoFactorService {
 
   static final String EMAIL_CODES_OFF = "EMAIL_CODES_OFF";
   static final String EMAIL_CODES_BLOCKED = "EMAIL_CODES_BLOCKED";
+  static final String TOO_MANY_EMAIL_CODES = "TOO_MANY_EMAIL_CODES";
 
   private final UserAccountService userAccountService;
   private final AccountEmailService accountEmailService;
@@ -32,6 +35,7 @@ public class UserTwoFactorService {
   private final TotpService totpService;
   private final EmailCodeService emailCodeService;
   private final CodeCheck codeCheck;
+  private final EmailLimitService emailLimitService;
   private final AccountSessions accountSessions;
 
   /** For the second login step, and to confirm a sensitive action later. */
@@ -93,9 +97,22 @@ public class UserTwoFactorService {
     userAccountService.turnOffEmailCodes(AccountSessions.requireCurrentAccount());
   }
 
+  /** Checks the limit (AC25) first, because a new code cancels the earlier one. */
   private void sendCode(AccountName user) {
     String email = userAccountService.getEmail(user);
-    SecretValue code = emailCodeService.createCode(user);
-    accountEmailService.sendTwoFactorCode(email, code);
+    CountedEmail counted =
+        emailLimitService
+            .countEmail(LimitedEmail.TWO_FACTOR_CODE, email)
+            .orElseThrow(UserTwoFactorService::tooManyCodes);
+    emailLimitService.send(
+        counted,
+        () -> accountEmailService.sendTwoFactorCode(email, emailCodeService.createCode(user)));
+  }
+
+  private static BusinessRuleException tooManyCodes() {
+    return new BusinessRuleException(
+        TOO_MANY_EMAIL_CODES,
+        "We can email you at most %d codes an hour. Use the last code we sent, or try again later."
+            .formatted(LimitedEmail.TWO_FACTOR_CODE.getMaxPerHour()));
   }
 }

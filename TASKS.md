@@ -34,7 +34,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T18. Admin endpoints** for Admins and Users. *(A2.2 AC6, AC7)*
 - [x] **T19. Callsign tokens**, including Admin revocation. *(A2.2 AC7, AC21 to AC23)*
 - [x] **T19a. Authenticator app after a password reset.** The next login needs the app or a recovery code. *(A2.2 AC24, changes AC12)*
-- [ ] **T19b. Limit of emails per address**, for sign-up, password reset, 2FA codes and email changes. *(A2.2 AC25)*
+- [x] **T19b. Limit of emails per address**, for sign-up, password reset, 2FA codes and email changes. *(A2.2 AC25)*
 - [ ] **T20. Final check.** Log check (A2.1 AC21), docs, statuses, every criterion has a test.
 
 ## Needs owner

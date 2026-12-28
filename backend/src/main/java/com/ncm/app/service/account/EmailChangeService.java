@@ -8,6 +8,9 @@ import com.ncm.app.dto.account.ConfirmEmailChangeRequest;
 import com.ncm.app.dto.account.SignUpAddressStatus;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.service.email.BackgroundEmailService;
+import com.ncm.app.service.email.CountedEmail;
+import com.ncm.app.service.email.EmailLimitService;
+import com.ncm.app.service.email.LimitedEmail;
 import com.ncm.app.util.EmailAddresses;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,12 +27,9 @@ public class EmailChangeService {
   private final OneUseLinkService oneUseLinkService;
   private final AccountEmailService accountEmailService;
   private final BackgroundEmailService backgroundEmailService;
+  private final EmailLimitService emailLimitService;
 
-  /**
-   * Tells the old address first: without that email there is no link. The link is made even if the
-   * new address has an account, because it cancels the earlier one. If it didn't, trying the
-   * earlier link would show whether the address has an account.
-   */
+  /** Over the limit for the new address (AC25), the answer is the same and nothing changes. */
   @PreAuthorize("@accessRules.userWithRecentLogin()")
   public void requestChange(ChangeEmailRequest request) {
     AccountName user = AccountSessions.requireCurrentAccount();
@@ -38,9 +38,10 @@ public class EmailChangeService {
     if (newEmail.equals(oldEmail)) {
       throw new BusinessRuleException(EMAIL_UNCHANGED, "This is already your email address.");
     }
-    accountEmailService.sendEmailChangeNotice(oldEmail);
-    SecretValue link = oneUseLinkService.createEmailChangeLink(user.toString(), newEmail);
-    backgroundEmailService.sendInBackground(() -> sendToNewAddress(newEmail, link));
+    emailLimitService
+        .countEmail(LimitedEmail.EMAIL_CHANGE, newEmail)
+        .ifPresent(counted ->
+            emailLimitService.send(counted, () -> sendEmails(user, oldEmail, newEmail, counted)));
   }
 
   /**
@@ -51,6 +52,19 @@ public class EmailChangeService {
   public void confirmChange(ConfirmEmailChangeRequest request) {
     userAccountService.changeEmailFromLink(
         AccountSessions.requireCurrentAccount(), request.token());
+  }
+
+  /**
+   * Tells the old address first: without that email there is no link. The link is made even if the
+   * new address has an account, because it cancels the earlier one. If it didn't, trying the
+   * earlier link would show whether the address has an account.
+   */
+  private void sendEmails(
+      AccountName user, String oldEmail, String newEmail, CountedEmail counted) {
+    accountEmailService.sendEmailChangeNotice(oldEmail);
+    SecretValue link = oneUseLinkService.createEmailChangeLink(user.toString(), newEmail);
+    backgroundEmailService.sendInBackground(
+        () -> emailLimitService.send(counted, () -> sendToNewAddress(newEmail, link)));
   }
 
   /** Only this email tells whether the new address already has an account. */

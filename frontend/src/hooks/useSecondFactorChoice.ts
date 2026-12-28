@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { sendLoginCode, type SessionResponse } from '../api';
+import { readProblem } from '../lib/problem';
 import { useSession } from './useSession';
 
 type Method = SessionResponse['secondStepMethods'][number];
@@ -22,6 +23,10 @@ export function useSecondFactorChoice() {
     onSuccess: () => {
       setChosenMethod('EMAIL');
       setSentCodes((count) => count + 1);
+    },
+    onError: (error) => {
+      // The last code that was sent still works, so it can still be entered.
+      if (readProblem(error)?.code === 'TOO_MANY_EMAIL_CODES') setChosenMethod('EMAIL');
     },
   });
 

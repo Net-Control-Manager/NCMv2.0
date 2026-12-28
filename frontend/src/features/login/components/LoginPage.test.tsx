@@ -149,3 +149,25 @@ test('AC20_saysSoWhenTheCodeCannotBeSentAndKeepsTheOtherMethods', async () => {
   expect(screen.getByLabelText('Code from your app')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Email me a code' })).toBeEnabled();
 });
+
+test('AC25_overTheLimitOfCodesSaysSoAndTheLastCodeCanStillBeEntered', async () => {
+  visitorIs('USER', 'SECOND_FACTOR', ['TOTP', 'RECOVERY_CODE', 'EMAIL']);
+  vi.mocked(sendLoginCode).mockRejectedValue({
+    code: 'TOO_MANY_EMAIL_CODES',
+    detail: 'We can email you at most 10 codes an hour.',
+  });
+  openLoginPage();
+  await screen.findByLabelText('Code from your app');
+
+  press('Email me a code');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('at most 10 codes an hour');
+  expect(screen.getByRole('button', { name: 'Use your authenticator app' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Use a recovery code' })).toBeEnabled();
+  await fill('Code from your email', '123456');
+  visitorIs('USER');
+  press(/Continue/);
+
+  expect(await screen.findByText('Home page')).toBeInTheDocument();
+  expect(enterSecondFactor).toHaveBeenCalledWith({ body: { method: 'EMAIL', code: '123456' } });
+});
