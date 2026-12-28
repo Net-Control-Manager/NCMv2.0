@@ -590,3 +590,15 @@
 - `SystemInfoControllerTest` now runs without the security filters: a slice test doesn't load our security setup, and Spring Boot's default one refuses everything. `SystemInfoIntegrationTest` covers the endpoint with the real setup.
 - Not checked yet: the forwarded address and HTTPS scheme behind the real nginx. That needs the Docker stack; T3 (forged header) and T8 (first browser test) cover it.
 - Reused: `GlobalExceptionHandler`, the `IntegrationTest` base, the generated client's interceptors.
+
+## 2026-12-28 — T2 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (173 backend tests, 8 frontend tests). No pages, so `npm run e2e` was not run.
+- What changed:
+  - Spring Session JDBC with its tables in V5. Cookie `__Host-NCM-SESSION`: `HttpOnly`, `Secure`, `SameSite=Lax`, 30 days.
+  - `AccountSessions`: sign in without a password (for sign-up), renew the cookie, end all sessions of an account.
+  - Every login starts a new session with a new ID and CSRF token, and with the account's idle limit. `SessionAgeLimitFilter` ends an Admin's session after 8 hours.
+  - `GET /api/v1/session` (public) tells whether the visitor is a guest, User or Admin, and renews the cookie. T4 and T19 extend it.
+- The cookie is set in code, not in `application.yml`: Spring Boot ignores those settings in MockMvc tests, so the tests would have checked other values.
+- Tests: `TestLogin` logs a test browser in to any account; `CsrfToken.csrfToken()` replaces Spring's `csrf()`, which changes the shared application context and broke the AC3 tests.
+- Not checked yet: the login itself (T6 and T13 add the endpoints) and the cookie in a real browser (T8).
+- Reused: the CSRF token repository, the `IntegrationTest` base.

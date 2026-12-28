@@ -1,0 +1,41 @@
+package com.ncm.app.controller;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.ncm.app.dto.SessionResponse;
+import com.ncm.app.dto.VisitorType;
+import com.ncm.app.service.SessionService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(SessionController.class)
+// A slice test has no security setup of its own; AccountSessionsIntegrationTest has the real one.
+@AutoConfigureMockMvc(addFilters = false)
+class SessionControllerTest {
+
+  private final MockMvc mockMvc;
+
+  @MockitoBean private SessionService sessionService;
+
+  @Autowired
+  SessionControllerTest(MockMvc mockMvc) {
+    this.mockMvc = mockMvc;
+  }
+
+  @Test
+  void tellsWhoTheVisitorIs() throws Exception {
+    when(sessionService.getCurrentSession()).thenReturn(new SessionResponse(VisitorType.GUEST));
+
+    mockMvc
+        .perform(get("/api/v1/session"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.visitor").value("GUEST"));
+  }
+}

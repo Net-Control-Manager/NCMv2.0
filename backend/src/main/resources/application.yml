@@ -22,6 +22,10 @@ spring:
     properties:
       hibernate:
         default_schema: ncm
+  session:
+    jdbc:
+      # Flyway creates the tables (V5).
+      initialize-schema: never
 
 server:
   # nginx tells the app the caller's address and that the caller used HTTPS. Tomcat believes these

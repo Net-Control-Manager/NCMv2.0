@@ -9,6 +9,10 @@ export type SystemInfoResponse = {
     version: string;
 };
 
+export type SessionResponse = {
+    visitor: 'GUEST' | 'USER' | 'ADMIN';
+};
+
 export type GetSystemInfoData = {
     body?: never;
     path?: never;
@@ -24,3 +28,19 @@ export type GetSystemInfoResponses = {
 };
 
 export type GetSystemInfoResponse = GetSystemInfoResponses[keyof GetSystemInfoResponses];
+
+export type GetSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/session';
+};
+
+export type GetSessionResponses = {
+    /**
+     * OK
+     */
+    200: SessionResponse;
+};
+
+export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];

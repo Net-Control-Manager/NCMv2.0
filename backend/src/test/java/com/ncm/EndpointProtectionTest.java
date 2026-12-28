@@ -22,7 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 class EndpointProtectionTest {
 
   /** Endpoints anyone may call. */
-  private static final Set<String> PUBLIC_ENDPOINTS = Set.of("SystemInfoController.getSystemInfo");
+  private static final Set<String> PUBLIC_ENDPOINTS =
+      Set.of("SessionController.getSession", "SystemInfoController.getSystemInfo");
 
   @ArchTest
   static final ArchRule AC7_everyEndpointIsProtectedOrOnThePublicList =

@@ -1,5 +1,6 @@
 package com.ncm.app.config.security;
 
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -10,9 +11,17 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.authentication.session.SessionFixationProtectionStrategy;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 
 /**
  * Spring Security for the whole API (spec A2.1). Services decide who may do what, with method
@@ -36,6 +45,7 @@ class SecurityConfiguration {
     return http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
         .authorizeHttpRequests(requests ->
             requests.requestMatchers(ADMIN_PATHS).hasRole("ADMIN").anyRequest().permitAll())
+        .addFilterAfter(new SessionAgeLimitFilter(), SecurityContextHolderFilter.class)
         .exceptionHandling(errors ->
             errors.authenticationEntryPoint(securityProblems).accessDeniedHandler(securityProblems))
         .logout(logout ->
@@ -57,5 +67,43 @@ class SecurityConfiguration {
     CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
     repository.setCookieCustomizer(cookie -> cookie.secure(true).sameSite("Strict"));
     return repository;
+  }
+
+  /**
+   * The session cookie (spec A2.1 AC4). Browsers accept a {@code __Host-} cookie only over HTTPS
+   * and only from this exact host. It lives as long as a User's session; an Admin's session ends
+   * earlier, on the server.
+   */
+  @Bean
+  CookieSerializer sessionCookieSerializer() {
+    DefaultCookieSerializer serializer = new DefaultCookieSerializer();
+    serializer.setCookieName("__Host-NCM-SESSION");
+    serializer.setCookiePath("/");
+    serializer.setUseHttpOnlyCookie(true);
+    serializer.setUseSecureCookie(true);
+    serializer.setSameSite("Lax");
+    serializer.setCookieMaxAge((int) AccountKind.USER.getIdleLimit().toSeconds());
+    return serializer;
+  }
+
+  /**
+   * What happens to the session at every login. The old session ends, so logging in as an Admin
+   * also ends a User's session in the same browser (spec A2.2 AC4).
+   */
+  @Bean
+  SessionAuthenticationStrategy loginSessionStrategy(CsrfTokenRepository csrfTokenRepository) {
+    SessionFixationProtectionStrategy newSession = new SessionFixationProtectionStrategy();
+    newSession.setMigrateSessionAttributes(false);
+    return new CompositeSessionAuthenticationStrategy(
+        List.of(newSession, new IdleLimitStrategy(), newCsrfToken(csrfTokenRepository)));
+  }
+
+  private static CsrfAuthenticationStrategy newCsrfToken(CsrfTokenRepository csrfTokenRepository) {
+    XorCsrfTokenRequestAttributeHandler writeCookieAtOnce =
+        new XorCsrfTokenRequestAttributeHandler();
+    writeCookieAtOnce.setCsrfRequestAttributeName(null);
+    CsrfAuthenticationStrategy strategy = new CsrfAuthenticationStrategy(csrfTokenRepository);
+    strategy.setRequestHandler(writeCookieAtOnce);
+    return strategy;
   }
 }

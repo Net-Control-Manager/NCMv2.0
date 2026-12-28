@@ -1,0 +1,88 @@
+package com.ncm.app.config.security;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationTrustResolver;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.CookieSerializer.CookieValue;
+import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+/** The login sessions of accounts, for services: they never touch HTTP themselves. */
+@Component
+@RequiredArgsConstructor
+public class AccountSessions {
+
+  private static final AuthenticationTrustResolver TRUST = new AuthenticationTrustResolverImpl();
+
+  private final SessionAuthenticationStrategy loginSessionStrategy;
+  private final FindByIndexNameSessionRepository<?> sessionRepository;
+  private final CookieSerializer cookieSerializer;
+  private final SecurityContextRepository securityContextRepository =
+      new HttpSessionSecurityContextRepository();
+
+  /** The account that this request is logged in as, or empty for a guest. */
+  public static Optional<AccountName> currentAccount() {
+    return Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
+        .filter(TRUST::isAuthenticated)
+        .map(Authentication::getName)
+        .map(AccountName::parse);
+  }
+
+  /** Logs this browser in to an account without a password, in a new session. */
+  public void signIn(AccountName account) {
+    Authentication authentication =
+        UsernamePasswordAuthenticationToken.authenticated(
+            account.toString(),
+            null,
+            List.of(new SimpleGrantedAuthority("ROLE_" + account.kind())));
+    ServletRequestAttributes current = currentRequest();
+    loginSessionStrategy.onAuthentication(
+        authentication, current.getRequest(), current.getResponse());
+    SecurityContext context = SecurityContextHolder.createEmptyContext();
+    context.setAuthentication(authentication);
+    SecurityContextHolder.setContext(context);
+    securityContextRepository.saveContext(context, current.getRequest(), current.getResponse());
+  }
+
+  /**
+   * Sends the session cookie again, so its 30 days start over (spec A2.1 AC5). Spring Session sends
+   * it only at login. Call this from one request per visit, not from every request: a slow answer
+   * could otherwise put an old cookie back after a new login.
+   */
+  public void renewCookie() {
+    HttpServletRequest request = currentRequest().getRequest();
+    HttpServletResponse response = currentRequest().getResponse();
+    HttpSession session = request.getSession(false);
+    if (session != null) {
+      cookieSerializer.writeCookieValue(new CookieValue(request, response, session.getId()));
+    }
+  }
+
+  /** Logs the account out everywhere. */
+  public void endAll(AccountName account) {
+    sessionRepository
+        .findByPrincipalName(account.toString())
+        .keySet()
+        .forEach(sessionRepository::deleteById);
+  }
+
+  private static ServletRequestAttributes currentRequest() {
+    return (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
+  }
+}
