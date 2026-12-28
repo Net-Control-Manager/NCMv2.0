@@ -16,5 +16,5 @@ Option C. Only Flyway runs with the `ncm_migrator` password. The Flyway version 
 
 ## Consequences
 - Built as `com.ncm.app.config.DatabaseMigration`. Integration tests migrate through the same class, so the deployment path is what the tests exercise.
-- The schema name and migrator user are set in two places: the app config and the entry point.
+- The schema names are set in two places: the app config (`application.yml`, `ConfigDatabase`) and the entry point.
 - Start command (the `migrate` entrypoint in `docker-compose.yml`): `java -Dloader.main=com.ncm.app.config.DatabaseMigration -cp /app/ncm-backend.jar org.springframework.boot.loader.launch.PropertiesLauncher`. Confirmed working on 2026-12-28.

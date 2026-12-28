@@ -36,7 +36,8 @@ class DatabaseSetupIntegrationTest extends IntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT rolname FROM pg_roles WHERE rolname LIKE 'ncm%' AND NOT rolsuper",
                 String.class))
-        .containsExactlyInAnyOrder("ncm_migrator", "ncm_app");
+        .containsExactlyInAnyOrder(
+            "ncm_migrator", "ncm_app", "ncm_config_migrator", "ncm_config_app");
     assertThat(queryForString("SELECT nspowner::regrole FROM pg_namespace WHERE nspname = 'ncm'"))
         .isEqualTo("ncm_migrator");
   }

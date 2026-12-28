@@ -356,3 +356,18 @@
 - Security improvement: `migrate` now gets only `NCM_DB_URL` and `NCM_MIGRATOR_PASSWORD`. Before, it also got `NCM_APP_PASSWORD` (variable names checked only). The backend has no migrator password.
 - Reused: Spring Boot's managed Flyway version (no new dependency; `spring-boot-starter-flyway` stays for `flyway-core`).
 - Note: without Spring, Flyway logs through Logback's default console setup (INFO, plain text), also in `prod`. Flyway logs no credentials.
+
+## 2026-12-28 — T3
+- Result: done. `./mvnw verify` passes (57 backend tests). Docker stack: `migrate` applied `config` V1 and exited 0, the backend is healthy, `/api/v1/system/info` returns 200, and `npm run e2e` passes 5 tests.
+- What changed:
+  - `docker/postgres/init/02-create-ncm-config-database.sql`: database `ncm_config`, schema `config`, roles `ncm_config_migrator` (owner) and `ncm_config_app`. Only those two roles may connect, and nobody may create objects in `public`.
+  - `db/config-migration/V1__restrict_flyway_history.sql`.
+  - `DatabaseMigration` migrates both databases. It reads all four settings before migrating anything.
+  - `ConfigDatabase` (in `app.config`): its own two-connection Hikari pool plus a `JdbcClient`. It's deliberately not a `DataSource` bean, so the main database keeps Spring Boot's auto-configuration.
+  - Env vars `NCM_CONFIG_DB_URL`, `NCM_CONFIG_APP_PASSWORD` (backend) and `NCM_CONFIG_MIGRATOR_PASSWORD` (postgres and migrate only), in `.env.example` and Compose with `${VAR:?}`.
+  - README: how to add `ncm_config` to an existing volume.
+- Tests: `ConfigDatabaseIntegrationTest` covers AC2 (config migrations run as `ncm_config_migrator`) and AC3: `ncm_app` is refused; `ncm_config_app` reads and writes rows, but can't create or drop tables or read the Flyway history; no migrator password in the app's environment. `DatabaseSetupIntegrationTest.AC15` now expects the two new roles as well. The requirements changed; the check is unchanged.
+- Upgrade path checked on the existing dev volume: I ran the init script against it with `psql` (it's safe to re-run), and didn't delete the volume. Before that, `migrate` failed with "Unable to obtain connection … ncm_config", and the backend correctly never started.
+- Docker env (names only): backend has `NCM_APP_PASSWORD`, `NCM_CONFIG_APP_PASSWORD` and both URLs; migrate has the two migrator passwords and both URLs. `has_database_privilege('ncm_app','ncm_config','CONNECT')` = false.
+- Reused: the `01-` init script's structure, the `V2__restrict_flyway_history` rule, and the `IntegrationTest` container. The local `.env` got the three new variables (random values).
+- ⚠️ Owner: a server that already has a database volume needs the README step above (add the env vars, run the `02-` script once) before deploying this sprint.

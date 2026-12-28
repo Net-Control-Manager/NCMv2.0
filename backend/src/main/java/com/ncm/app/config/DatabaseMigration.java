@@ -4,30 +4,46 @@ import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 
 /**
- * Entry point of the {@code migrate} deployment step (decision 0002). It applies the database
- * migrations and exits, without starting Spring, so no scheduled job or startup work ever runs with
- * the migrator password.
+ * Entry point of the {@code migrate} deployment step (decision 0002). It applies the migrations of
+ * both databases and exits, without starting Spring, so no scheduled job or startup work ever runs
+ * with a migrator password.
  *
- * <p>The schema and migrator user are also named in {@code application.yml}; keep them in step.
+ * <p>The schema names are also set in {@code application.yml} and {@code ConfigDatabase}; keep them
+ * in step.
  */
 public final class DatabaseMigration {
 
-  private static final String NCM_SCHEMA = "ncm";
-  private static final String NCM_MIGRATOR = "ncm_migrator";
-  private static final String NCM_MIGRATIONS = "classpath:db/migration";
+  private static final Database NCM = new Database("ncm_migrator", "ncm", "classpath:db/migration");
+  private static final Database NCM_CONFIG =
+      new Database("ncm_config_migrator", "config", "classpath:db/config-migration");
 
   private DatabaseMigration() {}
 
+  /** Reads every setting before migrating, so a missing one changes nothing. */
   public static void main(String[] args) {
-    ncmFlyway(requiredEnv("NCM_DB_URL"), requiredEnv("NCM_MIGRATOR_PASSWORD")).migrate();
+    Flyway ncm = ncmFlyway(requiredEnv("NCM_DB_URL"), requiredEnv("NCM_MIGRATOR_PASSWORD"));
+    Flyway config =
+        configFlyway(requiredEnv("NCM_CONFIG_DB_URL"), requiredEnv("NCM_CONFIG_MIGRATOR_PASSWORD"));
+    ncm.migrate();
+    config.migrate();
   }
 
   /** Flyway for the {@code ncm} database. Tests add their own migration locations. */
   public static Flyway ncmFlyway(String url, String migratorPassword, String... extraLocations) {
+    return flyway(NCM, url, migratorPassword, extraLocations);
+  }
+
+  /** Flyway for the {@code ncm_config} database. Tests add their own migration locations. */
+  public static Flyway configFlyway(String url, String migratorPassword, String... extraLocations) {
+    return flyway(NCM_CONFIG, url, migratorPassword, extraLocations);
+  }
+
+  private static Flyway flyway(
+      Database database, String url, String migratorPassword, String... extraLocations) {
     return Flyway.configure()
-        .dataSource(url, NCM_MIGRATOR, migratorPassword)
-        .defaultSchema(NCM_SCHEMA)
-        .locations(withExtra(NCM_MIGRATIONS, extraLocations))
+        .dataSource(url, database.migrator(), migratorPassword)
+        .defaultSchema(database.schema())
+        .locations(withExtra(database.migrations(), extraLocations))
         .load();
   }
 
@@ -42,4 +58,6 @@ public final class DatabaseMigration {
     }
     return value;
   }
+
+  private record Database(String migrator, String schema, String migrations) {}
 }

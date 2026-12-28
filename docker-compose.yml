@@ -21,6 +21,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
       NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
       NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+      NCM_CONFIG_MIGRATOR_PASSWORD: ${NCM_CONFIG_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_CONFIG_APP_PASSWORD: ${NCM_CONFIG_APP_PASSWORD:?set it in .env}
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -33,7 +35,7 @@ services:
       retries: 20
 
   # Applies database migrations, then exits. It runs only Flyway, never the app (decision 0002),
-  # and is the only service besides postgres that gets the ncm_migrator password.
+  # and is the only service besides postgres that gets the migrator passwords.
   migrate:
     <<: *backend
     entrypoint:
@@ -45,6 +47,8 @@ services:
     environment:
       NCM_DB_URL: ${NCM_DB_URL:?set it in .env}
       NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_CONFIG_DB_URL: ${NCM_CONFIG_DB_URL:?set it in .env}
+      NCM_CONFIG_MIGRATOR_PASSWORD: ${NCM_CONFIG_MIGRATOR_PASSWORD:?set it in .env}
     networks: [database]
     depends_on:
       postgres:
@@ -56,6 +60,8 @@ services:
       SPRING_PROFILES_ACTIVE: dev
       NCM_DB_URL: ${NCM_DB_URL:?set it in .env}
       NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+      NCM_CONFIG_DB_URL: ${NCM_CONFIG_DB_URL:?set it in .env}
+      NCM_CONFIG_APP_PASSWORD: ${NCM_CONFIG_APP_PASSWORD:?set it in .env}
     networks: [database, web]
     depends_on:
       migrate:

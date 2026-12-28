@@ -37,6 +37,16 @@ From the repository root:
    Do this before the first start. The database keeps the passwords it was created with, so
    changing `.env` later has no effect on it.
 
+   **Database created before A1.3?** The init scripts run only on an empty volume, so an older
+   volume has no `ncm_config` database. Add the new `NCM_CONFIG_…` values to `.env`, then run the
+   new script once (it is safe to run again; Git Bash users prefix the second line with
+   `MSYS_NO_PATHCONV=1`):
+
+   ```sh
+   docker compose up -d --wait postgres
+   docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -f /docker-entrypoint-initdb.d/02-create-ncm-config-database.sql
+   ```
+
 ## Run it
 
 ```sh
