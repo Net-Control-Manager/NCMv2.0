@@ -371,3 +371,21 @@
 - Docker env (names only): backend has `NCM_APP_PASSWORD`, `NCM_CONFIG_APP_PASSWORD` and both URLs; migrate has the two migrator passwords and both URLs. `has_database_privilege('ncm_app','ncm_config','CONNECT')` = false.
 - Reused: the `01-` init script's structure, the `V2__restrict_flyway_history` rule, and the `IntegrationTest` container. The local `.env` got the three new variables (random values).
 - ⚠️ Owner: a server that already has a database volume needs the README step above (add the env vars, run the `02-` script once) before deploying this sprint.
+
+## 2026-12-28 — T4
+- Result: done. `./mvnw verify` passes (75 backend tests). Docker: `migrate` applied `config` V2 and exited 0, the backend is healthy, and `npm run e2e` passes 5 tests.
+- What changed:
+  - `config` V2: tables `external_service_key` (nonce, ciphertext, updated_at) and `external_service_key_change` (audit: name and time only). `ncm_config_app` has no UPDATE or DELETE on the audit table, so it is append-only at the database level.
+  - `KeyEncryption` (JDK AES-256-GCM, a random 12-byte nonce per write, the key name as associated data). The key comes from `NCM_CONFIG_ENCRYPTION_KEY`; a missing or invalid key stops startup, and the error never quotes the key.
+  - `ExternalServiceKeyService`: `updateKey`, `requireKeyValue`, `listKeyStatuses`.
+  - `ExternalServiceKeyRepository` (in `dao`, on `ConfigDatabase`): one SQL statement stores the key and its audit row together, so the second database needs no transaction manager.
+  - DTOs `ExternalServiceKeyName` (enum), `SecretValue` (masked `toString`) and `ExternalServiceKeyStatusResponse`; model `StoredExternalServiceKey`.
+  - `ArchitectureTest`: `allowEmptyShould` removed from the repository rule, now that `dao` has a class. It stays on the entity and task rules.
+- Env: `NCM_CONFIG_ENCRYPTION_KEY` in Compose (backend only), `.env.example`, README and CI. The placeholder in `.env.example` is invalid on purpose, so a server can't start on the example key; CI generates a real key with `openssl rand -base64 32` when it creates its `.env`. My local `.env` got a generated key.
+- Tests:
+  - `KeyEncryptionTest`: AC4 round trip, no plain text, a fresh nonce each time; rejects tampered ciphertext, a value moved to another key name, and a different encryption key. AC5: invalid or short keys are refused.
+  - `ExternalServiceKeyServiceTest`: missing-key code, blank value refused, AC7 statuses without values, masked `SecretValue`.
+  - `ExternalServiceKeyServiceIntegrationTest`: AC4 stored ciphertext and log line hold no value; AC6 the next read returns the updated value; AC7 one audit row per change, no value column, and audit rows can't be updated or deleted.
+- AC5 proof on the real image: `docker compose run backend` with the placeholder key exited 1 with "NCM_CONFIG_ENCRYPTION_KEY must be 32 random bytes, base64-encoded", and the log never contained the placeholder.
+- Reused: `ConfigDatabase` (T3), `BusinessRuleException`, the `IntegrationTest` base.
+- ⚠️ Owner: the encryption key needs a master copy in your password manager. If it is lost, the stored keys can't be decrypted and must be entered again. Rotating it isn't built; record it as a future task if you want it.

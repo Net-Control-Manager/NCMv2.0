@@ -34,6 +34,10 @@ From the repository root:
    cp .env.example .env
    ```
 
+   Also set `NCM_CONFIG_ENCRYPTION_KEY` to the output of `openssl rand -base64 32`; the backend
+   won't start with the placeholder. Keep a copy in your password manager: without it, the stored
+   External Service Keys can't be read.
+
    Do this before the first start. The database keeps the passwords it was created with, so
    changing `.env` later has no effect on it.
 

@@ -3,6 +3,8 @@ package com.ncm;
 import com.ncm.app.config.DatabaseMigration;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
@@ -36,6 +38,7 @@ public abstract class IntegrationTest {
   private static final String APP_PASSWORD = UUID.randomUUID().toString();
   private static final String CONFIG_MIGRATOR_PASSWORD = UUID.randomUUID().toString();
   private static final String CONFIG_APP_PASSWORD = UUID.randomUUID().toString();
+  private static final String ENCRYPTION_KEY = randomEncryptionKey();
 
   private static final PostgreSQLContainer POSTGRES =
       new PostgreSQLContainer(postgresImage())
@@ -79,6 +82,13 @@ public abstract class IntegrationTest {
     registry.add("NCM_APP_PASSWORD", () -> APP_PASSWORD);
     registry.add("NCM_CONFIG_DB_URL", IntegrationTest::configDatabaseUrl);
     registry.add("NCM_CONFIG_APP_PASSWORD", () -> CONFIG_APP_PASSWORD);
+    registry.add("NCM_CONFIG_ENCRYPTION_KEY", () -> ENCRYPTION_KEY);
+  }
+
+  private static String randomEncryptionKey() {
+    byte[] key = new byte[32];
+    new SecureRandom().nextBytes(key);
+    return Base64.getEncoder().encodeToString(key);
   }
 
   /** The main app login, for tests that prove what it may not reach. */

@@ -127,7 +127,6 @@ class ArchitectureTest {
           .haveSimpleNameEndingWith("Repository")
           .should()
           .resideInAPackage(DAO)
-          .allowEmptyShould(true)
           .because("database access lives in app.dao (ARCHITECTURE §4.1)");
 
   @ArchTest
