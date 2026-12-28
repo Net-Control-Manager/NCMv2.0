@@ -1,5 +1,10 @@
 server_tokens off;
 
+# Slows down password guessing across many accounts (ARCHITECTURE §8). A net's participants can
+# share one address, so the limit is well above what one person needs.
+limit_req_zone $binary_remote_addr zone=login:1m rate=30r/m;
+limit_req_status 429;
+
 server {
     listen 8080;
     server_name ${NCM_DOMAIN};
@@ -29,14 +34,21 @@ server {
     resolver 127.0.0.11 valid=10s;
     set $backend http://backend:8080;
 
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    # Overwritten, never added to: a caller could otherwise fake an address and avoid the login
+    # pause (spec A2.1 AC14).
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
     location /api/ {
         proxy_pass $backend;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        # Overwritten, never added to: a caller could otherwise fake an address and avoid the login
-        # pause (spec A2.1 AC14).
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Every login path, for Users and Admins, with or without a further part such as a second step.
+    location ~ ^/api/v1/(admin/)?login(/|$) {
+        limit_req zone=login burst=20 nodelay;
+        proxy_pass $backend;
     }
 
     # Used from A2.

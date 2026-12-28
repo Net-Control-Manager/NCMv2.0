@@ -85,6 +85,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return notLoggedIn();
   }
 
+  @ExceptionHandler
+  ProblemDetail toProblem(LoginPausedException exception) {
+    return problem(HttpStatus.UNAUTHORIZED, "LOGIN_PAUSED", exception.getMessage());
+  }
+
   /** A broken login check, such as an unreachable database, is our error and not the visitor's. */
   @ExceptionHandler
   ProblemDetail toProblem(AuthenticationServiceException exception) {

@@ -10,7 +10,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 **Step 1: Spring Security (A2.1)**
 - [x] **T1. Security base.** Starters, filter chain, CSRF in backend and frontend, 401/403/400 errors, endpoint list test, proxy headers. *(AC3, AC6, AC7, AC8)*
 - [x] **T2. Sessions.** Spring Session JDBC tables, cookie settings and renewal, per-account time limits, ending all sessions of an account. *(AC4, AC5)*
-- [ ] **T3. Passwords and login pauses.** Encoder, password rules, leak check, failure counters, nginx limits. *(AC1, AC2, AC14)*
+- [x] **T3. Passwords and login pauses.** Encoder, password rules, leak check, failure counters, nginx limits. *(AC1, AC2, AC14)*
 - [ ] **T4. Second factor.** TOTP, encrypted secrets, recovery codes, factor authority, recent-2FA rule. *(AC9, AC10, AC11, AC13, AC15)*
 - [ ] **T5. Frontend base.** Real Day and Night tokens, shared button/field/panel/dialog, form setup, session query, protected routes. *(AC20, AC22)*
 
@@ -56,6 +56,7 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - Each review: check what ArchUnit can't. `@Setter` is used only on entities, and `@Builder` is never used on entities.
 - Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
 - Production deployment: `docker-compose.prod.yml` was rehearsed locally with a self-signed certificate (2026-12-28). It has never run on the server with a real domain and certificate.
+- Production deployment: check that nginx sees each visitor's real address, over IPv4 and IPv6. If Docker shows them all as one address, the login pause and the login limit apply to everyone together (A2.1 AC14).
 - A2.5: issue callsign tokens, build the home page sign-in popup (`signin-popup.png`), and link tokens to Stations.
 - A2.5: DOMAIN links a User to one Station, but spec A2.2 lists a Ham and a GMRS Station. Decide which.
 - A2.7: pages for the Admin endpoints from T18 (Admins, Users, station tokens).

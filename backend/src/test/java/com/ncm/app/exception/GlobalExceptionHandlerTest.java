@@ -136,6 +136,12 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void AC14_aPausedLoginBecomes401WithItsOwnCode() throws Exception {
+    expectProblem(
+        "/paused", 401, "LOGIN_PAUSED", "Too many wrong attempts. Try again in 15 minutes.");
+  }
+
+  @Test
   void AC6_accessDeniedBecomes403ForSomeoneLoggedIn() throws Exception {
     SecurityContextHolder.getContext()
         .setAuthentication(new TestingAuthenticationToken("user:1", null, "ROLE_USER"));
@@ -229,6 +235,11 @@ class GlobalExceptionHandlerTest {
     @GetMapping("/bad-login")
     void badLogin() {
       throw new BadCredentialsException(MESSAGE);
+    }
+
+    @GetMapping("/paused")
+    void paused() {
+      throw new LoginPausedException();
     }
 
     @GetMapping("/broken-login")

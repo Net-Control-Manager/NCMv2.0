@@ -602,3 +602,16 @@
 - Tests: `TestLogin` logs a test browser in to any account; `CsrfToken.csrfToken()` replaces Spring's `csrf()`, which changes the shared application context and broke the AC3 tests.
 - Not checked yet: the login itself (T6 and T13 add the endpoints) and the cookie in a real browser (T8).
 - Reused: the CSRF token repository, the `IntegrationTest` base.
+
+## 2026-12-28 — T3 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (196 backend tests, 8 frontend tests), with the API client unchanged. No pages, so `npm run e2e` was not run.
+- What changed:
+  - `NewPasswordService` is the one way to get the hash of a new password, so no password skips the rules. It refuses to run in a transaction, because it asks Have I Been Pwned.
+  - `LoginPauseService` counts password attempts in the new table `login_attempt` (V6); `LoginAttemptTask` deletes expired rows every night.
+  - nginx limits requests to the login paths. The proxy headers are now set once for the whole server.
+  - Spring's own log line about a failed leak check is off, because it quotes the start of the password's hash. The app logs a safe one instead.
+- Checked with the nginx image and this template in throwaway containers, in front of a small test server: a forged `X-Forwarded-For` and `X-Forwarded-Proto` are replaced by the real address and `https`. 30 fast login requests gave 23 answers and 7 times 429; other paths were not limited.
+- Not checked yet: that the backend itself uses that address for the pause. That needs the login endpoint: T6, and a browser test in T8.
+- Tests replace Have I Been Pwned with `LeakedPasswordStub`. The real check is tested against a local server.
+- ⚠️ Owner: new follow-up in TASKS.md. On the production server, check that nginx sees each visitor's real address.
+- Reused: `BusinessRuleException`, `SecretValue`, `AccountKind`, the `IntegrationTest` base, the client setup from `Smtp2GoConfiguration` as a pattern.
