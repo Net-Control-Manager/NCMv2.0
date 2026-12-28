@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { enterSecondFactor, type EnterSecondFactorData } from '../../../api';
-import { SESSION_QUERY_KEY } from '../../../hooks/useSession';
+import { enterSecondFactor, type EnterSecondFactorData } from '../api';
+import { SESSION_QUERY_KEY } from './useSession';
 
 export function useEnterSecondFactor() {
   const queryClient = useQueryClient();

@@ -4,7 +4,7 @@ import { Form } from '../../../components/Form';
 import { TextField } from '../../../components/TextField';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import { AuthenticatorAppSetup } from './AuthenticatorAppSetup';
-import { TotpCodeField } from './TotpCodeField';
+import { TotpCodeField } from '../../../components/TotpCodeField';
 
 const MIN_PASSWORD_CHARACTERS = 12;
 

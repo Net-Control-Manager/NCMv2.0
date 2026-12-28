@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { FIRST_ADMIN } from './firstAdmin';
 import { totpCode } from './totpCode';
 
+const KEYS_PAGE = '/admin/external-service-keys';
 const RECOVERY_CODE = /^([A-Z2-7]{4}-){3}[A-Z2-7]{4}$/;
 
 async function enterPassword(page: Page, password: string) {
@@ -18,6 +20,25 @@ async function readSecret(page: Page) {
 
 async function adminEndpointStatus(page: Page) {
   return (await page.request.get('/api/v1/admin/unknown')).status();
+}
+
+function apiKeyPanel(page: Page) {
+  return page.getByRole('region', { name: 'SMTP2Go API key' });
+}
+
+async function saveApiKey(page: Page, value: string) {
+  await apiKeyPanel(page).getByLabel('New value').fill(value);
+  await apiKeyPanel(page).getByRole('button', { name: 'Save' }).click();
+}
+
+async function expectSavedAndForgotten(page: Page, value: string) {
+  await expect(apiKeyPanel(page).getByRole('status')).toHaveText(
+    /^Saved\. This key is set\. Last changed /,
+  );
+  await expect(apiKeyPanel(page).getByLabel('New value')).toHaveValue('');
+  expect(await page.content()).not.toContain(value);
+  const statuses = await page.request.get('/api/v1/admin/external-service-keys');
+  expect(await statuses.text()).not.toContain(value);
 }
 
 /** One test, because the setup can be done only once and the logins need what it gives. */
@@ -63,10 +84,50 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await reload;
 
     await page.getByRole('button', { name: 'I saved these codes' }).click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL(KEYS_PAGE);
     expect(await adminEndpointStatus(page)).toBe(404);
   });
+
+  await test.step('A2.1 AC19: the Admin sets a key, and its value is never shown', async () => {
+    await expect(apiKeyPanel(page).getByRole('status')).toHaveText('This key is not set.');
+    const value = `made-up-${randomUUID()}`;
+    await saveApiKey(page, value);
+    await expectSavedAndForgotten(page, value);
+  });
   expect(browserErrors).toEqual([]);
+
+  await test.step('A2.1 AC17: without a recent code, the page asks and then saves', async () => {
+    // Waiting 10 minutes takes too long, so the first answer is the one the API would give then.
+    // The code and the second request are real.
+    await page.route(
+      '**/api/v1/admin/external-service-keys/SMTP2GO_API_KEY',
+      (route) =>
+        route.fulfill({
+          status: 403,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ code: 'RECENT_CODE_REQUIRED', detail: 'Enter a code.' }),
+        }),
+      { times: 1 },
+    );
+    const value = `made-up-${randomUUID()}`;
+    await saveApiKey(page, value);
+    const dialog = page.getByRole('dialog', { name: "Confirm it's you" });
+    await dialog.getByRole('button', { name: 'Use a recovery code' }).click();
+    await dialog.getByLabel('Recovery code').fill(recoveryCodes[1] ?? '');
+    await dialog.getByRole('button', { name: 'Continue' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expectSavedAndForgotten(page, value);
+  });
+
+  await test.step('the Admin logs out', async () => {
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page).toHaveURL('/admin/login');
+    await expect(page.getByLabel('Password')).toBeVisible();
+    expect(await adminEndpointStatus(page)).toBe(401);
+    await page.goto(KEYS_PAGE);
+    await expect(page).toHaveURL('/admin/login');
+  });
 
   await test.step('the initial password no longer works', async () => {
     const otherPage = await newVisitor();
@@ -91,7 +152,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     // The setup used the current code, and each code works once.
     await code.fill(totpCode(secret, 1));
     await otherPage.getByRole('button', { name: 'Continue' }).click();
-    await expect(otherPage).toHaveURL('/');
+    await expect(otherPage).toHaveURL(KEYS_PAGE);
     expect(await adminEndpointStatus(otherPage)).toBe(404);
   });
 
@@ -101,7 +162,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await otherPage.getByRole('button', { name: 'Use a recovery code' }).click();
     await otherPage.getByLabel('Recovery code').fill(recoveryCodes[0] ?? '');
     await otherPage.getByRole('button', { name: 'Continue' }).click();
-    await expect(otherPage).toHaveURL('/');
+    await expect(otherPage).toHaveURL(KEYS_PAGE);
   });
 
   async function newVisitor() {

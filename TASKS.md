@@ -21,7 +21,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 
 **Step 3: External Service Keys (A2.1)**
 - [x] **T9. Keys endpoint.** Admin check, recent 2FA, Admin in the audit. *(AC16, AC17, AC18)*
-- [ ] **T10. Keys page.** Then the owner enters the real keys and one real email with an attachment is sent. *(AC17, AC19)*
+- [x] **T10. Keys page.** *(AC17, AC19)* The real email with an attachment is **still open**: see "Needs owner".
 
 **Step 4: The rest of A2.2**
 - [ ] **T11. User accounts, one-use links and email templates.** *(A2.2 AC19, AC20)*
@@ -38,7 +38,17 @@ Criteria without a feature code belong to the feature named in the step's headin
 ## Needs owner
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
 - Now possible: log in as the first Admin at <https://localhost/admin/login> with the two `NCM_FIRST_ADMIN_` values in `.env`, complete the setup, then remove both lines from `.env`.
-- After T10: enter the real SMTP2Go keys on the keys page and send one real email with an attachment (A1.3 was tested only against a mock server).
+- After that: you land on the External Service Keys page. Enter the real SMTP2Go API key (`api-` and 32 characters) and a sender address that is verified in your SMTP2Go account. T20's inbox checks need both.
+- **Open: one real email with an attachment** (A1.3 was tested only against a mock server). The app can't send a test email, so a test that runs only when asked sends it. It uses the app's own email code, and a database of its own that is deleted afterwards. It doesn't read the keys from the keys page, so type them once more. With Docker running, in Git Bash in the repository folder:
+  ```
+  read -rsp "API key: " NCM_REAL_EMAIL_API_KEY; echo
+  read -rp "Verified sender address: " NCM_REAL_EMAIL_SENDER
+  read -rp "Your own address: " NCM_REAL_EMAIL_RECIPIENT
+  export NCM_REAL_EMAIL_API_KEY NCM_REAL_EMAIL_SENDER NCM_REAL_EMAIL_RECIPIENT
+  ./mvnw -pl backend test -Dtest=RealEmailTest
+  unset NCM_REAL_EMAIL_API_KEY NCM_REAL_EMAIL_SENDER NCM_REAL_EMAIL_RECIPIENT
+  ```
+  Don't put these values in `.env` or another file. `BUILD SUCCESS` with `Skipped: 0` means SMTP2Go accepted the email. Then open the attachment `ncm-test.txt` in your inbox: it must read "This attachment arrived intact: é ✓ 73". If the test fails, its message gives SMTP2Go's reason.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.

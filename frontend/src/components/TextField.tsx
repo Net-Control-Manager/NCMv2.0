@@ -2,14 +2,27 @@ import { type ComponentProps, useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import styles from './TextField.module.css';
 
+/** Keeps a value out of the browser's form history, spelling check and keyboard suggestions. */
+const NOT_REMEMBERED = {
+  autoComplete: 'off',
+  autoCapitalize: 'none',
+  autoCorrect: 'off',
+  spellCheck: false,
+};
+
 interface TextFieldProps extends Omit<ComponentProps<'input'>, 'className' | 'id' | 'name'> {
   /** The field's name in the schema of the surrounding `Form`. */
   name: string;
   label: string;
   hint?: string;
+  /**
+   * For a secret that isn't a login. The value is hidden, but a real password field would make the
+   * browser offer to save it. Use `type="password"` for passwords.
+   */
+  isMasked?: boolean;
 }
 
-export function TextField({ name, label, hint, ...inputProps }: TextFieldProps) {
+export function TextField({ name, label, hint, isMasked, ...inputProps }: TextFieldProps) {
   const { register, getFieldState, formState } = useFormContext();
   const { error } = getFieldState(name, formState);
   const inputId = useId();
@@ -27,10 +40,11 @@ export function TextField({ name, label, hint, ...inputProps }: TextFieldProps) 
         </p>
       )}
       <input
+        {...(isMasked && NOT_REMEMBERED)}
         {...inputProps}
         {...register(name)}
         id={inputId}
-        className={styles.input}
+        className={[styles.input, isMasked && styles.masked].filter(Boolean).join(' ')}
         aria-invalid={!!error}
         aria-describedby={[hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined}
       />

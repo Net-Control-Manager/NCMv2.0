@@ -24,6 +24,10 @@
   font: inherit;
 }
 
+.masked {
+  -webkit-text-security: disc;
+}
+
 .input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }

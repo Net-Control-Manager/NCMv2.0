@@ -1,19 +1,28 @@
 import { z } from 'zod';
-import type { EnterSecondFactorData } from '../../../api';
-import { Form } from '../../../components/Form';
-import { TextField } from '../../../components/TextField';
-import { useSchemaForm } from '../../../hooks/useSchemaForm';
+import type { EnterSecondFactorData } from '../api';
 import { useEnterSecondFactor } from '../hooks/useEnterSecondFactor';
+import { useSchemaForm } from '../hooks/useSchemaForm';
+import { Form } from './Form';
+import { TextField } from './TextField';
 import { TotpCodeField } from './TotpCodeField';
 
 const schema = z.object({ code: z.string().trim().min(1, 'Enter a code.') });
 
-export function SecondFactorForm({ method }: Pick<EnterSecondFactorData['body'], 'method'>) {
+interface SecondFactorFormProps {
+  method: EnterSecondFactorData['body']['method'];
+  onAccepted?: () => void;
+}
+
+export function SecondFactorForm({ method, onAccepted }: SecondFactorFormProps) {
   const form = useSchemaForm(schema, { code: '' });
   const { mutateAsync: enterCode } = useEnterSecondFactor();
 
   return (
-    <Form form={form} onSubmit={({ code }) => enterCode({ method, code })} submitLabel="Continue">
+    <Form
+      form={form}
+      onSubmit={({ code }) => enterCode({ method, code }).then(onAccepted)}
+      submitLabel="Continue"
+    >
       {method === 'TOTP' ? (
         <TotpCodeField autoFocus />
       ) : (

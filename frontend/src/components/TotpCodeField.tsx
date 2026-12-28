@@ -1,4 +1,4 @@
-import { TextField } from '../../../components/TextField';
+import { TextField } from './TextField';
 
 /** The `code` field of a form that asks for a code from an authenticator app. */
 export function TotpCodeField({ autoFocus }: { autoFocus?: boolean }) {

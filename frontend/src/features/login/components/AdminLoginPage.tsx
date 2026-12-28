@@ -9,7 +9,7 @@ import { SecondFactorPanel } from './SecondFactorPanel';
 const NEXT_STEP = {
   SECOND_FACTOR: <SecondFactorPanel />,
   ADMIN_SETUP: <AdminSetupPanel />,
-  NONE: <Navigate to="/" replace />,
+  NONE: <Navigate to="/admin/external-service-keys" replace />,
 };
 
 /** Every login step has the same address, so a reload continues where the Admin was. */

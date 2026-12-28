@@ -36,6 +36,7 @@ function openLoginPage() {
   const router = createMemoryRouter(
     [
       { path: '/', element: <p>Home page</p> },
+      { path: '/admin/external-service-keys', element: <p>Keys page</p> },
       { path: '/admin/login', element: <AdminLoginPage /> },
     ],
     { initialEntries: ['/', '/admin/login'] },
@@ -107,7 +108,7 @@ test('AC4_logsInWithACodeFromTheApp', async () => {
 
   press(/Continue/);
 
-  expect(await screen.findByText('Home page')).toBeInTheDocument();
+  expect(await screen.findByText('Keys page')).toBeInTheDocument();
   expect(enterSecondFactor).toHaveBeenCalledWith({ body: { method: 'TOTP', code: '123456' } });
 });
 
@@ -121,7 +122,7 @@ test('AC4_logsInWithARecoveryCode', async () => {
 
   press(/Continue/);
 
-  expect(await screen.findByText('Home page')).toBeInTheDocument();
+  expect(await screen.findByText('Keys page')).toBeInTheDocument();
   expect(enterSecondFactor).toHaveBeenCalledWith({
     body: { method: 'RECOVERY_CODE', code: 'AAAA-BBBB-CCCC-DDDD' },
   });
@@ -200,5 +201,5 @@ test('AC2_theAdminContinuesAfterSayingTheCodesAreSaved', async () => {
 
   press('I saved these codes');
 
-  expect(await screen.findByText('Home page')).toBeInTheDocument();
+  expect(await screen.findByText('Keys page')).toBeInTheDocument();
 });

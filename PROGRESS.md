@@ -713,3 +713,21 @@
 - Checked on the real stack: V3 was applied, and a guest gets 401. Changing a key there as an Admin was not tried, because the owner's first Admin still waits for its setup. T10's browser test covers it.
 - The "until then" note in ARCHITECTURE §6 and the key follow-ups in TASKS.md were already removed in T0, so neither needed a change.
 - Reused: `AccessRules`, `AccountSessions.currentAccount()`, `SecretValue`, `TestLogin`.
+
+## 2026-12-28 — T10 (sprint A2.1 + A2.2)
+- Result: done, except for the real email, which needs the owner. `./mvnw verify` passes (309 backend tests and 1 skipped, 61 frontend tests). `npm run e2e` passes 8 tests, and `npm run e2e:setup` passes its one test.
+- What changed:
+  - `/admin/external-service-keys` (`features/external-service-keys`), where an Admin now lands after logging in.
+  - A "Log out" button for Admins at the top of every page.
+  - `SecondFactorForm`, `TotpCodeField` and `useEnterSecondFactor` moved from the login feature to the shared folders. The choice between app code and recovery code is now `SecondFactorChoice`.
+  - `TextField` has `isMasked`, for secrets that aren't logins.
+  - `RealEmailTest` sends one real email with an attachment. It runs only if its three environment variables are set, so `./mvnw verify` and CI report it as skipped.
+- Changed tests: the login tests expected the home page after a login. They now expect the keys page.
+- Checked on the real stack by `npm run e2e:setup`, with made-up values: setting a key, the code dialog, the value being gone from the page and the API's answer, and logging out. The answer that a code is too old was simulated there, because waiting 10 minutes takes too long. The code and the second request were real, and T9's tests cover the 10 minutes.
+- Checked in Chromium with invented data: Day and Night mode at 1280 and 360 pixels wide, and the whole flow with the keyboard only.
+- `RealEmailTest` was run once with a made-up key and example.com addresses. SMTP2Go refused it (HTTP 403), and the test showed the reason. No email was sent.
+- Not checked: Safari, Firefox, a real phone, and the browser's own "save password" question. The page has no password field that could cause it.
+- ⚠️ Owner:
+  - The real email with an attachment is still open. The exact steps are under "Needs owner" in TASKS.md.
+  - `RealEmailTest` takes the API key from an environment variable. ARCHITECTURE §8.1 says External Service Keys aren't environment variables. That still holds for the app: only this test does it, in your own shell. Its variables aren't in `.env.example`, so nobody is led to save the key in a file.
+- Reused: `Form`, `TextField`, `Panel`, `Dialog`, `ProtectedRoute`, `useSession`, `readProblem`, `IntegrationTest`, `TestLogin`.
