@@ -38,32 +38,38 @@ Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:
 **Clean code**
 - Simplest code that meets the spec. No code for future features, no "just in case" options.
 - Every method does **one thing**. ≤ 20 lines preferred, 40 max. Use guard clauses, not deep nesting.
-- Names use glossary terms and say what the thing does. No `process`, `handle`, `data`, `util`, `manager`.
+- Names use glossary terms and say what the thing does. No `process`, `handle`, `data`, `util`, `manager` in class or method names (`util` is allowed only as the package name).
 - **Search before you create.** Before writing a helper, mapper, query, component, hook or CSS class, look for an existing one and reuse it.
 - No dead code, commented-out code, TODOs without a TASKS.md entry, or unused anything.
 
 **Backend**
-- Package by feature. Controllers are **thin**: validate, call ONE service method, return. No logic, no branching, no repositories.
+- One layered package tree under `com.ncm.app` (controller, service, dao, model, dto, task, util, config, exception; ARCHITECTURE §4.1). Controllers are **thin**: validate, call ONE service method, return. No logic, no branching, no repositories.
 - Services hold business logic and `@Transactional`. They return DTOs (records), never entities.
-- Services may call other features' **services**, never their repositories or entities.
+- Controllers and tasks call services only; only services call `dao` and use `model` (ARCHITECTURE §4.4).
 - Every state-changing action on a net writes a **timeline entry** and publishes a **NetEventPublisher** event, in the service.
 - `NetTimelineEntry` is append-only. Never write code that updates or deletes it.
+- Never call `EmailService` inside a transaction: it throws. Commit first, then send, as shown in `docs/decisions/0003-emails-are-sent-outside-transactions.md`. Never change its `@Transactional(propagation = NEVER)` to get around this.
 - Schema changes only through a **new** Flyway migration. Never edit an existing one.
 - Lombok: only the annotations allowed in ARCHITECTURE §4.7. Never `@Data`.
-- Errors: throw domain exceptions from `common`. Never catch-and-ignore.
+- Errors: throw domain exceptions from `app.exception`. Never catch-and-ignore.
 
 **Frontend**
 - Server data lives only in TanStack Query. Never copy it into component or Zustand state.
 - Components render; logic goes in hooks. One component per file.
 - Styling: the component's own `.module.css`, using only tokens from `tokens.css`. No hard-coded colors/sizes, no inline styles, no `!important`. Day and Night mode must both work.
 - Never edit the generated `src/api/` folder.
-- Match `design/` files. If a design is missing or unclear, use existing components and log it in PROGRESS.md; don't invent a new visual style.
+- Match `design/` files. If the spec says you design a page, do so. Otherwise, if a design is missing or unclear, use existing components and log it in PROGRESS.md; don't invent a new visual style.
 
 **Security**
 - **Security comes first in every design decision** (owner's rule). When options differ in security, pick the more secure one or ask; never trade it away for convenience without the owner's approval.
 - No secrets anywhere in the repo. Use env vars and add new ones to `.env.example` with placeholder values.
 - Never log emails, phone numbers, passwords, codes or locations.
+- Codes and links that give access (2FA, password reset, confirmation) go to `EmailService.sendEmailTemplate` as a `SecretValue`, never as a plain string and never through `sendEmailBasic`. Otherwise the email log keeps them readable.
 - Authorization is checked in services, never only in the UI.
+
+**Design decisions** (owner's rule, 2026-12-28)
+- Choose the best design, never the one that avoids changing a document (ARCHITECTURE, PRODUCT, DOMAIN, a spec or a decision record). "It needs no doc change" or "it needs no approval" is not a reason to pick an option.
+- If the best design conflicts with a document in a meaningful way, don't build around the conflict. Bring it to the owner: what the document says, what the better design is, and why it's better (correctness, security, simplicity, what callers need). Recommend that design. The owner decides and approves any document change. In unattended sessions, write this under "Needs owner" in TASKS.md and move to the next task.
 
 ## Things you must NOT do without the owner's approval
 Stop, write the question in `PROGRESS.md` under "Needs owner", and move to the next task:

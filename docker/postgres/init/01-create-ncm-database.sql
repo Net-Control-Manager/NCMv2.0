@@ -1,5 +1,6 @@
--- Runs once, as the superuser, when the postgres container first starts on an empty volume.
--- Safe to run again: existing objects are kept and passwords are reset from the environment.
+-- Runs as the superuser: when postgres first starts on an empty volume, and on every deployment
+-- (the database-setup service).
+-- Must stay safe to run again: existing objects are kept, passwords are reset from the environment.
 
 \getenv migrator_password NCM_MIGRATOR_PASSWORD
 \getenv app_password NCM_APP_PASSWORD

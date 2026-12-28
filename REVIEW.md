@@ -1,4 +1,86 @@
-# Review: sprint/2026-12-16 (A1.1 Docker Architecture, A1.2 Project Architecture)
+# Review: sprint/A1.3_2026-12-28 (A1.3 Email Service)
+
+**Reviewed:** 2026-12-28, `git diff develop...sprint/A1.3_2026-12-28` (18 commits, up to `4413fa2`)
+**Against:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/specs/M.A1/A1.3-email-service.md`, decisions 0002 and 0003
+
+## Summary
+
+The sprint is in good shape and has no merge blocker. `./mvnw verify` passes in this review (128 backend and 6 frontend tests), and the working tree stayed clean, so the committed API client is current. The Playwright tests and the Docker stack were not re-run; PROGRESS.md records both as passing. No real email has ever been sent through SMTP2Go.
+
+Nothing in the app calls the email service yet, so no finding affects a user today. Fix findings 1–4 before A2.1/A2.2 build on this code. The findings come from reading the code; none was reproduced with a failing test.
+
+## Findings (most serious first)
+
+### 1. (Medium) The email log can store a code or link that SMTP2Go quotes back
+- **File:** `backend/src/main/java/com/ncm/app/service/email/Smtp2GoClient.java:41` and `:62`
+- **Rule:** AC18; ARCHITECTURE §8 (codes and links are hidden in the email log)
+- **Problem:** On an HTTP error, up to 1,000 characters of SMTP2Go's raw response go into `failure_reason`. The request holds the real code or link. If an error response quotes part of the request, the secret becomes readable in the log. The AC18 tests cover only successful sends. Whether SMTP2Go ever quotes the request is not confirmed.
+- **Fix:** Store only the HTTP status and SMTP2Go's error code, or remove every `SecretValue` used in the email from the reason. Add an AC18 test with a failed send whose response quotes the code.
+
+### 2. (Medium) An Admin can save a layout that breaks every email
+- **File:** `backend/src/main/java/com/ncm/app/service/email/EmailTemplateService.java:74-77`
+- **Rule:** AC9; spec §7.2 (the layout wraps the body through `{{{body}}}`)
+- **Problem:** `updateLayout` checks only that the Mustache parses. A layout without `{{{body}}}` sends every email empty, including 2FA codes and reset links. A layout with an unknown name, such as `{{sitename}}`, makes every template send fail with `EMAIL_TEMPLATE_VALUE_MISSING`.
+- **Fix:** Before saving, render both layouts with a sample subject and body. Refuse the edit if rendering fails or the body is missing or escaped in the HTML. Add a test for each case.
+- **Related:** `updateTemplate` (line 58) has the same gap for one template: a misspelled value name is found only when an email is sent. Plan a fix with the A2.7 editor.
+
+### 3. (Medium) The key audit doesn't record who made the change
+- **File:** `backend/src/main/resources/db/config-migration/V2__create_external_service_keys.sql:11-15`, `ExternalServiceKeyService.java:39`
+- **Rule:** spec A1.3 §7.2: the audit row holds "name, time, who"
+- **Problem:** The table has only the key name and time, and `updateKey` takes no Admin. ARCHITECTURE §6 also says "key name and time", so the two documents disagree. No follow-up records the gap. It was reasonable to leave out while Admins don't exist, but the table is append-only, so rows written without an Admin can't be completed later.
+- **Fix:** Add a follow-up to A2.1 build step 3: a new `config` migration with the Admin's ID, a parameter on `updateKey`, and a test. ⚠️ Owner: approve the matching change to ARCHITECTURE §6.
+
+### 4. (Medium) Recipient addresses aren't checked for being one address
+- **File:** `backend/src/main/java/com/ncm/app/service/email/OutgoingEmailRules.java:34` and `:47`
+- **Rule:** spec §7.2 (checks that stop a hidden recipient being added)
+- **Problem:** Only an empty list and line breaks are refused. `"me@example.org, other@example.org"` passes as one recipient. If SMTP2Go splits it (not confirmed), a second person receives the reset link. A2.2 will pass in addresses typed by users.
+- **Fix:** Refuse any To, Cc or Bcc entry that isn't exactly one address, with a test. A2.2's request validation should check it too, but this is the shared last check.
+
+### 5. (Low) A database error after a successful send loses the result
+- **File:** `backend/src/main/java/com/ncm/app/service/email/EmailService.java:72` and `:117-123`
+- **Rule:** AC14, AC15
+- **Problem:** If `markSent` fails after SMTP2Go accepted the email, the log stays `PENDING` and the caller gets a 500, so a retry sends the email twice. In a bulk send, the remaining recipients are skipped and the caller gets no batch ID or list of what was sent. PROGRESS.md (T8) records that other errors stop a batch, but the spec doesn't.
+- **Fix:** Record the behaviour in spec §7.2, including that an old `PENDING` row means "may have been sent". Before the first feature uses bulk sends, decide whether a stopped batch must report its progress.
+
+### 6. (Low) Rendered emails print their secrets
+- **File:** `backend/src/main/java/com/ncm/app/dto/email/RenderedTemplate.java:7`, `service/email/OutgoingEmail.java:12`
+- **Rule:** CLAUDE.md Security (never log codes)
+- **Problem:** `SecretValue` masks itself, but once rendered the code is plain text in these records, and their generated `toString()` includes it. Nothing logs them today; one debug line would.
+- **Fix:** Override `toString()` on both records to leave out the sent body, as `SecretValue` does.
+
+### 7. (Low) Every `IllegalArgumentException` is reported as a bad API key
+- **File:** `backend/src/main/java/com/ncm/app/service/email/Smtp2GoClient.java:42`
+- **Problem:** The catch covers building the request, sending it and reading the response. An unrelated error of this type would tell the Admin to enter the key again.
+- **Fix:** Check the key's characters in `updateKey`, where the Admin sees the error at once, and narrow or remove this catch.
+
+### 8. (Low) Documentation is out of step
+- `ExternalServiceKeyService.java:22` and spec A1.3 §7.2 ("2FA re-up prep") say A2.7 adds the Admin check to the keys service. It moved to A2.1.
+- `TASKS.md:27-90`: the "Handoff workplan" is finished work, and line 79 still says "keys endpoint → A2.7". Drop it from the next sprint's TASKS.md, but carry over "Needs owner" and "Follow-ups".
+
+## Acceptance criteria
+
+AC3–AC18 have named tests. For AC1, `ArchitectureTest` passes and PROGRESS.md records the proof that it fails on violations. For AC2, tests cover the migrations of both databases; that the `migrate` container runs only Flyway and exits is a recorded Docker proof, not an automated test.
+
+## Before merging or deploying
+
+- **Merge:** confirm CI is green after the push. Two commits (`1da9048`, `4413fa2`) hold A2 planning documents, so the merge brings those in too.
+- **Deploy:** add the four new `NCM_CONFIG_*` variables to the server's `.env`, and keep a copy of `NCM_CONFIG_ENCRYPTION_KEY` in the password manager.
+- **First sprint that can enter the keys:** send one real email with an attachment (already in Follow-ups).
+
+## Checked and fine
+
+- Layer rules match ARCHITECTURE §4.4. Narrowing the "never return model types" rule to public classes is owner approved.
+- AES-256-GCM: a new random nonce for each write, the key name bound to the value, and no key text in error messages.
+- `ncm_app` can't connect to `ncm_config`, the audit table is append-only for the app, and the running app has no migrator password.
+- `EmailService` refuses to run inside a transaction, and the HTTP client never follows redirects with the API key.
+- Template values are escaped in HTML and read only as map keys. Syslog lines carry no address, subject or failure reason.
+- The new dependency (`spring-boot-starter-mustache`) and the ARCHITECTURE changes have recorded owner approval.
+
+---
+
+# Earlier review
+
+## Review: sprint/2026-12-16 (A1.1 Docker Architecture, A1.2 Project Architecture)
 
 **Reviewed:** 2026-12-18, `git diff main...sprint/2026-12-16` (15 commits, T1–T14)
 **Against:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/specs/A1-foundation.md`

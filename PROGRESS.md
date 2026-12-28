@@ -331,3 +331,241 @@
   - `TASKS.md`: Q4 resolved, follow-up rewritten, and a note to carry "Follow-ups" and open "Needs owner" items into the next sprint's TASKS.md.
   - Committed `REVIEW.md` and `docs/specs/A1-review-fixes.md`, so the review and its spec are on the branch.
 - ⚠️ Owner: after the first green CI run, set A1.1 and A1.2 to done in ROADMAP.md and the A1 spec status to done.
+
+## 2026-12-28 — T0 (sprint A1.3_2026-12-28)
+- Result: done
+- What changed: branch `sprint/A1.3_2026-12-28` from `develop`. New TASKS.md for A1.3, with open "Needs owner" items and "Follow-ups" carried over. A1.3 spec §7: owner decisions, design decisions and acceptance criteria AC1–AC16. ROADMAP: A1.3 in progress; Current Focus spec path fixed (`docs/specs/M.A1/`).
+- Owner decisions from sprint planning (also in spec §7.1):
+  - One global layered package tree under `com.ncm.app`, replacing package-by-feature. ArchUnit feature rules are replaced by layer rules (approved gate change).
+  - The External Service Keys endpoint and page wait for Admin login (A2.7). This sprint builds the backend only.
+  - Keys go in a separate database, `ncm_config`, AES-256-GCM encrypted.
+  - Email via the SMTP2Go HTTP API (`RestClient`) and Mustache templates.
+- Dependency approval: `spring-boot-starter-mustache` (owner, 2026-12-28). No other new dependency is planned.
+- ⚠️ Owner: Q5 (email log retention) and Q6 (attachment size limit) are in TASKS.md "Needs owner". Neither blocks the sprint.
+
+## 2026-12-28 — T1
+- Result: done. `./mvnw verify` passes (48 backend tests, plus the frontend checks). The regenerated API client is unchanged (`git status frontend/` is clean).
+- What changed: `system/*` moved to `com.ncm.app.controller`, `app.service` and `app.dto`; `common/*` to `app.exception`; tests moved with them. `NcmApplication` stays in `com.ncm` so component scanning still covers everything. `ArchitectureTest` rewritten as layer rules (owner-approved gate change). The feature-boundary rules (feature cycles, own-feature services, repositories and entities inside their feature, `common` depends on no feature) are replaced by `AC1_layersDependOnlyOnAllowedLayers` and the placement rules. Kept unchanged: `AC2_controllersDoNotDependOnRepositories`, `AC3_noFieldInjection`, `noAutowiredMethods`, DTO records, `noLombokSuperBuilder`. ARCHITECTURE §3.4, §4.1, §4.2 (Task row), §4.4, §4.6, §5.3, §5.6, §7, §12 and CLAUDE.md Backend rules updated (owner approved in sprint planning). TASKS follow-ups that assumed package-by-feature are reworded.
+- Reused: the existing ArchUnit rules and their style.
+- Proof (one run with eight throwaway classes, all deleted, none committed): `ArchitectureTest` failed 9 of 14 rules, and each named the throwaway class: layers (a controller holding a `dao` and a `model` field), util/exception depending on `service`, a class in `com.ncm.proof`, a `@RestController` in `service`, a `@Service` in `exception`, an `@Entity` in `dto`, a `@Scheduled` method in `service`, a service returning `List<ProofModel>`, and AC2 (controller → `ProofRepository`).
+- Note: the `dao`, `model` and `task` placement rules have `allowEmptyShould(true)` until those layers have classes (T3/T4 remove it where classes appear).
+
+## 2026-12-28 — T2
+- Result: done. Backend tests pass (48). Docker stack rebuilt: `migrate` ran Flyway ("Schema "ncm" is up to date") and `Exited (0)`, the backend is healthy, and `/api/v1/system/info` returns 200.
+- What changed: new `app.config.DatabaseMigration`, a plain `main` that runs Flyway's Java API for `ncm` and exits, without Spring (decision 0002, option C, now built). The `migrate` service starts it through `PropertiesLauncher -Dloader.main=…`. `IntegrationTest` migrates through `DatabaseMigration.ncmFlyway` (plus the test-only location) before the context starts, and `DatabaseSetupIntegrationTest` reads Flyway info from the same setup. Spring's Flyway stays disabled. The app config no longer holds the migrator user or password, and the test profile no longer turns Spring's Flyway on.
+- Security improvement: `migrate` now gets only `NCM_DB_URL` and `NCM_MIGRATOR_PASSWORD`. Before, it also got `NCM_APP_PASSWORD` (variable names checked only). The backend has no migrator password.
+- Reused: Spring Boot's managed Flyway version (no new dependency; `spring-boot-starter-flyway` stays for `flyway-core`).
+- Note: without Spring, Flyway logs through Logback's default console setup (INFO, plain text), also in `prod`. Flyway logs no credentials.
+
+## 2026-12-28 — T3
+- Result: done. `./mvnw verify` passes (57 backend tests). Docker stack: `migrate` applied `config` V1 and exited 0, the backend is healthy, `/api/v1/system/info` returns 200, and `npm run e2e` passes 5 tests.
+- What changed:
+  - `docker/postgres/init/02-create-ncm-config-database.sql`: database `ncm_config`, schema `config`, roles `ncm_config_migrator` (owner) and `ncm_config_app`. Only those two roles may connect, and nobody may create objects in `public`.
+  - `db/config-migration/V1__restrict_flyway_history.sql`.
+  - `DatabaseMigration` migrates both databases. It reads all four settings before migrating anything.
+  - `ConfigDatabase` (in `app.config`): its own two-connection Hikari pool plus a `JdbcClient`. It's deliberately not a `DataSource` bean, so the main database keeps Spring Boot's auto-configuration.
+  - Env vars `NCM_CONFIG_DB_URL`, `NCM_CONFIG_APP_PASSWORD` (backend) and `NCM_CONFIG_MIGRATOR_PASSWORD` (postgres and migrate only), in `.env.example` and Compose with `${VAR:?}`.
+  - README: how to add `ncm_config` to an existing volume.
+- Tests: `ConfigDatabaseIntegrationTest` covers AC2 (config migrations run as `ncm_config_migrator`) and AC3: `ncm_app` is refused; `ncm_config_app` reads and writes rows, but can't create or drop tables or read the Flyway history; no migrator password in the app's environment. `DatabaseSetupIntegrationTest.AC15` now expects the two new roles as well. The requirements changed; the check is unchanged.
+- Upgrade path checked on the existing dev volume: I ran the init script against it with `psql` (it's safe to re-run), and didn't delete the volume. Before that, `migrate` failed with "Unable to obtain connection … ncm_config", and the backend correctly never started.
+- Docker env (names only): backend has `NCM_APP_PASSWORD`, `NCM_CONFIG_APP_PASSWORD` and both URLs; migrate has the two migrator passwords and both URLs. `has_database_privilege('ncm_app','ncm_config','CONNECT')` = false.
+- Reused: the `01-` init script's structure, the `V2__restrict_flyway_history` rule, and the `IntegrationTest` container. The local `.env` got the three new variables (random values).
+- ⚠️ Owner: a server that already has a database volume needs the README step above (add the env vars, run the `02-` script once) before deploying this sprint.
+
+## 2026-12-28 — T4
+- Result: done. `./mvnw verify` passes (75 backend tests). Docker: `migrate` applied `config` V2 and exited 0, the backend is healthy, and `npm run e2e` passes 5 tests.
+- What changed:
+  - `config` V2: tables `external_service_key` (nonce, ciphertext, updated_at) and `external_service_key_change` (audit: name and time only). `ncm_config_app` has no UPDATE or DELETE on the audit table, so it is append-only at the database level.
+  - `KeyEncryption` (JDK AES-256-GCM, a random 12-byte nonce per write, the key name as associated data). The key comes from `NCM_CONFIG_ENCRYPTION_KEY`; a missing or invalid key stops startup, and the error never quotes the key.
+  - `ExternalServiceKeyService`: `updateKey`, `requireKeyValue`, `listKeyStatuses`.
+  - `ExternalServiceKeyRepository` (in `dao`, on `ConfigDatabase`): one SQL statement stores the key and its audit row together, so the second database needs no transaction manager.
+  - DTOs `ExternalServiceKeyName` (enum), `SecretValue` (masked `toString`) and `ExternalServiceKeyStatusResponse`; model `StoredExternalServiceKey`.
+  - `ArchitectureTest`: `allowEmptyShould` removed from the repository rule, now that `dao` has a class. It stays on the entity and task rules.
+- Env: `NCM_CONFIG_ENCRYPTION_KEY` in Compose (backend only), `.env.example`, README and CI. The placeholder in `.env.example` is invalid on purpose, so a server can't start on the example key; CI generates a real key with `openssl rand -base64 32` when it creates its `.env`. My local `.env` got a generated key.
+- Tests:
+  - `KeyEncryptionTest`: AC4 round trip, no plain text, a fresh nonce each time; rejects tampered ciphertext, a value moved to another key name, and a different encryption key. AC5: invalid or short keys are refused.
+  - `ExternalServiceKeyServiceTest`: missing-key code, blank value refused, AC7 statuses without values, masked `SecretValue`.
+  - `ExternalServiceKeyServiceIntegrationTest`: AC4 stored ciphertext and log line hold no value; AC6 the next read returns the updated value; AC7 one audit row per change, no value column, and audit rows can't be updated or deleted.
+- AC5 proof on the real image: `docker compose run backend` with the placeholder key exited 1 with "NCM_CONFIG_ENCRYPTION_KEY must be 32 random bytes, base64-encoded", and the log never contained the placeholder.
+- Reused: `ConfigDatabase` (T3), `BusinessRuleException`, the `IntegrationTest` base.
+- ⚠️ Owner: the encryption key needs a master copy in your password manager. If it is lost, the stored keys can't be decrypted and must be entered again. Rotating it isn't built; record it as a future task if you want it.
+
+## 2026-12-28 — T5
+- Result: done. `./mvnw verify` passes (91 backend tests).
+- What changed:
+  - `spring-boot-starter-mustache` (jmustache 1.16, owner approved). Its MVC view resolver is off (`spring.mustache.enabled: false`).
+  - `ncm` V3: `email_template` and `email_layout` (one row, `CHECK (id = 1)`), with the accessible layout seeded: `lang`, `role="presentation"` tables, 600px column, inline styles, system fonts, high-contrast colours, and a plain-text layout.
+  - Entities `EmailTemplate` and `EmailLayout` (`app.model.email`), Spring Data repositories (`app.dao.email`), DTOs (`app.dto.email`), MapStruct `EmailTemplateMapper`.
+  - `EmailTemplateRenderer`: HTML values are escaped, text and subject are not, and the subject is forced onto one line.
+  - `EmailTemplateService`: `listTemplates`, `getTemplate`, `updateTemplate`, `getLayout`, `updateLayout`, `renderTemplate`, `previewTemplateDraft`.
+  - `ArchitectureTest`: `allowEmptyShould` removed from the entity rule. Only the task rule keeps it.
+- Decisions (go into spec §7 in T9):
+  - Values are looked up through a map-only collector (jmustache `BasicCollector`), not jmustache's default reflection. Otherwise an Admin-edited template could call Java methods on the values, e.g. `{{callsign.class.name}}`. A test proves it can't.
+  - The layout wraps the rendered body through `{{{body}}}` instead of a Mustache partial. It's simpler, and the compiler has no template loader, so templates can't include anything.
+  - A missing value or broken syntax is a `BusinessRuleException` (`EMAIL_TEMPLATE_VALUE_MISSING`, `EMAIL_TEMPLATE_INVALID`). Edits are checked before they are saved.
+  - Optimistic locking compares the version the Admin edited with the current one and returns 409 (`ConflictException`). `@Version` also covers concurrent transactions.
+  - `DatabaseMigration` turns off Flyway placeholder replacement: the seeded layout's `${{{body}}}` was read as a Flyway placeholder. We use no Flyway placeholders.
+- Tests: `EmailTemplateRendererTest` (AC8 escaping, map-only lookup, nested lists; AC9 layout wrap; one-line subject; missing value; invalid syntax). `EmailTemplateServiceIntegrationTest` (AC9 seeded layout; AC8 draft preview, saved edit, stale version → conflict, unparseable edit refused, layout locking; list order; unknown template → not found). A test-only repeatable migration adds `test-greeting`.
+- Reused: `NotFoundException`, `ConflictException`, `BusinessRuleException`, the MapStruct setup from A1.
+- No REST endpoints yet, so the API client is unchanged.
+
+## 2026-12-28 — T6
+- Result: done. `./mvnw verify` passes (98 backend tests).
+- What changed:
+  - `ncm` V4: `email_log` (recipients as `text[]`, status `CHECK`, bodies, template key, provider email ID, failure reason, bulk batch ID) and `email_log_attachment` (name, type, size only).
+  - Entity `EmailLog`: `markPending`, `markSent` and `markFailed`; it finishes only once. Also `EmailLogAttachment` (embeddable), `EmailLogStatus`, and `EmailLogFilter` (a record in `model`, because `dao` may not use `dto`).
+  - `EmailLogRepository`: one native query with optional filters (SpEL `:#{#filter.x}`, typed casts so null filters work), newest first, paginated.
+  - `EmailLogService`: `recordPending`, `markSent`, `markFailed` (each its own short transaction), `searchEmailLogs`, `getEmailLog`.
+  - MapStruct `EmailLogMapper`. DTOs `PendingEmail`, `EmailAttachmentSummary`, `EmailLogSearchCriteria`, `EmailLogSummaryResponse` and `EmailLogResponse`; status is text in DTOs, because `dto` may not use `model` enums.
+- Syslog: "Email {id} recorded as PENDING", "Email {id} SENT, provider email ID {id}", "Email {id} FAILED". No address, subject or failure reason reaches the syslog; a test proves it.
+- ⚠️ Owner: `ArchitectureTest.AC1_servicesNeverReturnModelClasses` is narrowed to methods of **public** classes. A package-private MapStruct mapper must return entities (dto → entity, ARCHITECTURE §4.2), and nothing outside its package can call it. Re-proved: a throwaway public `@Service` returning `Optional<EmailLog>` still fails the rule (removed, not committed). Please confirm this narrowing.
+- Tests (`EmailLogServiceIntegrationTest`): AC10 every detail stored; syslog IDs only; finished once. AC11 recipient search ignores case across To, Cc and Bcc; status, template, batch and time filters; newest-first paging; unknown status refused.
+- Reused: `NotFoundException`, `BusinessRuleException`, the MapStruct setup, the `IntegrationTest` base.
+
+## 2026-12-28 — Handoff after T6
+- Result: session paused at the owner's request (context nearly full). T0–T6 done, T7–T9 open.
+- The next session starts at T7. The step-by-step workplan, confirmed facts, and open ⚠️ owner items are in TASKS.md under "Handoff workplan".
+- Working tree clean; the Docker dev stack is running and healthy with both databases migrated (`config` V2, `ncm` V2; V3/V4 apply on the next `migrate` run).
+
+## 2026-12-28 — Owner decisions after handoff
+- T7 failed send: the owner chose a new `ExternalServiceException` mapped to HTTP 502, code `EMAIL_NOT_SENT`, with a fixed detail. ARCHITECTURE §5.6 (and the §5.2 table) may be updated for it. The handoff workplan (TASKS.md, T7 step 6) is updated. I had recommended `BusinessRuleException` only to avoid a doc change, which was the wrong reason: the failure is the provider's, not a broken business rule.
+- New standing rule in CLAUDE.md ("Design decisions"): pick the best design, never the option that avoids a doc change. If the best design conflicts with a document, take the conflict and the reasons to the owner.
+
+## 2026-12-28 — T7
+- Result: done. `./mvnw verify` passes (118 backend tests).
+- What changed:
+  - `EmailService`: `sendEmailBasic(EmailDetails, EmailBody)` and `sendEmailTemplate(EmailDetails, templateKey, values)`. Both return the email log ID.
+  - `Smtp2GoClient` on `RestClient` (`Smtp2GoConfiguration`: base URL `ncm.smtp2go.base-url`, 10 s connect and 120 s read timeout, never follows redirects, so the API key can't go to another host).
+  - `ExternalServiceException(code, message)` → HTTP 502, in `GlobalExceptionHandler`, ARCHITECTURE §5.2 and §5.6 (owner approved). Code `EMAIL_NOT_SENT` with a fixed message.
+  - `OutgoingEmailRules`, checked before anything is logged or sent: a To address, a body, no line breaks in header values (they could add a hidden recipient), and the attachment limit.
+  - `RenderedEmail` is renamed to `EmailBody`: a rendered template and a basic email have the same three fields, so they share one record.
+- SMTP2Go's API, checked against its docs (https://developers.smtp2go.com/reference/send-standard-email): the expected request and response format was right. HTTP 200 can still contain refused recipients, so the client checks `failed`. `fastaccept` stays off, because with it on SMTP2Go doesn't report refused recipients.
+- Q6 answered (owner: as high as SMTP2Go allows). SMTP2Go's limit is 50 MB for the whole email, including content, attachments and headers (https://developers.smtp2go.com/docs/adding-attachments). Encoding makes files about 37% larger, so the limit is **36 MB of files** (about 49.3 MB as sent), which leaves about 0.7 MB for the body and headers. Many recipients' mail servers accept less than this (often 20–25 MB); such an email bounces after SMTP2Go accepted it.
+- Decisions (go into spec §7 in T9):
+  - The send methods refuse to run inside a transaction (`Propagation.NEVER`). The workplan said "no `@Transactional`", but then a caller's transaction would stay open during the HTTP call, and its rollback would erase the `FAILED` log row. Callers such as A2.2 must send after their own transaction commits.
+  - `EmailService` reads the API key on every send, before the log row is written, and passes it to the client. A missing key therefore leaves no `PENDING` row behind.
+  - SMTP2Go's error text travels in `EmailRefusedException.reason` and goes only to the email log.
+  - If there is no usable response (e.g. a timeout), the email is logged `FAILED` with "may have been sent". There is no automatic retry, because it could send twice.
+  - One email to several recipients counts as failed if SMTP2Go refuses any of them. The reason gives both counts.
+- ArchUnit narrowing (T6): confirmed by the owner, on condition that it doesn't adversely impact the app. It doesn't: `ArchitectureTest` runs only in the build, and public services are still checked.
+- Tests: `Smtp2GoClientTest` (AC12, AC14), `EmailServiceIntegrationTest` (AC6, AC12, AC13, AC14, AC16), `GlobalExceptionHandlerTest` (502).
+- Not tested: a real send through SMTP2Go. That needs a real API key and a verified sender.
+- Reused: `ExternalServiceKeyService`, `EmailTemplateService`, `EmailLogService`, `EmailLogMapper`, the `IntegrationTest` base.
+
+## 2026-12-28 — T8
+- Result: done. `./mvnw verify` passes (121 backend tests).
+- What changed: `EmailService.sendBulkEmailTemplate(BulkEmailRequest)` returns `BulkEmailResult(batchId, sentCount, failedEmailLogIds)`. New DTOs `BulkEmailRequest`, `BulkEmailRecipient` and `BulkEmailResult`. Single and bulk sends share one private `deliver` method, which logs, sends and records the result; a single send then throws on failure, and a bulk send counts it.
+- Decisions (go into spec §7 in T9):
+  - Every email in the batch is rendered and checked before the first one is sent. A missing template value for one recipient therefore refuses the whole batch, instead of stopping it halfway.
+  - Only a failed send is skipped over. Other errors, such as a lost database connection, stop the batch.
+  - Emails are sent one after another, in the caller's thread. A large batch takes a while, so a web request shouldn't wait for one.
+- Tests (`EmailServiceIntegrationTest`, AC15): one email per recipient with a shared batch ID and only their own values; continues after a failure and reports it; a mistake for one recipient is refused before anything is sent.
+- Reused: T7's send path, `OutgoingEmailRules`, `EmailTemplateService`.
+
+## 2026-12-28 — T9
+- Result: done. Docs updated: ARCHITECTURE §1, §6, §8.1 and §12; spec §7.2 and status; ROADMAP A1.3 done; TASKS follow-ups. `.env.example` and README already cover this sprint: T7 and T8 added no environment variables.
+- Final checks: `./mvnw verify` passes (121 backend tests, 6 frontend tests), with the API client unchanged. `docker compose up -d --build --wait`: `migrate` applied `ncm` V3 and V4 and exited 0, the backend is healthy, `/api/v1/system/info` answers, and `npm run e2e` passes 5 tests.
+- Acceptance criteria: AC1–AC16 each have at least one named test. That `migrate` runs only Flyway and then exits (AC2) is proven by the Docker runs in T2, T3 and today.
+- Not checked: the stack from an empty database volume. That needs `docker compose down -v`, which deletes the dev database, so it waits for the owner's OK. The integration tests do run the same init scripts and migrations on an empty database.
+
+## 2026-12-28 — Summary: sprint A1.3
+- Done: T0–T9. Blocked: none. Nothing pushed.
+- ⚠️ Owner:
+  - No real email has been sent yet. The code was tested against a mock of SMTP2Go's documented API, and there is no way to enter the SMTP2Go keys until A2.7 (or A2.2). A2.1's email 2FA codes need them earlier, so consider moving the keys endpoint forward.
+  - Q5 is open: how long to keep email logs. They hold full email bodies, so 2FA codes and reset links would be readable there by Admins. Decide before A2.1 sends its first code.
+  - A server with an existing database volume needs the README step that adds `ncm_config` before this sprint is deployed (T3).
+  - Keep a master copy of `NCM_CONFIG_ENCRYPTION_KEY`; rotating it isn't built (T4).
+  - ROADMAP "Current Focus" still names A1.3. Set the next feature at sprint planning.
+
+## 2026-12-28 — Owner follow-ups after A1.3
+- Result: done. `./mvnw verify` passes (125 backend tests, 6 frontend tests).
+- Layer proof with a real entity and repository (open follow-up from A1, now closed): a throwaway controller holding `EmailLog` and `EmailLogRepository`, and a throwaway `@Scheduled` method in `service`, made `ArchitectureTest` fail on each. Both removed, not committed.
+- Owner decisions: email logs are kept forever, with a developer setting to change that; the External Service Keys page is built in A2.1; `docker compose down -v` approved for this one test.
+- Email transaction rule: documented in decision 0003 (with the pattern to follow), ARCHITECTURE §4.8 and CLAUDE.md. Checked: `afterCommit` callbacks are refused too.
+- Email log retention (AC17): `ncm.email-log.retention-days`, 0 = forever. `EmailLogTask` runs nightly at 03:00 and calls `EmailLogService.deleteExpiredEmailLogs`. This is the first scheduled job, so `allowEmptyShould` is gone from the task rule in `ArchitectureTest`.
+- Deployment: a new one-off Compose service, `database-setup`, runs the init scripts before `migrate` on every start. It replaces the manual README step for older volumes. It holds the Postgres superuser password, runs only on the internal network, and exits.
+- Rehearsals:
+  - Upgrade, in a separate Compose project with the production settings and a self-signed certificate: a volume without `ncm_config` was upgraded by the normal deploy command. The backend was healthy, HTTPS and HSTS answered, and logs were JSON.
+  - A wrong superuser password makes `database-setup` exit 2; `migrate` and `backend` wait for it to succeed.
+  - Dev stack from an empty volume (`docker compose down -v`; the database held no user data): healthy, and `npm run e2e` passed 5 tests.
+- Not done: Let's Encrypt (certificate, renewal, key readable by nginx). It needs the domain name (P8).
+- ⚠️ Owner: Q5 (mask codes and links in the email log) and Q7 (Admin login for the keys page) in TASKS.md.
+- Next: plan A2.1, with a new TASKS.md that carries over "Needs owner" and "Follow-ups". Set ROADMAP "Current Focus" to it.
+
+## 2026-12-28 — Hidden codes in the email log, and A2 preparation
+- Result: done. `./mvnw verify` passes (128 backend tests, 6 frontend tests).
+- Owner decisions: A2.1 and A2.2 are one development cycle (build order in the A2.1 spec); lifetimes for codes and links (A2.2 spec §3.2); codes and links are hidden in the email log.
+- What changed (AC18): a template value passed as a `SecretValue` is sent to the recipient but stored as `[hidden]` in the email log, in the subject and both bodies, at any depth, for single and bulk sends. The template is rendered twice, so the log can't pick up the real value from the sent text. Rules added to ARCHITECTURE §8 and CLAUDE.md.
+- Limit: this works only if the feature passes the code or link as a `SecretValue`. The A2.2 spec asks for a test per email.
+- Not built: the lifetimes. They belong to the A2 login code.
+- Reused: `SecretValue` (T4), the template renderer (T5).
+- ROADMAP "Current Focus" is now A2.1 and A2.2.
+- ⚠️ Owner: Q8–Q13 in TASKS.md must be answered before A2 can be planned. A2.1 and A2.2 also have no acceptance criteria yet.
+
+## 2026-12-28 — Owner decisions for A2.1 and A2.2 (Q2, Q8–Q13)
+- Result: done (docs only).
+- Q8: the station cookie never expires. Q9: Admins are separate accounts from Users. Q10: unauthenticated licensees are identified by a token in their cookie, with no temporary User. Q11: the first Admin gets an initial password from an environment variable, and must change it and set up TOTP at first login. Q12: dependencies approved; the exact TOTP and QR libraries are named in the sprint plan. Q2 and Q13: the developing agent designs the pages and token values, and the owner adjusts them.
+- Q9 and Q8 overrule my recommendations. Don't reopen them.
+- Updated: ARCHITECTURE §8, DOMAIN, PRODUCT, specs A2.1 and A2.2, CLAUDE.md (design rule), TASKS.md.
+- Added while updating: browsers cap cookies at about 400 days, so "forever" needs a renewal on every visit; and only a hash of the token is stored.
+- Next: the owner's review of sprint A1.3 (`REVIEW.md`), then its fixes, then planning A2.1 + A2.2.
+
+## 2026-12-28 — R0 (spec A1.3-review-fixes)
+- Result: done (docs only).
+- What changed: R1–R7 added to TASKS.md and the finished handoff workplan removed. `REVIEW.md` and the spec are committed.
+- Checked the spec against earlier owner decisions before starting, as the owner asked: no conflicts.
+
+## 2026-12-28 — R1 (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (130 backend tests). The new tests failed before the change.
+- What changed: if an email carries a hidden code or link (`OutgoingEmail.hasHiddenValues()`), its failure reason holds only the HTTP status or the recipient counts. Other emails keep SMTP2Go's text.
+
+## 2026-12-28 — R2 (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (133 backend tests). The new tests failed before the change.
+- What changed: `updateLayout` renders both layouts with a sample body before saving. New code `EMAIL_LAYOUT_BODY_MISSING`. The separate syntax check there was redundant and is gone.
+- Seen in the failing run: the bad layout that was saved broke two unrelated email tests, so the finding was real.
+- Reused: `EmailTemplateRenderer.render`.
+
+## 2026-12-28 — R3 (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (145 backend tests). The new tests failed before the change.
+- What changed: `OutgoingEmailRules` refuses a To, Cc or Bcc entry that is not one plain address. New code `EMAIL_ADDRESS_INVALID`; the message never quotes the address.
+- Choice: "quote" in the spec means the double quote. An apostrophe is allowed, because addresses such as `o'brien@example.org` are valid.
+
+## 2026-12-28 — R4 (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (147 backend tests). The new tests failed before the change.
+- What changed: `EmailBody.toString()` is masked, which also covers `RenderedTemplate` and `OutgoingEmail`. The permitted edit to the AC18 renderer test is made.
+- ⚠️ Owner: one addition to the spec. Spring's `RestClient` writes the request body to its debug log, so the private `SendPayload` record in `Smtp2GoClient` is masked too. Without this, turning on debug logging would print codes and addresses. A test proves it.
+
+## 2026-12-28 — R5 (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (148 backend tests). The new tests failed before the change.
+- What changed: `updateKey` refuses a value with a control character. New code `EXTERNAL_SERVICE_KEY_INVALID`; the message never quotes the value. The catch in `Smtp2GoClient` stays, as the spec says.
+
+## 2026-12-28 — R6 (spec A1.3-review-fixes)
+- Result: done (docs and one Javadoc).
+- What changed: spec A1.3 §7.2 (key audit, Admin check in A2.1, errors after sending, and the decisions from R1–R5), the Javadoc of `ExternalServiceKeyService`, two broken paths to `A1-review-fixes.md`, and three follow-ups in TASKS.md.
+- Found while testing R2: a layout or template that includes another one (`{{>name}}`) gives a 500 instead of a clear error. A layout like that isn't saved. Added to the A2.7 follow-up.
+
+## 2026-12-28 — R7 and summary (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (148 backend tests, 6 frontend tests) and `frontend/src/api/` is unchanged. The Docker stack was rebuilt and is healthy; `npm run e2e` passes 5 tests.
+- Findings:
+  - 1 (provider text could quote a secret): fixed, 4a0f6bb.
+  - 2 (a layout can break every email): fixed, 6584997. The same gap for a single template is a follow-up for A2.7.
+  - 3 (key audit has no "who"): documented, 898319b. Built in A2.1, when Admins exist.
+  - 4 (several addresses in one entry): fixed, 8d9fa91.
+  - 5 (database error after sending): documented, 898319b. Reporting for a stopped batch is a follow-up.
+  - 6 (rendered emails print their content): fixed, c3184bf.
+  - 7 (bad API key found too late): fixed, 5526952. The catch in `Smtp2GoClient` stays, as the spec says.
+  - 8 (docs out of step): fixed, f669abe and 898319b.
+- ⚠️ Owner:
+  - Approve the ARCHITECTURE §6 change: key audit rows also hold the Admin (TASKS.md "Needs owner").
+  - R4 has one addition that the spec didn't name: the request record in `Smtp2GoClient` is masked, because Spring's debug log would print it.
+
+## 2026-12-28 — Owner approval: Admin in the key audit
+- Result: done (docs only). ARCHITECTURE §6 now says key audit rows also hold the Admin who made the change. It is built in A2.1 (build step 3), and the follow-up in TASKS.md is updated.
+- Next: the owner pushes and merges the branch. Then plan A2.1 + A2.2.
+
+## 2026-12-28 — CI fix: port 443 in use on the runner
+- Result: fixed locally; needs a push to confirm in CI.
+- Problem: the first CI run failed at "Start the stack": `failed to bind host port 0.0.0.0:443 … address already in use`. The steps before it, including `./mvnw verify`, had passed.
+- Likely cause: some GitHub runners have GitHub's `outbound-proxy` on `127.0.0.2:443` (actions/runner-images issue 15496, reported for arm64; other projects report it elsewhere). Linux then refuses `0.0.0.0:443`. Reproduced in a container: with a listener on `127.0.0.2:443`, `0.0.0.0:443` fails and `127.0.0.1:443` works. Not confirmed for our run, because its log doesn't show what held the port.
+- What changed: `.github/docker-compose.ci.yml` publishes nginx on `127.0.0.1` only, and only CI uses it. A failed run now also lists the listening ports.
+- Checked: the stack started with the CI file, and `npm run e2e` passed 5 tests. Development and production are unchanged.

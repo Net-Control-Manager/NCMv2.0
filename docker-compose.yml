@@ -21,6 +21,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
       NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
       NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+      NCM_CONFIG_MIGRATOR_PASSWORD: ${NCM_CONFIG_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_CONFIG_APP_PASSWORD: ${NCM_CONFIG_APP_PASSWORD:?set it in .env}
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -32,21 +34,55 @@ services:
       timeout: 3s
       retries: 20
 
-  # Applies database migrations, then exits. The only service besides postgres that gets
-  # the ncm_migrator password.
-  migrate:
-    <<: *backend
+  # Creates any missing database, role or grant, then exits. Postgres runs the init scripts itself
+  # only on an empty volume; this step also brings older volumes up to date on every deployment.
+  database-setup:
+    <<: *locked-down
+    # Same image as postgres. Dependabot updates both.
+    image: postgis/postgis:18-3.7@sha256:7ef5be7f9886f2e5d47862ab9beb1f69e773e72d0148efaf77354784ed532142
+    user: postgres
+    read_only: true
+    # Replaces the image's data volume, which would otherwise pile up unused.
+    tmpfs: [/var/lib/postgresql]
+    entrypoint:
+      - sh
+      - -euc
+      - >-
+        for script in /docker-entrypoint-initdb.d/*.sql; do
+        psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -h postgres -U postgres -f "$$script";
+        done
     environment:
-      SPRING_PROFILES_ACTIVE: dev
-      SPRING_FLYWAY_ENABLED: "true"
-      SPRING_MAIN_WEB_APPLICATION_TYPE: none
-      NCM_DB_URL: ${NCM_DB_URL:?set it in .env}
-      NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
       NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+      NCM_CONFIG_MIGRATOR_PASSWORD: ${NCM_CONFIG_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_CONFIG_APP_PASSWORD: ${NCM_CONFIG_APP_PASSWORD:?set it in .env}
+    volumes:
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     networks: [database]
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Applies database migrations, then exits. It runs only Flyway, never the app (decision 0002),
+  # and with postgres and database-setup is the only service that gets the migrator passwords.
+  migrate:
+    <<: *backend
+    entrypoint:
+      - java
+      - -Dloader.main=com.ncm.app.config.DatabaseMigration
+      - -cp
+      - /app/ncm-backend.jar
+      - org.springframework.boot.loader.launch.PropertiesLauncher
+    environment:
+      NCM_DB_URL: ${NCM_DB_URL:?set it in .env}
+      NCM_MIGRATOR_PASSWORD: ${NCM_MIGRATOR_PASSWORD:?set it in .env}
+      NCM_CONFIG_DB_URL: ${NCM_CONFIG_DB_URL:?set it in .env}
+      NCM_CONFIG_MIGRATOR_PASSWORD: ${NCM_CONFIG_MIGRATOR_PASSWORD:?set it in .env}
+    networks: [database]
+    depends_on:
+      database-setup:
+        condition: service_completed_successfully
 
   backend:
     <<: *backend
@@ -54,6 +90,9 @@ services:
       SPRING_PROFILES_ACTIVE: dev
       NCM_DB_URL: ${NCM_DB_URL:?set it in .env}
       NCM_APP_PASSWORD: ${NCM_APP_PASSWORD:?set it in .env}
+      NCM_CONFIG_DB_URL: ${NCM_CONFIG_DB_URL:?set it in .env}
+      NCM_CONFIG_APP_PASSWORD: ${NCM_CONFIG_APP_PASSWORD:?set it in .env}
+      NCM_CONFIG_ENCRYPTION_KEY: ${NCM_CONFIG_ENCRYPTION_KEY:?set it in .env}
     networks: [database, web]
     depends_on:
       migrate:

@@ -14,12 +14,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class DatabaseSetupIntegrationTest extends IntegrationTest {
 
   private final JdbcTemplate jdbcTemplate;
-  private final Flyway flyway;
+  private final Flyway flyway = ncmFlyway();
 
   @Autowired
-  DatabaseSetupIntegrationTest(JdbcTemplate jdbcTemplate, Flyway flyway) {
+  DatabaseSetupIntegrationTest(JdbcTemplate jdbcTemplate) {
     this.jdbcTemplate = jdbcTemplate;
-    this.flyway = flyway;
   }
 
   @Test
@@ -37,7 +36,8 @@ class DatabaseSetupIntegrationTest extends IntegrationTest {
             jdbcTemplate.queryForList(
                 "SELECT rolname FROM pg_roles WHERE rolname LIKE 'ncm%' AND NOT rolsuper",
                 String.class))
-        .containsExactlyInAnyOrder("ncm_migrator", "ncm_app");
+        .containsExactlyInAnyOrder(
+            "ncm_migrator", "ncm_app", "ncm_config_migrator", "ncm_config_app");
     assertThat(queryForString("SELECT nspowner::regrole FROM pg_namespace WHERE nspname = 'ncm'"))
         .isEqualTo("ncm_migrator");
   }

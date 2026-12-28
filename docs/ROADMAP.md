@@ -1,9 +1,9 @@
 # Net Control Manager - Roadmap
 
 ## Current Focus
-**Milestone:** M.A1 - Foundation
-**Feature:** A1 - Foundation (A1.3)
-**Spec:** `docs/specs/A1.3-email-service.md`
+**Milestone:** M.A2 - Users, Stations, & Auth
+**Feature:** A2.1 and A2.2, in one development cycle (build order in the A2.1 spec)
+**Spec:** `docs/specs/M.A2/A2.1-spring-security-setup.md`, `docs/specs/M.A2/A2.2-user-accounts.md`
 **Sprint Tasks:** `TASKS.md` (needs to be updated during sprint planning)
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
@@ -13,12 +13,12 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 |------|----------------------|-------------|-------|
 | A1.1 | Docker Architecture  | in progress | Built, reviewed and review fixes done (`A1-review-fixes.md`). Set to done after the first green CI run (AC13) |
 | A1.2 | Project Architecture | in progress | Built, reviewed and review fixes done (`A1-review-fixes.md`). Set to done after the first green CI run (AC13) |
-| A1.3 | Email Notifications  | specced     |       |
+| A1.3 | Email Notifications  | done        | Backend only: the keys endpoint and page are built in A2.1 (owner, 2026-12-28). No email can be sent until a key can be entered |
 
 ## M.A2 - Users, Stations, & Auth
 | Code | Feature                 | Status  | Notes |
 |------|-------------------------|---------|-------|
-| A2.1 | Spring Security Setup   | specced |       |
+| A2.1 | Spring Security Setup   | specced | Includes the External Service Keys endpoint and page (owner, 2026-12-28) |
 | A2.2 | User Accounts           | specced |       |
 | A2.3 | FCC License Data Import | planned |       |
 | A2.4 | FCC / Station Sync      | planned |       |

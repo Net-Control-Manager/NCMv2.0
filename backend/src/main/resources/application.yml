@@ -6,11 +6,12 @@ spring:
     username: ncm_app
     password: ${NCM_APP_PASSWORD}
   flyway:
-    # The running app never migrates. The migrate service in docker-compose.yml turns this on.
+    # The running app never migrates: the migrate step runs DatabaseMigration (decision 0002).
     enabled: false
-    user: ncm_migrator
-    password: ${NCM_MIGRATOR_PASSWORD}
-    default-schema: ncm
+  mustache:
+    # Mustache renders emails only (spec A1.3), never web pages.
+    enabled: false
+    check-template-location: false
   jpa:
     open-in-view: false
     hibernate:
@@ -29,3 +30,18 @@ management:
 springdoc:
   api-docs:
     enabled: false
+
+ncm:
+  # The separate database for External Service Keys (spec A1.3 §3.2). Login is ncm_config_app.
+  config-database:
+    url: ${NCM_CONFIG_DB_URL}
+    password: ${NCM_CONFIG_APP_PASSWORD}
+    # AES-256-GCM key for External Service Keys: 32 random bytes, base64. Never stored in a database.
+    encryption-key: ${NCM_CONFIG_ENCRYPTION_KEY}
+  # The email provider (spec A1.3 §3.3). Its API key is an External Service Key, not a setting.
+  smtp2go:
+    base-url: https://api.smtp2go.com/v3
+  email-log:
+    # Days to keep the email log; 0 keeps it forever (owner, 2026-12-28). With any other number, a
+    # nightly job permanently deletes older logs.
+    retention-days: 0

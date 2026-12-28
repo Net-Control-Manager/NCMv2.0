@@ -53,7 +53,8 @@ erDiagram
 ```
 
 - **Station** — a callsign identity and the thing that acts in nets (FCC-licensed ham, or a non-ham with an issued callsign ❓). Holds contact info and free-text EmComm credentials (certifications, not login data). A Station can act in a net without a User account, identified by a browser cookie.
-- **User** — a login account (email + password). The only thing that can log in. Optionally linked to one Station.
+- **User** — a login account (email + password) for everyday use. Optionally linked to one Station.
+- **Admin** — a separate login account (email + password + required 2FA) for administering the app. Never a User with extra rights, and never linked to a Station.
 
 ### Groups cluster
 
@@ -98,7 +99,7 @@ erDiagram
 | Station edit rights in a Net | via NetACLEntry **or** NetRolePermission | Effective rights = the higher of the two. |
 | Group → NetTemplate | 1 to many | A template belongs to exactly one group. |
 | Group → Net | 0..1 to many | A group's POIs, preambles, closings and templates are available to nets it hosts. |
-| Authentication | User only | Stations never have passwords. Edit rights belong to the Station, whether it's acting through a logged-in User or a browser cookie. |
+| Authentication | User and Admin only | They are separate accounts. Stations never have passwords. Edit rights belong to the Station, whether it's acting through a logged-in User or a browser cookie. |
 | WeatherAlert ↔ Net/Station | none stored | Relevance is computed from location at runtime. |
 
 ### Future constraints (don't block)

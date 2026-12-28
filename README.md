@@ -34,8 +34,15 @@ From the repository root:
    cp .env.example .env
    ```
 
-   Do this before the first start. The database keeps the passwords it was created with, so
-   changing `.env` later has no effect on it.
+   Also set `NCM_CONFIG_ENCRYPTION_KEY` to the output of `openssl rand -base64 32`; the backend
+   won't start with the placeholder. Keep a copy in your password manager: without it, the stored
+   External Service Keys can't be read.
+
+   Set `POSTGRES_PASSWORD` before the first start, and don't change it afterwards: the database keeps
+   the one it was created with. The other database passwords are applied again on every start.
+
+   **Updating an older setup?** Add any variable that is new in `.env.example` to your `.env`. The
+   `database-setup` step then creates missing databases and roles by itself on the next start.
 
 ## Run it
 
@@ -81,7 +88,14 @@ To fix formatting: `./mvnw -pl backend spotless:apply`, and `npm run format` in 
 Put the settings file outside the repository (for example `/opt/ncm/.env`), then:
 
 ```sh
-docker compose --env-file /opt/ncm/.env -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose --env-file /opt/ncm/.env -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait
 ```
+
+Use the same command for every update. It brings the databases up to date before the new version
+starts, and stops if that fails. If an update adds a variable to `.env.example`, set it in the
+settings file first; the command names any that is missing.
+
+Keep a copy of every value in the settings file in your password manager, above all
+`NCM_CONFIG_ENCRYPTION_KEY`.
 
 This needs a domain with a Let's Encrypt certificate, which isn't set up yet.
