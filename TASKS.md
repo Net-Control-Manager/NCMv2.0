@@ -75,7 +75,7 @@ Postponed by the owner on 2026-12-28. **Don't start these until the owner says s
 3. **Callsign in the record of Admin actions (A2.2 AC26).** When an Admin revokes a station token, the record holds only the token's ID, and the token itself is deleted. So nobody can see later which callsign it had. Recommended fix: store the callsign in the record. Callsigns are public in the FCC database, but AC26, the spec and the rule in ARCHITECTURE §8 say the record holds no personal data, so the owner first confirms that a callsign is allowed there. Records made before the fix can't be completed.
 
 ## Follow-ups
-Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
+Carry this section, "Postponed fixes" and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
 - A2.7: check a template's value names when an Admin saves it. A misspelled name is found only when an email is sent. This needs a list of each template's allowed values. Also turn `{{>name}}` (including another template) into a clear error: today it gives a 500, on saving a layout and on sending a template.
