@@ -1,0 +1,56 @@
+.backdrop {
+  position: fixed;
+  z-index: var(--layer-dialog);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3);
+  background: var(--color-backdrop);
+
+  /* Radix turns this off for the page behind a dialog; a tall dialog must still scroll. */
+  pointer-events: auto;
+}
+
+.dialog {
+  position: relative;
+  width: 100%;
+  max-width: var(--size-dialog);
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dialog);
+}
+
+.title {
+  margin: 0;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  text-align: center;
+}
+
+.description {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: var(--size-control);
+  height: var(--size-control);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-heading);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-button-quiet-hover);
+}

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.ncm.app.config.SecretEncryption;
 import com.ncm.app.dao.ExternalServiceKeyRepository;
 import com.ncm.app.dto.ExternalServiceKeyName;
 import com.ncm.app.dto.ExternalServiceKeyStatusResponse;
@@ -15,6 +16,7 @@ import com.ncm.app.dto.SecretValue;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.model.StoredExternalServiceKey;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,9 @@ class ExternalServiceKeyServiceTest {
   private final ExternalServiceKeyRepository repository = mock(ExternalServiceKeyRepository.class);
   private final ExternalServiceKeyService service =
       new ExternalServiceKeyService(
-          repository, new KeyEncryption("AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="));
+          repository,
+          new SecretEncryption(
+              "NCM_CONFIG_ENCRYPTION_KEY", Base64.getEncoder().encodeToString(new byte[32])));
 
   @Test
   void requireKeyValueFailsWithCodeWhenKeyIsNotSet() {
@@ -43,7 +47,7 @@ class ExternalServiceKeyServiceTest {
         .isInstanceOf(BusinessRuleException.class)
         .extracting("code")
         .isEqualTo("EXTERNAL_SERVICE_KEY_BLANK");
-    verify(repository, never()).saveKeyAndAuditRow(any());
+    verify(repository, never()).saveKeyAndAuditRow(any(), any());
   }
 
   @Test
@@ -55,7 +59,7 @@ class ExternalServiceKeyServiceTest {
         .hasMessageNotContaining("api-pasted")
         .extracting("code")
         .isEqualTo("EXTERNAL_SERVICE_KEY_INVALID");
-    verify(repository, never()).saveKeyAndAuditRow(any());
+    verify(repository, never()).saveKeyAndAuditRow(any(), any());
   }
 
   @Test

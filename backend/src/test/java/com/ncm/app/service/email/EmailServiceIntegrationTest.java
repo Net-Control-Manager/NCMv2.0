@@ -8,6 +8,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ncm.IntegrationTest;
+import com.ncm.TestLogin;
+import com.ncm.app.config.security.AccountKind;
+import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dto.ExternalServiceKeyName;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.email.BulkEmailRecipient;
@@ -52,6 +55,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
   private final EmailLogService emailLogService;
   private final ExternalServiceKeyService externalServiceKeyService;
   private final PlatformTransactionManager transactionManager;
+  private final TestLogin testLogin;
   private final String recipient = "test-" + UUID.randomUUID() + "@example.org";
 
   @MockitoBean private Smtp2GoClient smtp2GoClient;
@@ -61,26 +65,27 @@ class EmailServiceIntegrationTest extends IntegrationTest {
       EmailService service,
       EmailLogService emailLogService,
       ExternalServiceKeyService externalServiceKeyService,
-      PlatformTransactionManager transactionManager) {
+      PlatformTransactionManager transactionManager,
+      TestLogin testLogin) {
     this.service = service;
     this.emailLogService = emailLogService;
     this.externalServiceKeyService = externalServiceKeyService;
     this.transactionManager = transactionManager;
+    this.testLogin = testLogin;
   }
 
   @BeforeEach
-  void setKeysAndAcceptEmails() {
-    externalServiceKeyService.updateKey(
-        ExternalServiceKeyName.SMTP2GO_SENDER_ADDRESS, new SecretValue(SENDER));
-    externalServiceKeyService.updateKey(ExternalServiceKeyName.SMTP2GO_API_KEY, API_KEY);
+  void setKeysAndAcceptEmails() throws Exception {
+    updateKey(ExternalServiceKeyName.SMTP2GO_SENDER_ADDRESS, new SecretValue(SENDER));
+    updateKey(ExternalServiceKeyName.SMTP2GO_API_KEY, API_KEY);
     when(smtp2GoClient.send(any(), any())).thenReturn("smtp2go-1");
   }
 
   @Test
-  void AC6_nextSendUsesTheUpdatedKeyWithoutRestart() {
+  void AC6_nextSendUsesTheUpdatedKeyWithoutRestart() throws Exception {
     service.sendEmailBasic(to(recipient), TEXT);
     SecretValue newKey = new SecretValue("api-new");
-    externalServiceKeyService.updateKey(ExternalServiceKeyName.SMTP2GO_API_KEY, newKey);
+    updateKey(ExternalServiceKeyName.SMTP2GO_API_KEY, newKey);
     service.sendEmailBasic(to(recipient), TEXT);
 
     OutgoingEmail email = OutgoingEmail.basic(SENDER, to(recipient), TEXT);
@@ -377,6 +382,12 @@ class EmailServiceIntegrationTest extends IntegrationTest {
             new EmailLogSearchCriteria(address, null, null, null, null, null),
             PageRequest.of(0, 10))
         .getContent();
+  }
+
+  /** Only the change needs an Admin: the emails in these tests are sent with nobody logged in. */
+  private void updateKey(ExternalServiceKeyName name, SecretValue value) throws Exception {
+    AccountName admin = new AccountName(AccountKind.ADMIN, UUID.randomUUID());
+    testLogin.runWithCode(admin, () -> externalServiceKeyService.updateKey(name, value));
   }
 
   private static EmailDetails to(String address) {

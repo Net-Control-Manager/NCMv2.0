@@ -57,6 +57,10 @@ jobs:
         run: |
           cp .env.example .env
           sed -i "s|^NCM_CONFIG_ENCRYPTION_KEY=.*|NCM_CONFIG_ENCRYPTION_KEY=$(openssl rand -base64 32)|" .env
+          sed -i "s|^NCM_TOTP_ENCRYPTION_KEY=.*|NCM_TOTP_ENCRYPTION_KEY=$(openssl rand -base64 32)|" .env
+          sed -i "/^NCM_FIRST_ADMIN_/d" .env
+          echo "NCM_FIRST_ADMIN_EMAIL=first-admin@example.com" >> .env
+          echo "NCM_FIRST_ADMIN_PASSWORD=$(openssl rand -base64 24)" >> .env
           ./docker/scripts/dev-cert.sh
           docker compose -f docker-compose.yml -f .github/docker-compose.ci.yml up -d --build --wait
 
@@ -65,6 +69,11 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run e2e
+
+      # Starts and removes a second stack with an empty database, which sends no real emails.
+      - name: Browser tests of the first Admin's setup and the User accounts
+        working-directory: frontend
+        run: npm run e2e:setup
 
       - name: Show container logs
         if: failure()

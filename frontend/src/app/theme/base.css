@@ -1,7 +1,23 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   background: var(--color-background);
   color: var(--color-text);
   font-family: var(--font-family-base);
   font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+
+  /* A long email address must not make a phone scroll sideways. */
+  overflow-wrap: anywhere;
+}
+
+/* The same focus ring everywhere, for people who use the keyboard. */
+:focus-visible {
+  outline: var(--size-outline) solid var(--color-focus);
+  outline-offset: var(--size-outline);
 }

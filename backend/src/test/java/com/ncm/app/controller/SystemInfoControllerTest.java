@@ -9,11 +9,14 @@ import com.ncm.app.dto.SystemInfoResponse;
 import com.ncm.app.service.SystemInfoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(SystemInfoController.class)
+// A slice test has no security setup of its own; SystemInfoIntegrationTest runs with the real one.
+@AutoConfigureMockMvc(addFilters = false)
 class SystemInfoControllerTest {
 
   private final MockMvc mockMvc;

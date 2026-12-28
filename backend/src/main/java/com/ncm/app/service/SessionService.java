@@ -1,0 +1,65 @@
+package com.ncm.app.service;
+
+import com.ncm.app.config.security.AccountName;
+import com.ncm.app.config.security.AccountSessions;
+import com.ncm.app.dto.LoginStep;
+import com.ncm.app.dto.SecondStepMethod;
+import com.ncm.app.dto.SessionResponse;
+import com.ncm.app.dto.VisitorType;
+import com.ncm.app.service.login.AccessRules;
+import com.ncm.app.service.login.TwoFactorService;
+import com.ncm.app.service.station.StationTokenService;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class SessionService {
+
+  private final AccountSessions accountSessions;
+  private final AccessRules accessRules;
+  private final TwoFactorService twoFactorService;
+  private final StationTokenService stationTokenService;
+
+  /**
+   * Tells the frontend who the visitor is and which login step they still owe (spec A2.1 AC20). The
+   * frontend asks once per visit, so this also renews the session cookie (AC5) and the station
+   * cookie (spec A2.2 AC22).
+   */
+  public SessionResponse getCurrentSession() {
+    accountSessions.renewCookie();
+    VisitorType visitorWithoutAccount =
+        stationTokenService.renewSignIn().isPresent() ? VisitorType.STATION : VisitorType.GUEST;
+    return new SessionResponse(
+        currentAccountKind().orElse(visitorWithoutAccount),
+        owedStep(),
+        secondStepMethods(),
+        areEmailCodesBlocked());
+  }
+
+  private LoginStep owedStep() {
+    if (accessRules.owesAdminSetup()) {
+      return LoginStep.ADMIN_SETUP;
+    }
+    return accessRules.owesSecondFactor() ? LoginStep.SECOND_FACTOR : LoginStep.NONE;
+  }
+
+  private List<SecondStepMethod> secondStepMethods() {
+    return AccountSessions.currentAccount().map(twoFactorService::getMethods).orElse(List.of());
+  }
+
+  private boolean areEmailCodesBlocked() {
+    return AccountSessions.currentAccount()
+        .filter(twoFactorService::usesEmailCodes)
+        .filter(twoFactorService::mustUseApp)
+        .isPresent();
+  }
+
+  private static Optional<VisitorType> currentAccountKind() {
+    return AccountSessions.currentAccount()
+        .map(AccountName::kind)
+        .map(kind -> VisitorType.valueOf(kind.name()));
+  }
+}

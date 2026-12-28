@@ -4,10 +4,706 @@ export type ClientOptions = {
     baseUrl: 'http://localhost' | (string & {});
 };
 
+export type UpdateExternalServiceKeyRequest = {
+    value: string;
+};
+
+export type ExternalServiceKeyStatusResponse = {
+    name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS';
+    isSet: boolean;
+    updatedAt?: string;
+};
+
+export type ChangeAdminRequest = {
+    firstName: string;
+    lastName: string;
+    phoneNumber?: string;
+};
+
+export type AdminResponse = {
+    id: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    phoneNumber?: string;
+    isSetupComplete: boolean;
+};
+
+export type ChangePreferencesRequest = {
+    isDarkMode: boolean;
+};
+
+export type AccountResponse = {
+    email: string;
+    phoneNumber?: string;
+    isDarkMode?: boolean;
+};
+
+export type ChangePhoneNumberRequest = {
+    phoneNumber?: string;
+};
+
+export type ChangePasswordRequest = {
+    newPassword: string;
+};
+
+export type SignUpRequest = {
+    email: string;
+};
+
+export type CompleteSignUpRequest = {
+    token: string;
+    password: string;
+    phoneNumber?: string;
+};
+
+export type PasswordResetLinkRequest = {
+    email: string;
+};
+
+export type CompletePasswordResetRequest = {
+    token: string;
+    password: string;
+};
+
+export type PasswordResetResponse = {
+    account: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
+};
+
+export type UserResponse = {
+    id: string;
+    email: string;
+    phoneNumber?: string;
+    isSuspended: boolean;
+    isDeleted: boolean;
+};
+
+export type UserSearchRequest = {
+    email: string;
+};
+
+export type PageMetadata = {
+    size: number;
+    number: number;
+    totalElements: number;
+    totalPages: number;
+};
+
+export type PagedModelUserResponse = {
+    content: Array<UserResponse>;
+    page: PageMetadata;
+};
+
+export type StationTokenSearchRequest = {
+    callsign: string;
+};
+
+export type PagedModelStationTokenResponse = {
+    content: Array<StationTokenResponse>;
+    page: PageMetadata;
+};
+
+export type StationTokenResponse = {
+    id: string;
+    callsign: string;
+    createdAt: string;
+    lastUsedAt: string;
+};
+
+export type ChangeEmailRequest = {
+    newEmail: string;
+};
+
+export type InviteAdminRequest = {
+    email: string;
+};
+
+export type ConfirmEmailChangeRequest = {
+    token: string;
+};
+
+export type AdminSetupResponse = {
+    secret: string;
+    setupUri: string;
+    needsNewPassword: boolean;
+};
+
+export type CompleteAdminSetupRequest = {
+    newPassword?: string;
+    firstName: string;
+    lastName: string;
+    code: string;
+};
+
+export type RecoveryCodesResponse = {
+    codes: Array<string>;
+};
+
+export type AcceptAdminInvitationRequest = {
+    token: string;
+    password: string;
+};
+
+export type TotpSetupResponse = {
+    secret: string;
+    setupUri: string;
+};
+
+export type TwoFactorCodeRequest = {
+    code: string;
+};
+
 export type SystemInfoResponse = {
     name: string;
     version: string;
 };
+
+export type SessionResponse = {
+    visitor: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
+    owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
+    secondStepMethods: Array<'TOTP' | 'RECOVERY_CODE' | 'EMAIL'>;
+    areEmailCodesBlocked: boolean;
+};
+
+export type UpdateKeyData = {
+    body: UpdateExternalServiceKeyRequest;
+    path: {
+        name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS';
+    };
+    query?: never;
+    url: '/api/v1/admin/external-service-keys/{name}';
+};
+
+export type UpdateKeyResponses = {
+    /**
+     * OK
+     */
+    200: ExternalServiceKeyStatusResponse;
+};
+
+export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
+
+export type RemoveAdminData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/admins/{id}';
+};
+
+export type RemoveAdminResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveAdminResponse = RemoveAdminResponses[keyof RemoveAdminResponses];
+
+export type ChangeAdminData = {
+    body: ChangeAdminRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/admins/{id}';
+};
+
+export type ChangeAdminResponses = {
+    /**
+     * OK
+     */
+    200: AdminResponse;
+};
+
+export type ChangeAdminResponse = ChangeAdminResponses[keyof ChangeAdminResponses];
+
+export type ChangePreferencesData = {
+    body: ChangePreferencesRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/preferences';
+};
+
+export type ChangePreferencesResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type ChangePreferencesResponse = ChangePreferencesResponses[keyof ChangePreferencesResponses];
+
+export type ChangePhoneNumberData = {
+    body: ChangePhoneNumberRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/phone-number';
+};
+
+export type ChangePhoneNumberResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type ChangePhoneNumberResponse = ChangePhoneNumberResponses[keyof ChangePhoneNumberResponses];
+
+export type ChangePasswordData = {
+    body: ChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/password';
+};
+
+export type ChangePasswordResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type SignOutStationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/station/sign-out';
+};
+
+export type SignOutStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SignOutStationResponse = SignOutStationResponses[keyof SignOutStationResponses];
+
+export type RequestSignUpLinkData = {
+    body: SignUpRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sign-up/link';
+};
+
+export type RequestSignUpLinkResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type CompleteSignUpData = {
+    body: CompleteSignUpRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sign-up/complete';
+};
+
+export type CompleteSignUpResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type CompleteSignUpResponse = CompleteSignUpResponses[keyof CompleteSignUpResponses];
+
+export type RequestUserResetLinkData = {
+    body: PasswordResetLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-reset/user-link';
+};
+
+export type RequestUserResetLinkResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type CompletePasswordResetData = {
+    body: CompletePasswordResetRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-reset/complete';
+};
+
+export type CompletePasswordResetResponses = {
+    /**
+     * OK
+     */
+    200: PasswordResetResponse;
+};
+
+export type CompletePasswordResetResponse = CompletePasswordResetResponses[keyof CompletePasswordResetResponses];
+
+export type RequestAdminResetLinkData = {
+    body: PasswordResetLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-reset/admin-link';
+};
+
+export type RequestAdminResetLinkResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type SendLoginCodeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/login/email-code';
+};
+
+export type SendLoginCodeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SendLoginCodeResponse = SendLoginCodeResponses[keyof SendLoginCodeResponses];
+
+export type UnsuspendUserData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/unsuspend';
+};
+
+export type UnsuspendUserResponses = {
+    /**
+     * OK
+     */
+    200: UserResponse;
+};
+
+export type UnsuspendUserResponse = UnsuspendUserResponses[keyof UnsuspendUserResponses];
+
+export type SuspendUserData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/suspend';
+};
+
+export type SuspendUserResponses = {
+    /**
+     * OK
+     */
+    200: UserResponse;
+};
+
+export type SuspendUserResponse = SuspendUserResponses[keyof SuspendUserResponses];
+
+export type RestoreUserData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/restore';
+};
+
+export type RestoreUserResponses = {
+    /**
+     * OK
+     */
+    200: UserResponse;
+};
+
+export type RestoreUserResponse = RestoreUserResponses[keyof RestoreUserResponses];
+
+export type SearchUsersData = {
+    body: UserSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/users/search';
+};
+
+export type SearchUsersResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelUserResponse;
+};
+
+export type SearchUsersResponse = SearchUsersResponses[keyof SearchUsersResponses];
+
+export type SearchStationTokensData = {
+    body: StationTokenSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/station-tokens/search';
+};
+
+export type SearchStationTokensResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelStationTokenResponse;
+};
+
+export type SearchStationTokensResponse = SearchStationTokensResponses[keyof SearchStationTokensResponses];
+
+export type RequestAdminEmailChangeData = {
+    body: ChangeEmailRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/admins/{id}/email-change';
+};
+
+export type RequestAdminEmailChangeResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type InviteAdminData = {
+    body: InviteAdminRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/admins/invitations';
+};
+
+export type InviteAdminResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type ConfirmAdminEmailChangeData = {
+    body: ConfirmEmailChangeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/admins/email-change/confirm';
+};
+
+export type ConfirmAdminEmailChangeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ConfirmAdminEmailChangeResponse = ConfirmAdminEmailChangeResponses[keyof ConfirmAdminEmailChangeResponses];
+
+export type StartTotpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin-setup/totp';
+};
+
+export type StartTotpResponses = {
+    /**
+     * OK
+     */
+    200: AdminSetupResponse;
+};
+
+export type StartTotpResponse = StartTotpResponses[keyof StartTotpResponses];
+
+export type CompleteSetupData = {
+    body: CompleteAdminSetupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin-setup/complete';
+};
+
+export type CompleteSetupResponses = {
+    /**
+     * OK
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type CompleteSetupResponse = CompleteSetupResponses[keyof CompleteSetupResponses];
+
+export type AcceptAdminInvitationData = {
+    body: AcceptAdminInvitationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin-invitation/accept';
+};
+
+export type AcceptAdminInvitationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type AcceptAdminInvitationResponse = AcceptAdminInvitationResponses[keyof AcceptAdminInvitationResponses];
+
+export type TurnOffTotpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/totp';
+};
+
+export type TurnOffTotpResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TurnOffTotpResponse = TurnOffTotpResponses[keyof TurnOffTotpResponses];
+
+export type StartUserTotpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/totp';
+};
+
+export type StartUserTotpResponses = {
+    /**
+     * OK
+     */
+    200: TotpSetupResponse;
+};
+
+export type StartUserTotpResponse = StartUserTotpResponses[keyof StartUserTotpResponses];
+
+export type TurnOnTotpData = {
+    body: TwoFactorCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/totp/confirm';
+};
+
+export type TurnOnTotpResponses = {
+    /**
+     * OK
+     */
+    200: RecoveryCodesResponse;
+};
+
+export type TurnOnTotpResponse = TurnOnTotpResponses[keyof TurnOnTotpResponses];
+
+export type TurnOffEmailCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/email-codes';
+};
+
+export type TurnOffEmailCodesResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TurnOffEmailCodesResponse = TurnOffEmailCodesResponses[keyof TurnOffEmailCodesResponses];
+
+export type StartEmailCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/email-codes';
+};
+
+export type StartEmailCodesResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type StartEmailCodesResponse = StartEmailCodesResponses[keyof StartEmailCodesResponses];
+
+export type TurnOnEmailCodesData = {
+    body: TwoFactorCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/two-factor/email-codes/confirm';
+};
+
+export type TurnOnEmailCodesResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TurnOnEmailCodesResponse = TurnOnEmailCodesResponses[keyof TurnOnEmailCodesResponses];
+
+export type RequestEmailChangeData = {
+    body: ChangeEmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/email-change';
+};
+
+export type RequestEmailChangeResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type ConfirmEmailChangeData = {
+    body: ConfirmEmailChangeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/email-change/confirm';
+};
+
+export type ConfirmEmailChangeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ConfirmEmailChangeResponse = ConfirmEmailChangeResponses[keyof ConfirmEmailChangeResponses];
 
 export type GetSystemInfoData = {
     body?: never;
@@ -24,3 +720,174 @@ export type GetSystemInfoResponses = {
 };
 
 export type GetSystemInfoResponse = GetSystemInfoResponses[keyof GetSystemInfoResponses];
+
+export type GetSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/session';
+};
+
+export type GetSessionResponses = {
+    /**
+     * OK
+     */
+    200: SessionResponse;
+};
+
+export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type ListKeyStatusesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/external-service-keys';
+};
+
+export type ListKeyStatusesResponses = {
+    /**
+     * OK
+     */
+    200: Array<ExternalServiceKeyStatusResponse>;
+};
+
+export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
+
+export type ListAdminsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/admins';
+};
+
+export type ListAdminsResponses = {
+    /**
+     * OK
+     */
+    200: Array<AdminResponse>;
+};
+
+export type ListAdminsResponse = ListAdminsResponses[keyof ListAdminsResponses];
+
+export type DeleteAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type DeleteAccountResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
+export type GetAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type GetAccountResponses = {
+    /**
+     * OK
+     */
+    200: AccountResponse;
+};
+
+export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type RevokeStationTokenData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/station-tokens/{id}';
+};
+
+export type RevokeStationTokenResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RevokeStationTokenResponse = RevokeStationTokenResponses[keyof RevokeStationTokenResponses];
+
+export type LogInData = {
+    body: {
+        email: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/login';
+};
+
+export type LogInResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type LogInResponse = LogInResponses[keyof LogInResponses];
+
+export type LogInAdminData = {
+    body: {
+        email: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/login';
+};
+
+export type LogInAdminResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type LogInAdminResponse = LogInAdminResponses[keyof LogInAdminResponses];
+
+export type EnterSecondFactorData = {
+    body: {
+        method: 'TOTP' | 'RECOVERY_CODE' | 'EMAIL';
+        code: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/login/second-factor';
+};
+
+export type EnterSecondFactorResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type EnterSecondFactorResponse = EnterSecondFactorResponses[keyof EnterSecondFactorResponses];
+
+export type LogOutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/logout';
+};
+
+export type LogOutResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type LogOutResponse = LogOutResponses[keyof LogOutResponses];

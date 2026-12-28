@@ -4,7 +4,7 @@
 **Milestone:** M.A2 - Users, Stations, & Auth
 **Feature:** A2.1 and A2.2, in one development cycle (build order in the A2.1 spec)
 **Spec:** `docs/specs/M.A2/A2.1-spring-security-setup.md`, `docs/specs/M.A2/A2.2-user-accounts.md`
-**Sprint Tasks:** `TASKS.md` (needs to be updated during sprint planning)
+**Sprint Tasks:** `TASKS.md`
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
 
@@ -18,8 +18,8 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A2 - Users, Stations, & Auth
 | Code | Feature                 | Status  | Notes |
 |------|-------------------------|---------|-------|
-| A2.1 | Spring Security Setup   | specced | Includes the External Service Keys endpoint and page (owner, 2026-12-28) |
-| A2.2 | User Accounts           | specced |       |
+| A2.1 | Spring Security Setup   | in progress | Built, with the External Service Keys endpoint and page. Set to done after the owner's real email check and the first green CI run (`TASKS.md`) |
+| A2.2 | User Accounts           | in progress | Built. Set to done after the owner's checks in a real inbox and the first green CI run (`TASKS.md`) |
 | A2.3 | FCC License Data Import | planned |       |
 | A2.4 | FCC / Station Sync      | planned |       |
 | A2.5 | User Station Claim      | planned |       |

@@ -1,27 +1,75 @@
-/* Placeholder values until the A2 pages are designed (spec A2.2 §3.2). */
+/*
+ * The look of NCM. Change a value here and it changes everywhere. The colors, borders and buttons
+ * follow docs/specs/M.A2/signin-popup.png. Keep text readable: at least 4.5:1 against its
+ * background, and 3:1 for borders of fields and for the focus ring (WCAG AA).
+ */
 
 :root {
+  /* Space */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
   --space-4: 2rem;
+
+  /* Text. Fields need at least 1rem, or an iPhone zooms in on them. */
   --font-family-base: system-ui, sans-serif;
+  --font-family-code: ui-monospace, monospace;
+  --font-size-small: 0.875rem;
   --font-size-base: 1rem;
+  --font-size-heading: 1.375rem;
   --font-size-title: 2rem;
+  --font-weight-strong: 700;
+  --line-height-base: 1.5;
+  --line-height-heading: 1.25;
+
+  /* Shape */
+  --radius-control: 0.375rem;
+  --radius-panel: 0.625rem;
+  --radius-dialog: 1.25rem;
   --radius-full: 999px;
+  --size-border: 1px;
+  --size-outline: 2px;
+
+  /* Widths and heights. A control is tall enough for a finger. */
   --size-page: 40rem;
+  --size-form: 22rem;
+  --size-dialog: 30rem;
+  --size-qr-code: 13rem;
+  --size-control: 2.75rem;
   --size-switch-width: 3rem;
   --size-switch-thumb: 1.25rem;
-  --size-outline: 2px;
+
+  /* Layers */
+  --layer-dialog: 10;
 }
 
 [data-theme='day'] {
   color-scheme: light;
 
-  --color-background: #fff;
-  --color-text: #1f2328;
-  --color-text-muted: #59636e;
+  /* Surfaces and text */
+  --color-background: #f1f3f5;
+  --color-surface: #fff;
+  --color-text: #16191d;
+  --color-text-muted: #5a636d;
   --color-danger: #b42318;
+  --color-focus: #0b5cad;
+
+  /* Panels, dialogs and fields */
+  --color-panel-border: #16191d;
+  --color-field-border: #6e7781;
+  --color-backdrop: rgb(22 25 29 / 55%);
+  --shadow-dialog: 0 0.5rem 2rem rgb(22 25 29 / 30%);
+
+  /* Buttons */
+  --color-button: #212529;
+  --color-button-hover: #3d444c;
+  --color-button-text: #fff;
+  --color-button-danger: #b42318;
+  --color-button-danger-hover: #8f1c13;
+  --color-button-danger-text: #fff;
+  --color-button-quiet-hover: #e4e7eb;
+
+  /* Switches */
   --color-control: #6e7781;
   --color-control-active: #0b5cad;
   --color-control-thumb: #fff;
@@ -30,11 +78,31 @@
 [data-theme='night'] {
   color-scheme: dark;
 
-  --color-background: #14171a;
-  --color-text: #e6e9ec;
-  --color-text-muted: #a3adb8;
+  /* Surfaces and text */
+  --color-background: #101316;
+  --color-surface: #1b1f24;
+  --color-text: #e8ebee;
+  --color-text-muted: #a6b0bb;
   --color-danger: #ff9b8f;
+  --color-focus: #6cb0f5;
+
+  /* Panels, dialogs and fields */
+  --color-panel-border: #59636e;
+  --color-field-border: #7d8791;
+  --color-backdrop: rgb(0 0 0 / 70%);
+  --shadow-dialog: 0 0.5rem 2rem rgb(0 0 0 / 60%);
+
+  /* Buttons */
+  --color-button: #e8ebee;
+  --color-button-hover: #c3cad1;
+  --color-button-text: #16191d;
+  --color-button-danger: #ff9b8f;
+  --color-button-danger-hover: #ffbdb5;
+  --color-button-danger-text: #16191d;
+  --color-button-quiet-hover: #2c3239;
+
+  /* Switches */
   --color-control: #7d8791;
   --color-control-active: #6cb0f5;
-  --color-control-thumb: #14171a;
+  --color-control-thumb: #101316;
 }

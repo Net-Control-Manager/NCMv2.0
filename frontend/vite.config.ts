@@ -11,6 +11,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Vitest replaces CSS with nothing, but the contrast test reads the real colors.
+    css: { include: [/tokens\.css/] },
     setupFiles: './vitest.setup.ts',
   },
 });

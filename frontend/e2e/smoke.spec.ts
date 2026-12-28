@@ -1,9 +1,22 @@
 import { expect, test } from '@playwright/test';
+import { expectToFitAPhone } from './fitsAPhone';
+
+const PUBLIC_PAGES = [
+  '/',
+  '/login',
+  '/signup',
+  '/signup/confirm#made-up',
+  '/password-reset',
+  '/password-reset/confirm#made-up',
+  '/admin/login',
+  '/admin/password-reset',
+  '/admin/invitation#made-up',
+];
 
 test('AC8_showsTheVersion', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'NCM' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'NCM', exact: true })).toBeVisible();
   await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
 });
 
@@ -40,6 +53,15 @@ test('AC10_dayNightToggleSwitchesColorsAndIsRemembered', async ({ page }) => {
 
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'night');
+});
+
+test('A21_AC22_everyPublicPageFitsAPhoneInDayAndNightMode', async ({ page }) => {
+  for (const path of PUBLIC_PAGES) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Night mode' })).toBeEnabled();
+    await expectToFitAPhone(page);
+  }
 });
 
 test('loads without browser errors', async ({ page }) => {

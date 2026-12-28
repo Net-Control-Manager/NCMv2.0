@@ -34,9 +34,20 @@ From the repository root:
    cp .env.example .env
    ```
 
-   Also set `NCM_CONFIG_ENCRYPTION_KEY` to the output of `openssl rand -base64 32`; the backend
-   won't start with the placeholder. Keep a copy in your password manager: without it, the stored
-   External Service Keys can't be read.
+   Also set `NCM_CONFIG_ENCRYPTION_KEY` and `NCM_TOTP_ENCRYPTION_KEY`, each to its own output of
+   `openssl rand -base64 32`; the backend won't start with the placeholders. Keep a copy of both in
+   your password manager: without them, the stored External Service Keys can't be read, and nobody
+   can log in with an authenticator app.
+
+   Set `NCM_FIRST_ADMIN_EMAIL` to your email address and `NCM_FIRST_ADMIN_PASSWORD` to the output
+   of `openssl rand -base64 24`. The first start creates the first Admin from them, and fails if they
+   are missing or still placeholders. The Admin logs in with them once, at
+   <https://localhost/admin/login>, and must then choose a new
+   password, enter their name and set up an authenticator app. **Remove both lines from `.env` once
+   the Admin exists**: they aren't needed or read again.
+
+   After the setup, the Admin lands on the External Service Keys page. Enter the SMTP2Go API key and a
+   sender address that is verified there. Until then NCM can't send emails, so nobody can sign up.
 
    Set `POSTGRES_PASSWORD` before the first start, and don't change it afterwards: the database keeps
    the one it was created with. The other database passwords are applied again on every start.
@@ -75,6 +86,16 @@ npm run dev
 | `./mvnw -pl backend test` | Backend tests only |
 | `cd frontend && npm run lint && npm run test` | Frontend checks only |
 | `cd frontend && npm run e2e` | Browser tests, against the running stack. First time only: `npx playwright install chromium` |
+| `cd frontend && npm run e2e:setup` | Browser tests of the first Admin's setup and of sign-up, login, 2FA, password resets and the account page, in a stack of its own |
+
+The first Admin's setup can be done only once per database, so `npm run e2e:setup` never uses the
+development stack. It starts a second Compose project, `ncm-setup-test`, with an empty database and
+an Admin of its own, on ports 8443 and 8025 (which must be free), and removes that project and its
+database afterwards. That stack never contacts SMTP2Go: a small stand-in takes its emails, and the
+tests read them there. The last test searches the logs of all containers for every password, code,
+token, email address and phone number that the others used. It needs your `.env`, but doesn't change
+it. The development stack can keep running. If a run is interrupted, the next one removes what was
+left.
 
 After changing an endpoint, run `./mvnw verify`, or `./mvnw -pl backend test` followed by
 `npm run generate-api` in `frontend`, to update the generated API client, and commit the
@@ -95,7 +116,11 @@ Use the same command for every update. It brings the databases up to date before
 starts, and stops if that fails. If an update adds a variable to `.env.example`, set it in the
 settings file first; the command names any that is missing.
 
+On the first start, `NCM_FIRST_ADMIN_EMAIL` and `NCM_FIRST_ADMIN_PASSWORD` create the first Admin. If the
+backend doesn't start, its log says what is wrong with them. Remove both from the settings file once
+the Admin exists.
+
 Keep a copy of every value in the settings file in your password manager, above all
-`NCM_CONFIG_ENCRYPTION_KEY`.
+`NCM_CONFIG_ENCRYPTION_KEY` and `NCM_TOTP_ENCRYPTION_KEY`.
 
 This needs a domain with a Let's Encrypt certificate, which isn't set up yet.

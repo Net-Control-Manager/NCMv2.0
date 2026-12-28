@@ -569,3 +569,381 @@
 - Likely cause: some GitHub runners have GitHub's `outbound-proxy` on `127.0.0.2:443` (actions/runner-images issue 15496, reported for arm64; other projects report it elsewhere). Linux then refuses `0.0.0.0:443`. Reproduced in a container: with a listener on `127.0.0.2:443`, `0.0.0.0:443` fails and `127.0.0.1:443` works. Not confirmed for our run, because its log doesn't show what held the port.
 - What changed: `.github/docker-compose.ci.yml` publishes nginx on `127.0.0.1` only, and only CI uses it. A failed run now also lists the listening ports.
 - Checked: the stack started with the CI file, and `npm run e2e` passed 5 tests. Development and production are unchanged.
+
+## 2026-12-28 — T0 (sprint A2.1 + A2.2)
+- Result: done (docs only).
+- Owner approvals (2026-12-28): the whole sprint plan, every item under "Smaller choices", every document change listed in the plan, and all acceptance criteria. The owner also asked for T0 to T20 to be built in one go, stopping only for a question that needs them.
+- What changed: branch created from `develop`; acceptance criteria and owner decisions added to both specs; the sign-up flow (A2.2 §3.2) and the sprint's scope for callsign tokens (§3.4) changed; ARCHITECTURE §1, §6, §8 and §8.1; ROADMAP; a new TASKS.md.
+- ARCHITECTURE §6 now says every key audit row holds the Admin. That becomes true in T9.
+- Follow-ups that this sprint builds are gone from TASKS.md: the keys endpoint and page, the Admin in the key audit, a real email, 2FA codes after commit, forwarded headers, security errors, and Bean Validation. The others are carried over unchanged.
+
+## 2026-12-28 — T1 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (161 backend tests, 8 frontend tests), with the API client unchanged.
+- What changed:
+  - Starters for security and validation, with their test starters. The session starter comes in T2, because its cleanup job needs the tables.
+  - `config.security.SecurityConfiguration`: CSRF token in a cookie that the frontend sends back in a header, `/api/v1/admin/**` for Admins only, `POST /api/v1/logout`. Refused requests aren't remembered, so a guest never gets a session.
+  - `SecurityProblems` passes errors from Spring Security's filters to `GlobalExceptionHandler`: 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 403 `CSRF_TOKEN_INVALID`. A broken login check gives 500, not 401. An invalid body gives 400 with `fieldErrors` (field and message, never the value).
+  - Proxy headers: `server.forward-headers-strategy: native`, and nginx now overwrites `X-Forwarded-For`.
+  - Frontend: `src/lib/csrf.ts` adds the token to every request.
+- Decision: Spring's site-wide security headers are off, because nginx sends them for every response. Spring's HSTS would also have forced HTTPS on `localhost` in development.
+- Proved (AC7): a throwaway unprotected endpoint made `EndpointProtectionTest` fail with "getOpen is open". Removed, not committed.
+- `SystemInfoControllerTest` now runs without the security filters: a slice test doesn't load our security setup, and Spring Boot's default one refuses everything. `SystemInfoIntegrationTest` covers the endpoint with the real setup.
+- Not checked yet: the forwarded address and HTTPS scheme behind the real nginx. That needs the Docker stack; T3 (forged header) and T8 (first browser test) cover it.
+- Reused: `GlobalExceptionHandler`, the `IntegrationTest` base, the generated client's interceptors.
+
+## 2026-12-28 — T2 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (173 backend tests, 8 frontend tests). No pages, so `npm run e2e` was not run.
+- What changed:
+  - Spring Session JDBC with its tables in V5. Cookie `__Host-NCM-SESSION`: `HttpOnly`, `Secure`, `SameSite=Lax`, 30 days.
+  - `AccountSessions`: sign in without a password (for sign-up), renew the cookie, end all sessions of an account.
+  - Every login starts a new session with a new ID and CSRF token, and with the account's idle limit. `SessionAgeLimitFilter` ends an Admin's session after 8 hours.
+  - `GET /api/v1/session` (public) tells whether the visitor is a guest, User or Admin, and renews the cookie. T4 and T19 extend it.
+- The cookie is set in code, not in `application.yml`: Spring Boot ignores those settings in MockMvc tests, so the tests would have checked other values.
+- Tests: `TestLogin` logs a test browser in to any account; `CsrfToken.csrfToken()` replaces Spring's `csrf()`, which changes the shared application context and broke the AC3 tests.
+- Not checked yet: the login itself (T6 and T13 add the endpoints) and the cookie in a real browser (T8).
+- Reused: the CSRF token repository, the `IntegrationTest` base.
+
+## 2026-12-28 — T3 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (196 backend tests, 8 frontend tests), with the API client unchanged. No pages, so `npm run e2e` was not run.
+- What changed:
+  - `NewPasswordService` is the one way to get the hash of a new password, so no password skips the rules. It refuses to run in a transaction, because it asks Have I Been Pwned.
+  - `LoginPauseService` counts password attempts in the new table `login_attempt` (V6); `LoginAttemptTask` deletes expired rows every night.
+  - nginx limits requests to the login paths. The proxy headers are now set once for the whole server.
+  - Spring's own log line about a failed leak check is off, because it quotes the start of the password's hash. The app logs a safe one instead.
+- Checked with the nginx image and this template in throwaway containers, in front of a small test server: a forged `X-Forwarded-For` and `X-Forwarded-Proto` are replaced by the real address and `https`. 30 fast login requests gave 23 answers and 7 times 429; other paths were not limited.
+- Not checked yet: that the backend itself uses that address for the pause. That needs the login endpoint: T6, and a browser test in T8.
+- Tests replace Have I Been Pwned with `LeakedPasswordStub`. The real check is tested against a local server.
+- ⚠️ Owner: new follow-up in TASKS.md. On the production server, check that nginx sees each visitor's real address.
+- Reused: `BusinessRuleException`, `SecretValue`, `AccountKind`, the `IntegrationTest` base, the client setup from `Smtp2GoConfiguration` as a pattern.
+
+## 2026-12-28 — T4 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (252 backend tests, 8 frontend tests), with the API client unchanged. The Docker stack was rebuilt and is healthy, and `npm run e2e` passes 5 tests.
+- What changed:
+  - `TotpService` turns on an authenticator app and checks its codes; `RecoveryCodeService` makes and checks recovery codes. Tables in V7.
+  - `SecondFactorFilter` and `SecondFactorProvider` are the second login step. `LoginPauseService` also counts wrong codes.
+  - `AccessRules` holds the four rules that services use from now on. The URL rule for `/api/v1/admin/**` now needs the code too.
+  - New required setting `NCM_TOTP_ENCRYPTION_KEY`, in `.env.example`, Compose, CI, README and the test base class.
+  - `KeyEncryption` is now `config.SecretEncryption`, with one key per kind of secret. Its tests moved with it; only names and the variable in the error message changed.
+  - `LoginAttemptRepository` moved to `dao.login`, next to the new repositories.
+- Checked on the real image: with the placeholder key the backend exits with 1 and names the variable, never the value.
+- Not there yet: no endpoint turns TOTP on (T7, T16), and the password logins come in T6 and T13. The second step isn't in the API document yet; T6 adds it together with the login endpoints. `GET /api/v1/session` doesn't show an owed second step yet (T5).
+- ⚠️ Owner:
+  - A generated `NCM_TOTP_ENCRYPTION_KEY` was added to the local `.env`. Keep a copy in the password manager, and set another one on the server.
+- Reused: `LoginAttemptRepository`, `Sha256`, `SecurityProblems`, the encryption of External Service Keys, `TestLogin`.
+
+## 2026-12-28 — T5 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (256 backend tests, 30 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 5 tests.
+- What changed:
+  - `GET /api/v1/session` also tells which login step is owed. `AccessRules.owesSecondFactor()` decides it with the rules that services use.
+  - `tokens.css` has the real Day and Night values. Shared components in `src/components/`: `Page`, `Panel`, `Button`, `ButtonRow`, `ErrorMessage`, `Form`, `TextField`, `Dialog`.
+  - Forms: `useSchemaForm` (React Hook Form + Zod) with `Form`, which also shows the API's errors at the right field.
+  - `useSession`, `ProtectedRoute` and `createQueryClient`. No page is protected yet: T8 adds the first.
+  - New packages, all approved: react-hook-form 7.94.0, zod 4.6.7, `@hookform/resolvers` 7.0.37, `@radix-ui/react-dialog` 1.3.8.
+- The Content-Security-Policy stays as strict as it was. Zod's generated code is turned off, and the dialog has its own backdrop, because both would have been blocked.
+- Checked in Chromium with a temporary page (not committed) under the same Content-Security-Policy: Day and Night mode, 1280 and 360 pixels wide, keyboard only. No browser errors and no sideways scrolling.
+- Checked in Chromium: the browser keeps and returns the session cookie and the CSRF cookie through the Vite dev server. The session cookie came from a stand-in server, because there is no login yet (T8). Safari and Firefox were not checked.
+- Proved: a too light grey in `tokens.css` makes the contrast test fail.
+- ⚠️ Owner: please look at the design. Every colour, size and space is in `tokens.css`.
+- Reused: `AccessRules`, `theme.ts`, `renderWithQueryClient`, the stylelint rules for tokens.
+
+## 2026-12-28 — T6 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (270 backend tests, 30 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 5 tests (no new pages).
+- What changed:
+  - Table `admin_account` (V8) and `POST /api/v1/admin/login`. Spring Security checks the password; `AdminLoginProvider` adds the login pause.
+  - New error code `PASSWORD_WRONG` (401), the same for a wrong password and an unknown address.
+  - The Admin login, second step and logout are in the API document, and the frontend client has `logInAdmin`, `enterSecondFactor` and `logOut`.
+- Proved on the real Docker stack (A2.1 AC14), with an unknown address and two throwaway containers that called nginx from different addresses:
+  - After 5 wrong passwords, the sixth attempt was paused, also with forged `X-Forwarded-For`, `X-Real-IP` and `Forwarded` headers.
+  - With a different forged address on every attempt, the sixth was still paused.
+  - The other container could still try the same email. So the app uses the caller's address, not nginx's.
+  - The right password during a pause was tested only in the integration tests, because the development database has no Admin yet.
+- Only partly covered until User accounts exist: A2.2 AC3 (same email in both, one password never opens the other) and AC4 (`/login` reveals nothing; a User login ends an Admin's session). T13 must add those tests.
+- No code creates an Admin yet: T7 adds the first one. Tests use `TestAdmins`.
+- Reused: `LoginPauseService`, `loginSessionStrategy`, `SecurityProblems`, the pattern of `SecondFactorFilter`, `TestLogin`.
+
+## 2026-12-28 — T7 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (299 backend tests, 31 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 5 tests (no new pages).
+- What changed:
+  - `FirstAdminTask` creates the first Admin at startup from `NCM_FIRST_ADMIN_EMAIL` and `NCM_FIRST_ADMIN_PASSWORD`, only if there is none. Both are in `.env.example`, Compose, CI, README and the test base class. Compose doesn't require them.
+  - `AdminSetupService` and its two endpoints under `/api/v1/admin-setup`: new password, name and TOTP, saved together. No new migration was needed.
+  - `GET /api/v1/session` gives the new step `ADMIN_SETUP`.
+  - `SecretValue` can be used in request bodies.
+- Changed tests: two tests expected `SECOND_FACTOR` for an Admin without TOTP. That Admin now owes `ADMIN_SETUP`. One test now sets up TOTP first, and the other expects the new step.
+- Checked on the real Docker stack:
+  - With no Admin, a missing password and the placeholder each stop the backend with exit code 1 and a message that names the variable. The log doesn't show the email address.
+  - With real values the first Admin was created and could log in, owed the setup, and got 403 on an Admin path.
+  - Once the Admin existed, the backend started with both variables empty.
+- Not checked on the real stack: completing the setup, because that would use up the owner's first Admin. The integration tests cover it, and T8 adds a browser test.
+- ⚠️ Owner: generated values for both variables were added to the local `.env`, with the address `first-admin@example.com`. After T8, log in with them, complete the setup and remove both lines. No email can reach that address, so set a real one when Admins can be changed (T18).
+- Reused: `NewPasswordService`, `TotpService`, `AccountSessions`, `AccessRules`, `EmailAddresses`, `TestAdmins`, `TestLogin`.
+
+## 2026-12-28 — T8 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (backend tests unchanged, 48 frontend tests). `npm run e2e` passes 8 tests against the development stack, twice in a row, and `npm run e2e:setup` passes its one test.
+- What changed:
+  - `/admin/login` with the password, the code from the app or a recovery code, and the first setup with QR code and recovery codes (`features/login`).
+  - `npm run e2e:setup` completes a real setup and three logins in a Compose project of its own (`ncm-setup-test`, port 8443), and removes it afterwards. CI runs it after the other browser tests. The CI step itself has not run yet.
+  - nginx's 429 page now gives a clear message (`lib/rateLimit.ts`).
+  - `WithSession` holds the loading and error screens that were in `ProtectedRoute`.
+  - Passwords and codes that were sent are dropped from the browser's query cache as soon as the form is gone.
+  - New package, approved: qrcode.react 4.2.0.
+- Checked in Chromium, with the Content-Security-Policy unchanged:
+  - Day and Night mode at 1280 and 360 pixels wide, with invented data: no browser errors, no sideways scrolling, and a QR reader could read the QR code in all four.
+  - With the keyboard only: login, both kinds of code, the setup, and the message after pressing Back on the recovery codes.
+  - Through the Vite dev server, against the throwaway stack: a real setup, a reload and a second login. Both cookies work there. The QR secret is asked for once, also in React's StrictMode.
+  - A real 429 from nginx shows the message.
+- Checked in the browser test: a forged `X-Forwarded-For` doesn't avoid the login pause (A2.1 AC14).
+- Not checked: Safari, Firefox and a real phone.
+- ⚠️ Owner:
+  - Your first Admin still waits for its setup: see "Needs owner" in TASKS.md. After it, you land on the home page, which looks the same as for a guest until T10 adds the first Admin page.
+  - There is no "Log out" button yet. An Admin's login ends by itself (A2.1 AC5).
+  - The build now warns that the JavaScript file is larger than 500 kB. It's only a warning.
+- Reused: `Form`, `TextField`, `Panel`, `Dialog`, `useSchemaForm`, `useSession`, `readProblem`.
+
+## 2026-12-28 — T9 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (309 backend tests, 48 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - `GET /api/v1/admin/external-service-keys` and `PUT /api/v1/admin/external-service-keys/{name}`. No answer contains a value.
+  - `ExternalServiceKeyService` checks the caller itself: a fully logged-in Admin to list, and a code from the last 10 minutes to change a key.
+  - The audit table has `admin_id` (V3 in `ncm_config`), taken from the session.
+- Changed tests: the existing key and email tests now change keys as a logged-in Admin. Every email in them is still sent with nobody logged in, so they also show that sending needs no Admin. The audit test expects the extra column. No check was removed.
+- Proved, by breaking `ExternalServiceKeyService` on purpose and restoring it (same checksum afterwards):
+  - Without both checks, 3 tests fail: `AC16_theServiceItselfRefusesEveryoneButAFullyLoggedInAdmin`, `AC17_changingAKeyNeedsACodeFromTheLast10Minutes` and the endpoint list test (AC7).
+  - With only the Admin check on changing a key, `AC17_changingAKeyNeedsACodeFromTheLast10Minutes` fails.
+- Checked in a throwaway PostgreSQL container: V3 keeps an old audit row without an Admin, refuses a new one, and survives a dump and restore.
+- Checked on the real stack: V3 was applied, and a guest gets 401. Changing a key there as an Admin was not tried, because the owner's first Admin still waits for its setup. T10's browser test covers it.
+- The "until then" note in ARCHITECTURE §6 and the key follow-ups in TASKS.md were already removed in T0, so neither needed a change.
+- Reused: `AccessRules`, `AccountSessions.currentAccount()`, `SecretValue`, `TestLogin`.
+
+## 2026-12-28 — T10 (sprint A2.1 + A2.2)
+- Result: done, except for the real email, which needs the owner. `./mvnw verify` passes (309 backend tests and 1 skipped, 61 frontend tests). `npm run e2e` passes 8 tests, and `npm run e2e:setup` passes its one test.
+- What changed:
+  - `/admin/external-service-keys` (`features/external-service-keys`), where an Admin now lands after logging in.
+  - A "Log out" button for Admins at the top of every page.
+  - `SecondFactorForm`, `TotpCodeField` and `useEnterSecondFactor` moved from the login feature to the shared folders. The choice between app code and recovery code is now `SecondFactorChoice`.
+  - `TextField` has `isMasked`, for secrets that aren't logins.
+  - `RealEmailTest` sends one real email with an attachment. It runs only if its three environment variables are set, so `./mvnw verify` and CI report it as skipped.
+- Changed tests: the login tests expected the home page after a login. They now expect the keys page.
+- Checked on the real stack by `npm run e2e:setup`, with made-up values: setting a key, the code dialog, the value being gone from the page and the API's answer, and logging out. The answer that a code is too old was simulated there, because waiting 10 minutes takes too long. The code and the second request were real, and T9's tests cover the 10 minutes.
+- Checked in Chromium with invented data: Day and Night mode at 1280 and 360 pixels wide, and the whole flow with the keyboard only.
+- `RealEmailTest` was run once with a made-up key and example.com addresses. SMTP2Go refused it (HTTP 403), and the test showed the reason. No email was sent.
+- Not checked: Safari, Firefox, a real phone, and the browser's own "save password" question. The page has no password field that could cause it.
+- ⚠️ Owner:
+  - The real email with an attachment is still open. The exact steps are under "Needs owner" in TASKS.md.
+  - `RealEmailTest` takes the API key from an environment variable. ARCHITECTURE §8.1 says External Service Keys aren't environment variables. That still holds for the app: only this test does it, in your own shell. Its variables aren't in `.env.example`, so nobody is led to save the key in a file.
+- Reused: `Form`, `TextField`, `Panel`, `Dialog`, `ProtectedRoute`, `useSession`, `readProblem`, `IntegrationTest`, `TestLogin`.
+
+## 2026-12-28 — T11 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (351 backend tests and 1 skipped, 61 frontend tests). The Docker stack was rebuilt, V9 and V10 were applied to the development database, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - `user_account` and `one_use_link` (V9), and nine email templates (V10).
+  - `OneUseLinkService` creates and uses up links, `AccountEmailService` sends every email about accounts, and `UserAccountService` creates Users. Expired links are deleted every night.
+  - The backend now gets `NCM_DOMAIN`, and refuses to start if it isn't just a domain.
+- No endpoint uses these yet: T12 to T18 do. Which email goes to whom, and what a visitor sees if one can't be sent, is up to those tasks.
+- Tests send nothing: SMTP2Go is replaced in all of them. How the emails look in a real inbox is not checked. That is part of T20's inbox checks.
+- ⚠️ Owner:
+  - Please read the texts in `V10__create_account_email_templates.sql`. Admins can't edit templates until A2.7.
+  - Check that click tracking is off in SMTP2Go: see "Needs owner" in TASKS.md.
+  - The spec says that a new link cancels the old one only for password resets. Email changes and Admin invitations do it too, because that is safer. See the spec's §6.
+- Reused: `EmailService`, `SecretValue`, `Sha256`, `EmailAddresses`, `AccountName`, `TestLogin`, `TestAdmins`.
+
+## 2026-12-28 — T12 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (383 backend tests and 1 skipped, 61 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - `POST /api/v1/sign-up/link` and `POST /api/v1/sign-up/complete` (`SignUpService`). The pages come in T15.
+  - `BackgroundEmailService` sends an email after the request is answered. T14 uses it too.
+  - `AccountSessions.signIn` now counts as entering the password at that moment. Only the sign-up uses it.
+  - Emails about accounts go to the address as it is saved, not as typed.
+  - Two sign-ups for one address at the same moment no longer cause a 500 or write the address to the log.
+  - nginx's login limit also covers the sign-up paths.
+- Changed tests: `AccountEmailServiceIntegrationTest` uses two new shared helpers, `TestEmailKeys` and `LinkTokens`. No check was removed.
+- Checked on the real stack:
+  - nginx answers 429 after about 20 quick sign-up requests.
+  - A sign-up request gets 202 although no SMTP2Go keys are set, and the log shows the failure without the address. An unknown link gets `LINK_INVALID`.
+  - Nothing was sent to SMTP2Go. The two links this made were deleted.
+- Not checked on the real stack: a complete sign-up, because it needs a real email. The integration tests cover it.
+- ⚠️ Owner: should NCM limit how many sign-up emails one address can get? See "Needs owner" in TASKS.md.
+- Reused: `AccountEmailService`, `OneUseLinkService`, `UserAccountService`, `NewPasswordService`, `AccountSessions`, `ExceptionSummary`, `TestLogin`.
+
+## 2026-12-28 — T13 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (417 backend tests and 1 skipped, 61 frontend tests). The Docker stack was rebuilt, V11 was applied to the development database, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - `POST /api/v1/login` for Users. The part it shares with the Admin login is now `PasswordLoginProvider`.
+  - 2FA codes by email (`EmailCodeService`, V11), sent by `POST /api/v1/login/email-code`.
+  - Four endpoints under `/api/v1/account/two-factor` that turn on TOTP and email codes (`UserTwoFactorService`). Turning a method off comes with the account page's endpoints in T16.
+  - The access rules, the owed login step and `GET /api/v1/session` count email codes as 2FA (`TwoFactorService`).
+  - Everything under `/api/v1/account/` also needs a User at URL level.
+- Tests that T6 couldn't write were added: with the same email in both, neither password opens the other account; `/login` answers an Admin's address like an unknown one; a User login ends an Admin's session in that browser.
+- Changed tests: the session tests expect the new field `secondStepMethods`. No check was removed.
+- The equal time of refused logins is tested by checking that a password hash is always compared, not by measuring time.
+- The new endpoints have no `@WebMvcTest` (ARCHITECTURE §10). Integration tests cover their 400, 401, 403, 422 and 502 answers, because the checks are in the service and the URL rules.
+- Checked on the real stack: an unknown address gets `PASSWORD_WRONG`, a guest gets 401 on the new endpoints, nginx answers 429 after about 20 quick requests to `/api/v1/account/two-factor/totp`, and the log holds none of the addresses used.
+- Not checked on the real stack: a User's login and an emailed code, because creating a User there needs a real email. The integration tests cover both. Nothing was sent to SMTP2Go.
+- ⚠️ Owner: the open question about a limit of emails per address now also mentions 2FA codes. See "Needs owner" in TASKS.md.
+- Reused: `PasswordLoginFilter`, `SecondFactorProvider`, `LoginPauseService`, `TotpService`, `AccountEmailService`, `AccountSessions.addCodeFactor`, `TestAdmins`, `TestLogin`.
+
+## 2026-12-28 — T14 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (448 backend tests and 1 skipped, 61 frontend tests). The Docker stack was rebuilt, and `npm run e2e` passes 8 tests (no new pages).
+- What changed:
+  - Three endpoints under `/api/v1/password-reset` (`PasswordResetService`, `AccountPasswordService`). The pages come in T15.
+  - `UserAccountService.changePassword` also cancels a requested email change. T16 uses it too.
+  - nginx's login limit also covers the password reset paths.
+- Decided: a reset ends the password pause only for the internet address that completed it, and never the pause after wrong 2FA codes. Reasons are in the spec's §6.
+- The equal answers are tested by comparing status and body, and by holding the email back until the answer has arrived. Time isn't measured.
+- Checked on the real stack: an unknown address gets 202 on both requests, an unknown link gets `LINK_INVALID`, nginx answers 429 after about 20 quick requests, and the logs don't hold the address used.
+- Not checked on the real stack: a complete reset, because it needs a real email. The integration tests cover it. Nothing was sent to SMTP2Go.
+- ⚠️ Owner:
+  - Someone who can read a User's email can reset the password and also get the email code, even if the User has an authenticator app. See the question under "Needs owner" in TASKS.md.
+  - The open question about a limit of emails per address now also covers password resets as built.
+- Reused: `BackgroundEmailService`, `AccountEmailService`, `OneUseLinkService`, `NewPasswordService`, `LoginPauseService`, `AccountSessions.endAll`, `TestUsers`, `TestAdmins`, `TestLogin`.
+
+## 2026-12-28 — T15 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (448 backend tests and 1 skipped, 111 frontend tests). `npm run e2e` passes 8 tests and `npm run e2e:setup` passes 5.
+- What changed:
+  - Pages for sign-up, User login, and password reset for Users and Admins, and the popup that offers 2FA after sign-up. The home page offers guests "Log in" and "Sign up". Users get the "Log out" button.
+  - `SecondFactorChoice` shows only the methods the account has, now also email codes.
+  - The parts that several features need moved to `components/`, `hooks/` and `lib/formRules.ts`.
+  - Each page except the home page is loaded when it is first opened. The largest JavaScript file is now 464 kB. The Content-Security-Policy is unchanged.
+- Browser tests of complete sign-ups, both kinds of 2FA, and User and Admin resets run in the `e2e:setup` stack. A small server there (`emailStandIn.ts`) takes the place of SMTP2Go. Nothing was sent to SMTP2Go. The folder `e2e/admin-setup` is now `e2e/empty-stack`.
+- The account tests wait 8 seconds before each test. Without that, they reach nginx's login limit.
+- Changed tests: the Admin login and keys page tests now say which 2FA methods the Admin has, and share helpers in `src/testing`. No check was removed.
+- Checked in Chromium, in Day and Night mode, at 1280 and 360 pixels wide, and by keyboard, with invented API answers.
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox (T20).
+- My mistake, repaired: a cleanup option in the setup test also removed the images `ncm-backend` and `ncm-nginx`, which the development stack shares. The option is gone and the images were rebuilt. The containers and the database weren't affected.
+- ⚠️ Owner: the design of these pages is mine (spec §3.2). Please look at them.
+- Reused: `Form`, `TextField`, `Dialog`, `Panel`, `WithSession`, `AuthenticatorAppSetup`, `RecoveryCodesPanel`, `SecondFactorForm`, `useStayOnPage`.
+
+## 2026-12-28 — T16 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (498 backend tests and 1 skipped, 111 frontend tests). The Docker stack was rebuilt, V12 was applied to the development database, `npm run e2e` passes 8 tests and `npm run e2e:setup` passes 5 (no new pages).
+- What changed:
+  - Endpoints under `/api/v1/account`: read the account, change password, phone number, Night mode and email, delete it (`OwnAccountService`, `EmailChangeService`), and turn off TOTP or email codes. The page comes in T17.
+  - V12: the Night mode setting and one more email template.
+  - `AccountEmailService` now turns a missing External Service Key into `EMAIL_NOT_SENT` for every email about accounts. Before, only 2FA codes did that.
+  - nginx's login limit also covers the email change, the password change and the deletion.
+- Decided, with reasons in the spec's §6:
+  - Confirming a new email needs a login as the User who asked. A link sent to a mistyped address can't be used to take over the account.
+  - An address that already has an account isn't revealed: only that mailbox gets an email about it.
+  - Without the notice to the old address, the change isn't started.
+- Changed tests: the test for a missing key expects the new log text, and the email change test makes its link itself. No check was removed.
+- Checked on the real stack: guests get 401 or 403 on the new paths. nginx answers 429 after about 20 quick requests to delete the account, change the password or confirm an email, and doesn't limit reading the account, the phone number or Night mode.
+- Not checked on the real stack: these changes as a logged-in User, because creating one needs a real email. The integration tests cover them, and T17's browser tests will. Nothing was sent to SMTP2Go.
+- ⚠️ Owner:
+  - Please read the text of the new email in `V12__add_account_changes.sql`.
+  - Someone whose old address no longer exists can still change it only if SMTP2Go accepts the notice to the old address. I don't know how SMTP2Go answers for an address it has blocked.
+  - New question in TASKS.md: a limit of emails for email changes.
+- Reused: `OneUseLinkService`, `BackgroundEmailService`, `NewPasswordService`, `AccountSessions.endOthers` and `endAll`, `getSignUpStatus`, the access rules, `TestUsers`, `TestLogin`.
+
+## 2026-12-28 — T17 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (498 backend tests and 1 skipped, 157 frontend tests). The Docker stack was rebuilt, `npm run e2e` passes 8 tests and `npm run e2e:setup` passes 10.
+- What changed:
+  - `/account`: change the email address, phone number, password and 2FA methods, and delete the account. `/account/confirm-email` for the email change link, `/account/deleted` after a deletion, and "Your account" in the header.
+  - The recent-code dialog of the keys page now also asks for a password, and is shared (`useRecentLogin`, `useSensitiveAction`, `RecentLoginDialog`). The 2FA popup after sign-up uses it too, for a popup that was left open for long.
+  - Night mode is saved to a User's account.
+  - The parts that several features need moved to `components/` and `hooks/`.
+  - Closing a dialog now returns the focus to the button that opened it, also if the dialog starts in a field. The new `isBusy` of `Button` keeps the focus while an action runs.
+  - The data of one User's account is forgotten when that login ends, so the next User in the same browser never sees it.
+- Changed tests: the Night mode tests wait until the visitor is known, because the switch works only then. The helper `fill` looks only for input fields. The steps that both browser test files need are in `steps.ts`. No check was removed.
+- Browser tests on the separate stack: password change, email change in a logged-out browser, both 2FA methods on and the app off again, deletion, and Night mode on a second browser with every theme since the page load recorded.
+- Also checked once on the separate stack, by really waiting 10 minutes: a password change that asked for the password (first a wrong one, then the right one) and a deletion that asked for an emailed code. Both finished by themselves. This test isn't kept, because it takes too long.
+- Checked in Chromium with invented API answers: Day and Night mode, 1280 and 360 pixels wide, and by keyboard.
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox (T20).
+- Known and left: after turning the app off, its button is gone, so the focus isn't on a button. The recovery codes on the account page can be lost by pressing "Log out" while they are shown, as after sign-up. The User can set up the app again for new ones.
+- ⚠️ Owner:
+  - The design and texts of these pages are mine (spec §3.2). Please look at them.
+  - The browser keeps a copy of the account's Night mode setting for the first screen (spec §6). ARCHITECTURE §9.2 keeps server data only in TanStack Query. I read this copy as a display setting, like the theme that was already kept there. Without it, a Night mode User would see a flash of Day mode.
+- Reused: `Form`, `TextField`, `Dialog`, `Panel`, `NewPasswordFields`, `TotpSetup`, `EmailCodesSetup`, `RecoveryCodesPanel`, `SecondFactorChoice`, `PasswordPanel`, `LinkRefusedPanel`, `useLinkToken`, the SMTP2Go stand-in.
+
+## 2026-12-28 — T18 (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC6, AC7 except station tokens, which are T19). `./mvnw verify` green: 553 backend tests + 1 skipped (`RealEmailTest`), 174 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 10 passed, now with an invitation, an Admin's email change and a removal, with emails caught by the stand-in.
+- What changed: endpoints for Admins to list, invite, change and remove Admins, and to search, suspend, unsuspend and restore Users. V13 adds a removed mark and "password was chosen" to `admin_account`, a link purpose for an Admin's email change, and one email template. New pages `/admin/invitation` and `/admin/confirm-email`, because their links must open something now. The management pages come in A2.7. All choices are in spec A2.2 §6.
+- An invited Admin chooses their password once: the setup asks for a new one only if the password was given to them, as for the first Admin.
+- Security: two Admins can't remove each other at the same moment (tested with a removal that waits for the other's lock). Every access rule now also checks that the account isn't removed, suspended or deleted, because a login at that same moment could leave a session behind.
+- User search is a POST: nginx's log format was checked in the running container, and it writes the full address of every request, including the part after `?`.
+- Adapted tests: `AccountEmailServiceIntegrationTest` (an invitation now belongs to an account, not an address), `OneUseLinkServiceIntegrationTest` (a second purpose needs a new address), `EndpointProtectionTest` (accepting an invitation is public), `AdminLoginPage.test` and `LogOutButton.test` (the setup first loads what it needs; the error text changed with it).
+- Checked in Chromium with invented API answers: both pages in Day and Night mode, 1280 and 360 pixels wide.
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox (T20). The 10-minute rule was tested with an old code, not by waiting.
+- ⚠️ Owner:
+  - The texts and design of the two pages, and of the email `admin-email-change-notice` (V13), are mine. Please look at them.
+  - NCM doesn't record which Admin suspended or restored a User, or invited, changed or removed an Admin. The spec doesn't ask for it. Only changes to External Service Keys have an audit. Consider one for A2.7.
+- Reused: `OneUseLinkService`, `AccountEmailService`, `NewPasswordService`, `AccountSessions`, `PasswordPanel`, `SecondFactorPanel`, `NewPasswordFields`, `LinkRefusedPanel`, `useLinkToken`, the SMTP2Go stand-in.
+
+## 2026-12-28 — T19 (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC7 for station tokens, AC21 to AC23). `./mvnw verify` green: 586 backend tests + 1 skipped (`RealEmailTest`), 177 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 10 passed.
+- What changed: token logic for browsers signed in with a callsign (`StationTokenService`, `StationCookie`, V14), the visitor `STATION` in the session answer, `POST /station/sign-out`, and endpoints for Admins to find and revoke tokens. All choices are in spec A2.2 §6.
+- What visitors can reach: no endpoint issues a token, so nobody can be a station yet. A2.5 calls `StationTokenService.signIn(callsign)` after its own checks, and `endAll(callsign)` when a User claims a Station.
+- "Log out" is now shown only to Users and Admins, because it wouldn't sign a station out. Stations get their own button in A2.5.
+- The check of the sort field moved from the User search to `SortRules`, so both searches share it. Its error text now says "This list" instead of "Users".
+- Checked on the real stack with a temporary row in `station_token`, removed by its own sign-out: station recognized, cookie renewed for 400 days, 401 on account and Admin paths, 403 without a CSRF token, guest after the sign-out, and neither token nor callsign in the container logs.
+- Adapted tests: `EndpointProtectionTest` (signing a station out is public). `smoke.spec.ts` failed once: since T15 its search for the heading "NCM" could also find "Sign into NCM", depending on timing. It now looks for exactly "NCM".
+- Not checked: the station cookie in a real browser, because nothing issues one yet. Revoking was tested only in integration tests, not on the real stack.
+- ⚠️ Owner:
+  - After a User or Admin logs out, a browser that was signed in with a callsign is that station again. Spec §3.4 lists what ends a token, and a login or logout isn't on that list.
+  - As noted for T18, NCM doesn't record which Admin revoked a token. Consider an audit for A2.7.
+- Reused: `Sha256`, the access rules, the search pattern of `UserManagementService`, `TestLogin`, `CsrfToken`.
+
+## 2026-12-28 — T19a (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC24, new; changes AC12). `./mvnw verify` green: 602 backend tests + 1 skipped (`RealEmailTest`), 179 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 11 passed.
+- Owner decisions recorded (approved 2026-12-28): AC24 (authenticator app after a password reset), and AC25 (limit of emails per address, also for email changes), which T19b builds. Both are in spec A2.2 §4 and §5. The three answered questions are removed from "Needs owner".
+- What changed: a password reset of a User with an authenticator app also stores that the next login needs the app (V15). Until a login with the app or a recovery code, email codes are neither offered, sent nor accepted. The login page says why and what to use instead. All choices are in spec A2.2 §6.
+- Every place that sends or accepts an email code was checked: the login code request, the second login step, the choice of methods, and turning email codes on. The second step is also what confirms sensitive changes. In this state no 2FA method can be turned on, changed or turned off, and the account can't be read, changed or deleted.
+- Security: a login with an emailed code at the same moment as the reset could leave a session behind that already has a code. The access rules now refuse it until the app is used.
+- Proved: with the check at the second step removed, a code sent before the reset was accepted. With the check in the access rules removed, such a leftover session worked. Two tests failed as they should. Both checks are back.
+- Changed tests: `SessionControllerTest`, `ProtectedRoute.test` and `mockedApi.ts` have the new field `areEmailCodesBlocked`. No check was removed. The new browser test failed once because it reached nginx's login limit. It now waits longer between its steps.
+- Checked in Chromium with invented API answers: the new text in Day mode (1280 pixels wide) and Night mode (360 pixels wide).
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox (T20).
+- ⚠️ Owner:
+  - New question in TASKS.md: a User who has lost both the app and the recovery codes can't log in after a reset, and NCM offers them nothing. Before this task, email codes still helped a User who had them on.
+  - The text on the login page is mine. Please look at it.
+- Reused: `TotpService`, `RecoveryCodeService`, `AccessRules`, `LoginRules`, `SecondFactorPanel`, the SMTP2Go stand-in, the steps of the browser tests.
+
+## 2026-12-28 — T19b (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC25). `./mvnw verify` green: 637 backend tests + 1 skipped (`RealEmailTest`), 180 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 11 passed.
+- Owner decisions (approved 2026-12-28) are in spec A2.2 §5: the limits per address, and that email changes count too.
+- What changed: NCM counts sign-up, password reset, 2FA code and email change emails per address (V16, `EmailLimitService`) and sends none over the limit. All choices are in spec A2.2 §6.
+- The counter of the login pause wasn't reused: it starts its time again at every attempt, so someone who logs in every 50 minutes would run out of codes.
+- When the login page is told that there were too many codes, it shows the field for the last code. Before, a User who opened the page again couldn't have entered it.
+- Proved, each by breaking the code: with counting split into two statements, 20 requests at the same time went over the limit. With the code made before the check, the last code stopped working. Without joining Unicode forms, two spellings of one address counted separately. The tests failed as they should, and all three are back.
+- Not checked: the limits on the real stack or in a browser (only in integration tests with real parallel requests, and in the login page's component test). No test-only setting exists: the browser tests stay under the limits.
+- ⚠️ Owner, nothing blocks:
+  - Someone who types another person's address three times can stop new emails of that kind to it for up to an hour. The links already sent keep working for their normal time (15 minutes for a reset).
+  - Additions such as `name+1@gmail.com` are different addresses for NCM, so each has its own limit, although they reach one inbox. NCM can't know every provider's rules. nginx's limit per internet address still applies.
+  - The text of the error is mine. Please look at it.
+- Reused: the one-statement counting of `LoginAttemptRepository`, `Sha256`, `EmailAddresses`, `BackgroundEmailService`, the nightly job pattern, `ProblemMessage`.
+
+## 2026-12-28 — T19c (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC26, new). `./mvnw verify` green: 656 backend tests + 1 skipped (`RealEmailTest`), 180 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 11 passed.
+- Owner decisions (approved 2026-12-28): the record of Admin actions, its rule in ARCHITECTURE §8, and how an Admin will help a User who lost both the app and the recovery codes. The last one is built in A2.7 and must be there before NCM goes public. The question is gone from "Needs owner".
+- What changed: every state-changing Admin action is saved with the Admin who did it, in the same transaction (V17, `AdminActionService`). This answers the remarks of T18 and T19 that NCM keeps no such record. The full list of what is and isn't recorded, with reasons, is in spec A2.2 §6.
+- External Service Key changes keep their existing audit table, because it is in the other database and already meets AC26.
+- Proved, each by breaking the code: a new Admin endpoint without a record and a removed record both failed `AdminActionRecordTest`. With the record in a transaction of its own, a refused setup left a record behind, and two tests failed. All of it is back.
+- Changed tests: three test classes that call the stored half of an Admin action directly now say which Admin does it. `FirstAdminServiceIntegrationTest` passes one more service. No check was removed.
+- Limits of `AdminActionRecordTest`: it looks at endpoints, and only at whether some record is written, not whether it is the right kind. The integration tests check kind and Admin for each action. The first Admin and recovery codes don't come from such an endpoint and have their own tests.
+- Checked on the real stack: in the database of `npm run e2e:setup`, each Admin action of the browser tests had its record (first Admin, setup, invitation, email change, removal, recovery codes). Suspending, unsuspending and restoring Users and revoking tokens were checked only in integration tests.
+- Actions from before V17 have no record, including the creation of the development system's first Admin.
+- ⚠️ Owner, nothing blocks:
+  - A revoked station token is recorded by its ID. The token is deleted, so nobody can see later which callsign it had. If you want that, the record would have to hold the callsign.
+  - The app can't change or delete a record. Someone with the database's own administrator password still can.
+- Reused: the append-only pattern of `external_service_key_change`, `AccountSessions`, the pattern of `EndpointProtectionTest`, `TestLogin`.
+
+## 2026-12-28 — T20 (sprint A2.1 + A2.2, final check)
+- Result: done, except the checks in a real inbox (TASKS.md, "Needs owner"). `./mvnw verify` green: 656 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- Bugs found and fixed:
+  - Postgres wrote the row's values into its log when a unique address was used twice at the same moment, and the full statement for any error. Its log now holds neither (`docker-compose.yml`). The new test found the address in the log before the fix.
+  - The browser's copy of the User's Night mode was removed only when the API answered after the logout. It is now removed at the logout itself. The new test failed without the fix. `theme.ts` moved from `app/theme/` to `lib/`, because a shared hook now uses it.
+- Log check (A2.1 AC21): the last test of `npm run e2e:setup` searches the logs of all containers (backend, nginx, Postgres, the setup steps) for every value that the browser tests used: passwords, 2FA and recovery codes, authenticator secrets, link tokens, session and CSRF tokens, key values, email addresses and phone numbers. None was found. The log of the development stack holds no value from `.env` and no email address.
+- Not covered by the log check: station tokens (no endpoint issues them; an integration test checks the backend's log), the log format of the production profile, and errors that no test causes. In the `dev` profile, unexpected errors are logged with their messages (ARCHITECTURE §8), which can hold personal data.
+- Criteria: a script listed the tests by criterion, and the doubtful ones were read. New tests: the logs (A2.1 AC21), a login after a real restart of the backend (A2.1 AC4), every public page, the keys page and the account page at 320 pixels in both modes, and the login by keyboard (A2.1 AC22). Suspending a User is now also tried on a real stack (A2.2 AC7).
+- Protection: a script listed all 39 endpoints with their access rules. Each matches the specs and the public list. The backend's security, login and account code was read as a whole. In the frontend, the session, theme, login and link code was read, but not every component.
+- ARCHITECTURE §9.2: the approved exception for the Night mode copy. Nothing else changed there.
+- No unused code, CSS classes, tokens, leftover files or TODOs from this sprint were found.
+- Statuses: A2.1 and A2.2 stay "in progress" in ROADMAP until the inbox checks and the first green CI run.
+- Not checked: Safari, Firefox, a real phone, a screen reader, a real inbox, production.
+- ⚠️ Owner:
+  - Decide before NCM goes public: with IPv6, someone can change address and avoid the login pause. Options and advice are in TASKS.md, "Needs owner", step 8.
+  - New follow-up: a login with the old password at the very moment of a password change can still start a session. Only accounts without 2FA are affected.
+  - DOMAIN and spec A2.2 differ on two points, both listed as A2.5 follow-ups: one or two Stations per User, and what happens to a temporary Station that has been in a net. DOMAIN was not changed.
+- Reused: the SMTP2Go stand-in, `callApi` and the steps of the browser tests, `useForgetLogin`.
+
+## 2026-12-28 — three fixes postponed (documents only)
+- Result: done. No code changed and no tests run.
+- What changed: the owner postponed three fixes and wants them documented: the login pause with IPv6, a login at the moment of a password change, and the callsign in the record of Admin actions. They are in TASKS.md, "Postponed fixes", and wait for the owner's go-ahead. The first moved there from "Needs owner", the second from "Follow-ups".
+- Next: the owner takes the steps in TASKS.md, "Needs owner", and says when to move on.

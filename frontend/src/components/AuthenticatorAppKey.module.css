@@ -1,0 +1,21 @@
+.setup {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.explanation {
+  margin: 0;
+  text-align: center;
+}
+
+.qrCode {
+  width: var(--size-qr-code);
+  height: var(--size-qr-code);
+}
+
+.secret {
+  font-family: var(--font-family-code);
+  text-align: center;
+  user-select: all;
+}

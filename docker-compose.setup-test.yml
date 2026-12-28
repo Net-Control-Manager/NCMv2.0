@@ -1,0 +1,31 @@
+# Only for `npm run e2e:setup`, on top of docker-compose.yml. That test starts its own Compose
+# project with an empty database, next to the development stack. So it needs another port, and a
+# first Admin of its own instead of the one in .env. It also must not send emails.
+
+services:
+  backend:
+    environment:
+      NCM_FIRST_ADMIN_EMAIL: setup-test@example.com
+      NCM_FIRST_ADMIN_PASSWORD: ${NCM_SETUP_TEST_PASSWORD:?npm run e2e:setup sets it}
+      NCM_SMTP2GO_BASE_URL: http://email-stand-in:8025
+
+  nginx:
+    environment:
+      NCM_DOMAIN: localhost
+    ports: !override
+      - "127.0.0.1:8443:8443"
+
+  # Takes the place of SMTP2Go. The tests read the emails from its port.
+  email-stand-in:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      target: build
+    command: [node, e2e/empty-stack/emailStandIn.ts]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [web]
+    ports:
+      - "127.0.0.1:8025:8025"
