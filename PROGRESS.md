@@ -408,3 +408,16 @@
 - Tests: `EmailTemplateRendererTest` (AC8 escaping, map-only lookup, nested lists; AC9 layout wrap; one-line subject; missing value; invalid syntax). `EmailTemplateServiceIntegrationTest` (AC9 seeded layout; AC8 draft preview, saved edit, stale version → conflict, unparseable edit refused, layout locking; list order; unknown template → not found). A test-only repeatable migration adds `test-greeting`.
 - Reused: `NotFoundException`, `ConflictException`, `BusinessRuleException`, the MapStruct setup from A1.
 - No REST endpoints yet, so the API client is unchanged.
+
+## 2026-12-28 — T6
+- Result: done. `./mvnw verify` passes (98 backend tests).
+- What changed:
+  - `ncm` V4: `email_log` (recipients as `text[]`, status `CHECK`, bodies, template key, provider email ID, failure reason, bulk batch ID) and `email_log_attachment` (name, type, size only).
+  - Entity `EmailLog`: `markPending`, `markSent` and `markFailed`; it finishes only once. Also `EmailLogAttachment` (embeddable), `EmailLogStatus`, and `EmailLogFilter` (a record in `model`, because `dao` may not use `dto`).
+  - `EmailLogRepository`: one native query with optional filters (SpEL `:#{#filter.x}`, typed casts so null filters work), newest first, paginated.
+  - `EmailLogService`: `recordPending`, `markSent`, `markFailed` (each its own short transaction), `searchEmailLogs`, `getEmailLog`.
+  - MapStruct `EmailLogMapper`. DTOs `PendingEmail`, `EmailAttachmentSummary`, `EmailLogSearchCriteria`, `EmailLogSummaryResponse` and `EmailLogResponse`; status is text in DTOs, because `dto` may not use `model` enums.
+- Syslog: "Email {id} recorded as PENDING", "Email {id} SENT, provider email ID {id}", "Email {id} FAILED". No address, subject or failure reason reaches the syslog; a test proves it.
+- ⚠️ Owner: `ArchitectureTest.AC1_servicesNeverReturnModelClasses` is narrowed to methods of **public** classes. A package-private MapStruct mapper must return entities (dto → entity, ARCHITECTURE §4.2), and nothing outside its package can call it. Re-proved: a throwaway public `@Service` returning `Optional<EmailLog>` still fails the rule (removed, not committed). Please confirm this narrowing.
+- Tests (`EmailLogServiceIntegrationTest`): AC10 every detail stored; syslog IDs only; finished once. AC11 recipient search ignores case across To, Cc and Bcc; status, template, batch and time filters; newest-first paging; unknown status refused.
+- Reused: `NotFoundException`, `BusinessRuleException`, the MapStruct setup, the `IntegrationTest` base.

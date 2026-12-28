@@ -149,12 +149,17 @@ class ArchitectureTest {
           .allowEmptyShould(true)
           .because("scheduled jobs live in app.task (ARCHITECTURE §4.1, §12)");
 
+  // Only public classes: a package-private mapper may return entities (ARCHITECTURE §4.2), and
+  // nothing outside its package can call it.
   @ArchTest
   static final ArchRule AC1_servicesNeverReturnModelClasses =
       methods()
           .that()
           .areDeclaredInClassesThat()
           .resideInAPackage(SERVICE)
+          .and()
+          .areDeclaredInClassesThat()
+          .arePublic()
           .and()
           .arePublic()
           .should(notReturnAnything(MODEL))
