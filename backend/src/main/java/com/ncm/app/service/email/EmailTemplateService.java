@@ -69,12 +69,15 @@ public class EmailTemplateService {
     return emailTemplateMapper.toResponse(requireLayout());
   }
 
-  /** Saves an Admin's edit of the layout if it parses and nobody changed it since (A1.3 AC8). */
+  /**
+   * Saves an Admin's edit of the layout if it works and nobody changed it since (A1.3 AC8, AC9).
+   */
   @Transactional
   public EmailLayoutResponse updateLayout(UpdateEmailLayoutRequest request) {
     EmailLayout layout = requireLayout();
     requireUnchangedSince(layout.getVersion(), request.version());
-    emailTemplateRenderer.requireValidSyntax(request.htmlLayout(), request.textLayout());
+    emailTemplateRenderer.requireUsableLayout(
+        new LayoutText(request.htmlLayout(), request.textLayout()));
     layout.setHtmlLayout(request.htmlLayout());
     layout.setTextLayout(request.textLayout());
     layout.setUpdatedAt(Instant.now());

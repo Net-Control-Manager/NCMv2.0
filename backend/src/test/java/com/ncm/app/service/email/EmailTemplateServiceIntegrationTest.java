@@ -122,6 +122,29 @@ class EmailTemplateServiceIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void AC9_refusesALayoutWithoutTheBody() {
+    EmailLayoutResponse layout = service.getLayout();
+
+    expectLayoutRefused(
+        "<html>{{subject}}</html>", layout.textLayout(), "EMAIL_LAYOUT_BODY_MISSING");
+    expectLayoutRefused(layout.htmlLayout(), "-- NCM", "EMAIL_LAYOUT_BODY_MISSING");
+  }
+
+  @Test
+  void AC9_refusesAnHtmlLayoutThatEscapesTheBody() {
+    expectLayoutRefused(
+        "<html>{{body}}</html>", service.getLayout().textLayout(), "EMAIL_LAYOUT_BODY_MISSING");
+  }
+
+  @Test
+  void AC9_refusesALayoutWithAnUnknownValue() {
+    expectLayoutRefused(
+        "<html>{{sitename}}{{{body}}}</html>",
+        service.getLayout().textLayout(),
+        "EMAIL_TEMPLATE_VALUE_MISSING");
+  }
+
+  @Test
   void listsTemplatesByKey() {
     assertThat(service.listTemplates())
         .extracting(EmailTemplateResponse::templateKey)
@@ -133,6 +156,18 @@ class EmailTemplateServiceIntegrationTest extends IntegrationTest {
   void unknownTemplateIsNotFound() {
     assertThatThrownBy(() -> service.renderTemplate("no-such-template", VALUES))
         .isInstanceOf(NotFoundException.class);
+  }
+
+  private void expectLayoutRefused(String htmlLayout, String textLayout, String code) {
+    EmailLayoutResponse before = service.getLayout();
+
+    assertThatThrownBy(() ->
+            service.updateLayout(
+                new UpdateEmailLayoutRequest(htmlLayout, textLayout, before.version())))
+        .isInstanceOf(BusinessRuleException.class)
+        .extracting("code")
+        .isEqualTo(code);
+    assertThat(service.getLayout()).isEqualTo(before);
   }
 
   private String insertTemplate() {

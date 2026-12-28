@@ -518,3 +518,9 @@
 ## 2026-12-28 — R1 (spec A1.3-review-fixes)
 - Result: done. `./mvnw verify` passes (130 backend tests). The new tests failed before the change.
 - What changed: if an email carries a hidden code or link (`OutgoingEmail.hasHiddenValues()`), its failure reason holds only the HTTP status or the recipient counts. Other emails keep SMTP2Go's text.
+
+## 2026-12-28 — R2 (spec A1.3-review-fixes)
+- Result: done. `./mvnw verify` passes (133 backend tests). The new tests failed before the change.
+- What changed: `updateLayout` renders both layouts with a sample body before saving. New code `EMAIL_LAYOUT_BODY_MISSING`. The separate syntax check there was redundant and is gone.
+- Seen in the failing run: the bad layout that was saved broke two unrelated email tests, so the finding was real.
+- Reused: `EmailTemplateRenderer.render`.
