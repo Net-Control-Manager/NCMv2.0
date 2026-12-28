@@ -331,3 +331,14 @@
   - `TASKS.md`: Q4 resolved, follow-up rewritten, and a note to carry "Follow-ups" and open "Needs owner" items into the next sprint's TASKS.md.
   - Committed `REVIEW.md` and `docs/specs/A1-review-fixes.md`, so the review and its spec are on the branch.
 - ⚠️ Owner: after the first green CI run, set A1.1 and A1.2 to done in ROADMAP.md and the A1 spec status to done.
+
+## 2026-12-28 — T0 (sprint A1.3_2026-12-28)
+- Result: done
+- What changed: branch `sprint/A1.3_2026-12-28` from `develop`. New TASKS.md for A1.3, with open "Needs owner" items and "Follow-ups" carried over. A1.3 spec §7: owner decisions, design decisions and acceptance criteria AC1–AC16. ROADMAP: A1.3 in progress; Current Focus spec path fixed (`docs/specs/M.A1/`).
+- Owner decisions from sprint planning (also in spec §7.1):
+  - One global layered package tree under `com.ncm.app`, replacing package-by-feature. ArchUnit feature rules are replaced by layer rules (approved gate change).
+  - The External Service Keys endpoint and page wait for Admin login (A2.7). This sprint builds the backend only.
+  - Keys go in a separate database, `ncm_config`, AES-256-GCM encrypted.
+  - Email via the SMTP2Go HTTP API (`RestClient`) and Mustache templates.
+- Dependency approval: `spring-boot-starter-mustache` (owner, 2026-12-28). No other new dependency is planned.
+- ⚠️ Owner: Q5 (email log retention) and Q6 (attachment size limit) are in TASKS.md "Needs owner". Neither blocks the sprint.

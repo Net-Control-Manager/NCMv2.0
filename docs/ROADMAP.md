@@ -3,7 +3,7 @@
 ## Current Focus
 **Milestone:** M.A1 - Foundation
 **Feature:** A1 - Foundation (A1.3)
-**Spec:** `docs/specs/A1.3-email-service.md`
+**Spec:** `docs/specs/M.A1/A1.3-email-service.md`
 **Sprint Tasks:** `TASKS.md` (needs to be updated during sprint planning)
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
@@ -13,7 +13,7 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 |------|----------------------|-------------|-------|
 | A1.1 | Docker Architecture  | in progress | Built, reviewed and review fixes done (`A1-review-fixes.md`). Set to done after the first green CI run (AC13) |
 | A1.2 | Project Architecture | in progress | Built, reviewed and review fixes done (`A1-review-fixes.md`). Set to done after the first green CI run (AC13) |
-| A1.3 | Email Notifications  | specced     |       |
+| A1.3 | Email Notifications  | in progress | Keys endpoint and page move to A2.7 (owner, 2026-12-28) |
 
 ## M.A2 - Users, Stations, & Auth
 | Code | Feature                 | Status  | Notes |
