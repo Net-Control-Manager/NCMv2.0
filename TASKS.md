@@ -85,25 +85,25 @@ T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./
 
 ### Open ⚠️ owner items so far
 - (Confirmed by the owner, 2026-12-28) The `AC1_servicesNeverReturnModelClasses` rule is narrowed to public classes (T6).
-- An existing server volume needs the README step that adds `ncm_config` (T3).
+- (Solved, 2026-12-28) An existing server volume gets `ncm_config` from the `database-setup` step.
 - Keep a master copy of `NCM_CONFIG_ENCRYPTION_KEY`; rotating it isn't built (T4).
-- Q5 below.
+- Q5 and Q7 below.
 
 ## Needs owner
 - Q2: Real design token values (placeholders until then).
 - After push: confirm CI green (AC13 of A1), then make the CI check required on `main`; then set A1.1/A1.2 to done.
-- Q5: How long should email logs be kept, and should 2FA codes and reset links be masked in them (decide before A2.1)? Until decided, they are kept indefinitely (no deletion code).
+- Q5: Email logs hold full email bodies, so Admins could read 2FA codes and reset links in them. Mask these before logging? Recommended: yes. Decide before the first such email is built (A2.1/A2.2). (Retention is decided: kept forever, `ncm.email-log.retention-days`.)
+- Q7: The External Service Keys page moves to A2.1 (owner, 2026-12-28), but it needs a logged-in Admin, and user accounts and Admins are A2.2. Decide when planning A2.1: how the first Admin logs in, or whether part of A2.2 comes along. The endpoint must never be reachable without Admin login.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
-- A2.7 (or A2.2, once Admins exist): admin REST endpoint and page for External Service Keys, with admin authorization in the service and the "recent 2FA" check on `ExternalServiceKeyService`.
+- A2.1 (owner, 2026-12-28; was A2.7): admin REST endpoint and page for External Service Keys, with admin authorization in the service and the "recent 2FA" check on `ExternalServiceKeyService`.
 - First sprint that can enter the SMTP2Go keys: send one real email with an attachment through SMTP2Go. A1.3 was tested only against a mock server.
 - A2.7: authorization on `EmailTemplateService` and `EmailLogService` when their admin endpoints are added.
-- A2.1: email 2FA codes use `EmailService` (A1.3). Send after the transaction commits: `EmailService` refuses to run inside one. Emails also need the two SMTP2Go keys in the database, and nothing can enter them until the keys endpoint exists.
+- A2.1: email 2FA codes use `EmailService` (A1.3). Send after the transaction commits: `EmailService` refuses to run inside one (decision 0003). Emails also need the two SMTP2Go keys in the database, and nothing can enter them until the keys endpoint exists.
 - First endpoint that returns a `Location` header: set `server.forward-headers-strategy` so links use the public HTTPS address (nginx already sends the headers).
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
-- First entity and repository (M.A2): repeat the `model`/`dao` layer proofs with a real `jakarta.persistence.Entity`, and remove `allowEmptyShould` from the `ArchitectureTest` rules that then have classes.
 - A2.1 (Spring Security): the catch-all in `GlobalExceptionHandler` will also catch Spring Security's `AccessDeniedException` and `AuthenticationException` and return 500. Let them through to Spring Security (or map them to 403/401 with codes), with a test for each.
 - First feature that stores a location: add `hibernate-spatial`.
 - First request body: add `spring-boot-starter-validation`.
@@ -115,7 +115,7 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - JDK update: the build prints JDK warnings from Lombok (`sun.misc.Unsafe`) and the Byte Buddy test agent. They're harmless on Java 25 but may break the build on a later JDK.
 - Each review: check what ArchUnit can't. `@Setter` is used only on entities, and `@Builder` is never used on entities.
 - Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
-- Production deployment: `docker-compose.prod.yml` has only been checked for valid configuration; it has never been run.
+- Production deployment: `docker-compose.prod.yml` was rehearsed locally with a self-signed certificate (2026-12-28). It has never run on the server with a real domain and certificate.
 
 ## Blocked
 - (none)

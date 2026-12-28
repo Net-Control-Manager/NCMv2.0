@@ -476,3 +476,18 @@
   - A server with an existing database volume needs the README step that adds `ncm_config` before this sprint is deployed (T3).
   - Keep a master copy of `NCM_CONFIG_ENCRYPTION_KEY`; rotating it isn't built (T4).
   - ROADMAP "Current Focus" still names A1.3. Set the next feature at sprint planning.
+
+## 2026-12-28 — Owner follow-ups after A1.3
+- Result: done. `./mvnw verify` passes (125 backend tests, 6 frontend tests).
+- Layer proof with a real entity and repository (open follow-up from A1, now closed): a throwaway controller holding `EmailLog` and `EmailLogRepository`, and a throwaway `@Scheduled` method in `service`, made `ArchitectureTest` fail on each. Both removed, not committed.
+- Owner decisions: email logs are kept forever, with a developer setting to change that; the External Service Keys page is built in A2.1; `docker compose down -v` approved for this one test.
+- Email transaction rule: documented in decision 0003 (with the pattern to follow), ARCHITECTURE §4.8 and CLAUDE.md. Checked: `afterCommit` callbacks are refused too.
+- Email log retention (AC17): `ncm.email-log.retention-days`, 0 = forever. `EmailLogTask` runs nightly at 03:00 and calls `EmailLogService.deleteExpiredEmailLogs`. This is the first scheduled job, so `allowEmptyShould` is gone from the task rule in `ArchitectureTest`.
+- Deployment: a new one-off Compose service, `database-setup`, runs the init scripts before `migrate` on every start. It replaces the manual README step for older volumes. It holds the Postgres superuser password, runs only on the internal network, and exits.
+- Rehearsals:
+  - Upgrade, in a separate Compose project with the production settings and a self-signed certificate: a volume without `ncm_config` was upgraded by the normal deploy command. The backend was healthy, HTTPS and HSTS answered, and logs were JSON.
+  - A wrong superuser password makes `database-setup` exit 2; `migrate` and `backend` wait for it to succeed.
+  - Dev stack from an empty volume (`docker compose down -v`; the database held no user data): healthy, and `npm run e2e` passed 5 tests.
+- Not done: Let's Encrypt (certificate, renewal, key readable by nginx). It needs the domain name (P8).
+- ⚠️ Owner: Q5 (mask codes and links in the email log) and Q7 (Admin login for the keys page) in TASKS.md.
+- Next: plan A2.1, with a new TASKS.md that carries over "Needs owner" and "Follow-ups". Set ROADMAP "Current Focus" to it.

@@ -160,6 +160,7 @@ Allowed, restricted to this list:
 ### 4.8 Transactions
 - `@Transactional` only on service methods. Read-only methods use `@Transactional(readOnly = true)`.
 - Concurrent edits to the same Net/NetEntry are protected by optimistic locking (`@Version`); a conflict returns HTTP 409.
+- Emails are never sent inside a transaction. `EmailService` refuses to run in one: commit first, then send, from a service method without `@Transactional`. See decision 0003 for the pattern to follow.
 
 ---
 
@@ -342,7 +343,7 @@ Every acceptance criterion in a spec maps to at least one test, named after it.
 
 ## 12. Docker, environments, operations
 
-- Every runtime piece is its own container: `postgres` (PostgreSQL 18 + PostGIS), `backend` (Spring Boot), `migrate` (one-off: `DatabaseMigration` applies the migrations of `ncm` and `ncm_config` without starting the app, then exits; see §6), `nginx` (serves the React build, proxies `/api` and `/ws` to backend). All on one domain.
+- Every runtime piece is its own container: `postgres` (PostgreSQL 18 + PostGIS), `backend` (Spring Boot), `database-setup` (one-off, before `migrate`: creates missing databases, roles and grants, so older volumes are upgraded on every deployment; it uses the Postgres superuser password), `migrate` (one-off: `DatabaseMigration` applies the migrations of `ncm` and `ncm_config` without starting the app, then exits; see §6), `nginx` (serves the React build, proxies `/api` and `/ws` to backend). All on one domain.
 - Containers talk over a Docker network by service name; only nginx exposes ports to the host.
 - Postgres data lives in a named volume. Backups: scheduled `pg_dump` to a location outside the container (schedule and destination to be defined in ops docs).
 - `docker-compose.yml` for local dev; `docker-compose.prod.yml` for the Ubuntu server. Nothing may depend on Ubuntu specifics, so a move to AWS (e.g. ECS + RDS) only changes deployment config.

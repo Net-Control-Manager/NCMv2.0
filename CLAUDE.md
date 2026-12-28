@@ -48,6 +48,7 @@ Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:
 - Controllers and tasks call services only; only services call `dao` and use `model` (ARCHITECTURE §4.4).
 - Every state-changing action on a net writes a **timeline entry** and publishes a **NetEventPublisher** event, in the service.
 - `NetTimelineEntry` is append-only. Never write code that updates or deletes it.
+- Never call `EmailService` inside a transaction: it throws. Commit first, then send, as shown in `docs/decisions/0003-emails-are-sent-outside-transactions.md`. Never change its `@Transactional(propagation = NEVER)` to get around this.
 - Schema changes only through a **new** Flyway migration. Never edit an existing one.
 - Lombok: only the annotations allowed in ARCHITECTURE §4.7. Never `@Data`.
 - Errors: throw domain exceptions from `app.exception`. Never catch-and-ignore.
