@@ -6,7 +6,7 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 
 - [x] **T0. Sprint setup.** Branch, this file, spec §7 (owner decisions + acceptance criteria), PROGRESS entry with the dependency approval.
 
-- [ ] **T1. Global layered package tree.** Move `system/*` into `com.ncm.app.controller`, `app.service` and `app.dto`, and `common/*` into `app.exception`. Tests move with them. Rewrite `ArchitectureTest` as layer rules (owner-approved gate change): controller → service, dto; service → dao, model, dto, util, exception; dao → model; task → service; public service methods never return `model` types; `exception` depends on no other layer. Keep the field-injection, `@SuperBuilder` and DTO-record rules. Prove each new rule. Update ARCHITECTURE §3.3, §4.1, §4.2, §4.4, §5.6 and CLAUDE.md. Regenerated API client must be unchanged. *(Spec §3.1; AC1)*
+- [x] **T1. Global layered package tree.** Move `system/*` into `com.ncm.app.controller`, `app.service` and `app.dto`, and `common/*` into `app.exception`. Tests move with them. Rewrite `ArchitectureTest` as layer rules (owner-approved gate change): controller → service, dto; service → dao, model, dto, util, exception; dao → model; task → service; public service methods never return `model` types; `exception` depends on no other layer. Keep the field-injection, `@SuperBuilder` and DTO-record rules. Prove each new rule. Update ARCHITECTURE §3.3, §4.1, §4.2, §4.4, §5.6 and CLAUDE.md. Regenerated API client must be unchanged. *(Spec §3.1; AC1)*
 
 - [ ] **T2. Migration-only entry point (decision 0002, option C).** `app.config.DatabaseMigration`: a plain `main` that runs Flyway's Java API and exits, without Spring. The `migrate` service (dev and prod Compose) starts it through `PropertiesLauncher -Dloader.main=…`. `IntegrationTest` migrates through the same class. Mark decision 0002 as built. *(AC2)*
 
@@ -38,7 +38,7 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - A2.1: email 2FA codes use `EmailService` (A1.3).
 - First endpoint that returns a `Location` header: set `server.forward-headers-strategy` so links use the public HTTPS address (nginx already sends the headers).
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
-- First entity and repository (M.A2): repeat the entity-isolation proof with the real `jakarta.persistence.Entity`.
+- First entity and repository (M.A2): repeat the `model`/`dao` layer proofs with a real `jakarta.persistence.Entity`, and remove `allowEmptyShould` from the `ArchitectureTest` rules that then have classes.
 - A2.1 (Spring Security): the catch-all in `GlobalExceptionHandler` will also catch Spring Security's `AccessDeniedException` and `AuthenticationException` and return 500. Let them through to Spring Security (or map them to 403/401 with codes), with a test for each.
 - First feature that stores a location: add `hibernate-spatial`.
 - First request body: add `spring-boot-starter-validation`.
@@ -48,7 +48,7 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - Node update: the version is set in three places: `frontend/pom.xml`, `.github/workflows/ci.yml` and `docker/frontend.Dockerfile`. Dependabot updates only the Dockerfile, so update the other two by hand in the same PR.
 - Lombok update: check the jar's `flagUsage` keys for new annotations, and ban any that aren't on the ARCHITECTURE §4.7 allowed list in `backend/lombok.config` (R7).
 - JDK update: the build prints JDK warnings from Lombok (`sun.misc.Unsafe`) and the Byte Buddy test agent. They're harmless on Java 25 but may break the build on a later JDK.
-- Each review: check what ArchUnit can't. Entities and repositories are package-private, `@Setter` is used only on entities, and `@Builder` is never used on entities.
+- Each review: check what ArchUnit can't. `@Setter` is used only on entities, and `@Builder` is never used on entities.
 - Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
 - Production deployment: `docker-compose.prod.yml` has only been checked for valid configuration; it has never been run.
 

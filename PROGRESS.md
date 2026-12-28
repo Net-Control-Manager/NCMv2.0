@@ -342,3 +342,10 @@
   - Email via the SMTP2Go HTTP API (`RestClient`) and Mustache templates.
 - Dependency approval: `spring-boot-starter-mustache` (owner, 2026-12-28). No other new dependency is planned.
 - ⚠️ Owner: Q5 (email log retention) and Q6 (attachment size limit) are in TASKS.md "Needs owner". Neither blocks the sprint.
+
+## 2026-12-28 — T1
+- Result: done. `./mvnw verify` passes (48 backend tests, plus the frontend checks). The regenerated API client is unchanged (`git status frontend/` is clean).
+- What changed: `system/*` moved to `com.ncm.app.controller`, `app.service` and `app.dto`; `common/*` to `app.exception`; tests moved with them. `NcmApplication` stays in `com.ncm` so component scanning still covers everything. `ArchitectureTest` rewritten as layer rules (owner-approved gate change). The feature-boundary rules (feature cycles, own-feature services, repositories and entities inside their feature, `common` depends on no feature) are replaced by `AC1_layersDependOnlyOnAllowedLayers` and the placement rules. Kept unchanged: `AC2_controllersDoNotDependOnRepositories`, `AC3_noFieldInjection`, `noAutowiredMethods`, DTO records, `noLombokSuperBuilder`. ARCHITECTURE §3.4, §4.1, §4.2 (Task row), §4.4, §4.6, §5.3, §5.6, §7, §12 and CLAUDE.md Backend rules updated (owner approved in sprint planning). TASKS follow-ups that assumed package-by-feature are reworded.
+- Reused: the existing ArchUnit rules and their style.
+- Proof (one run with eight throwaway classes, all deleted, none committed): `ArchitectureTest` failed 9 of 14 rules, and each named the throwaway class: layers (a controller holding a `dao` and a `model` field), util/exception depending on `service`, a class in `com.ncm.proof`, a `@RestController` in `service`, a `@Service` in `exception`, an `@Entity` in `dto`, a `@Scheduled` method in `service`, a service returning `List<ProofModel>`, and AC2 (controller → `ProofRepository`).
+- Note: the `dao`, `model` and `task` placement rules have `allowEmptyShould(true)` until those layers have classes (T3/T4 remove it where classes appear).

@@ -1,6 +1,7 @@
-package com.ncm.system;
+package com.ncm.app.controller;
 
-import com.ncm.system.dto.SystemInfoResponse;
+import com.ncm.app.dto.SystemInfoResponse;
+import com.ncm.app.service.SystemInfoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

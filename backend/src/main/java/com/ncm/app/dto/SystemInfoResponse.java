@@ -1,4 +1,4 @@
-package com.ncm.system.dto;
+package com.ncm.app.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

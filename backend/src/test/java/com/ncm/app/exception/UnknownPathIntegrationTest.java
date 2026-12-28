@@ -1,4 +1,4 @@
-package com.ncm.common;
+package com.ncm.app.exception;
 
 import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;

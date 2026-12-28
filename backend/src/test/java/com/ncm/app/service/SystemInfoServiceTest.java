@@ -1,8 +1,8 @@
-package com.ncm.system;
+package com.ncm.app.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ncm.system.dto.SystemInfoResponse;
+import com.ncm.app.dto.SystemInfoResponse;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.info.BuildProperties;

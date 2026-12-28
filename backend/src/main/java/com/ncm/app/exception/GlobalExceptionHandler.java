@@ -1,4 +1,4 @@
-package com.ncm.common;
+package com.ncm.app.exception;
 
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;

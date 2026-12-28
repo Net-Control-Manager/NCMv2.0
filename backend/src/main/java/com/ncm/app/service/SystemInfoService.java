@@ -1,6 +1,6 @@
-package com.ncm.system;
+package com.ncm.app.service;
 
-import com.ncm.system.dto.SystemInfoResponse;
+import com.ncm.app.dto.SystemInfoResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Service;

@@ -1,4 +1,4 @@
-package com.ncm.common;
+package com.ncm.app.exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;

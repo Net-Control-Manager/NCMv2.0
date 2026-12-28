@@ -74,7 +74,7 @@ These rules matter more than speed. Code that works but breaks them is not done.
 
 ### 3.4 No duplication
 - Before writing any helper, mapper, validator, query, component or hook, **search the codebase for an existing one** and reuse or extend it.
-- Logic appearing twice gets extracted on the second occurrence, into the feature that owns it, or into `common/` only if used by 2+ features.
+- Logic appearing twice gets extracted on the second occurrence, into the layer it belongs to: a service, a mapper, or `util/` for a pure function.
 - PMD CPD runs in the build and fails on duplicated blocks.
 
 ### 3.5 Comments
@@ -89,38 +89,29 @@ These rules matter more than speed. Code that works but breaks them is not done.
 
 ## 4. Backend architecture
 
-### 4.1 Package by feature
+### 4.1 One layered package tree (owner decision, spec A1.3 §3.1)
+All backend code lives under `com.ncm.app`, one package per layer. Only `NcmApplication` stays in `com.ncm`.
 ```
-com.ncm
-├── common/          cross-feature: exceptions, error handling, base config, shared value types
-├── security/        Spring Security config, User auth, station-cookie auth
-├── realtime/        WebSocket config, NetEventPublisher
-├── net/             Net, NetType, subnets
-├── netentry/        check-in, NetEntry status/role/location
-├── timeline/        NetTimelineEntry
-├── station/
-├── user/
-├── group/           Group, templates, preambles, closings
-├── poi/             SystemPOI, GroupPOI, NetPOI
-└── …                one package per feature area
+com.ncm.app
+├── controller/   REST controllers (thin, §4.3)
+├── service/      business logic, transactions, events, timeline entries; MapStruct mappers
+├── dao/          data access: Spring Data repositories and plain-JDBC access classes
+├── model/        domain model: JPA entities and their enums
+├── dto/          records passed between the API and services (XxxRequest, XxxResponse, …)
+├── task/         @Scheduled jobs
+├── util/         small reusable functions with no Spring beans and no state (e.g. a text formatter)
+├── config/       Spring configuration and @ConfigurationProperties
+└── exception/    domain exceptions and GlobalExceptionHandler
 ```
-Inside each feature package:
-```
-net/
-├── NetController.java          REST endpoints
-├── NetLifecycleService.java    business logic (split by responsibility)
-├── NetRepository.java
-├── Net.java                    JPA entity
-├── NetMapper.java              MapStruct mapper
-└── dto/  CreateNetRequest.java, NetResponse.java, …
-```
+A layer gets topic subpackages when it grows, named in glossary terms: `service/email/`, `dao/net/`, `model/net/`. Classes are named for what they do (`NetLifecycleService`, `NetRepository`, `Net`, `NetMapper`, `CreateNetRequest`). `util` is allowed as a package name only, never in a class or method name.
 
 ### 4.2 Layer responsibilities
 | Layer | Does | Never |
 |---|---|---|
 | **Controller** | Map HTTP ↔ DTO, trigger `@Valid` validation, call **one** service method, return response with correct status | Business logic, `if` on business state, loops over data, calling repositories, calling multiple services, building entities, try/catch |
 | **Service** | Business rules, transactions, orchestration, publishing events, writing timeline entries | HTTP concerns (`HttpServletRequest`, `ResponseEntity`, status codes), returning entities to controllers |
-| **Repository** | Data access | Business logic |
+| **Task** | Start a scheduled job by calling **one** service method | Business logic, repositories |
+| **Repository / DAO** | Data access | Business logic |
 | **Entity** | State + small invariant-protecting methods (e.g. `netEntry.checkOut(time)`) | Depend on DTOs, services or web classes |
 | **Mapper** | Entity ↔ DTO conversion | Business logic, repository calls |
 
@@ -136,11 +127,12 @@ public ResponseEntity<NetResponse> createNet(@Valid @RequestBody CreateNetReques
 One service call, no branching. Controller methods are ≤ 5 lines of body.
 
 ### 4.4 Dependency rules (enforced by ArchUnit in `ArchitectureTest`)
-- Controllers depend only on their own feature's services and DTOs.
-- Services may call other features' **services**, never other features' repositories or entities.
-- Entities and repositories are package-private where possible; nothing outside a feature touches its entities.
-- No cycles between feature packages.
-- `common` depends on no feature package.
+- `controller` → `service`, `dto`. `task` → `service`, `dto`. Nothing depends on `controller` or `task`.
+- `service` → `dao`, `model`, `dto`, `config`. Services may call other services.
+- `dao` → `model`, `config`. Only services use `dao`.
+- `model` is used only by `service` and `dao`. Public service methods never return `model` types, not even inside a `List` or `Optional`.
+- `util` and `exception` may be used by every layer, and depend on no other layer.
+- Controllers live in `controller`, `@Service` classes in `service`, repositories in `dao`, entities in `model`, `@Scheduled` methods in `task`. Every class is in one of the layer packages.
 - ArchUnit tests must never be weakened, skipped or deleted.
 
 ### 4.5 Dependency injection
@@ -149,7 +141,7 @@ One service call, no branching. Controller methods are ≤ 5 lines of body.
 ### 4.6 DTOs
 - Java `record`s. Requests named `XxxRequest` (with Bean Validation annotations); responses `XxxResponse`.
 - Entities are never serialized to JSON and never leave the service layer.
-- Mapping via MapStruct mappers, one per feature. No hand-written field-by-field mapping.
+- Mapping via MapStruct mappers in `app.service`, one per domain object (e.g. `NetMapper`). No hand-written field-by-field mapping.
 
 ### 4.7 Lombok
 Allowed, restricted to this list:
@@ -193,7 +185,7 @@ Allowed, restricted to this list:
 | Business rule violation | — | 422 |
 
 ### 5.3 Errors
-- All errors use **RFC 9457 Problem Details** (`ProblemDetail`), produced only by `common.GlobalExceptionHandler`.
+- All errors use **RFC 9457 Problem Details** (`ProblemDetail`), produced only by `app.exception.GlobalExceptionHandler`.
 - Include a stable machine-readable `code` property (e.g. `CALLSIGN_ALREADY_IN_NET`) the frontend can switch on.
 - Unexpected errors return a generic 500 with an `errorId` property. The same ID is logged, so a user's report can be matched to the log (§8). A version conflict (`OptimisticLockingFailureException`) returns 409 with code `CONFLICT` and a fixed message, never the exception's own.
 
@@ -207,7 +199,7 @@ Allowed, restricted to this list:
 - The generated client in `frontend/src/api/` is committed, because the Docker build uses it. CI fails if it differs from a freshly generated one, and the frontend build fails if the OpenAPI document is missing.
 
 ### 5.6 Domain exceptions
-`common` defines: `NotFoundException`, `PermissionDeniedException`, `BusinessRuleException(code, message)`, `ConflictException`. Services throw these; only the global handler converts them to HTTP.
+`app.exception` defines: `NotFoundException`, `PermissionDeniedException`, `BusinessRuleException(code, message)`, `ConflictException`. Services throw these; only the global handler converts them to HTTP.
 
 ---
 
@@ -229,7 +221,7 @@ Allowed, restricted to this list:
 ## 7. Real-time
 
 - STOMP over WebSocket at `/ws`, using Spring's in-memory simple broker. Single application instance.
-- All events go through the `NetEventPublisher` interface (in `realtime/`). Services call it; nothing else touches the messaging template directly. (This allows swapping to Redis/RabbitMQ later by changing one class.)
+- All events go through the `NetEventPublisher` interface (in `app.service.realtime`). Services call it; nothing else touches the messaging template directly. (This allows swapping to Redis/RabbitMQ later by changing one class.)
 - Topic per net: `/topic/nets/{netId}`. Events are small typed messages (`{type, netId, payload}`) describing what changed.
 - **Every state-changing action on a net** (1) writes a timeline entry and (2) publishes an event — both in the service method, in the same transaction scope.
 - Future constraint: a second instance may be added for high availability. Don't block it (no in-memory state that must be shared between users, other than via the publisher interface and cache).
@@ -358,7 +350,7 @@ Every acceptance criterion in a spec maps to at least one test, named after it.
 - nginx forwards WebSocket upgrades on `/ws` (passes `Upgrade`/`Connection` headers) with timeouts long enough for idle console connections.
 - Built frontend assets use hashed filenames and long-lived cache headers; `index.html` is never cached.
 - Health: Spring Boot Actuator `/actuator/health` (only health exposed publicly).
-- Scheduled jobs (FCC sync, weather polling): `@Scheduled`, in the owning feature's package. They and any startup work must never run in the `migrate` step (decision 0002).
+- Scheduled jobs (FCC sync, weather polling): `@Scheduled` methods in `app.task`, each calling one service method. They and any startup work must never run in the `migrate` step (decision 0002).
 - Caching: Caffeine for external lookups (FCC, NWS, APRS). No distributed cache.
 
 ---

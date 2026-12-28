@@ -38,19 +38,19 @@ Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:
 **Clean code**
 - Simplest code that meets the spec. No code for future features, no "just in case" options.
 - Every method does **one thing**. ≤ 20 lines preferred, 40 max. Use guard clauses, not deep nesting.
-- Names use glossary terms and say what the thing does. No `process`, `handle`, `data`, `util`, `manager`.
+- Names use glossary terms and say what the thing does. No `process`, `handle`, `data`, `util`, `manager` in class or method names (`util` is allowed only as the package name).
 - **Search before you create.** Before writing a helper, mapper, query, component, hook or CSS class, look for an existing one and reuse it.
 - No dead code, commented-out code, TODOs without a TASKS.md entry, or unused anything.
 
 **Backend**
-- Package by feature. Controllers are **thin**: validate, call ONE service method, return. No logic, no branching, no repositories.
+- One layered package tree under `com.ncm.app` (controller, service, dao, model, dto, task, util, config, exception; ARCHITECTURE §4.1). Controllers are **thin**: validate, call ONE service method, return. No logic, no branching, no repositories.
 - Services hold business logic and `@Transactional`. They return DTOs (records), never entities.
-- Services may call other features' **services**, never their repositories or entities.
+- Controllers and tasks call services only; only services call `dao` and use `model` (ARCHITECTURE §4.4).
 - Every state-changing action on a net writes a **timeline entry** and publishes a **NetEventPublisher** event, in the service.
 - `NetTimelineEntry` is append-only. Never write code that updates or deletes it.
 - Schema changes only through a **new** Flyway migration. Never edit an existing one.
 - Lombok: only the annotations allowed in ARCHITECTURE §4.7. Never `@Data`.
-- Errors: throw domain exceptions from `common`. Never catch-and-ignore.
+- Errors: throw domain exceptions from `app.exception`. Never catch-and-ignore.
 
 **Frontend**
 - Server data lives only in TanStack Query. Never copy it into component or Zustand state.
