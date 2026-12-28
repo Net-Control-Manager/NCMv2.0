@@ -8,6 +8,10 @@ spring:
   flyway:
     # The running app never migrates: the migrate step runs DatabaseMigration (decision 0002).
     enabled: false
+  mustache:
+    # Mustache renders emails only (spec A1.3), never web pages.
+    enabled: false
+    check-template-location: false
   jpa:
     open-in-view: false
     hibernate:

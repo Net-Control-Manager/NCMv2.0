@@ -389,3 +389,22 @@
 - AC5 proof on the real image: `docker compose run backend` with the placeholder key exited 1 with "NCM_CONFIG_ENCRYPTION_KEY must be 32 random bytes, base64-encoded", and the log never contained the placeholder.
 - Reused: `ConfigDatabase` (T3), `BusinessRuleException`, the `IntegrationTest` base.
 - ⚠️ Owner: the encryption key needs a master copy in your password manager. If it is lost, the stored keys can't be decrypted and must be entered again. Rotating it isn't built; record it as a future task if you want it.
+
+## 2026-12-28 — T5
+- Result: done. `./mvnw verify` passes (91 backend tests).
+- What changed:
+  - `spring-boot-starter-mustache` (jmustache 1.16, owner approved). Its MVC view resolver is off (`spring.mustache.enabled: false`).
+  - `ncm` V3: `email_template` and `email_layout` (one row, `CHECK (id = 1)`), with the accessible layout seeded: `lang`, `role="presentation"` tables, 600px column, inline styles, system fonts, high-contrast colours, and a plain-text layout.
+  - Entities `EmailTemplate` and `EmailLayout` (`app.model.email`), Spring Data repositories (`app.dao.email`), DTOs (`app.dto.email`), MapStruct `EmailTemplateMapper`.
+  - `EmailTemplateRenderer`: HTML values are escaped, text and subject are not, and the subject is forced onto one line.
+  - `EmailTemplateService`: `listTemplates`, `getTemplate`, `updateTemplate`, `getLayout`, `updateLayout`, `renderTemplate`, `previewTemplateDraft`.
+  - `ArchitectureTest`: `allowEmptyShould` removed from the entity rule. Only the task rule keeps it.
+- Decisions (go into spec §7 in T9):
+  - Values are looked up through a map-only collector (jmustache `BasicCollector`), not jmustache's default reflection. Otherwise an Admin-edited template could call Java methods on the values, e.g. `{{callsign.class.name}}`. A test proves it can't.
+  - The layout wraps the rendered body through `{{{body}}}` instead of a Mustache partial. It's simpler, and the compiler has no template loader, so templates can't include anything.
+  - A missing value or broken syntax is a `BusinessRuleException` (`EMAIL_TEMPLATE_VALUE_MISSING`, `EMAIL_TEMPLATE_INVALID`). Edits are checked before they are saved.
+  - Optimistic locking compares the version the Admin edited with the current one and returns 409 (`ConflictException`). `@Version` also covers concurrent transactions.
+  - `DatabaseMigration` turns off Flyway placeholder replacement: the seeded layout's `${{{body}}}` was read as a Flyway placeholder. We use no Flyway placeholders.
+- Tests: `EmailTemplateRendererTest` (AC8 escaping, map-only lookup, nested lists; AC9 layout wrap; one-line subject; missing value; invalid syntax). `EmailTemplateServiceIntegrationTest` (AC9 seeded layout; AC8 draft preview, saved edit, stale version → conflict, unparseable edit refused, layout locking; list order; unknown template → not found). A test-only repeatable migration adds `test-greeting`.
+- Reused: `NotFoundException`, `ConflictException`, `BusinessRuleException`, the MapStruct setup from A1.
+- No REST endpoints yet, so the API client is unchanged.

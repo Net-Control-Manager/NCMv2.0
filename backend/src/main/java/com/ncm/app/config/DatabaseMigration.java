@@ -44,6 +44,8 @@ public final class DatabaseMigration {
         .dataSource(url, database.migrator(), migratorPassword)
         .defaultSchema(database.schema())
         .locations(withExtra(database.migrations(), extraLocations))
+        // Email template migrations hold Mustache, which Flyway would mistake for its placeholders.
+        .placeholderReplacement(false)
         .load();
   }
 

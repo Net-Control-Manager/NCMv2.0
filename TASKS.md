@@ -14,7 +14,7 @@ Do tasks in order. One task = one commit (`A1.3: <what changed>`). Done = `./mvn
 
 - [x] **T4. Encrypted External Service Keys.** `KeyEncryption` (JDK AES-256-GCM, random 12-byte nonce, key name as associated data), key from `NCM_CONFIG_ENCRYPTION_KEY` (32 bytes, base64); startup fails if missing or invalid. Tables `external_service_key` and append-only `external_service_key_change`. `ExternalServiceKeyService`: `updateKey`, `requireKeyValue` (`EXTERNAL_SERVICE_KEY_MISSING`), `listKeyStatuses` (never the value). Key names are an enum. Values held in a masked `SecretValue`. *(Spec §3.2; AC4–AC7)*
 
-- [ ] **T5. Email templates (Mustache).** Add `spring-boot-starter-mustache` (owner approved 2026-12-28). Migration: `email_template` + seeded accessible layout. `EmailTemplateRenderer` (escaped values, layout partial from the DB). `EmailTemplateService`: `listTemplates`, `getTemplate`, `updateTemplate` (409 on version conflict), `previewTemplate`. *(Spec §3.3 constraints, deliverable 1; AC8, AC9)*
+- [x] **T5. Email templates (Mustache).** Add `spring-boot-starter-mustache` (owner approved 2026-12-28). Migration: `email_template` + seeded accessible layout. `EmailTemplateRenderer` (escaped values, layout partial from the DB). `EmailTemplateService`: `listTemplates`, `getTemplate`, `updateTemplate` (409 on version conflict), `previewTemplate`. *(Spec §3.3 constraints, deliverable 1; AC8, AC9)*
 
 - [ ] **T6. Email log.** Migration: `email_log`. `EmailLogService`: `recordPending`, `markSent`, `markFailed` (short transactions), paginated `searchEmailLogs` (recipient, status, template, date range, batch ID). Syslog lines carry IDs only. *(Spec deliverable 2; AC10, AC11)*
 

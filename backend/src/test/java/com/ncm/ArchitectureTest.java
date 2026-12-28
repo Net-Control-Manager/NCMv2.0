@@ -136,7 +136,6 @@ class ArchitectureTest {
           .areAnnotatedWith("jakarta.persistence.Entity")
           .should()
           .resideInAPackage(MODEL)
-          .allowEmptyShould(true)
           .because("domain model classes live in app.model (ARCHITECTURE §4.1)");
 
   @ArchTest
