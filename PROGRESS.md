@@ -908,3 +908,18 @@
   - Additions such as `name+1@gmail.com` are different addresses for NCM, so each has its own limit, although they reach one inbox. NCM can't know every provider's rules. nginx's limit per internet address still applies.
   - The text of the error is mine. Please look at it.
 - Reused: the one-statement counting of `LoginAttemptRepository`, `Sha256`, `EmailAddresses`, `BackgroundEmailService`, the nightly job pattern, `ProblemMessage`.
+
+## 2026-12-28 — T19c (sprint A2.1 + A2.2)
+- Result: done (A2.2 AC26, new). `./mvnw verify` green: 656 backend tests + 1 skipped (`RealEmailTest`), 180 frontend tests. Docker stack rebuilt and healthy. `npm run e2e` 8 passed, `npm run e2e:setup` 11 passed.
+- Owner decisions (approved 2026-12-28): the record of Admin actions, its rule in ARCHITECTURE §8, and how an Admin will help a User who lost both the app and the recovery codes. The last one is built in A2.7 and must be there before NCM goes public. The question is gone from "Needs owner".
+- What changed: every state-changing Admin action is saved with the Admin who did it, in the same transaction (V17, `AdminActionService`). This answers the remarks of T18 and T19 that NCM keeps no such record. The full list of what is and isn't recorded, with reasons, is in spec A2.2 §6.
+- External Service Key changes keep their existing audit table, because it is in the other database and already meets AC26.
+- Proved, each by breaking the code: a new Admin endpoint without a record and a removed record both failed `AdminActionRecordTest`. With the record in a transaction of its own, a refused setup left a record behind, and two tests failed. All of it is back.
+- Changed tests: three test classes that call the stored half of an Admin action directly now say which Admin does it. `FirstAdminServiceIntegrationTest` passes one more service. No check was removed.
+- Limits of `AdminActionRecordTest`: it looks at endpoints, and only at whether some record is written, not whether it is the right kind. The integration tests check kind and Admin for each action. The first Admin and recovery codes don't come from such an endpoint and have their own tests.
+- Checked on the real stack: in the database of `npm run e2e:setup`, each Admin action of the browser tests had its record (first Admin, setup, invitation, email change, removal, recovery codes). Suspending, unsuspending and restoring Users and revoking tokens were checked only in integration tests.
+- Actions from before V17 have no record, including the creation of the development system's first Admin.
+- ⚠️ Owner, nothing blocks:
+  - A revoked station token is recorded by its ID. The token is deleted, so nobody can see later which callsign it had. If you want that, the record would have to hold the callsign.
+  - The app can't change or delete a record. Someone with the database's own administrator password still can.
+- Reused: the append-only pattern of `external_service_key_change`, `AccountSessions`, the pattern of `EndpointProtectionTest`, `TestLogin`.

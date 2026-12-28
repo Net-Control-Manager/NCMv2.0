@@ -4,7 +4,9 @@ import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.account.UserAccountRepository;
 import com.ncm.app.dto.SecondStepMethod;
+import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.model.account.UserAccount;
+import com.ncm.app.service.adminaction.AdminActionService;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ public class TwoFactorService {
   private final TotpService totpService;
   private final RecoveryCodeService recoveryCodeService;
   private final UserAccountRepository userAccountRepository;
+  private final AdminActionService adminActionService;
 
   @Transactional(readOnly = true)
   public boolean isOn(AccountName account) {
@@ -71,12 +74,16 @@ public class TwoFactorService {
     return isRight;
   }
 
-  /** Uses up a recovery code. A right one ends {@link #mustUseApp}. */
+  /**
+   * Uses up a recovery code. A right one ends {@link #mustUseApp}. An Admin's is recorded (AC26),
+   * because it changes the codes that are left and may mean that the app is lost.
+   */
   @Transactional
   public boolean useRecoveryCode(AccountName account, String code) {
     boolean isRight = recoveryCodeService.useCode(account, code);
     if (isRight) {
       stopRequiringApp(account);
+      recordIfAdmin(account);
     }
     return isRight;
   }
@@ -93,6 +100,12 @@ public class TwoFactorService {
       methods.add(SecondStepMethod.EMAIL);
     }
     return methods;
+  }
+
+  private void recordIfAdmin(AccountName account) {
+    if (account.kind() == AccountKind.ADMIN) {
+      adminActionService.recordOwnAction(AdminActionKind.ADMIN_RECOVERY_CODE_USED, account);
+    }
   }
 
   private void stopRequiringApp(AccountName account) {

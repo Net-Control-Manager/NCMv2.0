@@ -1,6 +1,7 @@
 package com.ncm.app.config.security;
 
 import static com.ncm.CsrfToken.csrfToken;
+import static com.ncm.TestAdminActions.by;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ncm.AuthenticatorApp;
 import com.ncm.IntegrationTest;
+import com.ncm.TestAdminActions;
 import com.ncm.TestLogin;
 import com.ncm.app.service.login.TotpService;
 import jakarta.servlet.http.Cookie;
@@ -38,6 +40,7 @@ class SecondFactorIntegrationTest extends IntegrationTest {
   private final MockMvc mockMvc;
   private final TestLogin testLogin;
   private final TotpService totpService;
+  private final TestAdminActions testAdminActions;
   private final JdbcTemplate jdbcTemplate;
 
   private AuthenticatorApp app;
@@ -45,10 +48,15 @@ class SecondFactorIntegrationTest extends IntegrationTest {
 
   @Autowired
   SecondFactorIntegrationTest(
-      MockMvc mockMvc, TestLogin testLogin, TotpService totpService, JdbcTemplate jdbcTemplate) {
+      MockMvc mockMvc,
+      TestLogin testLogin,
+      TotpService totpService,
+      TestAdminActions testAdminActions,
+      JdbcTemplate jdbcTemplate) {
     this.mockMvc = mockMvc;
     this.testLogin = testLogin;
     this.totpService = totpService;
+    this.testAdminActions = testAdminActions;
     this.jdbcTemplate = jdbcTemplate;
   }
 
@@ -76,6 +84,17 @@ class SecondFactorIntegrationTest extends IntegrationTest {
     Cookie cookie = enterRightCode(testLogin.signIn(admin), "TOTP", app.nextCode());
 
     openAdminPath(cookie).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void A22_AC26_anAdminsRecoveryCodeIsRecordedOnlyWhenItWorks() throws Exception {
+    String code = recoveryCodes.getFirst();
+
+    enterRightCode(testLogin.signIn(admin), "RECOVERY_CODE", code);
+    assertCodeRefused(testLogin.signIn(admin), "RECOVERY_CODE", code, "CODE_WRONG");
+
+    assertThat(testAdminActions.on(admin.id()))
+        .containsExactly(by(admin, "ADMIN_RECOVERY_CODE_USED"));
   }
 
   @Test

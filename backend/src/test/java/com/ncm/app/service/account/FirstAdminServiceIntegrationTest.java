@@ -8,10 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ncm.IntegrationTest;
 import com.ncm.LeakedPasswordStub;
+import com.ncm.TestAdminActions;
 import com.ncm.TestAdmins;
 import com.ncm.app.config.security.FirstAdminSettings;
 import com.ncm.app.dao.account.AdminAccountRepository;
 import com.ncm.app.service.login.NewPasswordService;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +34,8 @@ class FirstAdminServiceIntegrationTest extends IntegrationTest {
   private final MockMvc mockMvc;
   private final TestAdmins testAdmins;
   private final AdminAccountRepository adminAccountRepository;
+  private final AdminAccountService adminAccountService;
+  private final TestAdminActions testAdminActions;
   private final NewPasswordService newPasswordService;
 
   @Autowired
@@ -39,10 +43,14 @@ class FirstAdminServiceIntegrationTest extends IntegrationTest {
       MockMvc mockMvc,
       TestAdmins testAdmins,
       AdminAccountRepository adminAccountRepository,
+      AdminAccountService adminAccountService,
+      TestAdminActions testAdminActions,
       NewPasswordService newPasswordService) {
     this.mockMvc = mockMvc;
     this.testAdmins = testAdmins;
     this.adminAccountRepository = adminAccountRepository;
+    this.adminAccountService = adminAccountService;
+    this.testAdminActions = testAdminActions;
     this.newPasswordService = newPasswordService;
   }
 
@@ -73,6 +81,14 @@ class FirstAdminServiceIntegrationTest extends IntegrationTest {
         .contains("Created the first Admin")
         .doesNotContain(PASSWORD)
         .doesNotContainIgnoringCase(EMAIL);
+  }
+
+  @Test
+  void AC26_theFirstAdminIsRecordedWithoutAnAdminWhoDidIt() {
+    startWith(EMAIL, PASSWORD);
+
+    UUID id = adminAccountRepository.findAll().getFirst().getId();
+    assertThat(testAdminActions.on(id)).containsExactly("FIRST_ADMIN_CREATED");
   }
 
   @Test
@@ -133,7 +149,10 @@ class FirstAdminServiceIntegrationTest extends IntegrationTest {
 
   private void startWith(String email, String password) {
     new FirstAdminService(
-            new FirstAdminSettings(email, password), adminAccountRepository, newPasswordService)
+            new FirstAdminSettings(email, password),
+            adminAccountRepository,
+            adminAccountService,
+            newPasswordService)
         .createIfNoAdminExists();
   }
 }

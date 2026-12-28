@@ -1,6 +1,7 @@
 package com.ncm.app.service.email;
 
 import static com.ncm.CsrfToken.csrfToken;
+import static com.ncm.TestAdminActions.by;
 import static com.ncm.app.service.email.LinkTokens.tokenIn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -20,6 +21,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.ncm.AuthenticatorApp;
 import com.ncm.IntegrationTest;
 import com.ncm.LeakedPasswordStub;
+import com.ncm.TestAdminActions;
 import com.ncm.TestAdmins;
 import com.ncm.TestEmailKeys;
 import com.ncm.TestLogin;
@@ -76,6 +78,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   private final TestUsers testUsers;
   private final TestLogin testLogin;
   private final TestEmailKeys testEmailKeys;
+  private final TestAdminActions testAdminActions;
   private final JdbcTemplate jdbcTemplate;
   private final TransactionTemplate transactionTemplate;
 
@@ -94,6 +97,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
       TestUsers testUsers,
       TestLogin testLogin,
       TestEmailKeys testEmailKeys,
+      TestAdminActions testAdminActions,
       JdbcTemplate jdbcTemplate,
       TransactionTemplate transactionTemplate) {
     this.mockMvc = mockMvc;
@@ -104,6 +108,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
     this.testUsers = testUsers;
     this.testLogin = testLogin;
     this.testEmailKeys = testEmailKeys;
+    this.testAdminActions = testAdminActions;
     this.jdbcTemplate = jdbcTemplate;
     this.transactionTemplate = transactionTemplate;
   }
@@ -300,7 +305,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC6_theAddressOfAnInvitedAdminIsChangedByInvitingAgain() throws Exception {
-    AccountName invited = adminAccountService.addInvitedAdmin(otherEmail);
+    AccountName invited = addInvitedAdmin();
 
     assertRefused(requestEmailChange(invited, "new-" + email), "ADMIN_SETUP_OPEN");
   }
@@ -350,7 +355,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   @Test
   void AC6_aSessionThatOutlivesTheRemovalOpensNothing() throws Exception {
     AccountName other = addAdmin(otherEmail);
-    adminAccountService.removeAdmin(other);
+    removeAsAdmin(other);
     Cookie left = testLogin.signInWithCode(other);
 
     mockMvc.perform(get(ADMINS).cookie(left)).andExpect(status().isForbidden());
@@ -359,7 +364,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC6_removingAnInvitedAdminCancelsTheInvitation() throws Exception {
-    AccountName invited = adminAccountService.addInvitedAdmin(otherEmail);
+    AccountName invited = addInvitedAdmin();
     invite(otherEmail);
 
     remove(invited).andExpect(status().isNoContent());
@@ -391,7 +396,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC6_theLastActiveAdminCanNotBeRemovedAndAnOpenSetupDoesNotCount() throws Exception {
-    AccountName invited = adminAccountService.addInvitedAdmin(otherEmail);
+    AccountName invited = addInvitedAdmin();
 
     assertRefused(remove(admin), "LAST_ACTIVE_ADMIN");
     mockMvc.perform(get(ADMINS).cookie(cookie)).andExpect(status().isOk());
@@ -409,7 +414,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
     try (ExecutorService browser = Executors.newSingleThreadExecutor()) {
       Future<ResultActions> second =
           transactionTemplate.execute(status -> {
-            adminAccountService.removeAdmin(other);
+            removeAsAdmin(other);
             Future<ResultActions> request = browser.submit(() -> remove(admin));
             await().until(this::isSomeoneWaitingForALock);
             return request;
@@ -417,6 +422,67 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
 
       assertRefused(second.get(), "LAST_ACTIVE_ADMIN");
     }
+  }
+
+  @Test
+  void AC26_everyChangeToAnAdminIsRecordedWithTheAdminWhoDidIt() throws Exception {
+    AccountName other = addAdmin(otherEmail);
+
+    change(other, DETAILS).andExpect(status().isOk());
+    requestEmailChange(other, "new-" + email).andExpect(status().isAccepted());
+    confirmEmail(lastTokenTo("new-" + email), testLogin.signInWithCode(other))
+        .andExpect(status().isNoContent());
+    remove(other).andExpect(status().isNoContent());
+
+    assertThat(testAdminActions.on(other.id()))
+        .containsExactly(
+            by(admin, "ADMIN_DETAILS_CHANGED"),
+            by(admin, "ADMIN_EMAIL_CHANGE_REQUESTED"),
+            by(other, "ADMIN_EMAIL_CHANGED"),
+            by(admin, "ADMIN_REMOVED"));
+  }
+
+  /** The invitation is accepted in a browser where the inviting Admin is still logged in. */
+  @Test
+  void AC26_anInvitedAdminIsRecordedAsTheOneWhoAcceptsAndCompletesTheSetup() throws Exception {
+    invite(otherEmail).andExpect(status().isAccepted());
+    Cookie invitedCookie =
+        sessionCookie(
+            send(
+                post("/api/v1/admin-invitation/accept"),
+                tokenAndPassword(lastTokenTo(otherEmail), NEW_PASSWORD),
+                cookie));
+    AuthenticatorApp app = startSetup(invitedCookie, false);
+    assertRefused(completeSetup(invitedCookie, new AuthenticatorApp("AAAAAAAA")), "CODE_WRONG");
+    completeSetup(invitedCookie, app).andExpect(status().isOk());
+
+    AccountName invited = adminAccountService.findAdminWithCompletedSetup(otherEmail).orElseThrow();
+    assertThat(testAdminActions.on(invited.id()))
+        .containsExactly(
+            by(admin, "ADMIN_INVITED"),
+            by(invited, "ADMIN_INVITATION_ACCEPTED"),
+            by(invited, "ADMIN_SETUP_COMPLETED"));
+  }
+
+  @Test
+  void AC26_aPasswordResetIsRecordedAsTheAdminsOwnAction() throws Exception {
+    String link =
+        oneUseLinkService.createLink(LinkPurpose.PASSWORD_RESET, admin.toString()).value();
+
+    send(post("/api/v1/password-reset/complete"), tokenAndPassword(tokenIn(link), NEW_PASSWORD))
+        .andExpect(status().isOk());
+
+    assertThat(testAdminActions.on(admin.id())).containsExactly(by(admin, "ADMIN_PASSWORD_RESET"));
+  }
+
+  @Test
+  void AC26_aRefusedChangeToAnAdminLeavesNoRecord() throws Exception {
+    assertRefused(remove(admin), "LAST_ACTIVE_ADMIN");
+    assertRefused(invite(email), "EMAIL_IN_USE");
+    assertRefused(requestEmailChange(admin, email), "EMAIL_IN_USE");
+    assertRefused(confirmEmail("unknown", cookie), "LINK_INVALID");
+
+    assertThat(testAdminActions.on(admin.id())).isEmpty();
   }
 
   @Test
@@ -454,6 +520,20 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
     change(admin, DETAILS);
 
     assertThat(log.getAll()).doesNotContain(email).doesNotContain("Hopper", "555 123");
+  }
+
+  private AccountName addInvitedAdmin() {
+    return TestLogin.callAs(admin, () -> adminAccountService.addInvitedAdmin(otherEmail));
+  }
+
+  /** Straight in the service, so the removed Admin's sessions aren't ended. */
+  private void removeAsAdmin(AccountName other) {
+    TestLogin.callAs(
+        admin,
+        () -> {
+          adminAccountService.removeAdmin(other);
+          return other;
+        });
   }
 
   private AccountName addAdmin(String address) {

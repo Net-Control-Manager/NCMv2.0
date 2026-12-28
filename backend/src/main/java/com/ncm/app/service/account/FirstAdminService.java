@@ -4,9 +4,7 @@ import com.ncm.app.config.security.FirstAdminSettings;
 import com.ncm.app.dao.account.AdminAccountRepository;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.exception.BusinessRuleException;
-import com.ncm.app.model.account.AdminAccount;
 import com.ncm.app.service.login.NewPasswordService;
-import com.ncm.app.util.EmailAddresses;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,6 +17,7 @@ public class FirstAdminService {
 
   private final FirstAdminSettings firstAdminSettings;
   private final AdminAccountRepository adminAccountRepository;
+  private final AdminAccountService adminAccountService;
   private final NewPasswordService newPasswordService;
 
   /** Not in a transaction, because the password check asks an external service. */
@@ -27,8 +26,7 @@ public class FirstAdminService {
       return;
     }
     firstAdminSettings.requireRealValues();
-    String email = EmailAddresses.normalize(firstAdminSettings.email());
-    adminAccountRepository.save(new AdminAccount(email, hashInitialPassword()));
+    adminAccountService.createFirstAdmin(firstAdminSettings.email(), hashInitialPassword());
     log.info(
         "Created the first Admin. Remove NCM_FIRST_ADMIN_EMAIL and NCM_FIRST_ADMIN_PASSWORD from"
             + " the settings file.");

@@ -1,6 +1,8 @@
 package com.ncm.app.service.station;
 
 import static com.ncm.CsrfToken.csrfToken;
+import static com.ncm.TestAdminActions.by;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.ncm.IntegrationTest;
+import com.ncm.TestAdminActions;
 import com.ncm.TestLogin;
 import com.ncm.TestStations;
 import com.ncm.app.config.security.AccountKind;
@@ -37,15 +40,20 @@ class StationTokenManagementServiceIntegrationTest extends IntegrationTest {
   private final MockMvc mockMvc;
   private final TestStations testStations;
   private final TestLogin testLogin;
+  private final TestAdminActions testAdminActions;
 
   private Cookie cookie;
 
   @Autowired
   StationTokenManagementServiceIntegrationTest(
-      MockMvc mockMvc, TestStations testStations, TestLogin testLogin) {
+      MockMvc mockMvc,
+      TestStations testStations,
+      TestLogin testLogin,
+      TestAdminActions testAdminActions) {
     this.mockMvc = mockMvc;
     this.testStations = testStations;
     this.testLogin = testLogin;
+    this.testAdminActions = testAdminActions;
   }
 
   @BeforeEach
@@ -88,6 +96,18 @@ class StationTokenManagementServiceIntegrationTest extends IntegrationTest {
     assertVisitor(station, "GUEST");
     assertVisitor(otherDevice, "STATION");
     revoke(cookie, id).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void AC26_aRevocationIsRecordedOnceWithTheAdminWhoDidIt() throws Exception {
+    testStations.signIn(marker);
+    String id = idOf(marker);
+
+    revoke(cookie, id).andExpect(status().isNoContent());
+    revoke(cookie, id).andExpect(status().isNotFound());
+
+    assertThat(testAdminActions.on(UUID.fromString(id)))
+        .containsExactly(by(admin, "STATION_TOKEN_REVOKED"));
   }
 
   @Test

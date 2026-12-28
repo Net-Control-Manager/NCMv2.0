@@ -1,7 +1,9 @@
 package com.ncm.app.service.account;
 
 import static com.ncm.CsrfToken.csrfToken;
+import static com.ncm.TestAdminActions.by;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -9,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ncm.AuthenticatorApp;
 import com.ncm.IntegrationTest;
+import com.ncm.TestAdminActions;
 import com.ncm.TestAdmins;
 import com.ncm.TestLogin;
 import com.ncm.TestUsers;
@@ -52,6 +55,7 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
   private final TestAdmins testAdmins;
   private final TestUsers testUsers;
   private final TestLogin testLogin;
+  private final TestAdminActions testAdminActions;
   private final JdbcTemplate jdbcTemplate;
 
   private AccountName admin;
@@ -68,6 +72,7 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
       TestAdmins testAdmins,
       TestUsers testUsers,
       TestLogin testLogin,
+      TestAdminActions testAdminActions,
       JdbcTemplate jdbcTemplate) {
     this.mockMvc = mockMvc;
     this.oneUseLinkService = oneUseLinkService;
@@ -77,6 +82,7 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
     this.testAdmins = testAdmins;
     this.testUsers = testUsers;
     this.testLogin = testLogin;
+    this.testAdminActions = testAdminActions;
     this.jdbcTemplate = jdbcTemplate;
   }
 
@@ -148,7 +154,7 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
   /** A login at the moment of the suspension could leave a session behind. */
   @Test
   void AC7_aSessionThatOutlivesTheSuspensionOpensNothing() throws Exception {
-    userAccountService.suspendUser(user);
+    TestLogin.callAs(admin, () -> userAccountService.suspendUser(user));
     Cookie left = testLogin.signIn(user);
 
     mockMvc.perform(get("/api/v1/account").cookie(left)).andExpect(status().isForbidden());
@@ -207,6 +213,45 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.code").value("RECENT_CODE_REQUIRED"));
     send(USERS + UUID.randomUUID() + "/" + action, "", cookie).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void AC26_everyChangeIsRecordedWithTheAdminWhoDidIt() throws Exception {
+    AccountName otherAdmin = testAdmins.add("other-admin-" + marker + "@example.com", PASSWORD);
+
+    change("suspend").andExpect(status().isOk());
+    send(USERS + user.id() + "/unsuspend", "", testLogin.signInWithCode(otherAdmin))
+        .andExpect(status().isOk());
+    change("restore").andExpect(status().isOk());
+
+    assertThat(testAdminActions.on(user.id()))
+        .containsExactly(
+            by(admin, "USER_SUSPENDED"),
+            by(otherAdmin, "USER_UNSUSPENDED"),
+            by(admin, "USER_RESTORED"));
+  }
+
+  @Test
+  void AC26_aRefusedChangeLeavesNoRecord() throws Exception {
+    UUID unknown = UUID.randomUUID();
+    Cookie oldCode = testLogin.signInWithOldCode(admin, Duration.ofMinutes(11));
+
+    send(USERS + unknown + "/suspend", "", cookie).andExpect(status().isNotFound());
+    send(USERS + user.id() + "/suspend", "", oldCode).andExpect(status().isForbidden());
+
+    assertThat(testAdminActions.on(unknown)).isEmpty();
+    assertThat(testAdminActions.on(user.id())).isEmpty();
+  }
+
+  /** The record fails here because nobody is logged in to name. */
+  @Test
+  void AC26_withoutARecordNothingChanges() throws Exception {
+    oneUseLinkService.createLink(LinkPurpose.PASSWORD_RESET, user.toString());
+
+    assertThatIllegalStateException().isThrownBy(() -> userAccountService.suspendUser(user));
+
+    logIn().andExpect(status().isNoContent());
+    assertThat(count("SELECT count(*) FROM one_use_link WHERE holder = ?")).isEqualTo(1);
   }
 
   @Test

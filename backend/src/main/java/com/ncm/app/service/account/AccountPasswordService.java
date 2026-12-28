@@ -71,7 +71,7 @@ public class AccountPasswordService {
         userAccountService.changePassword(account, passwordHash);
         twoFactorService.requireAppAfterReset(account);
       }
-      case ADMIN -> adminAccountService.changePassword(account, passwordHash);
+      case ADMIN -> adminAccountService.resetPassword(account, passwordHash);
     }
   }
 }

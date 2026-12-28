@@ -35,6 +35,7 @@ Criteria without a feature code belong to the feature named in the step's headin
 - [x] **T19. Callsign tokens**, including Admin revocation. *(A2.2 AC7, AC21 to AC23)*
 - [x] **T19a. Authenticator app after a password reset.** The next login needs the app or a recovery code. *(A2.2 AC24, changes AC12)*
 - [x] **T19b. Limit of emails per address**, for sign-up, password reset, 2FA codes and email changes. *(A2.2 AC25)*
+- [x] **T19c. Record of Admin actions**, with the Admin who did it. *(A2.2 AC26)*
 - [ ] **T20. Final check.** Log check (A2.1 AC21), docs, statuses, every criterion has a test.
 
 ## Needs owner
@@ -52,9 +53,6 @@ Criteria without a feature code belong to the feature named in the step's headin
   ```
   Don't put these values in `.env` or another file. `BUILD SUCCESS` with `Skipped: 0` means SMTP2Go accepted the email. Then open the attachment `ncm-test.txt` in your inbox: it must read "This attachment arrived intact: é ✓ 73". If the test fails, its message gives SMTP2Go's reason.
 - Before the first real sign-up: check in your SMTP2Go account that click tracking is off. Tracking replaces the links in emails with SMTP2Go's own, so SMTP2Go would see the links that give access to accounts, and they might not open the right page.
-- **Question: how does a User get back in who has lost both their authenticator app and their recovery codes?** (T19a) A User who also had email codes could use those. After a password reset that is no longer possible (AC24), and a User with only an app never could. The spec offers them nothing: an Admin can suspend and restore a User, but can't turn off their 2FA, and the address can't sign up again.
-  - Recommendation: in A2.7, let an Admin turn off a User's authenticator app after checking who they are. It would need a recent code from the Admin, end the User's sessions and send the User an email. Until then nobody can help such a User through NCM.
-  - This doesn't block the sprint. It should be decided before NCM goes public.
 
 ## Follow-ups
 Carry this section and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
@@ -78,6 +76,9 @@ Carry this section and any open "Needs owner" items into the next sprint's TASKS
 - A2.5: decide what a callsign sign-in does while a User or Admin is logged in in the same browser.
 - A2.5: DOMAIN links a User to one Station, but spec A2.2 lists a Ham and a GMRS Station. Decide which.
 - A2.7: pages for the Admin endpoints from T18 (Admins, Users, station tokens). Until then, Admins are invited through the API.
+- A2.7, **before NCM goes public** (owner's decision, 2026-12-28): an Admin can turn off the authenticator app of a User who lost both the app and the recovery codes. The Admin first checks who the User is and needs a 2FA code from the last 10 minutes. The User's sessions end, the User is told by email, and the action is recorded with the Admin who did it.
+- A2.7: a page for the record of Admin actions (A2.2 AC26). It joins two tables: `admin_action` in `ncm`, and `external_service_key_change` in `ncm_config`. Until then they can only be read in the database.
+- A2.7: changes to email templates and the email layout must be recorded too. No endpoint calls them yet. `AdminActionRecordTest` fails if a new endpoint for Admins records nothing.
 - A5: column order as a User preference.
 
 ## Blocked

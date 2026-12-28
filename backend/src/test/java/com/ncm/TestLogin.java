@@ -7,9 +7,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -45,6 +48,18 @@ public class TestLogin {
   /** Runs something as this account, fully logged in just now. Afterwards nobody is logged in. */
   public void runWithCode(AccountName account, Runnable action) throws Exception {
     responseToSignInWithCode(account, action);
+  }
+
+  /** For a service that asks only who is logged in, not what they may do. Has no session. */
+  public static <T> T callAs(AccountName account, Supplier<T> action) {
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            UsernamePasswordAuthenticationToken.authenticated(account.toString(), null, List.of()));
+    try {
+      return action.get();
+    } finally {
+      SecurityContextHolder.clearContext();
+    }
   }
 
   /** Like {@link #runWithCode}, but the account still owes the second login step. */

@@ -4,7 +4,9 @@ import com.ncm.app.dao.station.StationTokenRepository;
 import com.ncm.app.dto.station.StationTokenResponse;
 import com.ncm.app.dto.station.StationTokenSearchRequest;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.service.SortRules;
+import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.util.Callsigns;
 import java.util.Set;
 import java.util.UUID;
@@ -25,6 +27,7 @@ public class StationTokenManagementService {
 
   private final StationTokenRepository stationTokenRepository;
   private final StationTokenMapper stationTokenMapper;
+  private final AdminActionService adminActionService;
 
   @PreAuthorize("@accessRules.admin()")
   @Transactional(readOnly = true)
@@ -43,5 +46,6 @@ public class StationTokenManagementService {
     if (stationTokenRepository.deleteToken(id) == 0) {
       throw new NotFoundException("This station token doesn't exist.");
     }
+    adminActionService.recordAction(AdminActionKind.STATION_TOKEN_REVOKED, id);
   }
 }

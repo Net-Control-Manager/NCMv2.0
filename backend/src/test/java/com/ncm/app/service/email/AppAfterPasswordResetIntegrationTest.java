@@ -22,6 +22,7 @@ import com.ncm.TestAdmins;
 import com.ncm.TestEmailKeys;
 import com.ncm.TestLogin;
 import com.ncm.TestUsers;
+import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.service.account.OneUseLinkService;
@@ -223,7 +224,8 @@ class AppAfterPasswordResetIntegrationTest extends IntegrationTest {
     reset(user);
 
     userAccountService.deleteUser(user);
-    userAccountService.restoreUser(user);
+    AccountName admin = new AccountName(AccountKind.ADMIN, UUID.randomUUID());
+    TestLogin.callAs(admin, () -> userAccountService.restoreUser(user));
 
     assertBlocked(logIn(NEW_PASSWORD));
   }

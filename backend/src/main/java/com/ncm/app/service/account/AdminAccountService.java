@@ -12,8 +12,10 @@ import com.ncm.app.dto.account.UsedLink;
 import com.ncm.app.dto.login.RecoveryCodesResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.model.account.AdminAccount;
 import com.ncm.app.model.account.LinkPurpose;
+import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.service.login.TotpService;
 import com.ncm.app.util.EmailAddresses;
 import java.util.List;
@@ -39,6 +41,16 @@ public class AdminAccountService {
   private final OneUseLinkService oneUseLinkService;
   private final TotpService totpService;
   private final PasswordEncoder passwordEncoder;
+  private final AdminActionService adminActionService;
+
+  /** AC1. */
+  @Transactional
+  public void createFirstAdmin(String email, String passwordHash) {
+    AdminAccount firstAdmin =
+        adminAccountRepository.save(
+            new AdminAccount(EmailAddresses.normalize(email), passwordHash));
+    adminActionService.recordFirstAdmin(firstAdmin.getId());
+  }
 
   /** Also of a removed Admin. */
   @Transactional(readOnly = true)
@@ -71,11 +83,14 @@ public class AdminAccountService {
   public AccountName addInvitedAdmin(String email) {
     String address = EmailAddresses.normalize(email);
     adminAccountRepository.insertIfAddressIsFree(new AdminAccount(address, null));
-    return adminAccountRepository
-        .findActiveByEmail(address)
-        .map(AdminAccountService::nameOf)
-        .filter(invited -> !totpService.isOn(invited))
-        .orElseThrow(AdminAccountService::emailInUse);
+    AccountName invited =
+        adminAccountRepository
+            .findActiveByEmail(address)
+            .map(AdminAccountService::nameOf)
+            .filter(admin -> !totpService.isOn(admin))
+            .orElseThrow(AdminAccountService::emailInUse);
+    adminActionService.recordAction(AdminActionKind.ADMIN_INVITED, invited.id());
+    return invited;
   }
 
   /** Uses up an invitation. Its Admin can log in now, but only to complete the setup. */
@@ -88,6 +103,7 @@ public class AdminAccountService {
         .filter(admin -> !totpService.isOn(invited))
         .orElseThrow(OneUseLinkService::linkInvalid)
         .changePassword(passwordHash);
+    adminActionService.recordOwnAction(AdminActionKind.ADMIN_INVITATION_ACCEPTED, invited);
     return invited;
   }
 
@@ -96,6 +112,7 @@ public class AdminAccountService {
     AdminAccount admin = findAdmin(account);
     admin.changeName(request.firstName(), request.lastName());
     admin.changePhoneNumber(request.phoneNumber());
+    adminActionService.recordAction(AdminActionKind.ADMIN_DETAILS_CHANGED, account.id());
     return toResponse(admin);
   }
 
@@ -113,6 +130,13 @@ public class AdminAccountService {
     }
   }
 
+  /** Nothing changes until this link is confirmed, but it cancels the earlier one. */
+  @Transactional
+  public SecretValue createEmailChangeLink(AccountName account, String newEmail) {
+    adminActionService.recordAction(AdminActionKind.ADMIN_EMAIL_CHANGE_REQUESTED, account.id());
+    return oneUseLinkService.createAdminEmailChangeLink(account, newEmail);
+  }
+
   /** Uses up an email change link. A reset link that was sent to the old address stops working. */
   @Transactional
   public void changeEmailFromLink(AccountName account, SecretValue linkToken) {
@@ -124,6 +148,7 @@ public class AdminAccountService {
       throw emailInUse();
     }
     cancelLinks(account);
+    adminActionService.recordOwnAction(AdminActionKind.ADMIN_EMAIL_CHANGED, account);
   }
 
   /**
@@ -138,13 +163,18 @@ public class AdminAccountService {
     }
     findAdmin(account).markDeleted();
     cancelLinks(account);
+    adminActionService.recordAction(AdminActionKind.ADMIN_REMOVED, account.id());
   }
 
-  /** Also cancels a requested email change, as the notice to the old address promises. */
+  /**
+   * After a reset by link. Also cancels a requested email change, as the notice to the old address
+   * promises.
+   */
   @Transactional
-  public void changePassword(AccountName account, String passwordHash) {
+  public void resetPassword(AccountName account, String passwordHash) {
     findAdmin(account).changePassword(passwordHash);
     cancelLinks(account);
+    adminActionService.recordOwnAction(AdminActionKind.ADMIN_PASSWORD_RESET, account);
   }
 
   /** Whether the Admin was given their password, so the setup must replace it (AC2). */
@@ -171,6 +201,7 @@ public class AdminAccountService {
       throw new BusinessRuleException(PASSWORD_REQUIRED, "Choose a new password.");
     }
     admin.changeName(request.firstName(), request.lastName());
+    adminActionService.recordOwnAction(AdminActionKind.ADMIN_SETUP_COMPLETED, account);
     return totpService.confirmSetup(account, request.code());
   }
 

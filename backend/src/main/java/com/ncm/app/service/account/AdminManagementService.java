@@ -23,7 +23,6 @@ public class AdminManagementService {
 
   private final AdminAccountService adminAccountService;
   private final AccountEmailService accountEmailService;
-  private final OneUseLinkService oneUseLinkService;
   private final AccountSessions accountSessions;
 
   @PreAuthorize("@accessRules.admin()")
@@ -49,7 +48,7 @@ public class AdminManagementService {
     String newEmail = EmailAddresses.normalize(request.newEmail());
     adminAccountService.requireEmailChangeAllowed(admin(id), newEmail);
     accountEmailService.sendAdminEmailChangeNotice(adminAccountService.getEmail(admin(id)));
-    SecretValue link = oneUseLinkService.createAdminEmailChangeLink(admin(id), newEmail);
+    SecretValue link = adminAccountService.createEmailChangeLink(admin(id), newEmail);
     accountEmailService.sendEmailChangeLink(newEmail, link);
   }
 

@@ -11,8 +11,10 @@ import com.ncm.app.dto.account.UsedLink;
 import com.ncm.app.dto.account.UserResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.model.account.UserAccount;
+import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.service.login.EmailCodeService;
 import com.ncm.app.util.EmailAddresses;
 import java.util.Optional;
@@ -34,6 +36,7 @@ public class UserAccountService {
   private final UserAccountMapper userAccountMapper;
   private final OneUseLinkService oneUseLinkService;
   private final EmailCodeService emailCodeService;
+  private final AdminActionService adminActionService;
 
   @Transactional(readOnly = true)
   public SignUpAddressStatus getSignUpStatus(String email) {
@@ -154,6 +157,7 @@ public class UserAccountService {
     UserAccount user = findUser(account);
     user.suspend();
     cancelLinksAndCode(account);
+    adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, account.id());
     return userAccountMapper.toUserResponse(user);
   }
 
@@ -161,6 +165,7 @@ public class UserAccountService {
   public UserResponse unsuspendUser(AccountName account) {
     UserAccount user = findUser(account);
     user.unsuspend();
+    adminActionService.recordAction(AdminActionKind.USER_UNSUSPENDED, account.id());
     return userAccountMapper.toUserResponse(user);
   }
 
@@ -169,6 +174,7 @@ public class UserAccountService {
   public UserResponse restoreUser(AccountName account) {
     UserAccount user = findUser(account);
     user.restore();
+    adminActionService.recordAction(AdminActionKind.USER_RESTORED, account.id());
     return userAccountMapper.toUserResponse(user);
   }
 
