@@ -1,5 +1,6 @@
 package com.ncm.app.exception;
 
+import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,6 +10,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.AuthenticationTrustResolver;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -20,9 +30,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final String CODE_PROPERTY = "code";
+  private static final String FIELD_ERRORS_PROPERTY = "fieldErrors";
   private static final String ERROR_ID_PROPERTY = "errorId";
   private static final String OPTIMISTIC_LOCK_DETAIL =
       "Someone else changed this first. Reload and try again.";
+
+  private static final AuthenticationTrustResolver TRUST_RESOLVER =
+      new AuthenticationTrustResolverImpl();
 
   private final boolean logExceptionMessages;
 
@@ -66,6 +80,32 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(HttpStatus.BAD_GATEWAY, exception.getCode(), exception.getMessage());
   }
 
+  @ExceptionHandler
+  ProblemDetail toProblem(AuthenticationException exception) {
+    return notLoggedIn();
+  }
+
+  /** A broken login check, such as an unreachable database, is our error and not the visitor's. */
+  @ExceptionHandler
+  ProblemDetail toProblem(AuthenticationServiceException exception) {
+    return toProblem((Exception) exception);
+  }
+
+  @ExceptionHandler
+  ProblemDetail toProblem(CsrfException exception) {
+    return problem(HttpStatus.FORBIDDEN, "CSRF_TOKEN_INVALID", "Reload the page and try again.");
+  }
+
+  /** Someone who isn't logged in gets 401, also when a service refused them. */
+  @ExceptionHandler
+  ProblemDetail toProblem(AccessDeniedException exception) {
+    if (!TRUST_RESOLVER.isAuthenticated(SecurityContextHolder.getContext().getAuthentication())) {
+      return notLoggedIn();
+    }
+    return problem(
+        HttpStatus.FORBIDDEN, HttpStatus.FORBIDDEN.name(), "You are not allowed to do this.");
+  }
+
   /**
    * Hides the details from the caller, because they can reveal how the system works. The error ID
    * lets the caller's report be matched to the log.
@@ -81,6 +121,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             "An unexpected error occurred.");
     problem.setProperty(ERROR_ID_PROPERTY, errorId);
     return problem;
+  }
+
+  /** Names each invalid field and its rule, never the submitted value (A2.1 AC8). */
+  @Override
+  protected ResponseEntity<Object> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    List<FieldProblem> fieldProblems =
+        exception.getFieldErrors().stream().map(GlobalExceptionHandler::fieldProblem).toList();
+    exception.getBody().setProperty(FIELD_ERRORS_PROPERTY, fieldProblems);
+    return super.handleMethodArgumentNotValid(exception, headers, status, request);
   }
 
   /** Adds the code to errors Spring raises itself, such as an unknown path. */
@@ -101,9 +154,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     log.error("Unexpected error {}: {}", errorId, ExceptionSummary.withoutMessages(exception));
   }
 
+  /** Spring's own message for a value of the wrong type quotes the value, so it is replaced. */
+  private static FieldProblem fieldProblem(FieldError error) {
+    String message = error.isBindingFailure() ? "is not valid" : error.getDefaultMessage();
+    return new FieldProblem(error.getField(), message);
+  }
+
+  private static ProblemDetail notLoggedIn() {
+    return problem(HttpStatus.UNAUTHORIZED, HttpStatus.UNAUTHORIZED.name(), "Log in first.");
+  }
+
   private static ProblemDetail problem(HttpStatus status, String code, String detail) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
     problem.setProperty(CODE_PROPERTY, code);
     return problem;
   }
+
+  private record FieldProblem(String field, String message) {}
 }

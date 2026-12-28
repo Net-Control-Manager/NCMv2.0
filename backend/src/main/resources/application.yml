@@ -1,6 +1,9 @@
 spring:
   application:
     name: ncm
+  autoconfigure:
+    # Would create a default user and print its password in the log.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${NCM_DB_URL}
     username: ncm_app
@@ -19,6 +22,11 @@ spring:
     properties:
       hibernate:
         default_schema: ncm
+
+server:
+  # nginx tells the app the caller's address and that the caller used HTTPS. Tomcat believes these
+  # headers only from a proxy on a private network, and nginx overwrites whatever a caller sends.
+  forward-headers-strategy: native
 
 management:
   endpoints:

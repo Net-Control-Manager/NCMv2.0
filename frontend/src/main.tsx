@@ -1,7 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { client } from './api/client.gen';
 import { App } from './app/App';
 import { applyTheme, readSavedTheme } from './app/theme/theme';
+import { sendCsrfToken } from './lib/csrf';
 import './app/theme/tokens.css';
 import './app/theme/base.css';
 
@@ -12,6 +14,8 @@ if (!root) {
 
 // Before the first render, so a Night mode user never sees a flash of Day mode.
 applyTheme(readSavedTheme());
+
+sendCsrfToken(client);
 
 createRoot(root).render(
   <StrictMode>

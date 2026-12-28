@@ -576,3 +576,17 @@
 - What changed: branch created from `develop`; acceptance criteria and owner decisions added to both specs; the sign-up flow (A2.2 §3.2) and the sprint's scope for callsign tokens (§3.4) changed; ARCHITECTURE §1, §6, §8 and §8.1; ROADMAP; a new TASKS.md.
 - ARCHITECTURE §6 now says every key audit row holds the Admin. That becomes true in T9.
 - Follow-ups that this sprint builds are gone from TASKS.md: the keys endpoint and page, the Admin in the key audit, a real email, 2FA codes after commit, forwarded headers, security errors, and Bean Validation. The others are carried over unchanged.
+
+## 2026-12-28 — T1 (sprint A2.1 + A2.2)
+- Result: done. `./mvnw verify` passes (161 backend tests, 8 frontend tests), with the API client unchanged.
+- What changed:
+  - Starters for security and validation, with their test starters. The session starter comes in T2, because its cleanup job needs the tables.
+  - `config.security.SecurityConfiguration`: CSRF token in a cookie that the frontend sends back in a header, `/api/v1/admin/**` for Admins only, `POST /api/v1/logout`. Refused requests aren't remembered, so a guest never gets a session.
+  - `SecurityProblems` passes errors from Spring Security's filters to `GlobalExceptionHandler`: 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 403 `CSRF_TOKEN_INVALID`. A broken login check gives 500, not 401. An invalid body gives 400 with `fieldErrors` (field and message, never the value).
+  - Proxy headers: `server.forward-headers-strategy: native`, and nginx now overwrites `X-Forwarded-For`.
+  - Frontend: `src/lib/csrf.ts` adds the token to every request.
+- Decision: Spring's site-wide security headers are off, because nginx sends them for every response. Spring's HSTS would also have forced HTTPS on `localhost` in development.
+- Proved (AC7): a throwaway unprotected endpoint made `EndpointProtectionTest` fail with "getOpen is open". Removed, not committed.
+- `SystemInfoControllerTest` now runs without the security filters: a slice test doesn't load our security setup, and Spring Boot's default one refuses everything. `SystemInfoIntegrationTest` covers the endpoint with the real setup.
+- Not checked yet: the forwarded address and HTTPS scheme behind the real nginx. That needs the Docker stack; T3 (forged header) and T8 (first browser test) cover it.
+- Reused: `GlobalExceptionHandler`, the `IntegrationTest` base, the generated client's interceptors.

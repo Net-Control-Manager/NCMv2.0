@@ -11,16 +11,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @ExtendWith(OutputCaptureExtension.class)
@@ -30,6 +41,11 @@ class GlobalExceptionHandlerTest {
   private static final String CAUSE_MESSAGE = "secret cause detail";
 
   private final MockMvc mockMvc = mockMvcLoggingMessages(false);
+
+  @AfterEach
+  void logOut() {
+    SecurityContextHolder.clearContext();
+  }
 
   @Test
   void notFoundBecomes404() throws Exception {
@@ -113,6 +129,48 @@ class GlobalExceptionHandlerTest {
         .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
   }
 
+  @Test
+  void AC6_aSecurityErrorOfSomeoneNotLoggedInBecomes401() throws Exception {
+    expectProblem("/bad-login", 401, "UNAUTHORIZED", "Log in first.");
+    expectProblem("/access-denied", 401, "UNAUTHORIZED", "Log in first.");
+  }
+
+  @Test
+  void AC6_accessDeniedBecomes403ForSomeoneLoggedIn() throws Exception {
+    SecurityContextHolder.getContext()
+        .setAuthentication(new TestingAuthenticationToken("user:1", null, "ROLE_USER"));
+
+    expectProblem("/access-denied", 403, "FORBIDDEN", "You are not allowed to do this.");
+  }
+
+  @Test
+  void AC6_aBrokenLoginCheckIsAnUnexpectedError() throws Exception {
+    expectProblem("/broken-login", 500, "INTERNAL_SERVER_ERROR", "An unexpected error occurred.");
+  }
+
+  @Test
+  void AC8_invalidBodyBecomes400NamingTheFieldsWithoutTheirValues() throws Exception {
+    mockMvc
+        .perform(
+            post("/body")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"callsign\": \"submitted-value\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("callsign"))
+        .andExpect(jsonPath("$.fieldErrors[0].message").value("size must be between 0 and 6"))
+        .andExpect(content().string(not(containsString("submitted-value"))));
+  }
+
+  @Test
+  void AC8_aBodyThatCannotBeReadDoesNotRepeatItsContent() throws Exception {
+    mockMvc
+        .perform(post("/body").contentType(MediaType.APPLICATION_JSON).content("submitted-value"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+        .andExpect(content().string(not(containsString("submitted-value"))));
+  }
+
   private static MockMvc mockMvcLoggingMessages(boolean logExceptionMessages) {
     return MockMvcBuilders.standaloneSetup(new FailingController())
         .setControllerAdvice(new GlobalExceptionHandler(logExceptionMessages))
@@ -167,5 +225,25 @@ class GlobalExceptionHandlerTest {
     void unexpected() {
       throw new IllegalStateException(MESSAGE, new IllegalArgumentException(CAUSE_MESSAGE));
     }
+
+    @GetMapping("/bad-login")
+    void badLogin() {
+      throw new BadCredentialsException(MESSAGE);
+    }
+
+    @GetMapping("/broken-login")
+    void brokenLogin() {
+      throw new InternalAuthenticationServiceException(MESSAGE);
+    }
+
+    @GetMapping("/access-denied")
+    void accessDenied() {
+      throw new AccessDeniedException(MESSAGE);
+    }
+
+    @PostMapping("/body")
+    void body(@Valid @RequestBody CallsignBody body) {}
   }
+
+  record CallsignBody(@Size(max = 6) String callsign) {}
 }
