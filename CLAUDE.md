@@ -65,6 +65,10 @@ Full detail in `docs/ARCHITECTURE.md`. These are the ones most often broken:
 - Never log emails, phone numbers, passwords, codes or locations.
 - Authorization is checked in services, never only in the UI.
 
+**Design decisions** (owner's rule, 2026-12-28)
+- Choose the best design, never the one that avoids changing a document (ARCHITECTURE, PRODUCT, DOMAIN, a spec or a decision record). "It needs no doc change" or "it needs no approval" is not a reason to pick an option.
+- If the best design conflicts with a document in a meaningful way, don't build around the conflict. Bring it to the owner: what the document says, what the better design is, and why it's better (correctness, security, simplicity, what callers need). Recommend that design. The owner decides and approves any document change. In unattended sessions, write this under "Needs owner" in TASKS.md and move to the next task.
+
 ## Things you must NOT do without the owner's approval
 Stop, write the question in `PROGRESS.md` under "Needs owner", and move to the next task:
 - Add, remove or upgrade a dependency.

@@ -426,3 +426,7 @@
 - Result: session paused at the owner's request (context nearly full). T0–T6 done, T7–T9 open.
 - The next session starts at T7. The step-by-step workplan, confirmed facts, and open ⚠️ owner items are in TASKS.md under "Handoff workplan".
 - Working tree clean; the Docker dev stack is running and healthy with both databases migrated (`config` V2, `ncm` V2; V3/V4 apply on the next `migrate` run).
+
+## 2026-12-28 — Owner decisions after handoff
+- T7 failed send: the owner chose a new `ExternalServiceException` mapped to HTTP 502, code `EMAIL_NOT_SENT`, with a fixed detail. ARCHITECTURE §5.6 (and the §5.2 table) may be updated for it. The handoff workplan (TASKS.md, T7 step 6) is updated. I had recommended `BusinessRuleException` only to avoid a doc change, which was the wrong reason: the failure is the provider's, not a broken business rule.
+- New standing rule in CLAUDE.md ("Design decisions"): pick the best design, never the option that avoids a doc change. If the best design conflicts with a document, take the conflict and the reasons to the owner.

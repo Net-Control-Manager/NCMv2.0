@@ -55,7 +55,7 @@ T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./
    - Before sending: validate that there is at least one recipient, and that the total attachment size is within one constant (`EMAIL_ATTACHMENTS_TOO_LARGE`, AC16).
    - Then: `recordPending` → client → `markSent`, or `markFailed` then throw.
    - **No `@Transactional`** on the send methods, so no transaction is open during the HTTP call.
-6. **Decision to make (ask or record ⚠️):** which exception a failed send throws. Recommended without owner approval: `BusinessRuleException("EMAIL_NOT_SENT", …)`, because a new domain exception changes ARCHITECTURE §5.6 and needs the owner. If the owner prefers a new `ExternalServiceException` → 502, add it to `GlobalExceptionHandler` with a test, and update §5.6.
+6. **Decided (owner, 2026-12-28): a failed send throws a new `app.exception.ExternalServiceException(code, message)`.** `GlobalExceptionHandler` maps it to **HTTP 502** with code `EMAIL_NOT_SENT` and a fixed, generic detail; SMTP2Go's own error text goes only into the email log's failure reason. Add a handler test (status, code, fixed detail, no provider text), and add the exception to ARCHITECTURE §5.6 and the §5.2 table (owner approved the doc change). A bulk send (T8) catches this exception per recipient.
 7. Tests:
    - `Smtp2GoClientTest`: unit test with `MockRestServiceServer.bindTo(RestClient.builder())`. Covers the request JSON, the key header, base64 attachments, and error mapping. AC6: change the key between two sends and expect the new header value.
    - `EmailServiceIntegrationTest`: real database; set keys through `ExternalServiceKeyService.updateKey`; replace the client with `@MockitoBean`. Covers AC12 basic HTML and text with attachments, AC13 template, AC14 failure logged `FAILED` and thrown, AC16 oversize refused before any log row. JaCoCo needs ≥ 80% on `*Service`.
@@ -87,7 +87,7 @@ T0–T6 are done and committed on `sprint/A1.3_2026-12-28` (one commit each, `./
 - The `AC1_servicesNeverReturnModelClasses` rule is narrowed to public classes (T6).
 - An existing server volume needs the README step that adds `ncm_config` (T3).
 - Keep a master copy of `NCM_CONFIG_ENCRYPTION_KEY`; rotating it isn't built (T4).
-- Q5 and Q6 below, and the failed-send exception choice (T7 step 6).
+- Q5 and Q6 below.
 
 ## Needs owner
 - Q2: Real design token values (placeholders until then).
