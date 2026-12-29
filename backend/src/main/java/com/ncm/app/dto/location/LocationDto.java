@@ -20,6 +20,9 @@ public record LocationDto(
     String what3words,
     String gridSquare) {
 
+  public static final LocationDto UNKNOWN =
+      new LocationDto(null, null, null, null, null, null, null, null);
+
   /** Masked, because a location never belongs in a log. */
   @Override
   public String toString() {

@@ -11,9 +11,11 @@ import lombok.Getter;
 @Getter
 class LookupFailedException extends RuntimeException {
 
+  private static final String NO_REQUEST = "no request";
+
   private final GeocodingFailureReason reason;
 
-  /** What was answered: an HTTP status, or that there was no usable answer. */
+  /** What was answered: an HTTP status, or why there is none. */
   private final String answer;
 
   private LookupFailedException(GeocodingFailureReason reason, String answer) {
@@ -24,6 +26,15 @@ class LookupFailedException extends RuntimeException {
 
   static LookupFailedException notFound(int httpStatus) {
     return new LookupFailedException(GeocodingFailureReason.NOT_FOUND, "HTTP " + httpStatus);
+  }
+
+  /** Without asking a service. */
+  static LookupFailedException notFound() {
+    return new LookupFailedException(GeocodingFailureReason.NOT_FOUND, NO_REQUEST);
+  }
+
+  static LookupFailedException keyMissing() {
+    return new LookupFailedException(GeocodingFailureReason.KEY_MISSING, NO_REQUEST);
   }
 
   static LookupFailedException unavailable(int httpStatus) {

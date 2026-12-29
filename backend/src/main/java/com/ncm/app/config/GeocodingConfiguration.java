@@ -18,4 +18,9 @@ class GeocodingConfiguration {
   RestClient tomTomRestClient(@Value("${ncm.tomtom.base-url}") String baseUrl) {
     return RestClients.withoutRedirects(baseUrl, TIMEOUT);
   }
+
+  @Bean
+  RestClient what3WordsRestClient(@Value("${ncm.what3words.base-url}") String baseUrl) {
+    return RestClients.withoutRedirects(baseUrl, TIMEOUT);
+  }
 }

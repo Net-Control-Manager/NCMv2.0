@@ -4,7 +4,6 @@ import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.util.Coordinates;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -95,7 +94,11 @@ class TomTomClient {
         LookupRequests.send(() ->
             tomTomRestClient
                 .get()
-                .uri(uri, inDegrees(point.getY()), inDegrees(point.getX()), key.value())
+                .uri(
+                    uri,
+                    Coordinates.toPlainText(point.getY()),
+                    Coordinates.toPlainText(point.getX()),
+                    key.value())
                 .retrieve()
                 .body(ReverseReply.class));
     return Stream.ofNullable(reply.addresses())
@@ -104,11 +107,6 @@ class TomTomClient {
         .filter(address -> address != null && StringUtils.hasText(address.streetName()))
         .findFirst()
         .orElseThrow(TomTomClient::notFound);
-  }
-
-  /** Never in the form 1.0E-5, which Java uses for small numbers. */
-  private static String inDegrees(double degrees) {
-    return String.format(Locale.ROOT, "%.7f", degrees);
   }
 
   private static LocationDto toLocation(SearchResult result) {

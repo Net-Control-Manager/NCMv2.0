@@ -23,7 +23,7 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 **Step 3: Geocoding (A2.4)**
 - [x] **T7. Grid square calculation.** *(AC7, AC8)*
 - [x] **T8. TomTom client.** *(AC11, AC12)*
-- [ ] **T9. what3words client and full conversion.** *(AC7, AC10, AC12)*
+- [x] **T9. what3words client and full conversion.** *(AC7, AC10, AC12)*
 - [ ] **T10. Location Router**, with cross streets. *(AC9)*
 
 **Step 4: Stations (A2.4)**

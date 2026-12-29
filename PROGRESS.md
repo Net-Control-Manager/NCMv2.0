@@ -1021,3 +1021,10 @@
 - Different from the plan: only the free-text search is used, not the structured one. The structured one needs one country per request, and the free-text one can search the US and its territories together.
 - Not checked: any real answer of TomTom, the match score limit of 0.8, and how it treats `&` and `/` in a search. Its documentation doesn't say. See "Needs owner" 2.
 - Reused: `RestClients`, the pattern of `Smtp2GoClient` and its test, `FccStandIn` (its server is now shared as `StandInServer`).
+
+## 2026-12-29 00:55 — T9 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC7, AC10, AC12). `./mvnw verify` green: 940 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `What3WordsClient`, `GeocodingService` (one method per form) and `GeocodingResult`. Each failure is logged like this: "Geocoding failed: STREET_ADDRESS is SERVICE_UNAVAILABLE (HTTP 403)".
+- Proved: with the typed location added to that log line on purpose, two tests of `GeocodingLogIntegrationTest` failed. Restored. The test now also covers what3words and the whole conversion.
+- Not checked: any real answer of what3words.
+- Reused: `LookupRequests`, `RestClients`, `ExternalServiceKeyService.requireKeyValue`, the validators, `GridSquares`, the transaction rule of decision 0003.
