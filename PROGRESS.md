@@ -1047,3 +1047,13 @@
 - What changed: `StationImportService.importStation`, `StationRecordService` (saves, one short transaction each), `LicenseAddressService` (looks up a license's address) and `StationLicenseRepository`. There is no endpoint: A2.5 is the caller.
 - Proved: without the lock on the callsign, eight requests at the same moment made `AC14_requestsAtTheSameMomentGiveOneStation` fail with a version conflict. Restored.
 - Reused: `GeocodingService`, `StationTokenService.endAll`, `Callsigns.normalize`, `LicenseType.allowsCallsign`, the test stand-ins.
+
+## 2026-12-29 01:25 — T13 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC17 to AC21). `./mvnw verify` green: 1053 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `StationSyncService` (which Stations to deactivate, activate or update) and `StationUpdateService` (one Station). `LicenseImportService` starts it after the import. Only licenses that have a Station are read.
+- Proved, by breaking the code and restoring it:
+  - Without revoking tokens on deactivation, four AC18 tests failed.
+  - With an aborted change that saves the new details anyway, two AC20 tests failed.
+- ⚠️ Owner: please confirm "Needs owner" 5 and 6.
+- Not checked: the time it takes with thousands of Stations. Each one is read on its own, and lookups run one after the other.
+- Reused: `StationRecordService`, `LicenseAddressService`, the import lock, `ExceptionSummary`.

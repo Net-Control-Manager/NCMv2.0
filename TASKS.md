@@ -29,7 +29,7 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 **Step 4: Stations (A2.4)**
 - [x] **T11. Station table and User links** (`hibernate-spatial` was added in T7). *(AC5, AC6)*
 - [x] **T12. New Station import.** *(AC13 to AC16)*
-- [ ] **T13. Weekly Station update.** *(AC17 to AC21)*
+- [x] **T13. Weekly Station update.** *(AC17 to AC21)*
 - [ ] **T14. Emails to Admins about locations.** *(AC22, AC23)*
 - [ ] **T15. Final check.** Every criterion has a test, log check, docs, statuses, and an opt-in `RealGeocodingTest` like `RealEmailTest`.
 - [ ] **T16. Review** of the whole sprint by a fresh agent, which writes findings to `REVIEW.md` and changes no code.
@@ -40,6 +40,13 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 2. After T15: enter both keys, run `RealGeocodingTest`, and check the match score limit, "Douglas & Tudor, Lee's Summit", an address with a `/` in it, and an address in Puerto Rico.
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
 4. Push, and check that CI is green.
+5. Confirm how the weekly update treats a lookup that finds only a part of a location (spec A2.4 §6, T13). The criteria say only what happens if geocoding "fails". Built like this:
+   - **Changed address:** the change is aborted if no coordinates are found, or if a part that the Station already has (county, what3words address, grid square) would become empty.
+   - **New Station:** it keeps whatever was found.
+   - **Cross street:** a missing one never counts, because a Station has no such field.
+   - **No location yet:** this also means a Station without a what3words address. It is looked up again every week, but not if the license has only a PO box.
+   - **Emails:** they list aborted changes and Stations without coordinates, not a missing what3words address alone.
+6. Confirm what happens if the FCC gives the same license (same FCC ID) a new callsign. The spec describes only a new holder. Built: the Station gets the new callsign, and everyone signed in with the old one is signed out.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

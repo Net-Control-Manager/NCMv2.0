@@ -3,6 +3,7 @@ package com.ncm.app.service.station;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.station.StationResponse;
+import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.station.Station;
 import java.util.Optional;
@@ -54,6 +55,32 @@ class StationRecordService {
           changeLocation(station, location);
           return stationMapper.toResponse(stationRepository.save(station));
         });
+  }
+
+  /** AC18: also signs everyone out who used its callsign. */
+  @Transactional
+  void deactivateStation(long id) {
+    deactivate(requireStation(id));
+  }
+
+  /** AC17: for a license whose address didn't change, or has no location. */
+  @Transactional
+  void updateDetails(License license) {
+    requireStation(license.fccId()).copyDetails(license);
+  }
+
+  /** AC17. */
+  @Transactional
+  void updateDetailsAndLocation(License license, LocationDto location) {
+    Station station = requireStation(license.fccId());
+    station.copyDetails(license);
+    changeLocation(station, location);
+  }
+
+  private Station requireStation(long id) {
+    return stationRepository
+        .findById(id)
+        .orElseThrow(() -> new NotFoundException("This Station doesn't exist."));
   }
 
   /** AC18. Writes at once, because the database allows only one active Station per callsign. */

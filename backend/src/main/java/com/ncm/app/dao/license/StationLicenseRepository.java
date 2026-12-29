@@ -2,12 +2,13 @@ package com.ncm.app.dao.license;
 
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.license.LicenseType;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The active FCC licenses as Stations need them. */
+/** The active FCC licenses as Stations need them, and how the two differ. */
 @Repository
 @RequiredArgsConstructor
 public class StationLicenseRepository {
@@ -29,6 +30,48 @@ public class StationLicenseRepository {
         .param(callsign)
         .query(License.class)
         .optional();
+  }
+
+  /** The licenses of all active Stations, without damaged ones (AC19). */
+  public List<License> findLicensesOfActiveStations(LicenseType type) {
+    return findLicensesOfStations(type, "NOT station.is_deactivated");
+  }
+
+  /** The licenses whose Station was deactivated earlier, without damaged ones (AC18, AC19). */
+  public List<License> findLicensesOfDeactivatedStations(LicenseType type) {
+    return findLicensesOfStations(type, "station.is_deactivated");
+  }
+
+  /**
+   * The active Stations whose license ended or now has another callsign (AC18). Not the ones with a
+   * damaged license (AC19).
+   */
+  public List<Long> findIdsOfStationsWithoutTheirLicense(LicenseType type) {
+    return jdbcClient
+        .sql(
+            """
+            SELECT station.id
+            FROM station LEFT JOIN %s license ON license.fcc_id = station.id
+            WHERE station.license_type = ? AND NOT station.is_deactivated
+              AND (license.fcc_id IS NULL
+                OR (license.callsign <> station.callsign AND NOT license.is_damaged))
+            """
+                .formatted(LicenseRepository.table(type)))
+        .param(type.name())
+        .query(Long.class)
+        .list();
+  }
+
+  private List<License> findLicensesOfStations(LicenseType type, String condition) {
+    return jdbcClient
+        .sql(
+            selectLicenses(type)
+                + "JOIN station ON station.id = license.fcc_id"
+                + " WHERE NOT license.is_damaged AND "
+                + condition
+                + " ORDER BY license.callsign")
+        .query(License.class)
+        .list();
   }
 
   private static String selectLicenses(LicenseType type) {

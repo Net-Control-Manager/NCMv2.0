@@ -5,6 +5,7 @@ import com.ncm.app.dao.license.LicenseImportLock;
 import com.ncm.app.dao.license.LicenseImportLockRepository;
 import com.ncm.app.dao.license.LicenseRepository;
 import com.ncm.app.model.license.LicenseType;
+import com.ncm.app.service.station.StationSyncService;
 import java.util.Arrays;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -12,7 +13,10 @@ import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
 
-/** Starts the import of the FCC's license files in the background (spec A2.3 §3.2). */
+/**
+ * Starts the import of the FCC's license files, and then the update of the Stations, in the
+ * background (spec A2.3 §3.2, A2.4 AC17).
+ */
 @Service
 @RequiredArgsConstructor
 public class LicenseImportService {
@@ -20,6 +24,7 @@ public class LicenseImportService {
   private final LicenseImportLockRepository licenseImportLockRepository;
   private final LicenseImporter licenseImporter;
   private final LicenseRepository licenseRepository;
+  private final StationSyncService stationSyncService;
   private final FccLicenseSettings fccLicenseSettings;
   private final AsyncTaskExecutor applicationTaskExecutor;
 
@@ -51,9 +56,14 @@ public class LicenseImportService {
     }
   }
 
+  /**
+   * The Stations are compared also if no file was imported, so that failed changes are tried again
+   * every week (spec A2.4 AC17, AC20).
+   */
   private void importAndUnlock(LicenseImportLock lock) {
     try (lock) {
       licenseImporter.importLicenses();
+      stationSyncService.syncStations();
     }
   }
 }

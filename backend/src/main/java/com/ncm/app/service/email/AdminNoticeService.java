@@ -17,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AdminNoticeService {
 
+  /** The reason in an email, if only the log can say more. */
+  public static final String UNEXPECTED_ERROR = "Unexpected error. NCM's log has the details.";
+
   private final AdminAccountRepository adminAccountRepository;
   private final EmailService emailService;
 

@@ -110,7 +110,8 @@ public class Station {
     }
   }
 
-  private void copyDetails(License license) {
+  /** Everything except the callsign and the location. */
+  public void copyDetails(License license) {
     this.firstName = license.isOfClub() ? license.entityName() : license.firstName();
     this.lastName = license.lastName();
     this.city = license.city();

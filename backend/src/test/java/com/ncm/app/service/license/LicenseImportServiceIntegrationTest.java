@@ -13,6 +13,7 @@ import com.ncm.app.config.FccLicenseSettings;
 import com.ncm.app.dao.license.LicenseImportLockRepository;
 import com.ncm.app.dao.license.LicenseRepository;
 import com.ncm.app.service.email.AdminNoticeService;
+import com.ncm.app.service.station.StationSyncService;
 import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +29,7 @@ class LicenseImportServiceIntegrationTest extends IntegrationTest {
   private final LicenseImportLockRepository licenseImportLockRepository;
   private final LicenseImporter licenseImporter;
   private final LicenseRepository licenseRepository;
+  private final StationSyncService stationSyncService;
   private final AsyncTaskExecutor applicationTaskExecutor;
   private final TestLicenses testLicenses;
   private final MockMvc mockMvc;
@@ -40,6 +42,7 @@ class LicenseImportServiceIntegrationTest extends IntegrationTest {
       LicenseImportLockRepository licenseImportLockRepository,
       LicenseImporter licenseImporter,
       LicenseRepository licenseRepository,
+      StationSyncService stationSyncService,
       AsyncTaskExecutor applicationTaskExecutor,
       TestLicenses testLicenses,
       MockMvc mockMvc) {
@@ -47,6 +50,7 @@ class LicenseImportServiceIntegrationTest extends IntegrationTest {
     this.licenseImportLockRepository = licenseImportLockRepository;
     this.licenseImporter = licenseImporter;
     this.licenseRepository = licenseRepository;
+    this.stationSyncService = stationSyncService;
     this.applicationTaskExecutor = applicationTaskExecutor;
     this.testLicenses = testLicenses;
     this.mockMvc = mockMvc;
@@ -137,6 +141,7 @@ class LicenseImportServiceIntegrationTest extends IntegrationTest {
         licenseImportLockRepository,
         licenseImporter,
         licenseRepository,
+        stationSyncService,
         new FccLicenseSettings(FccStandIn.url(), importsWhenEmpty),
         applicationTaskExecutor);
   }

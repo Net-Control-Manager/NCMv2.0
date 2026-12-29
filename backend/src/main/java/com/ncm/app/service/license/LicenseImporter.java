@@ -48,7 +48,7 @@ class LicenseImporter {
           "{} license import failed: {}",
           type.getLabel(),
           ExceptionSummary.withoutMessages(exception));
-      tellAdmins(type, "Unexpected error. NCM's log has the details.");
+      tellAdmins(type, AdminNoticeService.UNEXPECTED_ERROR);
     }
   }
 
