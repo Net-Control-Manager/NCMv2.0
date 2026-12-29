@@ -1041,3 +1041,9 @@
 - What changed: V20 with the `station` table and the two User links, the `Station` entity, and `License`, which is what a Station copies from the FCC. `ddl-auto: validate` accepts the geography column.
 - Two hash columns show which licenses changed since they were last copied. The email address, phone number and other things a User will change later don't count as a change of the license.
 - Reused: `LicenseType`, `Sha256`, `TestUsers`.
+
+## 2026-12-29 01:17 — T12 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC13 to AC16, and AC18 for a new holder). `./mvnw verify` green: 1031 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `StationImportService.importStation`, `StationRecordService` (saves, one short transaction each), `LicenseAddressService` (looks up a license's address) and `StationLicenseRepository`. There is no endpoint: A2.5 is the caller.
+- Proved: without the lock on the callsign, eight requests at the same moment made `AC14_requestsAtTheSameMomentGiveOneStation` fail with a version conflict. Restored.
+- Reused: `GeocodingService`, `StationTokenService.endAll`, `Callsigns.normalize`, `LicenseType.allowsCallsign`, the test stand-ins.

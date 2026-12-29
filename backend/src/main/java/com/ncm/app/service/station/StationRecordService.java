@@ -1,0 +1,78 @@
+package com.ncm.app.service.station;
+
+import com.ncm.app.dao.station.StationRepository;
+import com.ncm.app.dto.location.LocationDto;
+import com.ncm.app.dto.station.StationResponse;
+import com.ncm.app.model.license.License;
+import com.ncm.app.model.station.Station;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Saves Stations, each in one short transaction. Whoever calls it looks up locations first. */
+@Service
+@RequiredArgsConstructor
+class StationRecordService {
+
+  private final StationRepository stationRepository;
+  private final StationTokenService stationTokenService;
+  private final StationMapper stationMapper;
+
+  /**
+   * AC14, AC18: the active Station with the license's callsign, unless it belongs to an earlier
+   * holder. If the license's own Station was deactivated, it becomes active again. Empty if the
+   * license has no Station yet.
+   */
+  @Transactional
+  Optional<StationResponse> findOrActivateStation(License license) {
+    stationRepository.lockCallsign(license.callsign());
+    Optional<Station> holder = stationRepository.findActiveByCallsign(license.callsign());
+    if (holder.filter(station -> station.getId() >= license.fccId()).isPresent()) {
+      return holder.map(stationMapper::toResponse);
+    }
+    Optional<Station> own = stationRepository.findById(license.fccId());
+    own.ifPresent(station -> {
+      holder.ifPresent(this::deactivate);
+      activate(station, license.callsign());
+    });
+    return own.map(stationMapper::toResponse);
+  }
+
+  /**
+   * AC13, AC14: also deactivates the Station of an earlier holder. If someone else created this
+   * Station in the meantime, that one is returned.
+   *
+   * @param location may be unknown (AC16)
+   */
+  @Transactional
+  StationResponse createStation(License license, LocationDto location) {
+    return findOrActivateStation(license)
+        .orElseGet(() -> {
+          stationRepository.findActiveByCallsign(license.callsign()).ifPresent(this::deactivate);
+          Station station = new Station(license);
+          changeLocation(station, location);
+          return stationMapper.toResponse(stationRepository.save(station));
+        });
+  }
+
+  /** AC18. Writes at once, because the database allows only one active Station per callsign. */
+  private void deactivate(Station station) {
+    station.deactivate();
+    stationTokenService.endAll(station.getCallsign());
+    stationRepository.flush();
+  }
+
+  /** Nobody stays signed in with a callsign that this Station no longer has. */
+  private void activate(Station station, String callsign) {
+    if (!station.getCallsign().equals(callsign)) {
+      stationTokenService.endAll(station.getCallsign());
+    }
+    station.activate(callsign);
+  }
+
+  private static void changeLocation(Station station, LocationDto location) {
+    station.changeLocation(
+        location.latLong(), location.county(), location.gridSquare(), location.what3words());
+  }
+}

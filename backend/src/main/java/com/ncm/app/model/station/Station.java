@@ -2,6 +2,8 @@ package com.ncm.app.model.station;
 
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.license.LicenseType;
+import com.ncm.app.util.validators.GridSquareValidator;
+import com.ncm.app.util.validators.What3WordsValidator;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -9,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.function.Predicate;
 import lombok.Getter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -73,6 +76,38 @@ public class Station {
     this.country = COUNTRY;
     this.dateCreated = Instant.now();
     copyDetails(license);
+  }
+
+  /** Any of them may be null if it isn't known. City and state always come from the license. */
+  public void changeLocation(Point latLong, String county, String gridSquare, String what3words) {
+    requireValid(gridSquare, GridSquareValidator::isValid);
+    requireValid(what3words, What3WordsValidator::isValid);
+    this.latLong = latLong;
+    this.county = county;
+    this.gridSquare = gridSquare;
+    this.what3words = what3words;
+  }
+
+  public boolean hasLocation() {
+    return latLong != null;
+  }
+
+  /** The callsign may differ from the earlier one: the FCC can change it on the same license. */
+  public void activate(String callsign) {
+    this.callsign = callsign;
+    this.isDeactivated = false;
+  }
+
+  /** For a license that ended, or a callsign that has a new holder. */
+  public void deactivate() {
+    this.isDeactivated = true;
+  }
+
+  /** Without the value, because it is a location. */
+  private static void requireValid(String value, Predicate<String> isValid) {
+    if (value != null && !isValid.test(value)) {
+      throw new IllegalArgumentException("Not a valid form of a location");
+    }
   }
 
   private void copyDetails(License license) {

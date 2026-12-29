@@ -106,7 +106,7 @@ public class LicenseRepository {
     jdbcClient.sql(statement).update();
   }
 
-  private static String table(LicenseType type) {
+  static String table(LicenseType type) {
     return type == LicenseType.AMATEUR ? "amateur_license" : "gmrs_license";
   }
 }

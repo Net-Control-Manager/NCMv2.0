@@ -3,13 +3,14 @@ package com.ncm;
 import com.ncm.app.service.station.StationTokenService;
 import jakarta.servlet.http.Cookie;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-/** Signs a test browser in with a callsign. No endpoint does that yet (spec A2.2 §3.4). */
+/** Deletes Stations, and signs a test browser in with a callsign. No endpoint does that yet. */
 @Component
 @RequiredArgsConstructor
 public class TestStations {
@@ -17,6 +18,12 @@ public class TestStations {
   public static final String STATION_COOKIE = "__Host-NCM-STATION";
 
   private final StationTokenService stationTokenService;
+  private final JdbcTemplate jdbcTemplate;
+
+  public void deleteAll() {
+    jdbcTemplate.update("UPDATE user_account SET ham_station_id = null, gmrs_station_id = null");
+    jdbcTemplate.update("DELETE FROM station");
+  }
 
   /**
    * Returns the station cookie, to send with later requests.

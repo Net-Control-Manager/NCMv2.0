@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ncm.IntegrationTest;
+import com.ncm.TestLicenses;
+import com.ncm.TestStations;
 import com.ncm.TestUsers;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.account.UserAccountRepository;
-import com.ncm.app.model.license.License;
 import com.ncm.app.model.license.LicenseType;
 import com.ncm.app.model.station.Station;
 import java.util.UUID;
@@ -23,6 +24,7 @@ class StationRepositoryIntegrationTest extends IntegrationTest {
   private final StationRepository stationRepository;
   private final UserAccountRepository userAccountRepository;
   private final TestUsers testUsers;
+  private final TestStations testStations;
   private final JdbcTemplate jdbcTemplate;
 
   @Autowired
@@ -30,17 +32,18 @@ class StationRepositoryIntegrationTest extends IntegrationTest {
       StationRepository stationRepository,
       UserAccountRepository userAccountRepository,
       TestUsers testUsers,
+      TestStations testStations,
       JdbcTemplate jdbcTemplate) {
     this.stationRepository = stationRepository;
     this.userAccountRepository = userAccountRepository;
     this.testUsers = testUsers;
+    this.testStations = testStations;
     this.jdbcTemplate = jdbcTemplate;
   }
 
   @AfterEach
   void deleteStations() {
-    jdbcTemplate.update("UPDATE user_account SET ham_station_id = null, gmrs_station_id = null");
-    jdbcTemplate.update("DELETE FROM station");
+    testStations.deleteAll();
   }
 
   @Test
@@ -136,10 +139,7 @@ class StationRepositoryIntegrationTest extends IntegrationTest {
   }
 
   private void save(LicenseType type, long id, String callsign) {
-    stationRepository.save(
-        new Station(
-            new License(
-                type, id, callsign, null, "Robin", "Example", null, null, null, null, false)));
+    stationRepository.save(new Station(TestLicenses.license(type, id, callsign, null)));
   }
 
   private void deactivate(long id) {
