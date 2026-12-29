@@ -1005,3 +1005,10 @@
 - The page's own check is looser than before, so that a saved number with an extension can be saved again. NCM's answer shows at the field.
 - ⚠️ Owner: the text for a refused number is mine: "Enter a valid phone number. Outside the US, start with + and the country code."
 - Reused: the pattern of `CallsignValidator` and `EmailAddresses.normalize`, `showProblem`.
+
+## 2026-12-29 00:40 — T7 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC8, and AC7 for the grid square and its centre). `./mvnw verify` green: 879 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `util/GridSquares` (both directions), `util/Coordinates` (makes and checks points), and `LocationDto` with a masked `toString`.
+- New dependency: `hibernate-spatial`, already in ARCHITECTURE §1 and moved here from T11, because `LocationDto` needs its JTS `Point`. Spring Boot sets the version. It brings `jts-core` and `geolatte-geom`.
+- The expected grid squares in the tests are published examples, not results of this code.
+- Reused: `GridSquareValidator` in the tests.

@@ -21,7 +21,7 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 - [x] **T6. Grid square, what3words and phone validators**, and the phone rule for accounts. *(AC2 to AC4)*
 
 **Step 3: Geocoding (A2.4)**
-- [ ] **T7. Grid square calculation.** *(AC7, AC8)*
+- [x] **T7. Grid square calculation.** *(AC7, AC8)*
 - [ ] **T8. TomTom client.** *(AC11, AC12)*
 - [ ] **T9. what3words client and full conversion.** *(AC7, AC10, AC12)*
 - [ ] **T10. Location Router**, with cross streets. *(AC9)*

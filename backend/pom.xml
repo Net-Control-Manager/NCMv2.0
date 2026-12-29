@@ -71,6 +71,11 @@
       <artifactId>java-otp</artifactId>
       <version>${java-otp.version}</version>
     </dependency>
+    <!-- Points, as JTS objects (ARCHITECTURE §1). -->
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-spatial</artifactId>
+    </dependency>
     <!-- Phone numbers of any country (spec A2.4; owner approved 2026-12-28). -->
     <dependency>
       <groupId>com.googlecode.libphonenumber</groupId>
