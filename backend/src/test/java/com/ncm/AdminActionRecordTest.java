@@ -22,9 +22,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * Spec A2.2 AC26: a new endpoint that can change something as an Admin fails the build until its
- * service records the action, or until it is added here on purpose. Endpoints that only a User may
- * call are left out. Admin actions that don't come from an endpoint have their own tests.
+ * Specs A2.2 AC26 and A2.7 AC3: a new endpoint that can change something as an Admin fails the
+ * build until its service records the action and asks for a recent code, or until it is added here
+ * on purpose. That the record is in the same transaction is up to {@link AdminActionService}.
+ * Endpoints that only a User may call are left out. Admin actions that don't come from an endpoint
+ * have their own tests.
  */
 @AnalyzeClasses(packagesOf = NcmApplication.class, importOptions = DoNotIncludeTests.class)
 class AdminActionRecordTest {
@@ -48,6 +50,28 @@ class AdminActionRecordTest {
           "StationTokenController.searchStationTokens",
           "UserController.searchUsers");
 
+  /** Changes that a spec allows without a code from the last 10 minutes. */
+  private static final Set<String> WITHOUT_RECENT_CODE =
+      Set.of(
+          // Needs the link from the email (spec A2.2 AC6).
+          "AdminController.confirmAdminEmailChange",
+          // Nothing is lost by it (spec A2.3 AC12).
+          "FccLicenseImportController.startLicenseImport",
+          // Searches.
+          "AdminController.searchAdmins",
+          "StationTokenController.searchStationTokens",
+          "UserController.searchUsers");
+
+  @ArchTest
+  static final ArchRule A27_AC3_everyChangeByAnAdminNeedsARecentCodeOrIsOnTheList =
+      methods()
+          .that()
+          .areMetaAnnotatedWith(RequestMapping.class)
+          .and()
+          .areNotAnnotatedWith(GetMapping.class)
+          .should(needARecentCodeOrBeOnTheList())
+          .because("a stolen session must not be enough for a change (spec A2.7 AC3)");
+
   @ArchTest
   static final ArchRule AC26_everyAdminActionIsRecordedOrOnTheList =
       methods()
@@ -65,7 +89,7 @@ class AdminActionRecordTest {
         if (isOnlyForUsers(endpoint)) {
           return;
         }
-        String name = endpoint.getOwner().getSimpleName() + "." + endpoint.getName();
+        String name = nameOf(endpoint);
         boolean isListed = NOT_RECORDED.contains(name);
         if (isListed == isRecorded(endpoint)) {
           String problem = isListed ? " is recorded, but also on the list" : " isn't recorded";
@@ -75,10 +99,32 @@ class AdminActionRecordTest {
     };
   }
 
+  private static ArchCondition<JavaMethod> needARecentCodeOrBeOnTheList() {
+    return new ArchCondition<>("need a recent code, or be on the list") {
+      @Override
+      public void check(JavaMethod endpoint, ConditionEvents events) {
+        String name = nameOf(endpoint);
+        if (WITHOUT_RECENT_CODE.contains(name) != hasRule(endpoint, "@accessRules.admin()")) {
+          events.add(
+              SimpleConditionEvent.violated(
+                  endpoint, name + " needs no recent code, or is on the list without a reason"));
+        }
+      }
+    };
+  }
+
+  private static String nameOf(JavaMethod endpoint) {
+    return endpoint.getOwner().getSimpleName() + "." + endpoint.getName();
+  }
+
   private static boolean isOnlyForUsers(JavaMethod endpoint) {
+    return hasRule(endpoint, "@accessRules.user");
+  }
+
+  private static boolean hasRule(JavaMethod endpoint, String startOfRule) {
     return calledMethods(endpoint).stream()
         .flatMap(method -> method.tryGetAnnotationOfType(PreAuthorize.class).stream())
-        .anyMatch(rule -> rule.value().startsWith("@accessRules.user"));
+        .anyMatch(rule -> rule.value().startsWith(startOfRule));
   }
 
   /** Follows the calls inside the app, because the record is written where the change is saved. */

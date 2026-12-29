@@ -119,7 +119,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   /** Other tests, and the start of the test app itself, add Admins too. */
   @BeforeEach
   void logInAsTheOnlyAdmin() throws Exception {
-    jdbcTemplate.update("UPDATE admin_account SET is_deleted = true");
+    jdbcTemplate.update("UPDATE admin_account SET is_owner = false, is_deleted = true");
     testEmailKeys.set();
     when(smtp2GoClient.send(any(), any())).thenReturn("smtp2go-1");
     admin = testAdmins.add(email, PASSWORD);

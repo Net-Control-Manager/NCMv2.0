@@ -1,6 +1,7 @@
 import { hashKey, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import type { SessionResponse } from '../api';
 import { ACCOUNT_QUERY_KEY } from '../hooks/useAccount';
+import { ADMINS_QUERY_KEY } from '../hooks/useAdminAction';
 import { SESSION_QUERY_KEY } from '../hooks/useSession';
 import { readProblem } from '../lib/problem';
 
@@ -16,12 +17,12 @@ export function createQueryClient() {
     }
   }
 
-  /** So the next User in this browser never sees the last one's account. */
+  /** So the next User or Admin in this browser never sees the last one's account. */
   function forgetOldAccount(answer: unknown, { queryHash }: { queryHash: string }) {
     if (queryHash !== hashKey(SESSION_QUERY_KEY)) return;
-    if ((answer as SessionResponse).visitor !== 'USER') {
-      queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY });
-    }
+    const { visitor } = answer as SessionResponse;
+    if (visitor !== 'USER') queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY });
+    if (visitor !== 'ADMIN') queryClient.removeQueries({ queryKey: ADMINS_QUERY_KEY });
   }
 
   const queryClient = new QueryClient({

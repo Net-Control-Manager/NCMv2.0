@@ -3,7 +3,7 @@ import { Button } from '../../../components/Button';
 import { ButtonRow } from '../../../components/ButtonRow';
 import { Panel } from '../../../components/Panel';
 import { useDeleteAccount } from '../hooks/useDeleteAccount';
-import { SensitiveActionDialog } from './SensitiveActionDialog';
+import { SensitiveActionDialog } from '../../../components/SensitiveActionDialog';
 
 /** Deleting keeps the data, and only an Admin can undo it (spec A2.2 AC7, AC16). Say so. */
 export function DeleteAccountPanel({ email }: { email: string }) {

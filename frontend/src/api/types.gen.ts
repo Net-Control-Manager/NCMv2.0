@@ -27,6 +27,7 @@ export type AdminResponse = {
     lastName?: string;
     phoneNumber?: string;
     isSetupComplete: boolean;
+    isOwner: boolean;
 };
 
 export type ChangeStationDetailsRequest = {
@@ -984,6 +985,22 @@ export type ListKeyStatusesResponses = {
 };
 
 export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
+
+export type GetOwnAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/admins/own';
+};
+
+export type GetOwnAdminResponses = {
+    /**
+     * OK
+     */
+    200: AdminResponse;
+};
+
+export type GetOwnAdminResponse = GetOwnAdminResponses[keyof GetOwnAdminResponses];
 
 export type DeleteAccountData = {
     body?: never;

@@ -50,6 +50,6 @@ public class StationTokenManagementService {
     if (!stationTokenService.endToken(id)) {
       throw new NotFoundException("This station token doesn't exist.");
     }
-    adminActionService.recordAction(AdminActionKind.STATION_TOKEN_REVOKED, id);
+    adminActionService.recordAction(AdminActionKind.STATION_TOKEN_REVOKED, id.toString());
   }
 }

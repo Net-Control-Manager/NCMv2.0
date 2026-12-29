@@ -45,7 +45,7 @@ class AdminControllerTest {
   private static final String ADMINS = "/api/v1/admin/admins";
   private static final UUID ID = UUID.randomUUID();
   private static final AdminResponse ADMIN =
-      new AdminResponse(ID, "admin@example.com", "Ada", "Lovelace", null, true);
+      new AdminResponse(ID, "admin@example.com", "Ada", "Lovelace", null, true, false);
 
   private final MockMvc mockMvc;
 

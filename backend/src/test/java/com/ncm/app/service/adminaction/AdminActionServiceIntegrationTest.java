@@ -50,6 +50,23 @@ class AdminActionServiceIntegrationTest extends IntegrationTest {
         .containsExactly(TestAdminActions.by(admin, "USER_SUSPENDED"));
   }
 
+  /** Stations and email templates have no UUID. */
+  @Test
+  void A27_AC3_whatWasChangedCanHaveAnyKindOfId() {
+    TestLogin.callAs(
+        admin,
+        () ->
+            transactionTemplate.execute(status -> {
+              adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, "a-template");
+              return subjectId;
+            }));
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT subject_id FROM admin_action WHERE admin_id = ?", String.class, admin.id()))
+        .isEqualTo("a-template");
+  }
+
   /** Otherwise a User's ID would be stored as if it were an Admin's. */
   @Test
   void AC26_aUserIsNeverRecordedAsAnAdmin() {
@@ -70,7 +87,7 @@ class AdminActionServiceIntegrationTest extends IntegrationTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "UPDATE admin_action SET admin_id = subject_id",
+        "UPDATE admin_action SET subject_id = 'another'",
         "DELETE FROM admin_action",
         "TRUNCATE admin_action"
       })
@@ -88,7 +105,7 @@ class AdminActionServiceIntegrationTest extends IntegrationTest {
             jdbcTemplate.update(
                 "INSERT INTO admin_action (kind, subject_id, happened_at)"
                     + " VALUES ('USER_SUSPENDED', ?, now())",
-                subjectId))
+                subjectId.toString()))
         .rootCause()
         .hasMessageContaining("admin_action_admin_id_check");
   }
@@ -109,7 +126,7 @@ class AdminActionServiceIntegrationTest extends IntegrationTest {
         account,
         () ->
             transactionTemplate.execute(status -> {
-              adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, subjectId);
+              adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, subjectId.toString());
               return subjectId;
             }));
   }

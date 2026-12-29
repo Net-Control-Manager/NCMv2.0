@@ -39,7 +39,10 @@ test('AC1_theTopBarHasEverythingAnAdminNeedsOnEveryPage', async () => {
   const topBar = within(screen.getByRole('banner'));
   expect(topBar.getByRole('link', { name: 'NCM Admin' })).toHaveAttribute('href', '/admin');
   expect(topBar.getByRole('link', { name: 'Public site' })).toHaveAttribute('href', '/');
-  expect(topBar.getByText('Your account')).toHaveTextContent('Your account coming later');
+  expect(topBar.getByRole('link', { name: 'Your account' })).toHaveAttribute(
+    'href',
+    '/admin/account',
+  );
   expect(topBar.getByText('Notifications')).toHaveTextContent('Notifications coming later');
   expect(topBar.getByRole('switch', { name: 'Night mode' })).toBeInTheDocument();
   expect(topBar.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
@@ -70,6 +73,8 @@ test('AC1_theMenuButtonOpensTheMenuAndChoosingAPageClosesIt', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
   const dialog = within(await screen.findByRole('dialog', { name: 'Menu' }));
+  expect(dialog.getByRole('link', { name: 'Public site' })).toHaveAttribute('href', '/');
+  expect(dialog.getByRole('link', { name: 'Your account' })).toBeInTheDocument();
   fireEvent.click(dialog.getByRole('link', { name: 'External Service Keys' }));
 
   await waitFor(() => {

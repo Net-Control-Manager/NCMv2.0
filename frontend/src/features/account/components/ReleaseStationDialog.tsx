@@ -1,6 +1,6 @@
 import type { ClaimedStationResponse } from '../../../api';
 import { useReleaseStation } from '../hooks/useReleaseStation';
-import { SensitiveActionDialog } from './SensitiveActionDialog';
+import { SensitiveActionDialog } from '../../../components/SensitiveActionDialog';
 
 interface ReleaseStationDialogProps {
   station: ClaimedStationResponse;

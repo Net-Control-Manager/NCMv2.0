@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { ACCOUNT_QUERY_KEY } from '../hooks/useAccount';
+import { ADMINS_QUERY_KEY } from '../hooks/useAdminAction';
 import { SESSION_QUERY_KEY } from '../hooks/useSession';
 import { createQueryClient } from './queryClient';
 
@@ -17,4 +18,21 @@ test.each([
   });
 
   expect(queryClient.getQueryData(ACCOUNT_QUERY_KEY)).toEqual(expected);
+});
+
+test.each([
+  ['GUEST', undefined],
+  ['USER', undefined],
+  ['ADMIN', { email: 'first@example.com' }],
+])('when the visitor is %s, the loaded Admin account is %o', async (visitor, expected) => {
+  const queryClient = createQueryClient();
+  const ownAdminKey = [...ADMINS_QUERY_KEY, 'own'];
+  queryClient.setQueryData(ownAdminKey, { email: 'first@example.com' });
+
+  await queryClient.query({
+    queryKey: SESSION_QUERY_KEY,
+    queryFn: () => ({ visitor }),
+  });
+
+  expect(queryClient.getQueryData(ownAdminKey)).toEqual(expected);
 });

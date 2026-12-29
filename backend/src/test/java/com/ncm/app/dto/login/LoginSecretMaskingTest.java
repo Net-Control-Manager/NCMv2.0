@@ -75,7 +75,7 @@ class LoginSecretMaskingTest {
 
     assertThat(
             List.of(
-                    new AdminResponse(id, "EMAIL", "NAME", "NAME", "PHONE", true),
+                    new AdminResponse(id, "EMAIL", "NAME", "NAME", "PHONE", true, false),
                     new UserResponse(id, "EMAIL", "PHONE", false, false),
                     new UserSearchRequest("EMAIL"),
                     new InviteAdminRequest("EMAIL"),

@@ -1,9 +1,9 @@
-import { Button } from '../../../components/Button';
-import { ButtonRow } from '../../../components/ButtonRow';
-import { Dialog } from '../../../components/Dialog';
-import { ProblemMessage } from '../../../components/ProblemMessage';
-import { RecentLoginDialog } from '../../../components/RecentLoginDialog';
-import type { useSensitiveAction } from '../../../hooks/useSensitiveAction';
+import { Button } from './Button';
+import { ButtonRow } from './ButtonRow';
+import { Dialog } from './Dialog';
+import { ProblemMessage } from './ProblemMessage';
+import { RecentLoginDialog } from './RecentLoginDialog';
+import type { useSensitiveAction } from '../hooks/useSensitiveAction';
 
 interface SensitiveActionDialogProps {
   title: string;
@@ -15,7 +15,7 @@ interface SensitiveActionDialogProps {
   onClose: () => void;
 }
 
-/** Asks whether the User is sure, and does it after they confirm. */
+/** Asks whether the visitor is sure, and does it after they confirm. */
 export function SensitiveActionDialog({
   title,
   description,

@@ -19,7 +19,7 @@ public class TestAdminActions {
     return jdbcTemplate.queryForList(
         "SELECT concat_ws(' by ', kind, admin_id) FROM admin_action WHERE subject_id = ? ORDER BY id",
         String.class,
-        subjectId);
+        subjectId.toString());
   }
 
   /** How {@link #on} shows an action of this Admin. */

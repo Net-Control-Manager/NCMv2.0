@@ -41,7 +41,8 @@
   overflow-y: auto;
 }
 
-/* No room for a menu beside the page: it opens with a button, and the whole page scrolls. */
+/* No room for a menu beside the page: it opens with a button, together with the links of the top
+   bar, and the whole page scrolls. */
 @media (width < 60rem) {
   .frame {
     display: block;
@@ -52,6 +53,7 @@
     display: block;
   }
 
+  .links,
   .sideMenu {
     display: none;
   }

@@ -166,7 +166,7 @@ public class UserAccountService {
     UserAccount user = findUser(account);
     user.suspend();
     cancelLinksAndCode(account);
-    adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, account.id());
+    adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, account.id().toString());
     return userAccountMapper.toUserResponse(user);
   }
 
@@ -174,7 +174,7 @@ public class UserAccountService {
   public UserResponse unsuspendUser(AccountName account) {
     UserAccount user = findUser(account);
     user.unsuspend();
-    adminActionService.recordAction(AdminActionKind.USER_UNSUSPENDED, account.id());
+    adminActionService.recordAction(AdminActionKind.USER_UNSUSPENDED, account.id().toString());
     return userAccountMapper.toUserResponse(user);
   }
 
@@ -183,7 +183,7 @@ public class UserAccountService {
   public UserResponse restoreUser(AccountName account) {
     UserAccount user = findUser(account);
     user.restore();
-    adminActionService.recordAction(AdminActionKind.USER_RESTORED, account.id());
+    adminActionService.recordAction(AdminActionKind.USER_RESTORED, account.id().toString());
     return userAccountMapper.toUserResponse(user);
   }
 

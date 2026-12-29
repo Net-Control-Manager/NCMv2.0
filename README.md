@@ -127,6 +127,28 @@ On the first start, `NCM_FIRST_ADMIN_EMAIL` and `NCM_FIRST_ADMIN_PASSWORD` creat
 backend doesn't start, its log says what is wrong with them. Remove both from the settings file once
 the Admin exists.
 
+### Owners
+
+The first Admin is the owner: no other Admin can change that account, and nobody can remove it. More
+owners can only be added in the database, on the server. The new owner must already be an Admin who
+has completed the setup. Open a database prompt (in production with the same `--env-file` and `-f`
+options as above):
+
+```sh
+docker compose exec postgres psql -U postgres ncm
+```
+
+Then, with the address of that Admin in small letters:
+
+```sql
+UPDATE ncm.admin_account SET is_owner = true, version = version + 1
+WHERE email = 'admin@example.com' AND NOT is_deleted;
+```
+
+It must answer `UPDATE 1`. The same command with `false` makes an owner an ordinary Admin again. An
+install without any owner, which a very old one can be after an update, works as before: all Admins
+can change and remove each other until you name an owner.
+
 Keep a copy of every value in the settings file in your password manager, above all
 `NCM_CONFIG_ENCRYPTION_KEY` and `NCM_TOTP_ENCRYPTION_KEY`.
 

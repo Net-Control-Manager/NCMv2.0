@@ -29,7 +29,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 **Step 4: Portal base (A2.7)**
 - [x] **T10.** Portal frame, menu, keys page moved *(AC1, AC29)*
 - [x] **T11.** Shared table, decision 0004 *(AC2)*
-- [ ] **T12.** Owners, Admin Users page, wider record of Admin actions *(AC3, AC28)*
+- [x] **T12.** Owners, Admin Users page, wider record of Admin actions *(AC3, AC28)*
 
 **Step 5: Logs and errors**
 - [ ] **T13.** System log and its page, with live refresh *(AC20, AC21, AC24)*

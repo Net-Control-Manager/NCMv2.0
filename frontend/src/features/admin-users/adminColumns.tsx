@@ -32,6 +32,11 @@ export const ADMIN_COLUMNS = column.columns([
       ),
     },
   }),
+  column.accessor('isOwner', {
+    header: 'Role',
+    enableSorting: false,
+    cell: ({ getValue }) => (getValue() ? 'Owner' : 'Admin'),
+  }),
   column.accessor('isSetupComplete', {
     header: 'Setup',
     enableSorting: false,

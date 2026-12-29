@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import type { PagedModelAdminResponse, PagedModelUserResponse } from '../../src/api';
+import type { PagedModelUserResponse } from '../../src/api';
 import { expectToFitAPhone } from '../fitsAPhone';
 import { FIRST_ADMIN } from './firstAdmin';
 import { rememberCookies, rememberPrivate } from './privateValues';
@@ -44,7 +44,7 @@ async function saveApiKey(page: Page, value: string) {
   await apiKeyPanel(page).getByRole('button', { name: 'Save' }).click();
 }
 
-/** As a page does it. The Admin pages that will use these endpoints come in A2.7. */
+/** As a page does it. The page for Users comes later in A2.7. */
 async function callApi(page: Page, method: string, path: string, data?: object) {
   const cookies = await page.context().cookies();
   const token = cookies.find(({ name }) => name === 'XSRF-TOKEN')?.value ?? '';
@@ -152,10 +152,10 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
 
     await page.getByRole('searchbox', { name: 'Email address or name' }).fill('nobody');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('status')).toHaveText('Nothing found.');
+    await expect(page.getByText('Nothing found.')).toBeVisible();
     await page.getByRole('searchbox', { name: 'Email address or name' }).fill(FIRST_ADMIN.email);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('status')).toHaveText('1 entry');
+    await expect(page.getByText('1 entry')).toBeVisible();
     await expect(page).toHaveURL('/admin/config/users');
 
     const edit = page.getByRole('button', { name: `Edit ${FIRST_ADMIN.email}` });
@@ -167,14 +167,27 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await expect(page.getByRole('cell', { name: 'Edited' })).toBeVisible();
     await expect(edit).toBeFocused();
     await expectToFitAPhone(page);
-    await page.getByRole('link', { name: 'External Service Keys' }).click();
   });
 
-  await test.step('A2.2 AC6: an invited Admin sets up their account and is removed', async () => {
+  await test.step('A2.7 AC1, AC28: the first Admin is the owner and has an account page', async () => {
+    await page.getByRole('link', { name: 'Your account' }).click();
+    await page.getByLabel('Last name').fill('Owner');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Your changes are saved.')).toBeVisible();
+    await expectToFitAPhone(page);
+
+    await page.getByRole('link', { name: 'Admin Users' }).click();
+    await expect(page.getByRole('cell', { name: 'Owner' })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+  });
+
+  await test.step('A2.2 AC6, A2.7 AC28: an invited Admin sets up their account and is removed', async () => {
     const inbox = newInbox();
     const password = newPassword();
-    const invitation = { email: inbox.address };
-    expect((await callApi(page, 'POST', 'admins/invitations', invitation)).status()).toBe(202);
+    await page.getByRole('button', { name: 'Invite an Admin' }).click();
+    await page.getByLabel('Email address', { exact: true }).fill(inbox.address);
+    await page.getByRole('button', { name: 'Send email' }).click();
+    await expect(page.getByText(`An invitation is on its way to ${inbox.address}.`)).toBeVisible();
     const invited = await newVisitor();
 
     await invited.goto(await inbox.nextLink());
@@ -189,20 +202,28 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await invited.getByRole('button', { name: 'I saved these codes' }).click();
     await expect(invited).toHaveURL(KEYS_PAGE);
 
-    const search = await callApi(page, 'POST', 'admins/search', { text: inbox.address });
-    const { content: admins } = (await search.json()) as PagedModelAdminResponse;
-    const id = admins[0]?.id ?? '';
+    await invited.getByRole('link', { name: 'Admin Users' }).click();
+    await expect(invited.getByText('Only the owner can change this.')).toBeVisible();
+
     const newAddress = newInbox();
-    const change = { newEmail: newAddress.address };
-    expect((await callApi(page, 'POST', `admins/${id}/email-change`, change)).status()).toBe(202);
+    await page.reload();
+    await page.getByRole('button', { name: `Change email address of ${inbox.address}` }).click();
+    await page.getByLabel('New email address').fill(newAddress.address);
+    await page.getByRole('button', { name: 'Send email' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
     await invited.goto(await newAddress.nextLink());
     await invited.getByRole('button', { name: 'Confirm new address' }).click();
     await expect(
       invited.getByRole('heading', { name: 'Your email address is changed' }),
     ).toBeVisible();
 
-    expect((await callApi(page, 'DELETE', `admins/${id}`)).status()).toBe(204);
+    await page.reload();
+    await page.getByRole('button', { name: `Remove ${newAddress.address}` }).click();
+    await page.getByRole('button', { name: 'Remove Admin' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('cell', { name: newAddress.address })).toHaveCount(0);
     expect(await adminEndpointStatus(invited)).toBe(401);
+    await page.getByRole('link', { name: 'External Service Keys' }).click();
   });
 
   await test.step('A2.2 AC7: an Admin searches Users', async () => {

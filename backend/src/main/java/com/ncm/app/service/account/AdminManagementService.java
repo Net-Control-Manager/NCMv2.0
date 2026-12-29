@@ -39,6 +39,12 @@ public class AdminManagementService {
         request, SortRules.sortedPageOfColumns(pageable, SORT_COLUMNS, "id"));
   }
 
+  /** For the Admin's own account page (spec A2.7 AC1). */
+  @PreAuthorize("@accessRules.admin()")
+  public AdminResponse getOwnAdmin() {
+    return adminAccountService.getAdmin(AccountSessions.requireCurrentAccount());
+  }
+
   /** Can be repeated until the invited Admin has completed the setup: only the last link works. */
   @PreAuthorize("@accessRules.adminWithRecentCode()")
   public void inviteAdmin(InviteAdminRequest request) {

@@ -1223,3 +1223,17 @@
 - Left for T12: inviting, changing the address, removing. Left for T13: refreshing by itself.
 - Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
 - Reused: `Form`, `TextField`, `useSchemaForm`, `useSensitiveAction`, `SortRules`, the search pattern of `UserController`.
+
+## 2026-12-29 17:16 — T12 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC3, AC28, and the link "Your account" of AC1). `./mvnw verify` green: 1265 backend tests (3 of them skipped), 244 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed.
+- What changed: owners (V28), protected in the service and by the database. Admins are invited, changed and removed on the Admin Users page. An Admin has an account page. The record of Admin actions takes any kind of ID. On a phone the top bar takes two lines, and its links are in the menu.
+- Proved by breaking it on purpose, each restored afterwards:
+  - Owner protection: without the check on changes, 3 tests of `AdminOwnerIntegrationTest` failed (200 instead of 403). Without the check on removals, 2 failed, and the database still refused the removal.
+  - AC3: a made-up Admin endpoint without a record and without a recent code failed both rules of `AdminActionRecordTest`.
+- The migration was tried by hand on six made-up databases, not by a test in the repository: first Admin recorded, no record with one active Admin, no record with two, first Admin removed, setup still open, and empty. On the development stack your Admin account is now the owner.
+- Looked at in screenshots, with made-up answers of the API: both pages in Day and Night mode at computer and phone width. The invitation, the removal and the phone menu each in some of these combinations.
+- Existing tests: the record's test that nothing can be changed sets another value now, because the ID is a text. The browser test for Admins uses the page instead of the API. Test Admins stop being owners before they are marked removed.
+- Two earlier `e2e:setup` runs failed because of my new test steps: two status lines on the page, and a check that ran before the removal had finished.
+- Development stack: rebuilt, volumes kept, V28 applied. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: README.md, "Owners", has the database command to add an owner.
+- Reused: `ListTable`, `SensitiveActionDialog` (now shared), `useSensitiveAction`, the endpoints of A2.2. The form for a new address is now shared by both account pages.

@@ -26,7 +26,7 @@ public class AdminActionService {
   private final AdminActionRepository adminActionRepository;
 
   /** Records an action by the logged-in Admin. */
-  public void recordAction(AdminActionKind kind, UUID subjectId) {
+  public void recordAction(AdminActionKind kind, String subjectId) {
     AccountName admin =
         AccountSessions.currentAccount()
             .filter(account -> account.kind() == AccountKind.ADMIN)
@@ -40,15 +40,15 @@ public class AdminActionService {
    * nothing to do with it.
    */
   public void recordOwnAction(AdminActionKind kind, AccountName admin) {
-    add(kind, admin.id(), admin.id());
+    add(kind, admin.id(), admin.id().toString());
   }
 
   /** The only action without an Admin: NCM does it when it starts (AC1). */
   public void recordFirstAdmin(UUID firstAdminId) {
-    add(AdminActionKind.FIRST_ADMIN_CREATED, null, firstAdminId);
+    add(AdminActionKind.FIRST_ADMIN_CREATED, null, firstAdminId.toString());
   }
 
-  private void add(AdminActionKind kind, UUID adminId, UUID subjectId) {
+  private void add(AdminActionKind kind, UUID adminId, String subjectId) {
     adminActionRepository.add(new AdminAction(kind, adminId, subjectId, Instant.now()));
   }
 }
