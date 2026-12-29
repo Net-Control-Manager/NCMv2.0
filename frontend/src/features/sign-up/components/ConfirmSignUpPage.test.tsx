@@ -85,11 +85,11 @@ test('AC9_aSecondLinkOpenedInTheSameTabReplacesTheFirst', async () => {
 test('AC9_sendsTheTokenThePasswordAndThePhoneNumber', async () => {
   openLink();
 
-  await choosePassword(' +1 555 123 4567 ');
+  await choosePassword(' +1 402 555 0100 ');
 
   await screen.findByRole('dialog');
   expect(completeSignUp).toHaveBeenCalledWith({
-    body: { token: 'the-token', password: NEW_PASSWORD, phoneNumber: '+1 555 123 4567' },
+    body: { token: 'the-token', password: NEW_PASSWORD, phoneNumber: '+1 402 555 0100' },
   });
 });
 

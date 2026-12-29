@@ -116,6 +116,7 @@ class AdminControllerTest {
       value = {
         "{\"firstName\": \" \", \"lastName\": \"L\"} | firstName",
         "{\"firstName\": \"Ada\", \"lastName\": \"L\", \"phoneNumber\": \"call me\"} | phoneNumber",
+        "{\"firstName\": \"Ada\", \"lastName\": \"L\", \"phoneNumber\": \"555-0100\"} | phoneNumber",
       })
   void refusesWrongDetailsNamingTheField(String body, String field) throws Exception {
     mockMvc

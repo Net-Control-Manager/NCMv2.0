@@ -65,7 +65,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   private static final String PASSWORD = "admin-password-for-tests";
   private static final String NEW_PASSWORD = "new-password-for-tests";
   private static final String DETAILS =
-      "{\"firstName\": \"Grace\", \"lastName\": \"Hopper\", \"phoneNumber\": \"+1 555 123 4567\"}";
+      "{\"firstName\": \"Grace\", \"lastName\": \"Hopper\", \"phoneNumber\": \"(402) 555-0100\"}";
 
   private final String email = UUID.randomUUID() + "@example.com";
   private final String otherEmail = "other-" + email;
@@ -255,7 +255,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.firstName").value("Grace"))
         .andExpect(jsonPath("$.lastName").value("Hopper"))
-        .andExpect(jsonPath("$.phoneNumber").value("+1 555 123 4567"));
+        .andExpect(jsonPath("$.phoneNumber").value("+1 402-555-0100"));
 
     change(admin, "{\"firstName\": \"Grace\", \"lastName\": \"Hopper\"}")
         .andExpect(jsonPath("$.phoneNumber").isEmpty());

@@ -7,13 +7,16 @@ export const emailRule = z.email('Enter your email address.');
 /** For the password of an existing account. */
 export const passwordRule = z.string().min(1, 'Enter your password.');
 
-/** The backend's rule for phone numbers, or empty. */
+/**
+ * Looks like a phone number, with room for an extension, or empty. Only the backend knows whether
+ * the number is valid; its answer is shown at the field.
+ */
 export const phoneNumberRule = z
   .string()
   .trim()
   .regex(
-    /^([+(\d][\d ().-]{4,29})?$/,
-    'Enter a phone number, such as +1 555 123 4567, or leave this empty.',
+    /^([+(\d].{4,59})?$/,
+    'Enter a phone number, such as +1 402 555 0100, or leave this empty.',
   );
 
 export const codeRule = z.string().trim().min(1, 'Enter the code.');

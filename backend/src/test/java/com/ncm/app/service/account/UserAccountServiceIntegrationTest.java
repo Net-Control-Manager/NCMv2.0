@@ -34,7 +34,7 @@ class UserAccountServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void createsAnActiveUserWithANormalizedEmail() {
-    AccountName account = service.createUser(" " + email.toUpperCase(), HASH, "555-0100");
+    AccountName account = service.createUser(" " + email.toUpperCase(), HASH, "402-555-0100");
 
     assertThat(account.kind()).isEqualTo(AccountKind.USER);
     Map<String, Object> stored =
@@ -42,7 +42,7 @@ class UserAccountServiceIntegrationTest extends IntegrationTest {
     assertThat(stored)
         .containsEntry("email", email)
         .containsEntry("password_hash", HASH)
-        .containsEntry("phone_number", "555-0100")
+        .containsEntry("phone_number", "+1 402-555-0100")
         .containsEntry("is_suspended", false)
         .containsEntry("is_deleted", false);
   }

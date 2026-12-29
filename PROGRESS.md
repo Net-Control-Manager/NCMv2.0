@@ -996,3 +996,12 @@
 - What changed: two more names in `ExternalServiceKeyName`, their texts on the page, and the regenerated API client. Storage, encryption, audit and the check for a recent code don't depend on the name of a key, so nothing else was needed.
 - `AC7_listsEveryAllowedKeyWithoutItsValue` now expects four keys instead of two, because the list grew.
 - Reused: everything of the SMTP2Go key.
+
+## 2026-12-29 00:37 — T6 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC2 to AC4). `./mvnw verify` green: 848 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: `GridSquareValidator`, `What3WordsValidator`, `PhoneNumberValidator`, `@ValidPhoneNumber` for requests, and `util/PhoneNumbers`, which writes the international form. The old rule in `dto/account` is deleted.
+- New dependency: `com.googlecode.libphonenumber:libphonenumber` 9.0.46 (owner approved), Google's library for phone numbers. It brings no other libraries. No specification for valid numbers of every country can be met without it.
+- Existing tests changed, only because the owner replaced the phone rule (spec A2.4 AC3, AC4): numbers such as `+1 555 123 4567` and `555-0100` aren't valid, and valid ones are now saved as `+1 402-555-0100`. The checks themselves stayed.
+- The page's own check is looser than before, so that a saved number with an extension can be saved again. NCM's answer shows at the field.
+- ⚠️ Owner: the text for a refused number is mine: "Enter a valid phone number. Outside the US, start with + and the country code."
+- Reused: the pattern of `CallsignValidator` and `EmailAddresses.normalize`, `showProblem`.

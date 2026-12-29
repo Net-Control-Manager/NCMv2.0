@@ -76,7 +76,7 @@ class SignUpControllerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "call me", "12", "4025550100 4025550100 4025550100"})
+  @ValueSource(strings = {"", "call me", "12", "555-0100", "4025550100 4025550100 4025550100"})
   void AC9_somethingThatIsNotAPhoneNumberIsRefused(String phoneNumber) throws Exception {
     postPhoneNumber(phoneNumber)
         .andExpect(status().isBadRequest())

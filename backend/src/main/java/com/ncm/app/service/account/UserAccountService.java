@@ -17,6 +17,7 @@ import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.service.login.EmailCodeService;
 import com.ncm.app.util.EmailAddresses;
+import com.ncm.app.util.PhoneNumbers;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -65,7 +66,9 @@ public class UserAccountService {
    */
   @Transactional
   public AccountName createUser(String email, String passwordHash, String phoneNumber) {
-    UserAccount user = new UserAccount(EmailAddresses.normalize(email), passwordHash, phoneNumber);
+    UserAccount user =
+        new UserAccount(
+            EmailAddresses.normalize(email), passwordHash, PhoneNumbers.normalize(phoneNumber));
     if (userAccountRepository.insertIfAddressIsFree(user) == 0) {
       throw emailInUse();
     }
@@ -98,7 +101,7 @@ public class UserAccountService {
   @Transactional
   public AccountResponse changePhoneNumber(AccountName account, String phoneNumber) {
     UserAccount user = findUser(account);
-    user.changePhoneNumber(phoneNumber);
+    user.changePhoneNumber(PhoneNumbers.normalize(phoneNumber));
     return userAccountMapper.toResponse(user);
   }
 

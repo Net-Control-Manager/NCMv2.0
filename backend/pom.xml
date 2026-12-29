@@ -26,6 +26,7 @@
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <springdoc.version>3.3.0</springdoc.version>
     <java-otp.version>1.0.0</java-otp.version>
+    <libphonenumber.version>9.0.46</libphonenumber.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 
@@ -69,6 +70,12 @@
       <groupId>com.eatthepath</groupId>
       <artifactId>java-otp</artifactId>
       <version>${java-otp.version}</version>
+    </dependency>
+    <!-- Phone numbers of any country (spec A2.4; owner approved 2026-12-28). -->
+    <dependency>
+      <groupId>com.googlecode.libphonenumber</groupId>
+      <artifactId>libphonenumber</artifactId>
+      <version>${libphonenumber.version}</version>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>
