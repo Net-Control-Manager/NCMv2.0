@@ -25,8 +25,9 @@ spring:
   task:
     execution:
       pool:
-        # Emails sent in the background (BackgroundEmailService). When the queue is full, the
-        # request fails instead of using ever more memory.
+        # Emails sent in the background (BackgroundEmailService), and the import of FCC licenses with
+        # the update of the Stations (LicenseImportService), which keeps one thread busy, possibly
+        # for hours. When the queue is full, the request fails instead of using ever more memory.
         max-size: 8
         queue-capacity: 1000
   data:

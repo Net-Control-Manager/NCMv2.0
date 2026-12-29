@@ -23,14 +23,22 @@ public class LicenseImportLockRepository {
   /** Empty if an import is running. Close the lock when the import ends. */
   public Optional<LicenseImportLock> tryLock() {
     try {
-      Connection connection = dataSource.getConnection();
-      if (isLockedBy(connection)) {
-        return Optional.of(new LicenseImportLock(connection));
-      }
-      connection.close();
-      return Optional.empty();
+      return lockWith(dataSource.getConnection());
     } catch (SQLException exception) {
       throw new DataAccessResourceFailureException("The import lock can't be checked", exception);
+    }
+  }
+
+  /** Closes the connection unless it holds the lock, also after an error. */
+  private static Optional<LicenseImportLock> lockWith(Connection connection) throws SQLException {
+    boolean isLocked = false;
+    try {
+      isLocked = isLockedBy(connection);
+      return isLocked ? Optional.of(new LicenseImportLock(connection)) : Optional.empty();
+    } finally {
+      if (!isLocked) {
+        connection.close();
+      }
     }
   }
 
