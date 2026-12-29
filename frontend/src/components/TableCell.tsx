@@ -4,10 +4,11 @@ import styles from './TableCell.module.css';
 interface TableCellProps {
   /** The title of the column. On a phone it stands in front of the content. */
   label?: string;
+  isWide?: boolean;
   children: ReactNode;
 }
 
-export function TableCell({ label, children }: TableCellProps) {
+export function TableCell({ label, isWide, children }: TableCellProps) {
   return (
     <td role="cell" className={styles.cell}>
       {label && (
@@ -15,7 +16,7 @@ export function TableCell({ label, children }: TableCellProps) {
           {label}
         </span>
       )}
-      <div className={styles.content}>{children}</div>
+      <div className={isWide ? styles.wideContent : styles.content}>{children}</div>
     </td>
   );
 }

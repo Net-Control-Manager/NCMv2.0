@@ -11,7 +11,7 @@ import { TableHeader } from './TableHeader';
 import { TablePager } from './TablePager';
 import { TableRow } from './TableRow';
 
-interface ListTableProps<Row extends { id: string }, Values extends FieldValues> {
+interface ListTableProps<Row extends { id: string | number }, Values extends FieldValues> {
   /** What the rows are, for example "Admins". */
   label: string;
   columns: TableColumn<Row>[];
@@ -31,7 +31,10 @@ const NO_ROWS: never[] = [];
  * The table of every list in the admin portal (spec A2.7 AC2, decision 0004). The API sorts,
  * filters and pages.
  */
-export function ListTable<Row extends { id: string }, Values extends FieldValues = FieldValues>({
+export function ListTable<
+  Row extends { id: string | number },
+  Values extends FieldValues = FieldValues,
+>({
   label,
   columns,
   list: { data, isError },
@@ -45,7 +48,7 @@ export function ListTable<Row extends { id: string }, Values extends FieldValues
     features: TABLE_FEATURES,
     columns,
     data: data?.content ?? NO_ROWS,
-    getRowId: (row) => row.id,
+    getRowId: (row) => String(row.id),
     manualSorting: true,
     enableSortingRemoval: false,
     enableMultiSort: false,

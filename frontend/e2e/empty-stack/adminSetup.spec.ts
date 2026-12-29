@@ -181,6 +181,20 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
   });
 
+  await test.step('A2.7 AC20: the log lines are found and opened', async () => {
+    await page.getByRole('link', { name: 'System Activities' }).click();
+    await page.getByRole('searchbox', { name: 'Source or text' }).fill('created the first admin');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('1 entry')).toBeVisible();
+    await expectToFitAPhone(page);
+
+    await page.getByRole('button', { name: 'Open' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log line' });
+    await expect(dialog.getByText('com.ncm.app.service.account.FirstAdminService')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('link', { name: 'Admin Users' }).click();
+  });
+
   await test.step('A2.2 AC6, A2.7 AC28: an invited Admin sets up their account and is removed', async () => {
     const inbox = newInbox();
     const password = newPassword();

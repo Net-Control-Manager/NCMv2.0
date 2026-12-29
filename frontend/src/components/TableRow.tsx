@@ -26,11 +26,14 @@ export function TableRow<Item extends object, Values extends FieldValues>({
   if (editor) return <EditedTableRow row={row} editor={editor} />;
   return (
     <tr ref={rowRef} role="row" className={styles.row}>
-      {row.getAllCells().map((cell) => (
-        <TableCell key={cell.id} label={cell.column.columnDef.header as string}>
-          <FlexRender cell={cell} />
-        </TableCell>
-      ))}
+      {row.getAllCells().map((cell) => {
+        const { header, meta } = cell.column.columnDef;
+        return (
+          <TableCell key={cell.id} label={header as string} isWide={meta?.isWide}>
+            <FlexRender cell={cell} />
+          </TableCell>
+        );
+      })}
       {actions !== undefined && (
         <TableCell>
           <div className={styles.actions}>{actions}</div>

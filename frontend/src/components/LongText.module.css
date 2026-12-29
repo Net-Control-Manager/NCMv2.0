@@ -1,0 +1,7 @@
+.text {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

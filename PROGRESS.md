@@ -1237,3 +1237,18 @@
 - Development stack: rebuilt, volumes kept, V28 applied. No Stations and 5 rows in the email log, as before.
 - ⚠️ Owner: README.md, "Owners", has the database command to add an owner.
 - Reused: `ListTable`, `SensitiveActionDialog` (now shared), `useSensitiveAction`, the endpoints of A2.2. The form for a new address is now shared by both account pages.
+
+## 2026-12-29 17:43 — T13 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC20, and AC21 and AC24 for the system log). `./mvnw verify` green: 1280 backend tests (3 of them skipped), 248 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed.
+- What changed: NCM's log lines are also stored in the database for 90 days (V29), written in the background. The new page System Activities (`/admin/logs/system`) shows them and refreshes every 10 seconds.
+- Proved by breaking it on purpose, each restored afterwards. In `SystemLogServiceIntegrationTest`:
+  - With the text of libraries stored, both tests for AC21 failed: a database error brought an email address into the table.
+  - With the messages of exceptions stored, one failed.
+  - With only the logger's name checked, one failed: Spring's base classes log with the names of our classes.
+- The log check of the empty stack now also looks for all its passwords, codes, addresses and callsigns in `system_log`.
+- Looked at in screenshots, with made-up answers of the API: the page and an opened line, each in Day and Night mode at computer and phone width.
+- Two earlier verify runs failed: my new test read an older line than it meant, and my own development server held a file that the build replaces.
+- Existing tests: the menu has one link more (AC1). `AdminActionRecordTest` lists the new search.
+- Left for T14, T15 and T17: the refresh on the other three log pages.
+- Development stack: rebuilt, volumes kept, V29 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `ListTable`, `TableSearch`, `TableFilter`, `Dialog`, `SortRules`, `ExceptionSummary`, the pattern of the nightly jobs. The format of times is now the shared `DateTime`.

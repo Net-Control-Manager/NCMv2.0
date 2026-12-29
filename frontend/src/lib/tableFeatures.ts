@@ -12,6 +12,8 @@ interface ColumnMeta {
    * Without it, the cell stays as it is.
    */
   editField?: (formId: string) => ReactNode;
+  /** For a column with long text. */
+  isWide?: boolean;
 }
 
 /** What `ListTable` uses of TanStack Table. The API does the rest (decision 0004). */

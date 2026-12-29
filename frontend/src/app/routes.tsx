@@ -120,6 +120,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: '/admin/logs/system',
+            lazy: async () => ({
+              Component: (await import('../features/system-log/components/SystemLogPage'))
+                .SystemLogPage,
+            }),
+          },
+          {
             path: '/admin/config/users',
             lazy: async () => ({
               Component: (await import('../features/admin-users/components/AdminUsersPage'))

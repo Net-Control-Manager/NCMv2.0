@@ -29,7 +29,7 @@ export function EditedTableRow<Item extends object, Values extends FieldValues>(
         {row.getAllCells().map((cell) => {
           const { header, meta } = cell.column.columnDef;
           return (
-            <TableCell key={cell.id} label={header as string}>
+            <TableCell key={cell.id} label={header as string} isWide={meta?.isWide}>
               {meta?.editField ? meta.editField(formId) : <FlexRender cell={cell} />}
             </TableCell>
           );

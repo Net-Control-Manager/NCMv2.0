@@ -32,7 +32,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T12.** Owners, Admin Users page, wider record of Admin actions *(AC3, AC28)*
 
 **Step 5: Logs and errors**
-- [ ] **T13.** System log and its page, with live refresh *(AC20, AC21, AC24)*
+- [x] **T13.** System log and its page, with live refresh *(AC20, AC21, AC24)*
 - [ ] **T14.** Errors, their page, notifications *(AC21 to AC24)*
 - [ ] **T15.** Admin Actions page *(AC24)*
 

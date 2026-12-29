@@ -47,6 +47,7 @@ class AdminActionRecordTest {
           "StationController.signOutStation",
           // Searches: they are POST only to keep the search text out of nginx's log.
           "AdminController.searchAdmins",
+          "SystemLogController.searchSystemLog",
           "StationTokenController.searchStationTokens",
           "UserController.searchUsers");
 
@@ -59,6 +60,7 @@ class AdminActionRecordTest {
           "FccLicenseImportController.startLicenseImport",
           // Searches.
           "AdminController.searchAdmins",
+          "SystemLogController.searchSystemLog",
           "StationTokenController.searchStationTokens",
           "UserController.searchUsers");
 

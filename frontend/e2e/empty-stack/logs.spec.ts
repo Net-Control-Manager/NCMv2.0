@@ -23,6 +23,14 @@ test('A21_AC21_theLogsHoldNoPasswordCodeTokenEmailAddressOrPhoneNumber', () => {
   expect(values.filter((value) => isIn(logs, value))).toEqual([]);
 });
 
+/** The system log keeps lines for 90 days, where every Admin can read them. */
+test('A27_AC21_theSystemLogHoldsNoneOfTheseEither', () => {
+  const lines = runSql('SELECT source, text FROM ncm.system_log;');
+
+  expect(lines).toContain('Created the first Admin');
+  expect(readPrivateValues().filter((value) => isIn(lines, value))).toEqual([]);
+});
+
 test('A21_AC21_aDatabaseErrorDoesNotQuoteTheRow', () => {
   const email = `${randomUUID()}@example.com`;
   const addUser = `INSERT INTO ncm.user_account (id, email, password_hash)

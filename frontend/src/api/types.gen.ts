@@ -127,6 +127,24 @@ export type PagedModelUserResponse = {
     page: PageMetadata;
 };
 
+export type SystemLogSearchRequest = {
+    text: string;
+    level?: 'ERROR' | 'WARN' | 'INFO';
+};
+
+export type PagedModelSystemLogSummaryResponse = {
+    content: Array<SystemLogSummaryResponse>;
+    page: PageMetadata;
+};
+
+export type SystemLogSummaryResponse = {
+    id: number;
+    loggedAt: string;
+    level: 'ERROR' | 'WARN' | 'INFO';
+    source: string;
+    firstLine: string;
+};
+
 export type StationTokenSearchRequest = {
     callsign: string;
 };
@@ -219,6 +237,14 @@ export type SessionResponse = {
     secondStepMethods: Array<'TOTP' | 'RECOVERY_CODE' | 'EMAIL'>;
     areEmailCodesBlocked: boolean;
     stationCallsign?: string;
+};
+
+export type SystemLogResponse = {
+    id: number;
+    loggedAt: string;
+    level: 'ERROR' | 'WARN' | 'INFO';
+    source: string;
+    text: string;
 };
 
 export type UpdateKeyData = {
@@ -614,6 +640,35 @@ export type SearchUsersResponses = {
 
 export type SearchUsersResponse = SearchUsersResponses[keyof SearchUsersResponses];
 
+export type SearchSystemLogData = {
+    body: SystemLogSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/system-log-lines/search';
+};
+
+export type SearchSystemLogResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelSystemLogSummaryResponse;
+};
+
+export type SearchSystemLogResponse = SearchSystemLogResponses[keyof SearchSystemLogResponses];
+
 export type SearchStationTokensData = {
     body: StationTokenSearchRequest;
     path?: never;
@@ -969,6 +1024,24 @@ export type GetSessionResponses = {
 };
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type GetSystemLogLineData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/system-log-lines/{id}';
+};
+
+export type GetSystemLogLineResponses = {
+    /**
+     * OK
+     */
+    200: SystemLogResponse;
+};
+
+export type GetSystemLogLineResponse = GetSystemLogLineResponses[keyof GetSystemLogLineResponses];
 
 export type ListKeyStatusesData = {
     body?: never;

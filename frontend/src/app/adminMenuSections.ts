@@ -25,7 +25,11 @@ export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
   {
     title: 'System Status',
     subtitle: 'System Logs',
-    entries: [{ label: 'System Activities' }, { label: 'Emails' }, { label: 'Errors' }],
+    entries: [
+      { label: 'System Activities', path: '/admin/logs/system' },
+      { label: 'Emails' },
+      { label: 'Errors' },
+    ],
   },
   {
     title: 'NCM Configuration',

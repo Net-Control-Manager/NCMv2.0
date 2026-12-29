@@ -1,8 +1,8 @@
 import { hashKey, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import type { SessionResponse } from '../api';
 import { ACCOUNT_QUERY_KEY } from '../hooks/useAccount';
-import { ADMINS_QUERY_KEY } from '../hooks/useAdminAction';
 import { SESSION_QUERY_KEY } from '../hooks/useSession';
+import { PORTAL_QUERY_KEY } from '../lib/portalQueries';
 import { readProblem } from '../lib/problem';
 
 const LOGIN_ENDED_CODES = ['UNAUTHORIZED', 'SECOND_FACTOR_REQUIRED'];
@@ -22,7 +22,7 @@ export function createQueryClient() {
     if (queryHash !== hashKey(SESSION_QUERY_KEY)) return;
     const { visitor } = answer as SessionResponse;
     if (visitor !== 'USER') queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY });
-    if (visitor !== 'ADMIN') queryClient.removeQueries({ queryKey: ADMINS_QUERY_KEY });
+    if (visitor !== 'ADMIN') queryClient.removeQueries({ queryKey: PORTAL_QUERY_KEY });
   }
 
   const queryClient = new QueryClient({
