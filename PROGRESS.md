@@ -948,9 +948,16 @@
 - What changed: the owner postponed three fixes and wants them documented: the login pause with IPv6, a login at the moment of a password change, and the callsign in the record of Admin actions. They are in TASKS.md, "Postponed fixes", and wait for the owner's go-ahead. The first moved there from "Needs owner", the second from "Follow-ups".
 - Next: the owner takes the steps in TASKS.md, "Needs owner", and says when to move on.
 
-## 2026-12-28 23:45 — T0 (sprint A2.3 + A2.4)
+## 2026-12-28 23:33 — T0 (sprint A2.3 + A2.4)
 - Result: done (documents only, no tests run).
 - What changed: sprint branch; acceptance criteria, owner decisions and research in both specs; new TASKS.md; ROADMAP focus. The owner confirmed that all "Needs owner" steps of the last sprint are done, so A1.1, A1.2, A2.1 and A2.2 are set to done.
 - Owner-approved document changes: ARCHITECTURE §1 (TomTom, what3words, libphonenumber), §4.1 (format checks in `util/validators`), §8 (deactivating a Station revokes its callsign tokens); DOMAIN (Station id, ham and GMRS links, unlicensed Stations); spec A2.2 (phone rule, end of a callsign token).
 - The build order in spec A2.1 covers only A2.1 and A2.2. This sprint's order is in TASKS.md.
 - ⚠️ Owner: get the special terms from TomTom and what3words in writing before entering real keys (TASKS.md, "Needs owner").
+
+## 2026-12-28 23:40 — T1 (sprint A2.3 + A2.4)
+- Result: done (A2.3 AC1, AC2). `./mvnw verify` green: 688 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests.
+- What changed: `CallsignValidator` in `util/validators` (amateur, GMRS or either), and a rule in `ArchitectureTest` that keeps every `*Validator` class in that package. The ARCHITECTURE text was already added in T0.
+- The validator expects a callsign as `Callsigns.normalize` writes it: small letters and spaces are invalid (AC1).
+- Also corrected: the time of the T0 entry above.
+- Reused: the pattern of the other rules in `ArchitectureTest`.

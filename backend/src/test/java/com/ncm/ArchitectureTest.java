@@ -196,6 +196,15 @@ class ArchitectureTest {
           .resideInAPackage(DTO)
           .because("DTOs are records in app.dto (ARCHITECTURE §4.1, §4.6)");
 
+  @ArchTest
+  static final ArchRule A23_AC2_formatChecksAreInTheValidatorsPackage =
+      classes()
+          .that()
+          .haveSimpleNameEndingWith("Validator")
+          .should()
+          .resideInAPackage(APP + ".util.validators")
+          .because("format checks live in util/validators (ARCHITECTURE §4.1, spec A2.3 AC2)");
+
   // Lombok ignores its superBuilder.flagUsage setting, so this detects the class it generates.
   @ArchTest
   static final ArchRule noLombokSuperBuilder =
