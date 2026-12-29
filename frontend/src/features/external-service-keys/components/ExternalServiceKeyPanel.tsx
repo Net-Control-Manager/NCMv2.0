@@ -19,6 +19,14 @@ const KEY_TEXTS = {
     title: 'SMTP2Go sender address',
     description: 'The address that emails from NCM come from.',
   },
+  TOMTOM_API_KEY: {
+    title: 'TomTom API key',
+    description: 'NCM finds street addresses and cross streets with this key.',
+  },
+  WHAT3WORDS_API_KEY: {
+    title: 'what3words API key',
+    description: 'NCM converts what3words addresses with this key.',
+  },
 };
 
 const schema = z.object({ value: z.string().trim().min(1, 'Enter the new value.') });

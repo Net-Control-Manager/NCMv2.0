@@ -22,14 +22,14 @@ beforeEach(() => {
   vi.mocked(enterSecondFactor).mockResolvedValue({ data: undefined, ...HTTP });
 });
 
-async function openPage() {
+async function openPage(panelName = /API key/) {
   const queryClient = createQueryClient();
   render(
     <QueryClientProvider client={queryClient}>
       <ExternalServiceKeysPage />
     </QueryClientProvider>,
   );
-  return { queryClient, panel: within(await screen.findByRole('region', { name: /API key/ })) };
+  return { queryClient, panel: within(await screen.findByRole('region', { name: panelName })) };
 }
 
 type Panel = Awaited<ReturnType<typeof openPage>>['panel'];
@@ -51,6 +51,22 @@ test('AC19_showsWhetherEachKeyIsSetAndWhenItChanged', async () => {
   expect(panel.getByRole('status').querySelector('time')).toHaveAttribute('datetime', CHANGED_AT);
   const senderPanel = within(screen.getByRole('region', { name: /sender address/ }));
   expect(senderPanel.getByRole('status')).toHaveTextContent('This key is not set.');
+});
+
+test('A24_AC1_hasTheTomTomAndWhat3wordsKeys', async () => {
+  vi.mocked(listKeyStatuses).mockResolvedValue({
+    data: [
+      { name: 'TOMTOM_API_KEY', isSet: true, updatedAt: CHANGED_AT },
+      { name: 'WHAT3WORDS_API_KEY', isSet: false },
+    ],
+    ...HTTP,
+  });
+  await openPage(/TomTom/);
+
+  const tomTom = within(screen.getByRole('region', { name: 'TomTom API key' }));
+  expect(tomTom.getByRole('status')).toHaveTextContent(/^This key is set/);
+  const what3words = within(screen.getByRole('region', { name: 'what3words API key' }));
+  expect(what3words.getByRole('status')).toHaveTextContent('This key is not set.');
 });
 
 test('AC19_theFieldIsEmptyAndNotALoginForTheBrowser', async () => {

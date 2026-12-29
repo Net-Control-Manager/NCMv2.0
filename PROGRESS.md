@@ -990,3 +990,9 @@
   - If the FCC refuses NCM again after a change on its side, the Admins get the email and the old data stays.
 - Not checked: a weekly run at its real time (only the schedule, by test), the endpoint on the real stack (only in integration tests), production.
 - Reused: `AdminActionService`, `EmailService`, `ExceptionSummary`, `TestLogin`, `TestAdmins`, `TestAdminActions`, the query for Admins with a completed setup.
+
+## 2026-12-29 00:23 — T5 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC1). `./mvnw verify` green: 765 backend tests + 1 skipped (`RealEmailTest`), 182 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: two more names in `ExternalServiceKeyName`, their texts on the page, and the regenerated API client. Storage, encryption, audit and the check for a recent code don't depend on the name of a key, so nothing else was needed.
+- `AC7_listsEveryAllowedKeyWithoutItsValue` now expects four keys instead of two, because the list grew.
+- Reused: everything of the SMTP2Go key.

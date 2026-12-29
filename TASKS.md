@@ -17,7 +17,7 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 - [x] **T4. Weekly task, startup import, Admin endpoint.** *(AC3, AC11 to AC13)* Includes the email to Admins about a failed import *(AC15)*. Then one real import on the local stack.
 
 **Step 2: Keys and validators (A2.4)**
-- [ ] **T5. TomTom and what3words keys** in backend and page. *(AC1)*
+- [x] **T5. TomTom and what3words keys** in backend and page. *(AC1)*
 - [ ] **T6. Grid square, what3words and phone validators**, and the phone rule for accounts. *(AC2 to AC4)*
 
 **Step 3: Geocoding (A2.4)**
