@@ -31,13 +31,24 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 - [x] **T12. New Station import.** *(AC13 to AC16)*
 - [x] **T13. Weekly Station update.** *(AC17 to AC21)*
 - [x] **T14. Emails to Admins about locations.** *(AC22, AC23)*
-- [ ] **T15. Final check.** Every criterion has a test, log check, docs, statuses, and an opt-in `RealGeocodingTest` like `RealEmailTest`.
+- [x] **T15. Final check.** Every criterion has a test, log check, docs, statuses, and an opt-in `RealGeocodingTest` like `RealEmailTest`.
 - [ ] **T16. Review** of the whole sprint by a fresh agent, which writes findings to `REVIEW.md` and changes no code.
 - [ ] **T17. Review fixes** by another fresh agent. A finding that contradicts a spec, an owner decision or a known fact is not followed; it is recorded as rejected, with the reason. Changes to business rules wait for the owner.
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
-2. After T15: enter both keys, run `RealGeocodingTest`, and check the match score limit, "Douglas & Tudor, Lee's Summit", an address with a `/` in it, and an address in Puerto Rico.
+2. Run `RealGeocodingTest` with both keys. It asks TomTom and what3words about public places only, and sends no email. It stores nothing outside its own database, which is deleted afterwards. Docker must be running. In PowerShell, from the repository root:
+   ```powershell
+   $env:NCM_REAL_TOMTOM_KEY = Read-Host "TomTom key"
+   $env:NCM_REAL_WHAT3WORDS_KEY = Read-Host "what3words key"
+   .\mvnw.cmd -pl backend test "-Dtest=RealGeocodingTest"
+   Remove-Item Env:NCM_REAL_TOMTOM_KEY, Env:NCM_REAL_WHAT3WORDS_KEY
+   ```
+   The keys are typed at the prompts, so they aren't in a file or in the command history. In what it prints, check:
+   - Each place is where it should be on a map. The test itself accepts a difference of about 10 km.
+   - Right addresses have a score of at least 0.8, also the ones in Puerto Rico and with a `/`. "99999 Nowhere Rd" should be missing or have a lower score. If not, the limit in `TomTomClient` (spec A2.4 AC11) must change.
+   - "Douglas & Tudor, Lee's Summit" is found as a crossing.
+   - A what3words error may mean that your plan doesn't include converting words to coordinates.
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
 4. Push, and check that CI is green.
 5. Confirm how the weekly update treats a lookup that finds only a part of a location (spec A2.4 §6, T13). The criteria say only what happens if geocoding "fails". Built like this:
@@ -78,6 +89,8 @@ Carry this section, "Postponed fixes" and any open "Needs owner" items into the 
 - A2.7: a page for the record of Admin actions (A2.2 AC26). It joins two tables: `admin_action` in `ncm`, and `external_service_key_change` in `ncm_config`. Until then they can only be read in the database.
 - A2.7: changes to email templates and the email layout must be recorded too. No endpoint calls them yet. `AdminActionRecordTest` fails if a new endpoint for Admins records nothing.
 - A5: column order as a User preference.
+- A2.5: `StationImportService.importStation` creates or finds the Station of a callsign, and doesn't check who asks. It can take several seconds, because it looks up the address, and must not run in a transaction. Limit how often its endpoint can be called: each new Station uses TomTom and what3words requests.
+- When there are thousands of Stations: measure how long the weekly update takes, above all if TomTom doesn't answer (up to 10 seconds per request, one Station after the other). No import can start meanwhile.
 - A2.5: temporary Stations get their own table, tied to the session token (owner, 2026-12-28). Decide what a net or timeline entry refers to after one is erased, because timeline entries are never changed or deleted.
 - A2.5: decide whether a User's link to a deactivated Station ends too. (Its callsign tokens are revoked in this sprint.) The link can't give access to the new holder's Station, because it points to the FCC ID.
 - A2.5: custom callsigns for unlicensed Stations. Decide whether one may look like an FCC callsign.

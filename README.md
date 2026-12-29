@@ -49,6 +49,9 @@ From the repository root:
    After the setup, the Admin lands on the External Service Keys page. Enter the SMTP2Go API key and a
    sender address that is verified there. Until then NCM can't send emails, so nobody can sign up.
 
+   The same page has the keys of TomTom and what3words, which find where a Station's address is.
+   Without them everything else works, but new Stations have no location.
+
    Set `POSTGRES_PASSWORD` before the first start, and don't change it afterwards: the database keeps
    the one it was created with. The other database passwords are applied again on every start.
 
@@ -63,6 +66,10 @@ docker compose up -d --build --wait
 
 Open <https://localhost>. The browser warns about the self-signed certificate; that's expected.
 Ports 80 and 443 must be free.
+
+The first start also downloads the FCC's license files (about 250 MB) in the background, unless
+`NCM_FCC_IMPORT_WHEN_EMPTY=false` is in `.env`. After that, NCM does this every Monday at 01:00
+Central and then updates its Stations. If something goes wrong, the Admins get an email.
 
 Database migrations run by themselves before the app starts. For a database prompt:
 

@@ -1066,3 +1066,16 @@
   - The texts of both emails are mine. Please look at them (V21).
   - If more than 500 Stations fail in one week, the weekly email shows only the first 500. That can happen if TomTom doesn't answer or its key is missing.
 - Reused: `AdminNoticeService`, `EmailService`, `StationRecordService`, the pattern of V19 and `FccLicenseTask`.
+
+## 2026-12-29 01:42 — T15 (sprint A2.3 + A2.4)
+- Result: done. `./mvnw verify` green: 1068 backend tests + 3 skipped (`RealEmailTest` and the two of `RealGeocodingTest`), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- Criteria: a script lists at least one named test for each of the 15 criteria of A2.3 and the 23 of A2.4.
+- Whole chain: `WeeklyUpdateIntegrationTest` imports a license file, creates a Station, imports a changed file and checks the Station. The second test does the same while no address can be found. Both also check that the log has no callsign, name, address, coordinates or key.
+- `RealGeocodingTest` was rehearsed only against the stand-in, with made-up keys. The lookups and the printed match scores work, and no key is printed. The exact commands are in "Needs owner" 2.
+- Log check of the development stack, before and after the rebuild: no value of a password, key or email address in `.env`, no account address, no callsign, no coordinates, and none of 6000 sample names and streets.
+- Development stack: rebuilt, volumes kept, V20 and V21 applied. It has no Stations, and its email log still has 4 rows, so nothing was sent.
+- Endpoints: this sprint added only `POST /api/v1/admin/fcc-license-imports`. It is under the rule for Admin paths, and the service checks the Admin again.
+- Unused code: a search by method name found only `LocationRouter` and `importStation`, which wait for A5 and A2.5.
+- Documents: README (first download, geocoding keys), ROADMAP (A2.3 and A2.4 stay "in progress" until the review and the owner's checks). `.env.example` needed no change.
+- Not checked: real answers of TomTom and what3words, a real weekly run, the update with many Stations, production.
+- Reused: `FccStandIn`, `TestLicenseFile`, `TestGeocoding`, the pattern of `RealEmailTest`.
