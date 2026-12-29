@@ -13,6 +13,9 @@ import com.ncm.TestStations;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ConflictException;
 import jakarta.servlet.http.Cookie;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -122,10 +125,10 @@ class TemporaryStationServiceIntegrationTest extends IntegrationTest {
   void AC20_itEndsExactlySevenDaysAfterItWasCreatedAlsoWithoutTheCleanup() throws Exception {
     Cookie browser = testStations.signInTemporarily("EMCOMM");
 
-    age("6 days 23 hours 59 minutes");
+    age(Duration.ofDays(7).minusMinutes(1));
     assertVisitor("STATION", browser);
 
-    age("7 days");
+    age(Duration.ofDays(7));
     assertVisitor("GUEST", browser);
     assertThat(callsigns(false)).as("not cleaned up yet").containsExactly("EMCOMM");
   }
@@ -133,7 +136,7 @@ class TemporaryStationServiceIntegrationTest extends IntegrationTest {
   @Test
   void AC20_theCallsignOfAnExpiredStationIsFreeAlsoWithoutTheCleanup() throws Exception {
     Cookie first = testStations.signInTemporarily("EMCOMM");
-    age("7 days");
+    age(Duration.ofDays(7));
 
     Cookie second = testStations.signInTemporarily("EMCOMM");
 
@@ -146,7 +149,7 @@ class TemporaryStationServiceIntegrationTest extends IntegrationTest {
   @Test
   void AC20_theCleanupEndsOnlyExpiredStations() throws Exception {
     testStations.signInTemporarily("EMCOMM");
-    age("7 days");
+    age(Duration.ofDays(7));
     Cookie current = testStations.signInTemporarily("CAPT1");
     Cookie licensed = testStations.signIn("W1TST");
 
@@ -201,11 +204,11 @@ class TemporaryStationServiceIntegrationTest extends IntegrationTest {
         .isInstanceOf(DataIntegrityViolationException.class);
   }
 
-  private void age(String age) {
+  /** With the clock of the app, because the one of the database may be a little ahead. */
+  private void age(Duration age) {
     jdbcTemplate.update(
-        "UPDATE temporary_station SET created_at = now() - CAST(? AS interval)"
-            + " WHERE NOT is_deleted",
-        age);
+        "UPDATE temporary_station SET created_at = ? WHERE NOT is_deleted",
+        Timestamp.from(Instant.now().minus(age)));
   }
 
   private List<String> callsigns(boolean isDeleted) {

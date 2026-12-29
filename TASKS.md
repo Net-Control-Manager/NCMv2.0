@@ -17,7 +17,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 **Step 2: Station claim (A2.5)**
 - [x] **T2.** Tokens linked to Stations, temporary Stations *(AC18 to AC20)*
 - [x] **T3.** Current Station, one identity per browser *(AC9, AC11, AC12)*
-- [ ] **T4.** Sign-in endpoints and limits *(AC14 to AC16)*
+- [x] **T4.** Sign-in endpoints and limits *(AC14 to AC16)*
 - [ ] **T5.** Claim, release, switch: backend *(AC1 to AC8, AC10)*
 - [ ] **T6.** Sign-in popup, header, sign-out *(AC13, AC17)*
 - [ ] **T7.** Stations on the account page *(AC1, AC5, AC7, AC8, AC10)*
@@ -92,8 +92,11 @@ Approved with the plan (owner, 2026-12-29).
    - A what3words error may mean that your plan doesn't include converting words to coordinates.
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
 4. Push, and check that CI is green.
-5. Check this computer. Java itself crashed five times in builds (once on 2026-12-28, four times on 2026-12-29 from 02:11 to 02:25), each time at a different place inside its own compiler, not in NCM's code. Repeating the command worked in the end. The cause isn't known: run the Windows Memory Diagnostic, and update the JDK. The reports `hs_err_pid*.log` are in the repository folder and ignored by Git.
+5. Check this computer. Java itself crashed five times in builds (once on 2026-12-28, four times on 2026-12-29 from 02:11 to 02:25), each time at a different place inside its own compiler, not in NCM's code. Repeating the command worked in the end. The cause isn't known: run the Windows Memory Diagnostic, and update the JDK. The reports `hs_err_pid*.log` are in the repository folder and ignored by Git. It crashed several more times during T1 to T4 on 2026-12-29, twice inside its garbage collector and also with `TieredStopAtLevel=1`. That makes a fault of the memory or processor more likely than one of Java.
 6. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
+7. May two tests be made independent of timing? They fail now and then without a fault in NCM, so `./mvnw verify` often has to be repeated. Recommended: yes, both checks stay as strict.
+   - `GeocodingLogIntegrationTest` forbids the word "filled" (from `filled.count.soap`) in the log, but the database pool writes "currently being filled" every 30 seconds. Fix: look for `filled.count`.
+   - `OneUseLinkServiceIntegrationTest.aLinkWorksOnlyForItsLifetime` lets a link expire at the database's current time, which was measured about 1 ms ahead of the app's. Fix: use the app's clock.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

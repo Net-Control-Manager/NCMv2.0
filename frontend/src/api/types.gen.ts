@@ -47,6 +47,10 @@ export type ChangePasswordRequest = {
     newPassword: string;
 };
 
+export type StationSignInRequest = {
+    callsign: string;
+};
+
 export type SignUpRequest = {
     email: string;
 };
@@ -268,6 +272,22 @@ export type ChangePasswordResponses = {
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
 
+export type SignInTemporaryStationData = {
+    body: StationSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/station/temporary-sign-in';
+};
+
+export type SignInTemporaryStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SignInTemporaryStationResponse = SignInTemporaryStationResponses[keyof SignInTemporaryStationResponses];
+
 export type SignOutStationData = {
     body?: never;
     path?: never;
@@ -283,6 +303,22 @@ export type SignOutStationResponses = {
 };
 
 export type SignOutStationResponse = SignOutStationResponses[keyof SignOutStationResponses];
+
+export type SignInStationData = {
+    body: StationSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/station/sign-in';
+};
+
+export type SignInStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SignInStationResponse = SignInStationResponses[keyof SignInStationResponses];
 
 export type RequestSignUpLinkData = {
     body: SignUpRequest;

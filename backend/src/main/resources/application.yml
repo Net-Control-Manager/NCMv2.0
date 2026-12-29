@@ -86,6 +86,10 @@ ncm:
     base-url: https://data.fcc.gov/download/pub/uls/complete
     # Whether a starting backend imports them in the background if it has no licenses yet.
     imports-when-empty: ${NCM_FCC_IMPORT_WHEN_EMPTY:true}
+  stations:
+    # After this many new Stations within 24 hours, further ones are created without an address
+    # lookup (spec A2.5 AC16). The weekly update finds their location.
+    lookups-per-day: ${NCM_STATION_LOOKUPS_PER_DAY:1000}
   # Finds addresses and cross streets (spec A2.4 §3.3). Its key is an External Service Key.
   tomtom:
     base-url: https://api.tomtom.com

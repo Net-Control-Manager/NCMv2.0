@@ -1,9 +1,13 @@
 package com.ncm.app.service.station;
 
 import com.ncm.app.config.security.StationCookie;
+import com.ncm.app.dao.account.UserAccountRepository;
+import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dao.station.StationTokenRepository;
 import com.ncm.app.dao.station.TemporaryStationRepository;
 import com.ncm.app.dto.station.CurrentStation;
+import com.ncm.app.exception.ConflictException;
+import com.ncm.app.model.station.Station;
 import com.ncm.app.model.station.StationToken;
 import com.ncm.app.model.station.TemporaryStation;
 import com.ncm.app.util.Sha256;
@@ -31,16 +35,20 @@ public class StationTokenService {
 
   private final StationTokenRepository stationTokenRepository;
   private final TemporaryStationRepository temporaryStationRepository;
+  private final StationRepository stationRepository;
+  private final UserAccountRepository userAccountRepository;
   private final StationTokenMapper stationTokenMapper;
   private final StationCookie stationCookie;
   private final SecureRandom random = new SecureRandom();
 
   /**
-   * Signs this browser in as a Station, and ends the token it had. Doesn't check whether the
-   * visitor may use the Station: the caller does.
+   * Signs this browser in as a Station, and ends the token it had. Refuses a Station that a User
+   * has claimed (spec A2.5 AC14). A claim must lock the Station too, so that a sign-in at the same
+   * moment can't survive it.
    */
   @Transactional
   public void signIn(long stationId) {
+    requireUnclaimed(stationRepository.lockActiveStation(stationId));
     endCurrentToken();
     saveNewToken(hash -> StationToken.ofStation(hash, stationId));
   }
@@ -103,6 +111,15 @@ public class StationTokenService {
       temporaryStationRepository.markDeleted(token.getTemporaryStationId());
     }
     return stationTokenRepository.deleteToken(token.getId()) == 1;
+  }
+
+  private void requireUnclaimed(Optional<Station> locked) {
+    Station station =
+        locked.orElseThrow(() -> new ConflictException("This Station has just ended. Try again."));
+    if (userAccountRepository.isClaimed(station.getId())) {
+      throw new ConflictException(
+          "STATION_CLAIMED", "This callsign belongs to an account. Log in to use it.");
+    }
   }
 
   private void saveNewToken(Function<String, StationToken> newToken) {

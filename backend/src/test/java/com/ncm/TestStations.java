@@ -78,6 +78,10 @@ public class TestStations {
     return inRequest(() -> stationTokenService.signIn(id), cookies);
   }
 
+  public long stationId(String callsign) {
+    return stationRepository.findActiveByCallsign(callsign).orElseThrow().getId();
+  }
+
   /** Links the Station to the User as their ham or GMRS Station, depending on its license. */
   public void claim(AccountName user, long stationId) {
     jdbcTemplate.update(

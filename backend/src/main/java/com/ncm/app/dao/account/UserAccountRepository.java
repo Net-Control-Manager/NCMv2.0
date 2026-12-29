@@ -35,6 +35,14 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
       """)
   boolean isSuspendedOrDeleted(@Param("id") UUID id);
 
+  /** Whether any User has this Station as their ham or GMRS Station. */
+  @Query(
+      """
+      SELECT count(user) > 0 FROM UserAccount user
+      WHERE user.hamStationId = :stationId OR user.gmrsStationId = :stationId
+      """)
+  boolean isClaimed(@Param("stationId") long stationId);
+
   /** Also finds suspended and deleted accounts. */
   Page<UserAccount> findByEmailContaining(String partOfEmail, Pageable pageable);
 

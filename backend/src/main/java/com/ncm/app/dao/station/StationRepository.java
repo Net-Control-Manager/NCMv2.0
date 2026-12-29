@@ -1,10 +1,13 @@
 package com.ncm.app.dao.station;
 
 import com.ncm.app.model.station.Station;
+import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,6 +21,13 @@ public interface StationRepository extends JpaRepository<Station, Long> {
       WHERE station.callsign = :callsign AND NOT station.isDeactivated
       """)
   Optional<Station> findActiveByCallsign(@Param("callsign") String callsign);
+
+  /** Whoever else locks this Station waits until this transaction ends. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT station FROM Station station WHERE station.id = :id AND NOT station.isDeactivated")
+  Optional<Station> lockActiveStation(@Param("id") long id);
+
+  long countByDateCreatedAfter(Instant instant);
 
   /** The ham Station first (spec A2.5 §5, decision 3). */
   @Query(

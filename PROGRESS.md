@@ -1137,3 +1137,14 @@
 - Left for T4: refusing a callsign sign-in while logged in (AC12, second half). Left for T5: claiming, and the saved choice between two Stations (AC10).
 - Development stack: rebuilt, volumes kept, V23 and V24 applied. It has no Stations. Its email log has 5 rows; the newest is from 12:38, before this sprint, so nothing was sent.
 - Reused: `AccessRules.user()`, `loginSessionStrategy`, `TestLogin`, `AuthenticatorApp`.
+
+## 2026-12-29 14:55 — T4 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1172 backend tests (3 of them skipped), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed. After the browser tests, only a test and documents changed.
+- What changed: the two public sign-in endpoints (AC14, AC15, AC18), refused while logged in (AC12, second half); a claimed Station is refused, also if the claim happens at the same moment; the limit of address lookups (`NCM_STATION_LOOKUPS_PER_DAY`, AC16); nginx's own limit for both paths.
+- nginx, tried on the rebuilt development stack with 60 requests at once to both paths, without a CSRF token, so nobody was signed in: 41 reached the backend and 19 got 429. Signing out, the login and the session answer weren't limited at that moment.
+- Left for T5: the nginx limit for claims (AC16). A claim must lock the Station with `StationRepository.lockActiveStation`. Left for T6: the pages.
+- Both endpoints are on the lists of `EndpointProtectionTest` (public) and `AdminActionRecordTest` (not an Admin action, because they refuse whoever is logged in).
+- Verify had to be repeated: `OneUseLinkServiceIntegrationTest` failed twice, because the database's clock is about 1 ms ahead (measured), and one more failed run wasn't examined, because its output was lost.
+- Development stack: rebuilt, volumes kept. Email log 5 rows and no Stations, before and after.
+- ⚠️ Owner: TASKS.md, "Needs owner" 7 (two tests that depend on timing) is new, and 5 (Java crashes) has news.
+- Reused: `importStation`, `TemporaryStationService`, `AccountSessions`, the settings pattern of `EmailLogSettings`, nginx's login limit.

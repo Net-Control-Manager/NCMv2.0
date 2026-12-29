@@ -31,6 +31,8 @@ class EndpointProtectionTest {
           "SessionController.getSession",
           "SignUpController.completeSignUp",
           "SignUpController.requestSignUpLink",
+          "StationController.signInStation",
+          "StationController.signInTemporaryStation",
           "StationController.signOutStation",
           "SystemInfoController.getSystemInfo");
 

@@ -40,6 +40,8 @@ class AdminActionRecordTest {
           // Visitors without an Admin account.
           "SignUpController.completeSignUp",
           "SignUpController.requestSignUpLink",
+          "StationController.signInStation",
+          "StationController.signInTemporaryStation",
           "StationController.signOutStation",
           // Searches: they are POST only to keep the search text out of nginx's log.
           "StationTokenController.searchStationTokens",

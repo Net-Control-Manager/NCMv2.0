@@ -136,10 +136,10 @@ class CurrentStationServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC11_aDeactivatedStationCountsAtTheNextRequest() throws Exception {
-    testStations.claim(user, testStations.add("W1TST"));
+    Cookie station = testStations.signIn("W1TST");
+    testStations.claim(user, testStations.stationId("W1TST"));
     testStations.claim(user, testStations.add("WRAA001", LicenseType.GMRS));
     Cookie login = testLogin.signIn(user);
-    Cookie station = testStations.signIn("W1TST");
 
     jdbcTemplate.update("UPDATE station SET is_deactivated = true WHERE callsign = 'W1TST'");
 

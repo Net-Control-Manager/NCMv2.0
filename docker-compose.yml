@@ -100,6 +100,7 @@ services:
       NCM_TOTP_ENCRYPTION_KEY: ${NCM_TOTP_ENCRYPTION_KEY:?set it in .env}
       NCM_DOMAIN: ${NCM_DOMAIN:?set it in .env}
       NCM_FCC_IMPORT_WHEN_EMPTY: ${NCM_FCC_IMPORT_WHEN_EMPTY:-true}
+      NCM_STATION_LOOKUPS_PER_DAY: ${NCM_STATION_LOOKUPS_PER_DAY:-1000}
       # Needed only while no Admin exists. The backend itself then refuses to start without them.
       NCM_FIRST_ADMIN_EMAIL: ${NCM_FIRST_ADMIN_EMAIL:-}
       NCM_FIRST_ADMIN_PASSWORD: ${NCM_FIRST_ADMIN_PASSWORD:-}
