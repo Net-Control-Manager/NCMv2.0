@@ -2,13 +2,15 @@ package com.ncm.app.service.license;
 
 import com.ncm.app.model.license.LicenseType;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -16,6 +18,9 @@ import org.springframework.web.client.RestClientException;
 @Component
 @RequiredArgsConstructor
 class LicenseFileClient {
+
+  /** 500 MB. The larger file had 193 MB in December 2026. */
+  private static final long MOST_BYTES = 500L * 1024 * 1024;
 
   private final RestClient fccLicenseRestClient;
 
@@ -40,6 +45,18 @@ class LicenseFileClient {
       throw new LicenseFileRefusedException(
           "The FCC's server answered HTTP " + response.getStatusCode().value() + ".");
     }
-    return Files.copy(response.getBody(), target, StandardCopyOption.REPLACE_EXISTING);
+    // Closing the answer here also stops a download that is too large.
+    try (InputStream content = response.getBody();
+        OutputStream file = Files.newOutputStream(target)) {
+      return requireAllowedSize(StreamUtils.copyRange(content, file, 0, MOST_BYTES));
+    }
+  }
+
+  /** The copy stops one byte after the limit. */
+  private static long requireAllowedSize(long bytes) {
+    if (bytes > MOST_BYTES) {
+      throw new LicenseFileRefusedException("The file is larger than 500 MB.");
+    }
+    return bytes;
   }
 }

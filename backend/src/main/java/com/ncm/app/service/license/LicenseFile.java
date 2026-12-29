@@ -50,6 +50,9 @@ class LicenseFile implements AutoCloseable {
 
   private static final int BUFFER_SIZE = 64 * 1024;
 
+  /** The FCC's has less than 1 KB. */
+  private static final int MOST_COUNTS_BYTES = 64 * 1024;
+
   private final ZipFile zip;
 
   static LicenseFile open(Path path) {
@@ -69,7 +72,10 @@ class LicenseFile implements AutoCloseable {
     }
   }
 
-  /** AC5: refuses a damaged zip, a missing member, and a member with missing or extra lines. */
+  /**
+   * AC5: refuses a damaged zip, a missing member, and a member with missing or extra lines. Also
+   * one that is too large. Call it before {@link #rows}, which relies on that.
+   */
   void requireComplete(LicenseType type) {
     Map<String, Long> lineCounts = lineCounts();
     neededMembers(type)
@@ -106,7 +112,7 @@ class LicenseFile implements AutoCloseable {
     CRC32 checksum = new CRC32();
     long lines;
     try (InputStream content = new CheckedInputStream(open(member), checksum)) {
-      lines = countLines(content);
+      lines = countLines(member, content);
     } catch (IOException exception) {
       throw damaged();
     }
@@ -119,15 +125,13 @@ class LicenseFile implements AutoCloseable {
     }
   }
 
-  private static long countLines(InputStream content) throws IOException {
+  private static long countLines(String member, InputStream content) throws IOException {
     byte[] buffer = new byte[BUFFER_SIZE];
-    long lines = 0;
+    LineCounter counter = new LineCounter(member);
     for (int length = content.read(buffer); length >= 0; length = content.read(buffer)) {
-      for (int index = 0; index < length; index++) {
-        lines += buffer[index] == '\n' ? 1 : 0;
-      }
+      counter.add(buffer, length);
     }
-    return lines;
+    return counter.getLines();
   }
 
   private static Stream<String> neededMembers(LicenseType type) {
@@ -138,7 +142,11 @@ class LicenseFile implements AutoCloseable {
 
   private List<String> counts() {
     try (InputStream content = open(COUNTS)) {
-      return new String(content.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+      byte[] counts = content.readNBytes(MOST_COUNTS_BYTES + 1);
+      if (counts.length > MOST_COUNTS_BYTES) {
+        throw new LicenseFileRefusedException("The FCC's line counts are larger than 64 KB.");
+      }
+      return new String(counts, StandardCharsets.UTF_8).lines().toList();
     } catch (IOException exception) {
       throw damaged();
     }

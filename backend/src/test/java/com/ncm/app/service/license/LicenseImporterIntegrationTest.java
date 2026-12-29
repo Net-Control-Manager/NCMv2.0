@@ -174,6 +174,21 @@ class LicenseImporterIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void AC5_AC15_aDownloadThatIsTooLargeIsRefusedAndAdminsAreTold() throws IOException {
+    importGmrs(TestLicenseFile.gmrs(2));
+    FccStandIn.serveZeros(GMRS, 500 * 1024 * 1024 + 1);
+
+    licenseImporter.importLicenses();
+
+    assertThat(gmrs()).isEqualTo(2);
+    assertThat(temporaryFiles()).isEmpty();
+    verify(adminNoticeService)
+        .sendToAdmins(
+            "fcc-license-import-failed",
+            Map.of("licenseType", "GMRS", "reason", "The file is larger than 500 MB."));
+  }
+
+  @Test
   void AC6_tenPercentFewerLicensesIsAccepted() {
     importGmrs(TestLicenseFile.gmrs(100));
 

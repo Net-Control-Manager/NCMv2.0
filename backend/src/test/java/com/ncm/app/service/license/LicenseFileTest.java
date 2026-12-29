@@ -6,11 +6,14 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import com.ncm.TestLicenseFile;
 import com.ncm.app.model.license.LicenseType;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -94,6 +97,45 @@ class LicenseFileTest {
     try (LicenseFile file = open(TestLicenseFile.gmrs().date("yesterday"))) {
       assertRefused("The file's date can't be read.", file::date);
     }
+  }
+
+  @Test
+  void AC5_refusesLineCountsThatAreTooLarge() {
+    try (LicenseFile file = open(TestLicenseFile.gmrs().date("1".repeat(64 * 1024)))) {
+      assertRefused("The FCC's line counts are larger than 64 KB.", file::date);
+    }
+  }
+
+  @Test
+  void AC5_refusesALineThatIsTooLong() {
+    TestLicenseFile content =
+        TestLicenseFile.gmrs().row(TestLicenseFile.HOLDERS, "x".repeat(64 * 1024 + 1));
+
+    assertIncomplete("EN.dat has a line longer than 64 KB.", content.saveIn(folder));
+  }
+
+  /** The zip itself is small. */
+  @Test
+  void AC5_refusesAMemberThatIsTooLargeWhenUnpacked() throws IOException {
+    assertIncomplete("EN.dat is larger than 1 GB.", saveZipWithEmptyLines(1025));
+  }
+
+  private Path saveZipWithEmptyLines(int megabytes) throws IOException {
+    Path path = folder.resolve("large.zip");
+    byte[] lines = new byte[1024 * 1024];
+    Arrays.fill(lines, (byte) '\n');
+    try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(path))) {
+      zip.putNextEntry(new ZipEntry(TestLicenseFile.LICENSES));
+      zip.putNextEntry(new ZipEntry(TestLicenseFile.HOLDERS));
+      for (int count = 0; count < megabytes; count++) {
+        zip.write(lines);
+      }
+      zip.putNextEntry(new ZipEntry("counts"));
+      long lineCount = (long) megabytes * lines.length;
+      zip.write(
+          "0 /x/HD.dat\n%d /x/EN.dat\n".formatted(lineCount).getBytes(StandardCharsets.UTF_8));
+    }
+    return path;
   }
 
   private LicenseFile open(TestLicenseFile content) {

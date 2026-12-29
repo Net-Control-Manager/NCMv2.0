@@ -13,6 +13,7 @@ public final class FccStandIn {
   public static final String GMRS = "/l_gmrs.zip";
 
   private static final Map<String, byte[]> FILES = new ConcurrentHashMap<>();
+  private static final Map<String, Long> ZEROS = new ConcurrentHashMap<>();
   private static final String URL = StandInServer.start(FccStandIn::answer);
 
   private static volatile CountDownLatch open = new CountDownLatch(0);
@@ -31,6 +32,11 @@ public final class FccStandIn {
     serve(path, file.toZip());
   }
 
+  /** For a file that is too large to keep in memory. */
+  public static void serveZeros(String path, long bytes) {
+    ZEROS.put(path, bytes);
+  }
+
   /** Requests now wait until the returned latch is counted down. */
   public static CountDownLatch hold() {
     open = new CountDownLatch(1);
@@ -41,11 +47,17 @@ public final class FccStandIn {
   public static void reset() {
     open.countDown();
     FILES.clear();
+    ZEROS.clear();
   }
 
   private static void answer(HttpExchange exchange) throws IOException {
     try (exchange) {
       open.await();
+      Long zeros = ZEROS.get(exchange.getRequestURI().getPath());
+      if (zeros != null) {
+        answerZeros(exchange, zeros);
+        return;
+      }
       byte[] file = FILES.get(exchange.getRequestURI().getPath());
       exchange.sendResponseHeaders(file == null ? 404 : 200, file == null ? -1 : file.length);
       if (file != null) {
@@ -53,6 +65,14 @@ public final class FccStandIn {
       }
     } catch (InterruptedException exception) {
       Thread.currentThread().interrupt();
+    }
+  }
+
+  private static void answerZeros(HttpExchange exchange, long bytes) throws IOException {
+    exchange.sendResponseHeaders(200, bytes);
+    byte[] block = new byte[1024 * 1024];
+    for (long left = bytes; left > 0; left -= block.length) {
+      exchange.getResponseBody().write(block, 0, (int) Math.min(left, block.length));
     }
   }
 }
