@@ -29,6 +29,30 @@ export type AdminResponse = {
     isSetupComplete: boolean;
 };
 
+export type ChangeStationDetailsRequest = {
+    changedFirstName?: string;
+    changedLastName?: string;
+    district?: string;
+    email?: string;
+    phoneNumber?: string;
+    credentials?: string;
+    version: number;
+};
+
+export type StationDetailsResponse = {
+    id: number;
+    callsign: string;
+    licenseFirstName?: string;
+    licenseLastName?: string;
+    changedFirstName?: string;
+    changedLastName?: string;
+    district?: string;
+    email?: string;
+    phoneNumber?: string;
+    credentials?: string;
+    version: number;
+};
+
 export type ChangePreferencesRequest = {
     isDarkMode: boolean;
 };
@@ -239,6 +263,60 @@ export type ChangeAdminResponses = {
 };
 
 export type ChangeAdminResponse = ChangeAdminResponses[keyof ChangeAdminResponses];
+
+export type ReleaseStationData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/account/stations/{id}';
+};
+
+export type ReleaseStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ReleaseStationResponse = ReleaseStationResponses[keyof ReleaseStationResponses];
+
+export type GetStationDetailsData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/account/stations/{id}';
+};
+
+export type GetStationDetailsResponses = {
+    /**
+     * OK
+     */
+    200: StationDetailsResponse;
+};
+
+export type GetStationDetailsResponse = GetStationDetailsResponses[keyof GetStationDetailsResponses];
+
+export type ChangeStationDetailsData = {
+    body: ChangeStationDetailsRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/account/stations/{id}';
+};
+
+export type ChangeStationDetailsResponses = {
+    /**
+     * OK
+     */
+    200: StationDetailsResponse;
+};
+
+export type ChangeStationDetailsResponse = ChangeStationDetailsResponses[keyof ChangeStationDetailsResponses];
 
 export type ChangePreferencesData = {
     body: ChangePreferencesRequest;
@@ -933,24 +1011,6 @@ export type RevokeStationTokenResponses = {
 };
 
 export type RevokeStationTokenResponse = RevokeStationTokenResponses[keyof RevokeStationTokenResponses];
-
-export type ReleaseStationData = {
-    body?: never;
-    path: {
-        id: number;
-    };
-    query?: never;
-    url: '/api/v1/account/stations/{id}';
-};
-
-export type ReleaseStationResponses = {
-    /**
-     * No Content
-     */
-    204: void;
-};
-
-export type ReleaseStationResponse = ReleaseStationResponses[keyof ReleaseStationResponses];
 
 export type LogInData = {
     body: {

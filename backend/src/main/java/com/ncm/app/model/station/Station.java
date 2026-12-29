@@ -13,6 +13,7 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.function.Predicate;
 import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.locationtech.jts.geom.Point;
@@ -39,21 +40,26 @@ public class Station {
 
   private String lastName;
 
+  /** What the User wants to be shown instead of the name on the license (spec A2.6 AC7). */
+  @Setter private String changedFirstName;
+
+  @Setter private String changedLastName;
+
   /** Null if the address couldn't be found. */
   @JdbcTypeCode(SqlTypes.GEOGRAPHY)
   private Point latLong;
 
   private String city;
   private String county;
-  private String district;
+  @Setter private String district;
   private String state;
   private String zip;
   private String country;
   private String gridSquare;
   private String what3words;
-  private String email;
-  private String phoneNumber;
-  private String credentials;
+  @Setter private String email;
+  @Setter private String phoneNumber;
+  @Setter private String credentials;
   private Instant dateCreated;
   private boolean isDeactivated;
 
@@ -97,6 +103,16 @@ public class Station {
     this.what3words = what3words;
   }
 
+  /** The name to show everywhere. */
+  public String getShownFirstName() {
+    return changedFirstName == null ? firstName : changedFirstName;
+  }
+
+  /** The name to show everywhere. */
+  public String getShownLastName() {
+    return changedLastName == null ? lastName : changedLastName;
+  }
+
   public boolean hasLocation() {
     return latLong != null;
   }
@@ -118,6 +134,9 @@ public class Station {
 
   /** Everything the User entered, when they no longer have this Station (spec A2.5 AC7). */
   public void eraseUserDetails() {
+    this.changedFirstName = null;
+    this.changedLastName = null;
+    this.district = null;
     this.email = null;
     this.phoneNumber = null;
     this.credentials = null;
@@ -125,6 +144,9 @@ public class Station {
 
   /** Moves everything the User entered from the Station that this one replaces (spec A2.6 AC1). */
   public void takeUserDetailsFrom(Station replaced) {
+    this.changedFirstName = replaced.changedFirstName;
+    this.changedLastName = replaced.changedLastName;
+    this.district = replaced.district;
     this.email = replaced.email;
     this.phoneNumber = replaced.phoneNumber;
     this.credentials = replaced.credentials;

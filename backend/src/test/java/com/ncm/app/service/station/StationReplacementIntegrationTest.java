@@ -103,7 +103,10 @@ class StationReplacementIntegrationTest extends IntegrationTest {
     assertThat(details(NEW))
         .containsEntry("email", "a@example.com")
         .containsEntry("phone_number", "+1 402-555-0100")
-        .containsEntry("credentials", "EMT");
+        .containsEntry("credentials", "EMT")
+        .containsEntry("district", "D5")
+        .containsEntry("changed_first_name", "Bob")
+        .containsEntry("changed_last_name", "Tester");
     assertThat(details(OLD).values()).containsOnlyNulls();
     assertThat(replacementOf(OLD)).isEqualTo(NEW);
   }
@@ -325,13 +328,16 @@ class StationReplacementIntegrationTest extends IntegrationTest {
   private void addDetails(long id) {
     jdbcTemplate.update(
         "UPDATE station SET email = 'a@example.com', phone_number = '+1 402-555-0100',"
-            + " credentials = 'EMT' WHERE id = ?",
+            + " credentials = 'EMT', district = 'D5', changed_first_name = 'Bob',"
+            + " changed_last_name = 'Tester' WHERE id = ?",
         id);
   }
 
   private Map<String, Object> details(long id) {
     return jdbcTemplate.queryForMap(
-        "SELECT email, phone_number, credentials FROM station WHERE id = ?", id);
+        "SELECT email, phone_number, credentials, district, changed_first_name, changed_last_name"
+            + " FROM station WHERE id = ?",
+        id);
   }
 
   private Long replacementOf(long id) {

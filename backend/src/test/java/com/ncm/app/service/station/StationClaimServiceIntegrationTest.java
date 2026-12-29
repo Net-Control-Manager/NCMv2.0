@@ -530,14 +530,15 @@ class StationClaimServiceIntegrationTest extends IntegrationTest {
   private void addDetails() {
     jdbcTemplate.update(
         "UPDATE station SET email = 'a@example.com', phone_number = '+1 402-555-0100',"
-            + " credentials = 'EMT'");
+            + " credentials = 'EMT', district = 'D5', changed_first_name = 'Bob',"
+            + " changed_last_name = 'Tester'");
   }
 
   private void assertDetailsErased() {
     assertThat(
             jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM station WHERE num_nonnulls(email, phone_number, credentials)"
-                    + " > 0",
+                "SELECT count(*) FROM station WHERE num_nonnulls(email, phone_number, credentials,"
+                    + " district, changed_first_name, changed_last_name) > 0",
                 Integer.class))
         .isZero();
   }

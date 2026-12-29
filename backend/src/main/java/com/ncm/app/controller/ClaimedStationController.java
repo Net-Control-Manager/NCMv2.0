@@ -1,9 +1,12 @@
 package com.ncm.app.controller;
 
+import com.ncm.app.dto.station.ChangeStationDetailsRequest;
 import com.ncm.app.dto.station.ChooseStationRequest;
 import com.ncm.app.dto.station.ClaimStationRequest;
 import com.ncm.app.dto.station.ClaimedStationResponse;
+import com.ncm.app.dto.station.StationDetailsResponse;
 import com.ncm.app.service.station.StationClaimService;
+import com.ncm.app.service.station.StationDetailsService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -20,13 +23,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The logged-in User's own Stations (spec A2.5). */
+/** The logged-in User's own Stations (specs A2.5 and A2.6). */
 @RestController
 @RequestMapping("/api/v1/account")
 @RequiredArgsConstructor
 class ClaimedStationController {
 
   private final StationClaimService stationClaimService;
+  private final StationDetailsService stationDetailsService;
 
   @GetMapping("/stations")
   List<ClaimedStationResponse> getStations() {
@@ -40,6 +44,17 @@ class ClaimedStationController {
     ClaimedStationResponse claimed = stationClaimService.claimStation(request);
     return ResponseEntity.created(URI.create("/api/v1/account/stations/" + claimed.id()))
         .body(claimed);
+  }
+
+  @GetMapping("/stations/{id}")
+  StationDetailsResponse getStationDetails(@PathVariable long id) {
+    return stationDetailsService.getDetails(id);
+  }
+
+  @PutMapping("/stations/{id}")
+  StationDetailsResponse changeStationDetails(
+      @PathVariable long id, @Valid @RequestBody ChangeStationDetailsRequest request) {
+    return stationDetailsService.changeDetails(id, request);
   }
 
   @DeleteMapping("/stations/{id}")

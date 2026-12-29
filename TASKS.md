@@ -24,7 +24,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 
 **Step 3: Station management (A2.6)**
 - [x] **T8.** Replaced Stations *(AC1 to AC4)*
-- [ ] **T9.** Editing one's Stations *(AC5 to AC8)*
+- [x] **T9.** Editing one's Stations *(AC5 to AC8)*
 
 **Step 4: Portal base (A2.7)**
 - [ ] **T10.** Portal frame, menu, keys page moved *(AC1, AC29)*

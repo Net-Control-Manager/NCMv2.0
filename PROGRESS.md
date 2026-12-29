@@ -1192,3 +1192,13 @@
 - Existing tests: only the made-up licenses changed, because a license now has an FRN.
 - Left for T9: moving changed names and the district.
 - Reused: `linkStation`, `StationTokenService.endAll`, `eraseUserDetails`, `TestStations.awaitAWaitingLock`.
+
+## 2026-12-29 16:21 — T9 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC5 to AC8, and the rest of AC1: changed names and the district). `./mvnw verify` green: 1250 backend tests (3 of them skipped), 208 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed, each after a failed run (below). No page in this sprint.
+- What changed: Users read and change names, district, email, phone and credentials of their own Stations through the API (V27). Releasing a Station and deleting the account erase these too.
+- Failed browser tests, both before any change of a page, and not explained:
+  - `AC10_dayNightToggleSwitchesColorsAndIsRemembered` didn't find the popup within 30 seconds, right after the stack was rebuilt. nginx answered every session request with 200. Afterwards it passed 10 times in a row, and in the whole set.
+  - The sign-up test failed once in the empty stack with "SyntaxError: Unexpected token 'const'" inside Playwright, while filling in a field. The next run passed.
+- Existing tests: the ones for releasing and replacing a Station now also check the names and the district.
+- Development stack: rebuilt, volumes kept, V26 and V27 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `ValidPhoneNumber`, `PhoneNumbers`, `EmailAddresses`, `AccountSessions`, the version check pattern of `EmailTemplateService`.
