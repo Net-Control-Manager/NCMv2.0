@@ -1119,3 +1119,13 @@
 - Reused: `AdminNoticeService`, `LicenseRepository`, the pattern of `StationNoticeTask`.
 - Two of the three verify runs failed in `GeocodingLogIntegrationTest`, which this task didn't change. It is not a leak: the database pool writes "currently being filled" every 30 seconds, and the test forbids the word "filled" (from `filled.count.soap`). The third run passed without a change.
 - ⚠️ Owner: may that test look for `filled.count` instead of `filled`? It would still find the made-up address. I left it alone, because tests aren't loosened without approval.
+
+## 2026-12-29 14:21 — T2 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1141 backend tests (3 of them skipped), 184 frontend tests. The API is unchanged, so the browser tests weren't run.
+- What changed: a station token belongs to a Station or a temporary Station (V24, which empties `station_token`); temporary Stations with their form check, 7-day end and hourly cleanup. `StationRecordService` no longer needs its special cases for a callsign's new holder.
+- Proved, and restored: without the check of the 7 days in the token query, `AC20_itEndsExactlySevenDaysAfterItWasCreatedAlsoWithoutTheCleanup` failed. Without the unique index, three AC19 tests failed, also the one with two simultaneous requests.
+- Existing tests: the token tests now use real Stations, and AC21 (A2.2) checks the Station's ID instead of a callsign. Their other checks are the same.
+- Left for T4 and T6: no endpoint creates a temporary Station yet.
+- Reused: `CallsignValidator`, `Callsigns`, `StationCookie`, the insert pattern of `UserAccountRepository`.
+- Builds: `GeocodingLogIntegrationTest` failed once more for the reason given under T1. Java crashed several times, also with `TieredStopAtLevel=1`, and in two crashes inside its garbage collector instead of its compiler. That makes a hardware fault more likely (TASKS.md, "Needs owner" 5).
+- ⚠️ Owner: a non-ham callsign is also refused if it has the form of an FCC callsign once its hyphens are removed, for example `W1-AW`. AC18 refuses forms that look like an FCC callsign; decision 4 named only the whole callsign and its parts.

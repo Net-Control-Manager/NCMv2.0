@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -61,18 +62,26 @@ class StationTokenServiceIntegrationTest extends IntegrationTest {
     this.jdbcTemplate = jdbcTemplate;
   }
 
-  @Test
-  void AC21_onlyTheHashIsStoredWithCallsignAndTimes() {
-    Instant before = Instant.now().minusSeconds(1);
+  @AfterEach
+  void deleteStations() {
+    testStations.deleteAll();
+  }
 
-    String token = testStations.signIn(" " + callsign.toLowerCase() + " ").getValue();
+  @Test
+  void AC21_onlyTheHashIsStoredWithTheStationAndTimes() {
+    Instant before = Instant.now().minusSeconds(1);
+    long stationId = testStations.add(callsign);
+
+    String token = testStations.signIn(callsign).getValue();
 
     assertThat(token).matches("[0-9a-f]{64}");
     Map<String, Object> row =
-        jdbcTemplate.queryForMap("SELECT * FROM station_token WHERE callsign = ?", callsign);
+        jdbcTemplate.queryForMap("SELECT * FROM station_token WHERE station_id = ?", stationId);
     assertThat(row)
-        .containsOnlyKeys("id", "token_hash", "callsign", "created_at", "last_used_at")
-        .containsEntry("token_hash", Sha256.hexOf(token));
+        .containsOnlyKeys(
+            "id", "token_hash", "station_id", "temporary_station_id", "created_at", "last_used_at")
+        .containsEntry("token_hash", Sha256.hexOf(token))
+        .containsEntry("temporary_station_id", null);
     assertThat(row.values().toString()).doesNotContain(token);
     assertThat(timeOf("created_at")).isAfter(before).isEqualTo(timeOf("last_used_at"));
   }
@@ -115,9 +124,9 @@ class StationTokenServiceIntegrationTest extends IntegrationTest {
         """
         UPDATE station_token
         SET created_at = created_at - interval '20 years', last_used_at = '2010-01-01'
-        WHERE callsign = ?
+        WHERE station_id = ?
         """,
-        callsign);
+        stationId());
 
     assertVisitor("STATION", station);
 
@@ -216,7 +225,7 @@ class StationTokenServiceIntegrationTest extends IntegrationTest {
     Cookie laptop = testStations.signIn(callsign);
     Cookie otherStation = testStations.signIn(callsign + "X");
 
-    stationTokenService.endAll(callsign.toLowerCase());
+    stationTokenService.endAll(stationId());
 
     assertRemoved(assertVisitor("GUEST", phone));
     assertVisitor("GUEST", laptop);
@@ -270,15 +279,20 @@ class StationTokenServiceIntegrationTest extends IntegrationTest {
 
   private int countTokens() {
     return jdbcTemplate.queryForObject(
-        "SELECT count(*) FROM station_token WHERE callsign = ?", Integer.class, callsign);
+        "SELECT count(*) FROM station_token WHERE station_id = ?", Integer.class, stationId());
+  }
+
+  private long stationId() {
+    return jdbcTemplate.queryForObject(
+        "SELECT id FROM station WHERE callsign = ?", Long.class, callsign);
   }
 
   private Instant timeOf(String column) {
     return jdbcTemplate
         .queryForObject(
-            "SELECT " + column + " FROM station_token WHERE callsign = ?",
+            "SELECT " + column + " FROM station_token WHERE station_id = ?",
             Timestamp.class,
-            callsign)
+            stationId())
         .toInstant();
   }
 }

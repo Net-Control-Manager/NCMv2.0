@@ -1,8 +1,12 @@
 package com.ncm;
 
+import com.ncm.app.dao.station.StationRepository;
+import com.ncm.app.model.station.Station;
 import com.ncm.app.service.station.StationTokenService;
+import com.ncm.app.service.station.TemporaryStationService;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -19,33 +23,66 @@ public class TestStations {
   public static final String STATION_COOKIE = "__Host-NCM-STATION";
 
   private final StationTokenService stationTokenService;
+  private final TemporaryStationService temporaryStationService;
+  private final StationRepository stationRepository;
   private final JdbcTemplate jdbcTemplate;
 
   public void deleteAll() {
+    signEveryoneOut();
+    jdbcTemplate.update("DELETE FROM temporary_station");
     jdbcTemplate.update("UPDATE user_account SET ham_station_id = null, gmrs_station_id = null");
     jdbcTemplate.update("DELETE FROM station");
   }
 
   public List<String> callsignsWithTokens() {
-    return jdbcTemplate.queryForList("SELECT callsign FROM station_token", String.class);
+    return jdbcTemplate.queryForList(
+        "SELECT callsign FROM station_token JOIN station ON station.id = station_id", String.class);
   }
 
   public void signEveryoneOut() {
     jdbcTemplate.update("DELETE FROM station_token");
   }
 
+  /** An active amateur Station without a location or a license. */
+  public long add(String callsign) {
+    long id = ThreadLocalRandom.current().nextLong(1_000_000_000L, Long.MAX_VALUE);
+    jdbcTemplate.update(
+        """
+        INSERT INTO station
+          (id, callsign, license_type, country, date_created, license_hash, address_hash, version)
+        VALUES (?, ?, 'AMATEUR', 'US', now(), '', '', 0)
+        """,
+        id,
+        callsign);
+    return id;
+  }
+
   /**
-   * Returns the station cookie, to send with later requests.
+   * Returns the station cookie, to send with later requests. Adds the Station if there is none.
    *
    * @param cookies what the browser already has
    */
   public Cookie signIn(String callsign, Cookie... cookies) {
+    long id =
+        stationRepository
+            .findActiveByCallsign(callsign)
+            .map(Station::getId)
+            .orElseGet(() -> add(callsign));
+    return inRequest(() -> stationTokenService.signIn(id), cookies);
+  }
+
+  /** Like {@link #signIn}, for a temporary Station. */
+  public Cookie signInTemporarily(String callsign, Cookie... cookies) {
+    return inRequest(() -> temporaryStationService.signIn(callsign), cookies);
+  }
+
+  private static Cookie inRequest(Runnable signIn, Cookie... cookies) {
     MockHttpServletRequest request = new MockHttpServletRequest();
     request.setCookies(cookies);
     MockHttpServletResponse response = new MockHttpServletResponse();
     RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request, response));
     try {
-      stationTokenService.signIn(callsign);
+      signIn.run();
     } finally {
       RequestContextHolder.resetRequestAttributes();
     }

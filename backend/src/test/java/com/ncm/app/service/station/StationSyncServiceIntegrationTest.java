@@ -186,6 +186,8 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC18_aStationWithoutAnActiveLicenseIsDeactivatedAndSignedOut() {
+    testLicenses.save(amateur(6, "W1TSU"));
+    stationImportService.importStation("W1TSU");
     testStations.signIn("W1TST");
     testStations.signIn("W1TSU");
     testLicenses.delete(LICENSE);

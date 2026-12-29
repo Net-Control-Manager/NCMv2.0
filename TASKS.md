@@ -15,7 +15,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T1.** Lookups without a what3words key, missing county, old FCC file *(A2.3 AC16; A2.4 AC17, AC20)*
 
 **Step 2: Station claim (A2.5)**
-- [ ] **T2.** Tokens linked to Stations, temporary Stations *(AC18 to AC20)*
+- [x] **T2.** Tokens linked to Stations, temporary Stations *(AC18 to AC20)*
 - [ ] **T3.** Current Station, one identity per browser *(AC9, AC11, AC12)*
 - [ ] **T4.** Sign-in endpoints and limits *(AC14 to AC16)*
 - [ ] **T5.** Claim, release, switch: backend *(AC1 to AC8, AC10)*
