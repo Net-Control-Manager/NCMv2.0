@@ -41,6 +41,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
 
   private final StationSyncService stationSyncService;
   private final StationImportService stationImportService;
+  private final StationRecordService stationRecordService;
   private final LicenseImportService licenseImportService;
   private final StationRepository stationRepository;
   private final TestLicenses testLicenses;
@@ -55,6 +56,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
   StationSyncServiceIntegrationTest(
       StationSyncService stationSyncService,
       StationImportService stationImportService,
+      StationRecordService stationRecordService,
       LicenseImportService licenseImportService,
       StationRepository stationRepository,
       TestLicenses testLicenses,
@@ -63,6 +65,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
       JdbcTemplate jdbcTemplate) {
     this.stationSyncService = stationSyncService;
     this.stationImportService = stationImportService;
+    this.stationRecordService = stationRecordService;
     this.licenseImportService = licenseImportService;
     this.stationRepository = stationRepository;
     this.testLicenses = testLicenses;
@@ -180,6 +183,30 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
     assertThat(station().isDeactivated()).isTrue();
     assertThat(testStations.callsignsWithTokens()).isEmpty();
     assertThat(stationRepository.existsById(9L)).isFalse();
+  }
+
+  /** The new holder joined after the import, but before this update. */
+  @Test
+  void AC18_theNewHolderStaysSignedInWhenTheOldStationGetsAnotherCallsign() {
+    joinAsNewHolder();
+
+    stationSyncService.syncStations();
+
+    assertThat(station().isDeactivated()).isFalse();
+    assertThat(station().getCallsign()).isEqualTo("W1NEW");
+    assertThat(station(9).isDeactivated()).isFalse();
+    assertThat(testStations.callsignsWithTokens()).containsExactly("W1TST");
+  }
+
+  /** The new holder joined after this update chose which Stations to deactivate. */
+  @Test
+  void AC18_theNewHolderStaysSignedInWhenTheOldStationIsDeactivatedTwice() {
+    joinAsNewHolder();
+
+    stationRecordService.deactivateStation(5);
+
+    assertThat(station().isDeactivated()).isTrue();
+    assertThat(testStations.callsignsWithTokens()).containsExactly("W1TST");
   }
 
   @Test
@@ -363,6 +390,14 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
         .extracting("version", "firstName", "city", "county", "what3words")
         .containsExactly(0L, "Robin", "Lee's Summit", "Jackson", "filled.count.soap");
     assertThat(station().hasLocation()).isTrue();
+  }
+
+  /** License 5 gets another callsign, and the new license 9 has the old one. */
+  private void joinAsNewHolder() {
+    testLicenses.save(amateur(5, "W1NEW"));
+    testLicenses.save(amateur(9, "W1TST"));
+    stationImportService.importStation("W1TST");
+    testStations.signIn("W1TST");
   }
 
   private Station station() {

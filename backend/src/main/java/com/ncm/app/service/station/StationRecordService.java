@@ -61,10 +61,16 @@ class StationRecordService {
         });
   }
 
-  /** AC18: also signs everyone out who used its callsign. */
+  /**
+   * AC18: also signs everyone out who used its callsign. Does nothing if the Station was
+   * deactivated in the meantime, because its callsign may then have a new holder.
+   */
   @Transactional
   void deactivateStation(long id) {
-    deactivate(requireStation(id));
+    Station station = requireStation(id);
+    if (!station.isDeactivated()) {
+      deactivate(station);
+    }
   }
 
   /** AC17: for a license whose address didn't change, or has no location. */
@@ -100,9 +106,12 @@ class StationRecordService {
     stationRepository.flush();
   }
 
-  /** Nobody stays signed in with a callsign that this Station no longer has. */
+  /**
+   * Nobody stays signed in with a callsign that this Station no longer has. If it was deactivated,
+   * those tokens ended then, and new ones belong to the callsign's new holder.
+   */
   private void activate(Station station, String callsign) {
-    if (!station.getCallsign().equals(callsign)) {
+    if (!station.isDeactivated() && !station.getCallsign().equals(callsign)) {
       stationTokenService.endAll(station.getCallsign());
     }
     station.activate(callsign);
