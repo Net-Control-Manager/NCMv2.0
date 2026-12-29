@@ -2,6 +2,7 @@ package com.ncm.app.service.station;
 
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.account.UserAccountRepository;
+import com.ncm.app.dao.license.StationLicenseRepository;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.station.ClaimedStationResponse;
 import com.ncm.app.exception.BusinessRuleException;
@@ -11,6 +12,7 @@ import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.model.station.Station;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ public class ClaimRecordService {
 
   private final UserAccountRepository userAccountRepository;
   private final StationRepository stationRepository;
+  private final StationLicenseRepository stationLicenseRepository;
   private final StationTokenService stationTokenService;
   private final StationMapper stationMapper;
 
@@ -38,10 +41,12 @@ public class ClaimRecordService {
 
   /**
    * AC1, AC5, AC6. Locks the Station first, like a sign-in with its callsign, so that none can
-   * survive the claim and two Users can't both get it.
+   * survive the claim and two Users can't both get it. A Station that it replaces (spec A2.6 AC1)
+   * is older and locked before it, so two claims always lock in the same order.
    */
   @Transactional
   ClaimedStationResponse linkStation(AccountName account, long stationId) {
+    Optional<Station> replaced = lockReplacedStation(stationId);
     Station station =
         stationRepository
             .lockActiveStation(stationId)
@@ -50,6 +55,7 @@ public class ClaimRecordService {
     UserAccount user = findUser(account);
     if (!user.getStationIds().contains(stationId)) {
       requireUnclaimed(stationId);
+      replaced.ifPresent(old -> replaceStation(user, old, station));
       requireNoneOfThisKind(user, station);
       user.claimStation(station.getLicenseType(), stationId);
       stationTokenService.endAll(stationId);
@@ -83,6 +89,33 @@ public class ClaimRecordService {
             .findFirst()
             .orElseThrow(ClaimRecordService::stationNotFound);
     findUser(account).chooseStation(chosen.getLicenseType());
+  }
+
+  private Optional<Station> lockReplacedStation(long stationId) {
+    return stationLicenseRepository
+        .findIdOfReplacedStation(stationId)
+        .flatMap(stationRepository::lockStation)
+        .filter(station -> !station.isReplaced());
+  }
+
+  /** Spec A2.6 AC1, AC4: only the details of the User's own Station move to the new one. */
+  private void replaceStation(UserAccount user, Station old, Station station) {
+    if (user.getStationIds().contains(old.getId())) {
+      station.takeUserDetailsFrom(old);
+      user.releaseStation(old.getId());
+    } else {
+      requireReplaceable(old.getId());
+    }
+    old.replaceBy(station);
+    stationTokenService.endAll(old.getId());
+  }
+
+  private void requireReplaceable(long stationId) {
+    if (userAccountRepository.isClaimed(stationId)) {
+      throw new ConflictException(
+          "PREVIOUS_STATION_CLAIMED",
+          "The Station with your previous callsign belongs to another account.");
+    }
   }
 
   private void release(UserAccount user, long stationId) {

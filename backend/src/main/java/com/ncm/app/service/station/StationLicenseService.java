@@ -45,6 +45,14 @@ class StationLicenseService {
         "LICENSE_DAMAGED", "The FCC's data for this license can't be read.");
   }
 
+  /**
+   * The callsign itself, or the current one of the licensee whose Station was replaced (spec A2.6
+   * AC3).
+   */
+  String findCurrentCallsign(String callsign) {
+    return stationLicenseRepository.findReplacingCallsign(callsign).orElse(callsign);
+  }
+
   /** Empty if the callsign has no license that a User can claim (spec A2.5 AC3). */
   Optional<LicenseAddress> findAddress(String callsign) {
     return findType(callsign).flatMap(type -> stationLicenseRepository.findAddress(type, callsign));

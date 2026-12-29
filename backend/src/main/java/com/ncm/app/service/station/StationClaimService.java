@@ -35,7 +35,8 @@ public class StationClaimService {
   @PreAuthorize("@accessRules.user()")
   public ClaimedStationResponse claimStation(ClaimStationRequest request) {
     AccountName user = AccountSessions.requireCurrentAccount();
-    String callsign = Callsigns.normalize(request.callsign());
+    String callsign =
+        stationLicenseService.findCurrentCallsign(Callsigns.normalize(request.callsign()));
     claimPauseService.countAttempt(user);
     long fccId = requireRightAddress(callsign, request.address());
     claimPauseService.takeBackAttempt(user);

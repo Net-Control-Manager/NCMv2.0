@@ -67,6 +67,7 @@ public class TestLicenses {
         "Lee's Summit",
         "MO",
         "640630001",
+        "0001234567",
         false);
   }
 
@@ -78,7 +79,7 @@ public class TestLicenses {
         "INSERT INTO "
             + table
             + " (fcc_id, callsign, service_code, entity_name, first_name, last_name, street, city,"
-            + " state, zip, is_damaged) VALUES (?, ?, 'HA', ?, ?, ?, ?, ?, ?, ?, ?)",
+            + " state, zip, frn, is_damaged) VALUES (?, ?, 'HA', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         license.fccId(),
         license.callsign(),
         license.entityName(),
@@ -88,7 +89,17 @@ public class TestLicenses {
         license.city(),
         license.state(),
         license.zip(),
+        license.frn(),
         license.isDamaged());
+  }
+
+  /** An amateur license that the FCC gave to someone who had another callsign before. */
+  public void save(License license, String previousCallsign) {
+    save(license);
+    jdbcTemplate.update(
+        "UPDATE amateur_license SET previous_callsign = ? WHERE fcc_id = ?",
+        previousCallsign,
+        license.fccId());
   }
 
   public void delete(License license) {

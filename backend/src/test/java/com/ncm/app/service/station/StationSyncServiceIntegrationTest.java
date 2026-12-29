@@ -477,6 +477,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
         license.city(),
         license.state(),
         license.zip(),
+        license.frn(),
         false);
   }
 
@@ -486,6 +487,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
         license.type(),
         license.fccId(),
         license.callsign(),
+        null,
         null,
         null,
         null,

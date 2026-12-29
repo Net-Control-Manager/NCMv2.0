@@ -1184,3 +1184,11 @@
 - ⚠️ Owner: TASKS.md, "Needs owner" 7 is new: the text of the email about a deleted account.
 - Not checked: a claim with a real FCC license, on any stack.
 - Reused: `CallsignField`, `Dialog`, `SensitiveActionDialog`. The layout of a 2FA method is now the shared `PanelItem`.
+
+## 2026-12-29 16:02 — T8 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC1 to AC4). `./mvnw verify` green: 1235 backend tests (3 of them skipped), 208 frontend tests. No page and no endpoint changed, so the browser tests weren't run.
+- What changed: a claim of the license that replaced the User's ham license moves the claim, contact details and credentials to the new Station, and the old one points to it (V26). Old callsigns find the new Station. The weekly update never activates a replaced Station again.
+- One earlier verify run failed, because a new test used a callsign that isn't an amateur one. The test was corrected.
+- Existing tests: only the made-up licenses changed, because a license now has an FRN.
+- Left for T9: moving changed names and the district.
+- Reused: `linkStation`, `StationTokenService.endAll`, `eraseUserDetails`, `TestStations.awaitAWaitingLock`.

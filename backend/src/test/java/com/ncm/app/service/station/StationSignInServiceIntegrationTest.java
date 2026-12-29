@@ -151,7 +151,7 @@ class StationSignInServiceIntegrationTest extends IntegrationTest {
   void AC14_otherRefusalsKeepTheirCodes(String callsign, String code) throws Exception {
     testLicenses.save(
         new License(
-            LicenseType.AMATEUR, 7, "W1BAD", null, null, null, null, null, null, null, true));
+            LicenseType.AMATEUR, 7, "W1BAD", null, null, null, null, null, null, null, null, true));
 
     signIn(LICENSED, callsign)
         .andExpect(status().isUnprocessableContent())

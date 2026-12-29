@@ -57,6 +57,12 @@ public class Station {
   private Instant dateCreated;
   private boolean isDeactivated;
 
+  /** The FCC's number of the licensee, the same on all of their licenses. */
+  private String frn;
+
+  /** The Station of the same licensee's newer license, if this one was replaced (spec A2.6). */
+  private Long replacedByStationId;
+
   /** The license's {@link License#detailsHash} when it was last copied. */
   private String licenseHash;
 
@@ -117,6 +123,24 @@ public class Station {
     this.credentials = null;
   }
 
+  /** Moves everything the User entered from the Station that this one replaces (spec A2.6 AC1). */
+  public void takeUserDetailsFrom(Station replaced) {
+    this.email = replaced.email;
+    this.phoneNumber = replaced.phoneNumber;
+    this.credentials = replaced.credentials;
+    replaced.eraseUserDetails();
+  }
+
+  /** For good: this Station never becomes active again (spec A2.6 AC2, AC3). */
+  public void replaceBy(Station newer) {
+    this.replacedByStationId = newer.id;
+    deactivate();
+  }
+
+  public boolean isReplaced() {
+    return replacedByStationId != null;
+  }
+
   /** Without the value, because it is a location. */
   private static void requireValid(String value, Predicate<String> isValid) {
     if (value != null && !isValid.test(value)) {
@@ -131,6 +155,7 @@ public class Station {
     this.city = license.city();
     this.state = license.state();
     this.zip = license.zip();
+    this.frn = license.frn();
     this.licenseHash = license.detailsHash();
     this.addressHash = license.addressHash();
   }

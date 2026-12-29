@@ -150,7 +150,18 @@ class StationClaimServiceIntegrationTest extends IntegrationTest {
   void AC3_everyReasonGivesTheSameAnswerAndCostsNoLookup() throws Exception {
     testLicenses.save(
         new License(
-            LicenseType.AMATEUR, 7, "W1BAD", null, null, null, ADDRESS, null, null, null, true));
+            LicenseType.AMATEUR,
+            7,
+            "W1BAD",
+            null,
+            null,
+            null,
+            ADDRESS,
+            null,
+            null,
+            null,
+            null,
+            true));
     testStations.add("W1OLD");
     int lookupsBefore = GeocodingStandIn.requestedPaths().size();
     int stationsBefore = countStations();

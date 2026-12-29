@@ -27,6 +27,11 @@ public interface StationRepository extends JpaRepository<Station, Long> {
   @Query("SELECT station FROM Station station WHERE station.id = :id AND NOT station.isDeactivated")
   Optional<Station> lockActiveStation(@Param("id") long id);
 
+  /** Like {@link #lockActiveStation}, but also finds a deactivated one. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT station FROM Station station WHERE station.id = :id")
+  Optional<Station> lockStation(@Param("id") long id);
+
   long countByDateCreatedAfter(Instant instant);
 
   /** The one that the User acts as first: the ham Station until they switch (spec A2.5 AC10). */

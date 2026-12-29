@@ -29,13 +29,14 @@ public class StationImportService {
   private final StationSettings stationSettings;
 
   /**
-   * AC13 to AC16: returns the Station with this callsign, and creates it if needed. Doesn't check
-   * who asks: the caller does. Can take seconds, and is refused in a transaction, because it may
-   * look up the address.
+   * AC13 to AC16: returns the Station with this callsign, and creates it if needed. An old callsign
+   * finds the Station that replaced its own (spec A2.6 AC3). Doesn't check who asks: the caller
+   * does. Can take seconds, and is refused in a transaction, because it may look up the address.
    */
   @Transactional(propagation = Propagation.NEVER)
   public StationResponse importStation(String callsign) {
-    License license = stationLicenseService.requireLicense(Callsigns.normalize(callsign));
+    String current = stationLicenseService.findCurrentCallsign(Callsigns.normalize(callsign));
+    License license = stationLicenseService.requireLicense(current);
     return stationRecordService
         .findOrActivateStation(license)
         .orElseGet(() -> stationRecordService.createStation(license, findLocation(license)));

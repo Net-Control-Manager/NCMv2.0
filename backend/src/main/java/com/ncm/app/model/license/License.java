@@ -10,6 +10,7 @@ import java.util.stream.Stream;
  *
  * @param entityName a club has only this name
  * @param street empty if the license has only a PO box
+ * @param frn the FCC's number of the licensee, the same on all of their licenses
  * @param isDamaged whether its name and address couldn't be read, and are empty
  */
 public record License(
@@ -23,6 +24,7 @@ public record License(
     String city,
     String state,
     String zip,
+    String frn,
     boolean isDamaged) {
 
   public boolean isOfClub() {
@@ -31,7 +33,7 @@ public record License(
 
   /** Changes if anything changes that a Station copies, except the callsign. */
   public String detailsHash() {
-    return hashOf(entityName, firstName, lastName, street, city, state, zip);
+    return hashOf(entityName, firstName, lastName, street, city, state, zip, frn);
   }
 
   /** Changes only if the address does. */

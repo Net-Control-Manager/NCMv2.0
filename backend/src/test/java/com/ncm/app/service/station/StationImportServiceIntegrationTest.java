@@ -132,6 +132,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
             "Lee's Summit",
             "MO",
             "64063",
+            "0001234567",
             false));
 
     StationResponse club = stationImportService.importStation("W1TST");
@@ -235,7 +236,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
   void AC15_aDamagedLicenseIsRefused() {
     testLicenses.save(
         new License(
-            LicenseType.GMRS, 6, "WRAA001", null, null, null, null, null, null, null, true));
+            LicenseType.GMRS, 6, "WRAA001", null, null, null, null, null, null, null, null, true));
 
     assertRefused("WRAA001", "LICENSE_DAMAGED");
   }

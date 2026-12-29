@@ -3,6 +3,7 @@ package com.ncm.app.service.station;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.station.StationResponse;
+import com.ncm.app.exception.ConflictException;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.station.Station;
@@ -36,6 +37,7 @@ class StationRecordService {
     }
     Optional<Station> own = stationRepository.findById(license.fccId());
     own.ifPresent(station -> {
+      requireNotReplaced(station);
       holder.ifPresent(this::deactivate);
       activate(station, license.callsign());
     });
@@ -94,6 +96,13 @@ class StationRecordService {
     return stationRepository
         .findById(id)
         .orElseThrow(() -> new NotFoundException("This Station doesn't exist."));
+  }
+
+  /** Spec A2.6 AC3: it was replaced after the caller had looked for the license. */
+  private static void requireNotReplaced(Station station) {
+    if (station.isReplaced()) {
+      throw new ConflictException("This callsign has just been replaced. Please try again.");
+    }
   }
 
   /** AC18. Writes at once, because the database allows only one active Station per callsign. */
