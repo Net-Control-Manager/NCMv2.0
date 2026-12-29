@@ -20,8 +20,8 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 |------|-------------------------|---------|-------|
 | A2.1 | Spring Security Setup   | done | Includes the External Service Keys endpoint and page |
 | A2.2 | User Accounts           | done |       |
-| A2.3 | FCC License Data Import | in progress | Built; review (T16, T17) and the owner's checks open |
-| A2.4 | FCC / Station Sync      | in progress | Built; review (T16, T17) and the owner's checks open |
+| A2.3 | FCC License Data Import | in progress | Built and reviewed; the owner's checks are open (TASKS.md) |
+| A2.4 | FCC / Station Sync      | in progress | Built and reviewed; the owner's checks are open (TASKS.md) |
 | A2.5 | User Station Claim      | planned |       |
 | A2.6 | User Station Management | planned |       |
 | A2.7 | Admin Portal Build-Out  | planned |       |

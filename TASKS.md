@@ -33,7 +33,7 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 - [x] **T14. Emails to Admins about locations.** *(AC22, AC23)*
 - [x] **T15. Final check.** Every criterion has a test, log check, docs, statuses, and an opt-in `RealGeocodingTest` like `RealEmailTest`.
 - [x] **T16. Review** of the whole sprint by a fresh agent, which writes findings to `REVIEW.md` and changes no code.
-- [ ] **T17. Review fixes** by another fresh agent. A finding that contradicts a spec, an owner decision or a known fact is not followed; it is recorded as rejected, with the reason. Changes to business rules wait for the owner.
+- [x] **T17. Review fixes** by another fresh agent. A finding that contradicts a spec, an owner decision or a known fact is not followed; it is recorded as rejected, with the reason. Changes to business rules wait for the owner.
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
@@ -58,6 +58,20 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
    - **No location yet:** this also means a Station without a what3words address. It is looked up again every week, but not if the license has only a PO box.
    - **Emails:** they list aborted changes and Stations without coordinates, not a missing what3words address alone.
 6. Confirm what happens if the FCC gives the same license (same FCC ID) a new callsign. The spec describes only a new holder. Built: the Station gets the new callsign, and everyone signed in with the old one is signed out.
+7. Decide whether NCM catches up on a missed weekly run (review finding 4). If the server is off or restarts on Monday around 01:00 Central, the week is lost: ended licenses keep an active Station and their callsign tokens until the next Monday, and nobody is told. Until you decide, an Admin can start a run with `POST /api/v1/admin/fcc-license-imports`.
+   - **A (recommended):** NCM remembers when the last whole run ended. When it starts, it runs at once if one was missed.
+   - **B:** NCM only emails the Admins that a run was missed.
+   - **C:** nothing changes.
+8. Decide about weekly lookups while the what3words key is missing. Every Station with a street address then has no what3words address, so it is looked up again each week, with up to two TomTom requests per Station. Nothing changes if you enter both keys together.
+   - **A (recommended):** no repeated lookup while the what3words key is missing, if the Station already has coordinates.
+   - **B:** leave it, and always enter both keys.
+9. Decide about a new address without a county. If a Station has a county and TomTom gives none for its new address, the change is aborted every week and the Station stays in the weekly email. First check with `RealGeocodingTest` (2) whether TomTom gives a county in Puerto Rico; other territories need a separate check.
+   - **A (recommended):** accept an empty county for a new address if its coordinates were found. A county that belongs to the old address would be wrong anyway. This changes the rule in 5.
+   - **B:** keep aborting the change.
+10. Decide whether NCM reports an old FCC file. A file that isn't newer is skipped, and only the log says so. If the FCC stops publishing, or once gives a file a date far in the future, the licenses silently become outdated.
+    - **A (recommended):** an email to the Admins when the last imported file is more than three weeks old.
+    - **B:** leave it.
+11. Check this computer. Java itself crashed five times in builds (once on 2026-12-28, four times on 2026-12-29 from 02:11 to 02:25), each time at a different place inside its own compiler, not in NCM's code. Repeating the command worked in the end. The cause isn't known: run the Windows Memory Diagnostic, and update the JDK. The reports `hs_err_pid*.log` are in the repository folder and ignored by Git.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

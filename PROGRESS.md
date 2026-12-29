@@ -1086,3 +1086,21 @@
 - Most important: an Active license that can't be read completely deactivates its Station (1), and the weekly update can sign out the new holder of a callsign (2). Fix both before A2.5.
 - Not checked: real answers of the FCC, TomTom and what3words, real emails, the update with thousands of Stations. The browser tests weren't run again.
 - ⚠️ Owner: see "For the owner" in `REVIEW.md`: two effects of open question 5, no email when the FCC's file stays old, and whether NCM should catch up on a missed weekly run.
+
+## 2026-12-29 02:30 — T17 (sprint A2.3 + A2.4)
+- Result: done. `./mvnw verify` green before each of the six code commits, at the end 1089 backend tests + 3 skipped (`RealEmailTest` and the two of `RealGeocodingTest`) and 184 frontend tests. This last commit changes only documents, so it wasn't run again. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: findings 1 to 3 and 5 to 8 of `REVIEW.md` are fixed, one commit each (7 and 8 share one). The commit of each is in `REVIEW.md`. Finding 4 is new behaviour and waits for the owner. No finding was rejected, but one suggested alternative was: importing unreadable licenses as damaged contradicts A2.3 AC7.
+- Found while fixing finding 2: the same problem also existed when a join had already deactivated the Station that the update was about to deactivate. Fixed too.
+- Proved, by removing each fix, running its tests and restoring it:
+  - 1: without the check for unreadable licenses, the two AC19 cases failed. Without the check in `importStation`, the callsign got `NO_ACTIVE_LICENSE` and three tests failed.
+  - 2: without each of the two conditions, its own AC18 test failed, because the new holder's token was gone.
+  - 3: without the second look at the license, both tests failed.
+  - 5: without the four limits, their four tests failed.
+  - 6: without the new `catch`, three tests failed with the original exceptions.
+  - 7: without closing the connection, its test failed. Finding 8 changes only comments.
+- The limits of finding 5 come from the real files of 27 Dec 2026. I read only the end of each zip, which lists the sizes: the largest member is `HD.dat` with 241 MB.
+- Development stack: rebuilt, volumes kept, V22 applied. It still has 821,858 amateur and 492,586 GMRS licenses, and its email log had 4 rows before and after, so nothing was sent.
+- Java crashed four times during this task, inside its own compiler, once in the tests and three times in Maven. Repeating the command worked. For the last code commit I ran Maven with `MAVEN_OPTS=-XX:TieredStopAtLevel=1` in my own shell, which uses less of that compiler. No setting in the repository changed, and all checks ran.
+- ⚠️ Owner: TASKS.md, "Needs owner" 7 to 11 are new: a missed weekly run, weekly lookups without a what3words key, a new address without a county, an old FCC file, and the Java crashes.
+- Not checked: a real import with an unreadable license (the current files have none), a real key database that doesn't answer (only simulated), a hostile zip with a huge list of members, real answers of TomTom and what3words, production.
+- Reused: the staging tables and `COPY` of the import, `LICENSE_DAMAGED`, `ConflictException`, `ExceptionSummary`, the test stand-ins.

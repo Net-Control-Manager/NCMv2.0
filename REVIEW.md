@@ -11,6 +11,22 @@ No finding blocks the merge, because nothing in the app calls `importStation` ye
 
 Paths are relative to `backend/src/main/java/com/ncm/app/`.
 
+## Outcome of the findings (T17, 2026-12-29)
+
+No finding was rejected. Every fix has a test that failed without it, except the two comments.
+
+| Finding | Outcome |
+|---|---|
+| 1. An Active license that can't be read deactivates its Station | **Fixed** in `246f3ec`. NCM keeps the FCC IDs of Active licenses that it leaves out (V22). Importing them as damaged instead was rejected: A2.3 AC7 says that a license with an invalid callsign isn't imported. An Active license whose FCC ID can't be read still deactivates its Station, because nobody can tell whose it is. |
+| 2. The new holder is signed out | **Fixed** in `dabe840`, also for a Station that a join had already deactivated when the update reached it. |
+| 3. A join during the import | **Fixed** in `ee4b1c4`. A callsign with a new holder gives a conflict (409) that asks to try again, not `NO_ACTIVE_LICENSE`, because there is an active license. |
+| 4. A missed weekly run | **Waits for the owner:** TASKS.md, "Needs owner" 7. |
+| 5. No size limits | **Fixed** in `4e0d028`: download 500 MB, unpacked member 1 GB, line 64 KB, `counts` 64 KB. |
+| 6. A key that can't be read | **Fixed** in `04377c2`. |
+| 7. A lost database connection | **Fixed** in `f972e7f`. |
+| 8. Two comments | **Fixed** in `f972e7f`. |
+| "For the owner" | **Waits for the owner:** TASKS.md, "Needs owner" 8 to 10. |
+
 ## Findings (most serious first)
 
 ### 1. (Medium) An Active license that can't be read completely deactivates its Station
