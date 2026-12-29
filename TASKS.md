@@ -16,7 +16,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 
 **Step 2: Station claim (A2.5)**
 - [x] **T2.** Tokens linked to Stations, temporary Stations *(AC18 to AC20)*
-- [ ] **T3.** Current Station, one identity per browser *(AC9, AC11, AC12)*
+- [x] **T3.** Current Station, one identity per browser *(AC9, AC11, AC12)*
 - [ ] **T4.** Sign-in endpoints and limits *(AC14 to AC16)*
 - [ ] **T5.** Claim, release, switch: backend *(AC1 to AC8, AC10)*
 - [ ] **T6.** Sign-in popup, header, sign-out *(AC13, AC17)*

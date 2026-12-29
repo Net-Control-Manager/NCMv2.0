@@ -132,14 +132,21 @@ class SecurityConfiguration {
 
   /**
    * What happens to the session at every login. The old session ends, so logging in as an Admin
-   * also ends a User's session in the same browser (spec A2.2 AC4).
+   * also ends a User's session in the same browser (spec A2.2 AC4). So does the browser's sign-in
+   * with a callsign (spec A2.5 AC12).
    */
   @Bean
-  SessionAuthenticationStrategy loginSessionStrategy(CsrfTokenRepository csrfTokenRepository) {
+  SessionAuthenticationStrategy loginSessionStrategy(
+      CsrfTokenRepository csrfTokenRepository,
+      SessionAuthenticationStrategy stationSignOutAtLogin) {
     SessionFixationProtectionStrategy newSession = new SessionFixationProtectionStrategy();
     newSession.setMigrateSessionAttributes(false);
     return new CompositeSessionAuthenticationStrategy(
-        List.of(newSession, new IdleLimitStrategy(), newCsrfToken(csrfTokenRepository)));
+        List.of(
+            stationSignOutAtLogin,
+            newSession,
+            new IdleLimitStrategy(),
+            newCsrfToken(csrfTokenRepository)));
   }
 
   private static CsrfAuthenticationStrategy newCsrfToken(CsrfTokenRepository csrfTokenRepository) {

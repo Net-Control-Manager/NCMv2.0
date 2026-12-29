@@ -163,6 +163,7 @@ export type SessionResponse = {
     owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
     secondStepMethods: Array<'TOTP' | 'RECOVERY_CODE' | 'EMAIL'>;
     areEmailCodesBlocked: boolean;
+    stationCallsign?: string;
 };
 
 export type UpdateKeyData = {

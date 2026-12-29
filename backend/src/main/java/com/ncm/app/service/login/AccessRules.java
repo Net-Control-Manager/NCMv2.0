@@ -76,6 +76,12 @@ public class AccessRules {
     return adminInSetup().authorize(() -> authentication, this).isGranted();
   }
 
+  /** Whether this visitor passes {@link #user}, for services that also serve other visitors. */
+  public boolean isUser() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    return user().authorize(() -> authentication, this).isGranted();
+  }
+
   /** A2.1 AC20: whether this visitor's password was accepted, but not yet the code they need. */
   public boolean owesSecondFactor() {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

@@ -52,12 +52,21 @@ public class StationTokenService {
   }
 
   /**
-   * The Station this browser is signed in as, or empty. Also starts the cookie's 400 days again, or
-   * removes a cookie that no longer works. Call this from one request per visit.
+   * The Station this browser is signed in as. Only for {@link CurrentStationService}, because a
+   * login goes before it.
+   */
+  @Transactional(readOnly = true)
+  Optional<CurrentStation> findSignIn() {
+    return stationCookie.getToken().map(Sha256::hexOf).flatMap(this::findWorkingSignIn);
+  }
+
+  /**
+   * Starts the cookie's 400 days again, or removes a cookie that no longer works. Call this from
+   * one request per visit.
    */
   @Transactional
-  public Optional<CurrentStation> renewSignIn() {
-    return stationCookie.getToken().flatMap(this::renew);
+  public void renewSignIn() {
+    stationCookie.getToken().ifPresent(this::renew);
   }
 
   @Transactional
@@ -104,19 +113,19 @@ public class StationTokenService {
     stationCookie.saveToken(token);
   }
 
-  private Optional<CurrentStation> renew(String token) {
+  private void renew(String token) {
     String tokenHash = Sha256.hexOf(token);
-    Instant now = Instant.now();
-    Optional<CurrentStation> station =
-        stationTokenRepository
-            .findSignIn(tokenHash, now.minus(TemporaryStation.LIFETIME))
-            .map(stationTokenMapper::toCurrentStation);
-    if (station.isEmpty()) {
+    if (findWorkingSignIn(tokenHash).isEmpty()) {
       stationCookie.clear();
-      return station;
+      return;
     }
-    stationTokenRepository.markUsed(tokenHash, now);
+    stationTokenRepository.markUsed(tokenHash, Instant.now());
     stationCookie.saveToken(token);
-    return station;
+  }
+
+  private Optional<CurrentStation> findWorkingSignIn(String tokenHash) {
+    return stationTokenRepository
+        .findSignIn(tokenHash, Instant.now().minus(TemporaryStation.LIFETIME))
+        .map(stationTokenMapper::toCurrentStation);
   }
 }

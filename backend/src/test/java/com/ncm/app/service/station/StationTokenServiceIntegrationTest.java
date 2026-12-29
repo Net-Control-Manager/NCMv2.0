@@ -31,6 +31,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -160,20 +161,22 @@ class StationTokenServiceIntegrationTest extends IntegrationTest {
         .andExpect(status().isUnauthorized());
   }
 
-  /** The station cookie says nothing about the account, and doesn't end with its login. */
   @ParameterizedTest
   @EnumSource(AccountKind.class)
-  void AC22_aLoginGoesBeforeTheStationWhichIsBackAfterTheLogout(AccountKind kind) throws Exception {
+  void A25_AC12_loggingInEndsTheStationWhichIsNotBackAfterTheLogout(AccountKind kind)
+      throws Exception {
     Cookie station = testStations.signIn(callsign);
-    Cookie login = testLogin.signInWithCode(new AccountName(kind, UUID.randomUUID()));
+    Cookie otherBrowser = testStations.signIn(callsign);
+    MockHttpServletResponse answer =
+        testLogin.responseToSignIn(new AccountName(kind, UUID.randomUUID()), station);
+    Cookie login = answer.getCookie(TestLogin.SESSION_COOKIE);
 
-    Cookie renewed = stationCookieOf(assertVisitor(kind.name(), login, station));
-    assertThat(renewed.getMaxAge()).isEqualTo(DAYS_400);
-
+    assertThat(answer.getCookie(TestStations.STATION_COOKIE).getMaxAge()).isZero();
     mockMvc
         .perform(post("/api/v1/logout").cookie(login, station).with(csrfToken()))
         .andExpect(status().isNoContent());
-    assertVisitor("STATION", login, station);
+    assertVisitor("GUEST", login, station);
+    assertVisitor("STATION", otherBrowser);
   }
 
   @Test

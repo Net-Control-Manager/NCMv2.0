@@ -1,6 +1,8 @@
 package com.ncm;
 
+import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.station.StationRepository;
+import com.ncm.app.model.license.LicenseType;
 import com.ncm.app.model.station.Station;
 import com.ncm.app.service.station.StationTokenService;
 import com.ncm.app.service.station.TemporaryStationService;
@@ -45,15 +47,20 @@ public class TestStations {
 
   /** An active amateur Station without a location or a license. */
   public long add(String callsign) {
+    return add(callsign, LicenseType.AMATEUR);
+  }
+
+  public long add(String callsign, LicenseType type) {
     long id = ThreadLocalRandom.current().nextLong(1_000_000_000L, Long.MAX_VALUE);
     jdbcTemplate.update(
         """
         INSERT INTO station
           (id, callsign, license_type, country, date_created, license_hash, address_hash, version)
-        VALUES (?, ?, 'AMATEUR', 'US', now(), '', '', 0)
+        VALUES (?, ?, ?, 'US', now(), '', '', 0)
         """,
         id,
-        callsign);
+        callsign,
+        type.name());
     return id;
   }
 
@@ -69,6 +76,19 @@ public class TestStations {
             .map(Station::getId)
             .orElseGet(() -> add(callsign));
     return inRequest(() -> stationTokenService.signIn(id), cookies);
+  }
+
+  /** Links the Station to the User as their ham or GMRS Station, depending on its license. */
+  public void claim(AccountName user, long stationId) {
+    jdbcTemplate.update(
+        """
+        UPDATE user_account SET
+          ham_station_id = CASE license_type WHEN 'AMATEUR' THEN station.id ELSE ham_station_id END,
+          gmrs_station_id = CASE license_type WHEN 'GMRS' THEN station.id ELSE gmrs_station_id END
+        FROM station WHERE user_account.id = ? AND station.id = ?
+        """,
+        user.id(),
+        stationId);
   }
 
   /** Like {@link #signIn}, for a temporary Station. */

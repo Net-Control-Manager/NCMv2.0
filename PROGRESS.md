@@ -1129,3 +1129,11 @@
 - Reused: `CallsignValidator`, `Callsigns`, `StationCookie`, the insert pattern of `UserAccountRepository`.
 - Builds: `GeocodingLogIntegrationTest` failed once more for the reason given under T1. Java crashed several times, also with `TieredStopAtLevel=1`, and in two crashes inside its garbage collector instead of its compiler. That makes a hardware fault more likely (TASKS.md, "Needs owner" 5).
 - ⚠️ Owner: a non-ham callsign is also refused if it has the form of an FCC callsign once its hyphens are removed, for example `W1-AW`. AC18 refuses forms that look like an FCC callsign; decision 4 named only the whole callsign and its parts.
+
+## 2026-12-29 14:31 — T3 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1152 backend tests (3 of them skipped), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: `CurrentStationService` decides which Station a request acts as (AC9, AC11); the session answer has `stationCallsign`; a login ends the browser's callsign sign-in (AC12, first half).
+- Existing test: `AC22_aLoginGoesBeforeTheStationWhichIsBackAfterTheLogout` (A2.2) checked the opposite of the approved AC12. It is now `A25_AC12_loggingInEndsTheStationWhichIsNotBackAfterTheLogout`.
+- Left for T4: refusing a callsign sign-in while logged in (AC12, second half). Left for T5: claiming, and the saved choice between two Stations (AC10).
+- Development stack: rebuilt, volumes kept, V23 and V24 applied. It has no Stations. Its email log has 5 rows; the newest is from 12:38, before this sprint, so nothing was sent.
+- Reused: `AccessRules.user()`, `loginSessionStrategy`, `TestLogin`, `AuthenticatorApp`.

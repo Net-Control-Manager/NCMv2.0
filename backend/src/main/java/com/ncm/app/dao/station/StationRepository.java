@@ -3,6 +3,7 @@ package com.ncm.app.dao.station;
 import com.ncm.app.model.station.Station;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +18,16 @@ public interface StationRepository extends JpaRepository<Station, Long> {
       WHERE station.callsign = :callsign AND NOT station.isDeactivated
       """)
   Optional<Station> findActiveByCallsign(@Param("callsign") String callsign);
+
+  /** The ham Station first (spec A2.5 §5, decision 3). */
+  @Query(
+      """
+      SELECT station FROM UserAccount user
+      JOIN Station station ON station.id = user.hamStationId OR station.id = user.gmrsStationId
+      WHERE user.id = :userId AND NOT station.isDeactivated
+      ORDER BY CASE WHEN station.id = user.hamStationId THEN 0 ELSE 1 END
+      """)
+  List<Station> findActiveStationsOfUser(@Param("userId") UUID userId);
 
   /** The new Stations without a location that Admins haven't been told about (AC23). */
   @Query(
