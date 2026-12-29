@@ -12,7 +12,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T0. Setup.** Branch, criteria and decisions in the specs, TASKS.md, approved documents, ROADMAP, PROGRESS
 
 **Step 1: Carried-over fixes**
-- [ ] **T1.** Lookups without a what3words key, missing county, old FCC file *(A2.3 AC16; A2.4 AC17, AC20)*
+- [x] **T1.** Lookups without a what3words key, missing county, old FCC file *(A2.3 AC16; A2.4 AC17, AC20)*
 
 **Step 2: Station claim (A2.5)**
 - [ ] **T2.** Tokens linked to Stations, temporary Stations *(AC18 to AC20)*

@@ -7,6 +7,7 @@ import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.station.Station;
+import com.ncm.app.service.geocoding.GeocodingService;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,10 +19,11 @@ class StationUpdateService {
 
   private static final String ONLY_PO_BOX = "The new address has only a PO box.";
   private static final String INCOMPLETE =
-      "A part of the new location wasn't found, such as the county or the what3words address.";
+      "A part of the new location wasn't found, such as the what3words address.";
 
   private final StationRepository stationRepository;
   private final LicenseAddressService licenseAddressService;
+  private final GeocodingService geocodingService;
   private final StationRecordService stationRecordService;
 
   /**
@@ -49,7 +51,7 @@ class StationUpdateService {
   private Optional<String> updateWithLocation(
       Station station, License license, boolean isNewAddress) {
     GeocodingResult result = licenseAddressService.findLocation(license);
-    Optional<String> problem = findProblem(station, result);
+    Optional<String> problem = findProblem(station, result, isNewAddress);
     if (problem.isEmpty()) {
       stationRecordService.updateDetailsAndLocation(license, result.location());
       return problem;
@@ -67,18 +69,21 @@ class StationUpdateService {
     }
   }
 
-  /** Then the weekly update looks again, for example after an Admin entered a missing key. */
-  private static boolean isLocationIncomplete(Station station) {
-    return !station.hasLocation() || station.getWhat3words() == null;
+  /** Without a what3words key, looking up a known place again would find nothing new (AC17). */
+  private boolean isLocationIncomplete(Station station) {
+    return !station.hasLocation()
+        || (station.getWhat3words() == null && geocodingService.hasWhat3WordsKey());
   }
 
-  private static Optional<String> findProblem(Station station, GeocodingResult result) {
+  /** A new address may have no county (AC20), but an unchanged one never loses it. */
+  private static Optional<String> findProblem(
+      Station station, GeocodingResult result, boolean isNewAddress) {
     if (!result.hasCoordinates()) {
       return Optional.of(reasonOf(result.failures().getFirst()));
     }
     LocationDto location = result.location();
     boolean isAnythingLost =
-        isLost(station.getCounty(), location.county())
+        (!isNewAddress && isLost(station.getCounty(), location.county()))
             || isLost(station.getGridSquare(), location.gridSquare())
             || isLost(station.getWhat3words(), location.what3words());
     return isAnythingLost ? Optional.of(INCOMPLETE) : Optional.empty();

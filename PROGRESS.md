@@ -1112,3 +1112,10 @@
 - "Needs owner" of the last sprint: 5 and 6 are confirmed; 8, 9 and 10 are built in T1; 7 is not built (A2.4 §5, decision 13). 1 to 4 and 11 are still open.
 - Vanity callsigns: read-only counts in the local license data show that only 22 of 160,154 people whose vanity license names a previous callsign still have that one active. So spec A2.6 no longer has a third claim.
 - ⚠️ Owner: email bounces (TASKS.md, "Needs owner" 6).
+
+## 2026-12-29 14:08 — T1 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1100 backend tests (3 of them skipped), 184 frontend tests. No page or endpoint changed, so the browser tests weren't run.
+- What changed: a Station with coordinates isn't looked up again without a what3words key; a changed address may have no county; a daily check tells Admins once when a license file is more than three weeks old (V23, `LicenseAgeNoticeService`).
+- Reused: `AdminNoticeService`, `LicenseRepository`, the pattern of `StationNoticeTask`.
+- Two of the three verify runs failed in `GeocodingLogIntegrationTest`, which this task didn't change. It is not a leak: the database pool writes "currently being filled" every 30 seconds, and the test forbids the word "filled" (from `filled.count.soap`). The third run passed without a change.
+- ⚠️ Owner: may that test look for `filled.count` instead of `filled`? It would still find the made-up address. I left it alone, because tests aren't loosened without approval.

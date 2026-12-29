@@ -64,6 +64,12 @@ public class TestGeocoding {
     GeocodingStandIn.reply(TO_WORDS, 200, WHAT3WORDS);
   }
 
+  /** Call it after {@link #everythingIsFound}. */
+  public void everythingIsFoundWithoutACounty() {
+    String address = ADDRESS.replace("\"countrySecondarySubdivision\": \"Jackson\",", "");
+    GeocodingStandIn.reply(SEARCH, 200, searchReply("Point Address", address));
+  }
+
   /** As after a change of the key that encrypts them. */
   public void makeKeysUnreadable() {
     configDatabase
@@ -81,6 +87,13 @@ public class TestGeocoding {
         .sql(
             "DELETE FROM external_service_key"
                 + " WHERE key_name IN ('TOMTOM_API_KEY', 'WHAT3WORDS_API_KEY')")
+        .update();
+  }
+
+  public void removeWhat3WordsKey() {
+    configDatabase
+        .jdbcClient()
+        .sql("DELETE FROM external_service_key WHERE key_name = 'WHAT3WORDS_API_KEY'")
         .update();
   }
 
