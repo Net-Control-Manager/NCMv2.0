@@ -1,15 +1,10 @@
 package com.ncm;
 
 import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
 
 /** Takes the place of the FCC's download server, so no test ever contacts it. Answers 404 first. */
 public final class FccStandIn {
@@ -18,14 +13,14 @@ public final class FccStandIn {
   public static final String GMRS = "/l_gmrs.zip";
 
   private static final Map<String, byte[]> FILES = new ConcurrentHashMap<>();
-  private static final HttpServer SERVER = start();
+  private static final String URL = StandInServer.start(FccStandIn::answer);
 
   private static volatile CountDownLatch open = new CountDownLatch(0);
 
   private FccStandIn() {}
 
   public static String url() {
-    return "http://localhost:" + SERVER.getAddress().getPort();
+    return URL;
   }
 
   public static void serve(String path, byte[] file) {
@@ -46,19 +41,6 @@ public final class FccStandIn {
   public static void reset() {
     open.countDown();
     FILES.clear();
-  }
-
-  private static HttpServer start() {
-    try {
-      HttpServer server =
-          HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-      server.createContext("/", FccStandIn::answer);
-      server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-      server.start();
-      return server;
-    } catch (IOException exception) {
-      throw new UncheckedIOException(exception);
-    }
   }
 
   private static void answer(HttpExchange exchange) throws IOException {

@@ -87,6 +87,7 @@ public abstract class IntegrationTest {
     registry.add("NCM_CONFIG_ENCRYPTION_KEY", () -> ENCRYPTION_KEY);
     registry.add("NCM_TOTP_ENCRYPTION_KEY", () -> TOTP_ENCRYPTION_KEY);
     registry.add("ncm.fcc-licenses.base-url", FccStandIn::url);
+    registry.add("ncm.tomtom.base-url", GeocodingStandIn::url);
     registry.add("NCM_DOMAIN", () -> "ncm.example.com");
     registry.add("NCM_FIRST_ADMIN_EMAIL", () -> "first-admin@example.com");
     registry.add("NCM_FIRST_ADMIN_PASSWORD", () -> FIRST_ADMIN_PASSWORD);

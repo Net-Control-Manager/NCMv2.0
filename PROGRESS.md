@@ -1012,3 +1012,12 @@
 - New dependency: `hibernate-spatial`, already in ARCHITECTURE §1 and moved here from T11, because `LocationDto` needs its JTS `Point`. Spring Boot sets the version. It brings `jts-core` and `geolatte-geom`.
 - The expected grid squares in the tests are published examples, not results of this code.
 - Reused: `GridSquareValidator` in the tests.
+
+## 2026-12-29 00:51 — T8 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC11, and AC12 for what a client can log; the log line for a failure comes with T9). `./mvnw verify` green: 915 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `TomTomClient` (address, cross streets, nearest address, nearest cross street), `LookupRequests` (one retry after HTTP 429, and failures without the client's exception), and stand-ins for the tests. Nothing uses the client yet.
+- Proved, by breaking the code and restoring it: with the searched address logged on purpose, both tests of `GeocodingLogIntegrationTest` failed. With the client's exception logged, the test for an error answer failed. All loggers are on TRACE in these tests.
+- Different from the plan: no logger is limited in `application.yml`. At TRACE, neither Spring nor the JDK client wrote the web address, so a limit would do nothing. The test guards it.
+- Different from the plan: only the free-text search is used, not the structured one. The structured one needs one country per request, and the free-text one can search the US and its territories together.
+- Not checked: any real answer of TomTom, the match score limit of 0.8, and how it treats `&` and `/` in a search. Its documentation doesn't say. See "Needs owner" 2.
+- Reused: `RestClients`, the pattern of `Smtp2GoClient` and its test, `FccStandIn` (its server is now shared as `StandInServer`).

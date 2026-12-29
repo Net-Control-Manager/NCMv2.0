@@ -85,6 +85,9 @@ ncm:
     base-url: https://data.fcc.gov/download/pub/uls/complete
     # Whether a starting backend imports them in the background if it has no licenses yet.
     imports-when-empty: ${NCM_FCC_IMPORT_WHEN_EMPTY:true}
+  # Finds addresses and cross streets (spec A2.4 §3.3). Its key is an External Service Key.
+  tomtom:
+    base-url: https://api.tomtom.com
   # Have I Been Pwned (spec A2.1 AC2). It gets the first 5 characters of a password's SHA-1 hash.
   leaked-passwords:
     base-url: https://api.pwnedpasswords.com/range/
