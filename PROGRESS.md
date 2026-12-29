@@ -1028,3 +1028,10 @@
 - Proved: with the typed location added to that log line on purpose, two tests of `GeocodingLogIntegrationTest` failed. Restored. The test now also covers what3words and the whole conversion.
 - Not checked: any real answer of what3words.
 - Reused: `LookupRequests`, `RestClients`, `ExternalServiceKeyService.requireKeyValue`, the validators, `GridSquares`, the transaction rule of decision 0003.
+
+## 2026-12-29 00:59 — T10 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC9, and AC10 for wrong input). `./mvnw verify` green: 1003 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `LocationRouter` and `util/CoordinateTexts`, which reads decimal coordinates and degrees with minutes and seconds. There is no endpoint and no toast (owner's decision), so nothing calls the router yet.
+- "Needs owner" 2 now names two more things to try with a real key: an address with a `/`, and one in Puerto Rico.
+- Not checked: any real answer of TomTom or what3words (T15 and the owner).
+- Reused: `GeocodingService`, the validators, Spring's `JsonMapper`.

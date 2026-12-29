@@ -24,10 +24,10 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 - [x] **T7. Grid square calculation.** *(AC7, AC8)*
 - [x] **T8. TomTom client.** *(AC11, AC12)*
 - [x] **T9. what3words client and full conversion.** *(AC7, AC10, AC12)*
-- [ ] **T10. Location Router**, with cross streets. *(AC9)*
+- [x] **T10. Location Router**, with cross streets. *(AC9)*
 
 **Step 4: Stations (A2.4)**
-- [ ] **T11. Station table and User links**, with `hibernate-spatial`. *(AC5, AC6)*
+- [ ] **T11. Station table and User links** (`hibernate-spatial` was added in T7). *(AC5, AC6)*
 - [ ] **T12. New Station import.** *(AC13 to AC16)*
 - [ ] **T13. Weekly Station update.** *(AC17 to AC21)*
 - [ ] **T14. Emails to Admins about locations.** *(AC22, AC23)*
@@ -37,7 +37,7 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
-2. After T15: enter both keys, run `RealGeocodingTest`, and check the match score limit and "Douglas & Tudor, Lee's Summit".
+2. After T15: enter both keys, run `RealGeocodingTest`, and check the match score limit, "Douglas & Tudor, Lee's Summit", an address with a `/` in it, and an address in Puerto Rico.
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
 4. Push, and check that CI is green.
 
