@@ -1164,3 +1164,12 @@
 - What changed: `GeocodingLogIntegrationTest` looks for `filled.count` instead of "filled", which the database pool also writes. `OneUseLinkServiceIntegrationTest` lets links expire at the app's current time instead of the database's.
 - Proved, and restored: with the three words written to the log, all three tests of the first class failed. Without the check of the expiry time, `aLinkWorksOnlyForItsLifetime` failed for all three kinds of links.
 - From now on, a failure of these tests is a real one.
+
+## 2026-12-29 15:39 — T6 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC13, AC17). `./mvnw verify` green: 1223 backend tests (3 of them skipped), 201 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 16 passed. After verify, only browser tests, their configuration and documents changed; lint and type checks ran again.
+- What changed: the sign-in popup of `signin-popup.png`, its button in the header, and the callsign with a "Sign out" button for signed-in stations.
+- Looked at in screenshots: the popup in Day and Night mode, at computer and phone width. The header of a signed-in station only in Day mode at phone width, with a made-up session answer.
+- Existing tests changed, because of the approved AC13: a guest now meets the popup first on the home page. So four browser tests choose "Browse NCM" first, and `AC11_aUserCanLogOut` expects the popup's "Log In" with a capital I.
+- New browser tests: a licensed and a non-ham sign-in, only in the empty stack. Its log check now also looks for both callsigns.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- Reused: `Dialog`, `Form`, `TextField`, `ButtonLink`, `useForgetLogin`. They got small options: a wide dialog, a form with its button beside the field, a field with a hidden label.

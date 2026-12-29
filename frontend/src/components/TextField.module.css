@@ -28,6 +28,14 @@
   -webkit-text-security: disc;
 }
 
+.capitals {
+  text-transform: uppercase;
+}
+
+.centered {
+  text-align: center;
+}
+
 .input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }

@@ -1,5 +1,6 @@
 import { type ComponentProps, useId } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { HiddenText } from './HiddenText';
 import styles from './TextField.module.css';
 
 /** Keeps a value out of the browser's form history, spelling check and keyboard suggestions. */
@@ -15,6 +16,10 @@ interface TextFieldProps extends Omit<ComponentProps<'input'>, 'className' | 'id
   name: string;
   label: string;
   hint?: string;
+  /** Only for a field that a heading beside it explains. Screen readers still read the label. */
+  isLabelHidden?: boolean;
+  /** Shows what is typed in capitals, but keeps it as it is. */
+  isInCapitals?: boolean;
   /**
    * For a secret that isn't a login. The value is hidden, but a real password field would make the
    * browser offer to save it. Use `type="password"` for passwords.
@@ -22,18 +27,30 @@ interface TextFieldProps extends Omit<ComponentProps<'input'>, 'className' | 'id
   isMasked?: boolean;
 }
 
-export function TextField({ name, label, hint, isMasked, ...inputProps }: TextFieldProps) {
+export function TextField({
+  name,
+  label,
+  hint,
+  isLabelHidden,
+  isInCapitals,
+  isMasked,
+  ...inputProps
+}: TextFieldProps) {
   const { register, getFieldState, formState } = useFormContext();
   const { error } = getFieldState(name, formState);
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
 
+  const labelElement = (
+    <label htmlFor={inputId} className={styles.label}>
+      {label}
+    </label>
+  );
+
   return (
     <div className={styles.field}>
-      <label htmlFor={inputId} className={styles.label}>
-        {label}
-      </label>
+      {isLabelHidden ? <HiddenText>{labelElement}</HiddenText> : labelElement}
       {hint && (
         <p id={hintId} className={styles.hint}>
           {hint}
@@ -44,7 +61,14 @@ export function TextField({ name, label, hint, isMasked, ...inputProps }: TextFi
         {...inputProps}
         {...register(name)}
         id={inputId}
-        className={[styles.input, isMasked && styles.masked].filter(Boolean).join(' ')}
+        className={[
+          styles.input,
+          isMasked && styles.masked,
+          isInCapitals && styles.capitals,
+          isLabelHidden && styles.centered,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         aria-invalid={!!error}
         aria-describedby={[hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined}
       />

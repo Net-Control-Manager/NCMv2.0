@@ -26,6 +26,7 @@ test('AC8_AC9_AC10_AC11_aUserSignsUpWithAnAppAndLogsInWithIt', async ({ page }) 
   const password = newPassword();
 
   await page.goto('/');
+  await page.getByRole('button', { name: 'Browse NCM' }).click();
   await page.getByRole('link', { name: 'Sign up' }).click();
   await expect(page).toHaveURL('/signup');
   await askForLink(page, '/signup', inbox.address);

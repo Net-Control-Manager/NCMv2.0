@@ -91,7 +91,7 @@ test('AC11_aUserCanLogOut', async () => {
 
   fireEvent.click(logOutButton);
 
-  expect(await screen.findByRole('link', { name: /Log in/ })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: /Log In/ })).toBeInTheDocument();
   expect(logOut).toHaveBeenCalledTimes(1);
 });
 

@@ -34,8 +34,11 @@
   --size-page: 40rem;
   --size-form: 22rem;
   --size-dialog: 30rem;
+  --size-dialog-wide: 54rem;
   --size-qr-code: 13rem;
   --size-control: 2.75rem;
+  --size-icon: 4rem;
+  --size-icon-small: 1.5rem;
   --size-switch-width: 3rem;
   --size-switch-thumb: 1.25rem;
 

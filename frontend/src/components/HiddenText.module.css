@@ -1,0 +1,8 @@
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: var(--size-border);
+  height: var(--size-border);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
