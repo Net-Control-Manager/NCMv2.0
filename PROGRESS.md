@@ -968,3 +968,12 @@
 - Field positions: the FCC's site refused the PDF again (HTTP 403), so I checked the positions against every row of the real 27 Dec files. Status, dates, callsigns, operator class, FRN, ZIP, state and PO box fit their fields in all but the known odd rows, first and last names agree with the entity name in all but 3 of 1.3 million, and every EN row has the callsign of its HD row. What isn't proved: that nothing in the 2026 PDF gives a field another meaning.
 - Found in the real files: today 4 active GMRS licenses have a holder row with an extra `|`, not 7. Four more have extra fields only in the license row, after the fields NCM uses. A few streets contain tabs. Every active amateur license has amateur details.
 - Reused: `CallsignValidator`, `IntegrationTest`, the pattern of `EmailRefusedException`.
+
+## 2026-12-28 23:56 — T3 (sprint A2.3 + A2.4)
+- Result: done (A2.3 AC4 to AC10, AC14; also AC13 in the service and "one failing doesn't stop the other" of AC3). `./mvnw verify` green: 746 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests.
+- What changed: the download, the staging, the exchange with its backup and limits, the log, and the import lock (`service/license`, `dao/license`). Nothing starts an import yet; that is T4.
+- Proved, each by breaking the code and restoring it: without the transaction, a refused import kept its changes and a reader saw an incomplete version (2 tests failed). Without the 10% limit, a file with 89 instead of 100 licenses was imported (1 failed). Without the lock, a second import started (1 failed).
+- `RestClients` now makes the SMTP2Go client and the FCC client, so the rules against redirects exist once. SMTP2Go's behavior didn't change.
+- Not tested with a file: "the saved rows don't match the rows read" (AC5). It needs a database that loses rows, so a unit test with a mocked repository covers it.
+- Owner decisions recorded (2026-12-28): address lookups only in the US and its territories (spec A2.4 §5), the review tasks T16 and T17, and the rules for unattended work and dependencies (TASKS.md).
+- Reused: `ExceptionSummary`, `applicationTaskExecutor`, the pattern of `EmailRefusedException` and `BackgroundEmailService`.

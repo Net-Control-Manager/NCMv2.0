@@ -80,6 +80,9 @@ ncm:
   # The email provider (spec A1.3 §3.3). Its API key is an External Service Key, not a setting.
   smtp2go:
     base-url: https://api.smtp2go.com/v3
+  # The FCC's weekly license files (spec A2.3 §5). Public, so without a login.
+  fcc-licenses:
+    base-url: https://data.fcc.gov/download/pub/uls/complete
   # Have I Been Pwned (spec A2.1 AC2). It gets the first 5 characters of a password's SHA-1 hash.
   leaked-passwords:
     base-url: https://api.pwnedpasswords.com/range/

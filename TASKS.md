@@ -6,13 +6,14 @@ Criteria belong to the feature named in the step's heading.
 "Prove" = break the guardrail on purpose, confirm the failure, remove the breakage, record it in PROGRESS.md. Never commit the breakage. To prove: the exchange without its transaction, the 10% limit, the import lock, a logged TomTom address.
 No test contacts the FCC, TomTom or what3words.
 Nothing from this sprint is deployed until both features are done.
+Unattended work until the sprint is complete is approved by the owner (2026-12-28), within CLAUDE.md. A new dependency is allowed only if a specification can't be met without it, and it is well-vetted for security and follows industry best practice. The default is to add none. Record each one, with the reason, in PROGRESS.md.
 
 - [x] **T0. Sprint setup.** Branch, specs, TASKS.md, approved document changes, ROADMAP status, PROGRESS entry.
 
 **Step 1: FCC licenses (A2.3)**
 - [x] **T1. Callsign validator** and the build rule. *(AC1, AC2)*
 - [x] **T2. License tables and file reading.** *(AC5, AC7, AC8)* First check the field positions against the FCC's PDF.
-- [ ] **T3. Import with backup.** *(AC4 to AC6, AC9, AC10, AC14)*
+- [x] **T3. Import with backup.** *(AC4 to AC6, AC9, AC10, AC14)*
 - [ ] **T4. Weekly task, startup import, Admin endpoint.** *(AC3, AC11 to AC13)* Includes the email to Admins about a failed import *(AC15)*. Then one real import on the local stack.
 
 **Step 2: Keys and validators (A2.4)**
@@ -31,6 +32,8 @@ Nothing from this sprint is deployed until both features are done.
 - [ ] **T13. Weekly Station update.** *(AC17 to AC21)*
 - [ ] **T14. Emails to Admins about locations.** *(AC22, AC23)*
 - [ ] **T15. Final check.** Every criterion has a test, log check, docs, statuses, and an opt-in `RealGeocodingTest` like `RealEmailTest`.
+- [ ] **T16. Review** of the whole sprint by a fresh agent, which writes findings to `REVIEW.md` and changes no code.
+- [ ] **T17. Review fixes** by another fresh agent. A finding that contradicts a spec, an owner decision or a known fact is not followed; it is recorded as rejected, with the reason. Changes to business rules wait for the owner.
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
