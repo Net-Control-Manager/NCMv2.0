@@ -7,6 +7,7 @@ import com.ncm.app.dto.location.GeocodingResult;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.location.LocationForm;
 import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.exception.ExceptionSummary;
 import com.ncm.app.service.externalservicekey.ExternalServiceKeyService;
 import com.ncm.app.util.Coordinates;
 import com.ncm.app.util.GridSquares;
@@ -17,7 +18,9 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Point;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +34,7 @@ import org.springframework.util.StringUtils;
  * <p>Refuses to run in a transaction, like the emails (decision 0003), because one location can
  * take many seconds. Commit first, or convert before the transaction starts.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.NEVER)
@@ -174,6 +178,10 @@ public class GeocodingService {
       return externalServiceKeyService.requireKeyValue(name);
     } catch (BusinessRuleException exception) {
       throw LookupFailedException.keyMissing();
+    } catch (IllegalStateException | DataAccessException exception) {
+      // It can't be decrypted, or its database doesn't answer.
+      log.error("{} can't be read: {}", name, ExceptionSummary.withoutMessages(exception));
+      throw LookupFailedException.keyUnreadable();
     }
   }
 }

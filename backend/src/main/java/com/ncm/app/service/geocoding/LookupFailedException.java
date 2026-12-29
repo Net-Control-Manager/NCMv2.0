@@ -37,6 +37,12 @@ class LookupFailedException extends RuntimeException {
     return new LookupFailedException(GeocodingFailureReason.KEY_MISSING, NO_REQUEST);
   }
 
+  /** A key is set, but NCM can't use it. Its own log entry says why. */
+  static LookupFailedException keyUnreadable() {
+    return new LookupFailedException(
+        GeocodingFailureReason.SERVICE_UNAVAILABLE, "key can't be read");
+  }
+
   static LookupFailedException unavailable(int httpStatus) {
     return new LookupFailedException(
         GeocodingFailureReason.SERVICE_UNAVAILABLE, "HTTP " + httpStatus);

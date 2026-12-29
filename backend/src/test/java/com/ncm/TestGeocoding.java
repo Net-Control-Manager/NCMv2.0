@@ -64,6 +64,16 @@ public class TestGeocoding {
     GeocodingStandIn.reply(TO_WORDS, 200, WHAT3WORDS);
   }
 
+  /** As after a change of the key that encrypts them. */
+  public void makeKeysUnreadable() {
+    configDatabase
+        .jdbcClient()
+        .sql(
+            "UPDATE external_service_key SET ciphertext = nonce"
+                + " WHERE key_name IN ('TOMTOM_API_KEY', 'WHAT3WORDS_API_KEY')")
+        .update();
+  }
+
   /** As before an Admin enters them. */
   public void removeKeys() {
     configDatabase

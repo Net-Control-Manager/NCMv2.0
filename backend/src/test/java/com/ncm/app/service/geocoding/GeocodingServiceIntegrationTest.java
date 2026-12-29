@@ -23,11 +23,15 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.locationtech.jts.geom.Point;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionOperations;
 
+@ExtendWith(OutputCaptureExtension.class)
 class GeocodingServiceIntegrationTest extends IntegrationTest {
 
   private static final Point POINT = Coordinates.toPoint(38.9142, -94.3781);
@@ -117,6 +121,24 @@ class GeocodingServiceIntegrationTest extends IntegrationTest {
             new GeocodingFailure(STREET_ADDRESS, KEY_MISSING),
             new GeocodingFailure(CROSS_STREET, KEY_MISSING),
             new GeocodingFailure(WHAT3WORDS, KEY_MISSING));
+  }
+
+  @Test
+  void AC10_AC12_keysThatCannotBeDecryptedAreAFailureAndLogged(CapturedOutput log) {
+    testGeocoding.makeKeysUnreadable();
+
+    GeocodingResult result = service.convertCoordinates("typed", POINT);
+
+    assertThat(result.location().gridSquare()).isEqualTo("EM28TV");
+    assertThat(result.failures())
+        .containsExactly(
+            new GeocodingFailure(STREET_ADDRESS, SERVICE_UNAVAILABLE),
+            new GeocodingFailure(CROSS_STREET, SERVICE_UNAVAILABLE),
+            new GeocodingFailure(WHAT3WORDS, SERVICE_UNAVAILABLE));
+    assertThat(GeocodingStandIn.requestedPaths()).isEmpty();
+    assertThat(log)
+        .contains("TOMTOM_API_KEY can't be read: ", "AEADBadTagException")
+        .doesNotContain(TestGeocoding.KEY, "38.9142");
   }
 
   @Test

@@ -286,6 +286,14 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void AC16_aNewStationIsCreatedAlsoIfTheKeysCannotBeRead() {
+    testLicenses.save(amateur(5, "W1TST"));
+    testGeocoding.makeKeysUnreadable();
+
+    assertThat(stationImportService.importStation("W1TST").isLocationMissing()).isTrue();
+  }
+
+  @Test
   void AC16_aNewStationKeepsWhatWasFound() {
     testLicenses.save(amateur(5, "W1TST"));
     GeocodingStandIn.reply(TestGeocoding.TO_WORDS, 500, "{}");
