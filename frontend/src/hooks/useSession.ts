@@ -19,3 +19,8 @@ export function useSession() {
 export function isLoggedInUser(session: SessionResponse | undefined) {
   return session?.visitor === 'USER' && session.owedStep === 'NONE';
 }
+
+/** Whether this is an Admin who doesn't owe a login step. */
+export function isLoggedInAdmin(session: SessionResponse | undefined) {
+  return session?.visitor === 'ADMIN' && session.owedStep === 'NONE';
+}

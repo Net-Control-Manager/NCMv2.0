@@ -1,5 +1,5 @@
 import type { ExternalServiceKeyStatusResponse } from '../../../api';
-import { StatusMessage } from '../../../components/StatusMessage';
+import styles from './KeyStatus.module.css';
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -9,7 +9,7 @@ interface KeyStatusProps extends Pick<ExternalServiceKeyStatusResponse, 'updated
 
 export function KeyStatus({ updatedAt, isJustSaved }: KeyStatusProps) {
   return (
-    <StatusMessage>
+    <p role="status" className={styles.status}>
       {isJustSaved && 'Saved. '}
       {updatedAt ? (
         <>
@@ -19,6 +19,6 @@ export function KeyStatus({ updatedAt, isJustSaved }: KeyStatusProps) {
       ) : (
         'This key is not set.'
       )}
-    </StatusMessage>
+    </p>
   );
 }

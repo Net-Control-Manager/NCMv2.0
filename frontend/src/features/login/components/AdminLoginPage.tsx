@@ -10,7 +10,7 @@ import { SecondFactorPanel } from '../../../components/SecondFactorPanel';
 const NEXT_STEP = {
   SECOND_FACTOR: <SecondFactorPanel />,
   ADMIN_SETUP: <AdminSetupPanel />,
-  NONE: <Navigate to="/admin/external-service-keys" replace />,
+  NONE: <Navigate to="/admin" replace />,
 };
 
 const PASSWORD_STEP = (

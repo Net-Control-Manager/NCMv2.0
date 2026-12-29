@@ -1,6 +1,7 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { LoadingPage } from '../components/LoadingPage';
 import { SystemInfoPage } from '../features/system/components/SystemInfoPage';
+import { AdminLayout } from './AdminLayout';
 import { AppLayout } from './AppLayout';
 import { PageError } from './PageError';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -99,11 +100,20 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+    ],
+  },
+  {
+    element: <ProtectedRoute account="ADMIN" />,
+    hydrateFallbackElement: <LoadingPage />,
+    errorElement: <PageError />,
+    children: [
       {
-        element: <ProtectedRoute account="ADMIN" />,
+        element: <AdminLayout />,
         children: [
+          // Until the dashboard exists.
+          { path: '/admin', element: <Navigate to="/admin/config/keys" replace /> },
           {
-            path: '/admin/external-service-keys',
+            path: '/admin/config/keys',
             lazy: async () => ({
               Component: (
                 await import('../features/external-service-keys/components/ExternalServiceKeysPage')

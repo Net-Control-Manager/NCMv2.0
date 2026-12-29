@@ -1202,3 +1202,13 @@
 - Existing tests: the ones for releasing and replacing a Station now also check the names and the district.
 - Development stack: rebuilt, volumes kept, V26 and V27 applied. No Stations and 5 rows in the email log, as before.
 - Reused: `ValidPhoneNumber`, `PhoneNumbers`, `EmailAddresses`, `AccountSessions`, the version check pattern of `EmailTemplateService`.
+
+## 2026-12-29 16:30 — T10 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC1, AC29). `./mvnw verify` green: 1250 backend tests (3 of them skipped), 217 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed.
+- What changed: the admin portal has a top bar and a side menu, which opens as a dialog on a phone. The keys page moved to `/admin/config/keys` and shows the keys as rows. After logging in, an Admin comes to `/admin`.
+- Looked at in screenshots, with made-up answers of the API: the keys page in Day and Night mode at computer and phone width, and the phone menu in both modes.
+- Existing tests: three used the old address of the keys page (AC29). Their checks are the same.
+- Left for T12: the link "Your account". Left for T14: the notifications popup. Both are shown as "coming later". On a phone the top bar needs four lines until then.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: there is no design for the portal and no image of the logo, so the look is mine and the logo is the text "NCM Admin".
+- Reused: `Dialog`, `Button`, `ButtonLink`, `Form`, `TextField`, `ThemeToggle`, `LogOutButton`, `ProtectedRoute`.

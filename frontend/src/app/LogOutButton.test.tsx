@@ -31,7 +31,7 @@ function open(path: string) {
 
 test('loggingOutForgetsWhatWasLoadedAndLeadsToTheLogin', async () => {
   visitorIs('ADMIN', 'NONE');
-  const queryClient = open('/admin/external-service-keys');
+  const queryClient = open('/admin/config/keys');
   await screen.findByRole('heading', { name: 'External Service Keys' });
   await waitFor(() => {
     expect(queryClient.getQueryData(['externalServiceKeys'])).toEqual([]);
@@ -68,7 +68,7 @@ test('AC18_loggingOutRemovesTheThemeOfTheAccountFromTheBrowserAtOnce', async () 
 test('says so when the logout fails', async () => {
   visitorIs('ADMIN', 'NONE');
   vi.mocked(logOut).mockRejectedValue(new Error('offline'));
-  open('/admin/external-service-keys');
+  open('/admin/config/keys');
 
   fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
 

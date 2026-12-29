@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { z } from 'zod';
 import type { ExternalServiceKeyStatusResponse } from '../../../api';
 import { Form } from '../../../components/Form';
-import { Panel } from '../../../components/Panel';
 import { RecentLoginDialog } from '../../../components/RecentLoginDialog';
 import { TextField } from '../../../components/TextField';
 import { useRecentLogin } from '../../../hooks/useRecentLogin';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import { useChangeKey } from '../hooks/useChangeKey';
+import styles from './ExternalServiceKeyRow.module.css';
 import { KeyStatus } from './KeyStatus';
 
 const KEY_TEXTS = {
@@ -31,7 +31,9 @@ const KEY_TEXTS = {
 
 const schema = z.object({ value: z.string().trim().min(1, 'Enter the new value.') });
 
-export function ExternalServiceKeyPanel({ name, updatedAt }: ExternalServiceKeyStatusResponse) {
+export function ExternalServiceKeyRow({ name, updatedAt }: ExternalServiceKeyStatusResponse) {
+  const { title, description } = KEY_TEXTS[name];
+  const titleId = useId();
   const form = useSchemaForm(schema, { value: '' });
   const [isJustSaved, setIsJustSaved] = useState(false);
   const changeKey = useChangeKey(name);
@@ -47,8 +49,14 @@ export function ExternalServiceKeyPanel({ name, updatedAt }: ExternalServiceKeyS
   }
 
   return (
-    <Panel {...KEY_TEXTS[name]}>
-      <KeyStatus updatedAt={updatedAt} isJustSaved={isJustSaved} />
+    <section className={styles.row} aria-labelledby={titleId}>
+      <div>
+        <h2 id={titleId} className={styles.title}>
+          {title}
+        </h2>
+        <p className={styles.description}>{description}</p>
+        <KeyStatus updatedAt={updatedAt} isJustSaved={isJustSaved} />
+      </div>
       <Form form={form} onSubmit={save} submitLabel="Save">
         <TextField
           name="value"
@@ -58,6 +66,6 @@ export function ExternalServiceKeyPanel({ name, updatedAt }: ExternalServiceKeyS
         />
       </Form>
       <RecentLoginDialog {...recentLoginDialog} />
-    </Panel>
+    </section>
   );
 }

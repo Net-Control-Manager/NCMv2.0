@@ -1,0 +1,109 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { listKeyStatuses } from '../api';
+import { answer, visitorIs } from '../testing/mockedApi';
+import { renderWithQueryClient } from '../testing/renderWithQueryClient';
+import { routes } from './routes';
+
+vi.mock('../api');
+
+const COMING_LATER = [
+  'Dashboard',
+  'Users',
+  'Stations',
+  'Groups',
+  'System POIs',
+  'System Activities',
+  'Emails',
+  'Errors',
+  'Email Templates',
+  'Admin Users',
+];
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  visitorIs('ADMIN');
+  vi.mocked(listKeyStatuses).mockResolvedValue(answer([]));
+});
+
+async function openPortal(path = '/admin') {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  renderWithQueryClient(<RouterProvider router={router} />);
+  await screen.findByRole('heading', { level: 1, name: 'External Service Keys' });
+  return router;
+}
+
+test('AC1_theTopBarHasEverythingAnAdminNeedsOnEveryPage', async () => {
+  await openPortal();
+
+  const topBar = within(screen.getByRole('banner'));
+  expect(topBar.getByRole('link', { name: 'NCM Admin' })).toHaveAttribute('href', '/admin');
+  expect(topBar.getByRole('link', { name: 'Public site' })).toHaveAttribute('href', '/');
+  expect(topBar.getByText('Your account')).toHaveTextContent('Your account coming later');
+  expect(topBar.getByText('Notifications')).toHaveTextContent('Notifications coming later');
+  expect(topBar.getByRole('switch', { name: 'Night mode' })).toBeInTheDocument();
+  expect(topBar.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+});
+
+test('AC1_pagesThatDoNotExistYetAreShownButCannotBeOpened', async () => {
+  await openPortal();
+
+  const menu = within(screen.getByRole('navigation', { name: 'Admin pages' }));
+  for (const label of COMING_LATER) {
+    expect(menu.getByText(label)).toHaveTextContent(`${label} coming later`);
+  }
+  expect(menu.getAllByRole('link')).toHaveLength(1);
+});
+
+test('AC1_theMenuShowsWhichPageIsOpen', async () => {
+  await openPortal();
+
+  const menu = within(screen.getByRole('navigation', { name: 'Admin pages' }));
+  expect(menu.getByRole('link', { name: 'External Service Keys' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+
+test('AC1_theMenuButtonOpensTheMenuAndChoosingAPageClosesIt', async () => {
+  await openPortal();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Menu' }));
+  fireEvent.click(dialog.getByRole('link', { name: 'External Service Keys' }));
+
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+test('AC1_anAdminOnThePublicSiteCanReturnToThePortal', async () => {
+  const router = createMemoryRouter(routes, { initialEntries: ['/'] });
+  renderWithQueryClient(<RouterProvider router={router} />);
+
+  fireEvent.click(await screen.findByRole('link', { name: 'Admin portal' }));
+
+  expect(await screen.findByRole('navigation', { name: 'Admin pages' })).toBeInTheDocument();
+});
+
+test('AC29_theKeysPageHasItsNewAddress', async () => {
+  const router = await openPortal();
+
+  expect(router.state.location.pathname).toBe('/admin/config/keys');
+});
+
+test.each([
+  ['GUEST', 'NONE'],
+  ['USER', 'NONE'],
+  ['ADMIN', 'SECOND_FACTOR'],
+] as const)('AC1_%s who owes %s never sees the portal', async (visitor, owedStep) => {
+  visitorIs(visitor, owedStep);
+  const router = createMemoryRouter(routes, { initialEntries: ['/admin/config/keys'] });
+  renderWithQueryClient(<RouterProvider router={router} />);
+
+  await screen.findByRole('heading', { level: 1, name: 'Admin login' });
+
+  expect(screen.queryByRole('navigation', { name: 'Admin pages' })).not.toBeInTheDocument();
+  expect(listKeyStatuses).not.toHaveBeenCalled();
+});

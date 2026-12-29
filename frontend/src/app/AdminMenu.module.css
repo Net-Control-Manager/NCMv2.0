@@ -1,0 +1,17 @@
+.menu {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-weight: var(--font-weight-strong);
+}
+
+.subtitle {
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+}

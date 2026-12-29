@@ -33,7 +33,7 @@ function openLoginPage() {
   const router = createMemoryRouter(
     [
       { path: '/', element: <p>Home page</p> },
-      { path: '/admin/external-service-keys', element: <p>Keys page</p> },
+      { path: '/admin', element: <p>Keys page</p> },
       { path: '/admin/login', element: <AdminLoginPage /> },
     ],
     { initialEntries: ['/', '/admin/login'] },

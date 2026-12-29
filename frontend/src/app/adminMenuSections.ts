@@ -1,0 +1,38 @@
+interface AdminMenuEntry {
+  label: string;
+  /** Missing until the page exists. */
+  path?: string;
+}
+
+export interface AdminMenuSection {
+  title?: string;
+  subtitle?: string;
+  entries: AdminMenuEntry[];
+}
+
+/** The pages of the admin portal (spec A2.7 §3.1). */
+export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
+  { entries: [{ label: 'Dashboard' }] },
+  {
+    title: 'NCM Management',
+    entries: [
+      { label: 'Users' },
+      { label: 'Stations' },
+      { label: 'Groups' },
+      { label: 'System POIs' },
+    ],
+  },
+  {
+    title: 'System Status',
+    subtitle: 'System Logs',
+    entries: [{ label: 'System Activities' }, { label: 'Emails' }, { label: 'Errors' }],
+  },
+  {
+    title: 'NCM Configuration',
+    entries: [
+      { label: 'Email Templates' },
+      { label: 'Admin Users' },
+      { label: 'External Service Keys', path: '/admin/config/keys' },
+    ],
+  },
+];

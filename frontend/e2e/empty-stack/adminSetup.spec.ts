@@ -14,7 +14,7 @@ import {
 } from './steps';
 import { readSecret, totpCode } from './totpCode';
 
-const KEYS_PAGE = '/admin/external-service-keys';
+const KEYS_PAGE = '/admin/config/keys';
 const RECOVERY_CODE = /^([A-Z2-7]{4}-){3}[A-Z2-7]{4}$/;
 
 // Not made by the helpers in steps.ts, which remember their values themselves.
@@ -127,6 +127,23 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
   });
 
   await test.step('A2.1 AC22: the keys page fits a phone', () => expectToFitAPhone(page));
+
+  await test.step('A2.7 AC1: the menu is beside the page, and on a phone it opens on demand', async () => {
+    const menu = page.getByRole('navigation', { name: 'Admin pages' });
+    const menuButton = page.getByRole('button', { name: 'Menu' });
+    await expect(menu).toBeVisible();
+    await expect(menuButton).toBeHidden();
+
+    const normalSize = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(menu).toBeHidden();
+    await menuButton.click();
+    const dialog = page.getByRole('dialog', { name: 'Menu' });
+    await dialog.getByRole('link', { name: 'External Service Keys' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(KEYS_PAGE);
+    if (normalSize) await page.setViewportSize(normalSize);
+  });
 
   await test.step('A2.2 AC6: an invited Admin sets up their account and is removed', async () => {
     const inbox = newInbox();

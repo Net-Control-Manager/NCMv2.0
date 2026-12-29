@@ -1,0 +1,26 @@
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.row + .row {
+  border-top: var(--size-border) solid var(--color-field-border);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.description {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+@media (width < 40rem) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}

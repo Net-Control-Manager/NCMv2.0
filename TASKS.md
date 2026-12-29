@@ -27,7 +27,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T9.** Editing one's Stations *(AC5 to AC8)*
 
 **Step 4: Portal base (A2.7)**
-- [ ] **T10.** Portal frame, menu, keys page moved *(AC1, AC29)*
+- [x] **T10.** Portal frame, menu, keys page moved *(AC1, AC29)*
 - [ ] **T11.** Shared table, decision 0004 *(AC2)*
 - [ ] **T12.** Owners, Admin Users page, wider record of Admin actions *(AC3, AC28)*
 

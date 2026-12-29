@@ -7,7 +7,7 @@ import { ProblemMessage } from '../../../components/ProblemMessage';
 import { readProblem } from '../../../lib/problem';
 import { useConfirmAdminEmail } from '../hooks/useConfirmAdminEmail';
 
-const ADMIN_LINK = <ButtonLink to="/admin/external-service-keys">Go to the Admin pages</ButtonLink>;
+const ADMIN_LINK = <ButtonLink to="/admin">Go to the Admin pages</ButtonLink>;
 
 /** Only the button uses up the link, not opening it: some mail programs open every link. */
 export function ConfirmAdminEmailPanel({ token }: { token: string }) {
