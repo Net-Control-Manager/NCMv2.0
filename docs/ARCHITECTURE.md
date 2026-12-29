@@ -25,7 +25,7 @@
 | Geocoding | TomTom Search and Reverse Geocoding APIs, what3words API (Spring `RestClient`); Hibernate Spatial and JTS for points |
 | Phone numbers | libphonenumber |
 | Frontend | React + TypeScript (strict), Vite, npm |
-| Frontend libs | React Router, TanStack Query, Zustand, React Hook Form + Zod, Leaflet (react-leaflet), Radix UI primitives, qrcode.react |
+| Frontend libs | React Router, TanStack Query, TanStack Table, Zustand, React Hook Form + Zod, Leaflet (react-leaflet), Radix UI primitives, qrcode.react |
 | Styling | CSS Modules + CSS custom-property design tokens, Stylelint |
 | Runtime | Docker; nginx reverse proxy |
 | CI | GitHub Actions |
@@ -239,14 +239,17 @@ Allowed, restricted to this list:
 
 - **Users** log in with email + password, plus 2FA (TOTP and email codes) when enabled.
 - **Admins** log in with their own accounts, separate from User accounts, so that a compromised everyday account never gives Admin rights (owner, 2026-12-28). An Admin who also uses NCM as an operator has a second, normal User account. 2FA is required for Admins: TOTP or a one-use recovery code, never email codes. Only Users and Admins have passwords.
-- Sessions: server-side, stored with Spring Session JDBC, sent as `HttpOnly`, `Secure`, `SameSite=Lax` cookie. CSRF protection enabled (cookie-to-header pattern for the SPA). A User's session ends after 30 days without activity; an Admin's after 30 minutes without activity, and after 8 hours in any case.
+- Sessions: server-side, stored with Spring Session JDBC, sent as `HttpOnly`, `Secure`, `SameSite=Lax` cookie. CSRF protection enabled (cookie-to-header pattern for the SPA). A User's session ends after 30 days without activity; an Admin's after 30 minutes without activity, and after 8 hours in any case. A visible log page in the admin portal refreshes by itself, which counts as activity (owner, 2026-12-29).
 - **Login pause:** 5 wrong passwords pause that account for that internet address for 15 minutes; 5 wrong 2FA codes pause 2FA for the whole account for 15 minutes. nginx also limits requests to the login endpoints, and overwrites `X-Forwarded-For` so a caller can't fake an address.
-- **Station cookies:** unauthenticated participants act as a Station via a separate `HttpOnly`, `Secure` cookie with no expiry (owner's business decision, 2026-12-28; don't shorten it). It holds a random token, and only the token's hash is stored. Browsers cap a cookie's life at about 400 days, so the app renews it on every visit. Each cookie maps to a server-side token record (station, created time, last used), so it can be revoked. Only **Admins** can revoke station tokens; the app also revokes one when a User rightfully claims its Station (spec A2.2 §3.4) or when the Station is deactivated (spec A2.4). The user can sign out (deletes their own token). Issuance rules live in the check-in spec.
+- **Station cookies:** unauthenticated participants act as a Station via a separate `HttpOnly`, `Secure` cookie with no expiry (owner's business decision, 2026-12-28; don't shorten it). It holds a random token, and only the token's hash is stored. Browsers cap a cookie's life at about 400 days, so the app renews it on every visit. Each cookie maps to a server-side token record (station, created time, last used), so it can be revoked. Only **Admins** can revoke station tokens; the app also revokes one when a User rightfully claims its Station (spec A2.2 §3.4) or when the Station is deactivated (spec A2.4). The user can sign out (deletes their own token). Issuance rules live in spec A2.5. The token of a temporary (non-ham) Station ends 7 days after that Station was created.
+- **Owners:** an owner is an Admin whom no other Admin can change or remove. The first Admin is the owner. No endpoint makes an owner; more are added only with a database command on the server.
+- **Impersonation:** an Admin with a recent 2FA code can act as a User for at most 30 minutes. It never opens anything that needs the User's recent login, and never changes or confirms a password, email address or 2FA. The User is told by email, and every change is recorded with the Admin (spec A2.7).
 - Authorization checks live in services (or method security on service methods), never only in the frontend.
 - **Admin actions:** every state-changing action by an Admin is recorded with the Admin who did it, in the same transaction, in an append-only record without personal data or secrets.
 - Passwords hashed with Spring Security's default `DelegatingPasswordEncoder`.
 - Never log personal data: emails, phone numbers, passwords, codes, locations.
 - The email log in the database is the one place that stores addresses and email text, for Admins. Codes and links that give access are hidden there too: pass them to `EmailService.sendEmailTemplate` as a `SecretValue`, never through `sendEmailBasic`.
+- The system log (90 days) and the list of errors are also stored in the database, for Admins. The rule above applies to both: never personal data.
 - Unexpected errors are logged with exception messages only in `dev` (`ncm.errors.log-exception-messages`). Every other profile logs only the error ID, the exception class names and the stack frames, because messages can contain personal data (database errors quote row values).
 
 ### 8.1 Secrets
@@ -295,6 +298,7 @@ Browser code (`src/`) is type-checked without Node types (`tsconfig.app.json`), 
 - Components render; logic lives in hooks. A component that fetches, transforms and renders is split.
 - Components ≤ ~150 lines; split when larger.
 - Forms: React Hook Form + Zod schemas. Validation messages match backend rules.
+- Tables: the shared table component in `components/`, built on TanStack Table (decision 0004). Sorting, filters and paging happen on the server.
 
 ### 9.4 UI
 - `design/` is the source of truth for layout and visuals (PNG now; PNG or HTML for future components).
@@ -318,7 +322,7 @@ Browser code (`src/`) is type-checked without Node types (`tsconfig.app.json`), 
 - Future constraint: offline use may be added later. Don't block it — all server writes go through the API layer/hooks (one place to add queuing later), never directly from components.
 
 ### 9.7 Map
-- Leaflet via react-leaflet. Tile provider and mapping specifics: **TBD**. Don't hard-code a tile URL; read it from configuration.
+- Leaflet via react-leaflet. The admin portal uses OpenStreetMap's tiles (owner, 2026-12-29), with its credit shown. The provider for the net map: **TBD**. Don't hard-code a tile URL; read it from configuration.
 - Future constraints: weather radar and warning polygons will be overlaid. Keep map layers composable (one component per layer).
 
 ---
@@ -375,5 +379,5 @@ Every acceptance criterion in a spec maps to at least one test, named after it.
 
 | # | Topic | Proposal | Status |
 |---|---|---|---|
-| P7 | Map tile provider | — | Owner deciding |
+| P7 | Map tile provider for the net map (A6) | OpenStreetMap is used in the admin portal | Owner deciding |
 | P8 | Domain name | — | Owner deciding |

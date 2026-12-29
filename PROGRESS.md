@@ -1104,3 +1104,11 @@
 - ⚠️ Owner: TASKS.md, "Needs owner" 7 to 11 are new: a missed weekly run, weekly lookups without a what3words key, a new address without a county, an old FCC file, and the Java crashes.
 - Not checked: a real import with an unreadable license (the current files have none), a real key database that doesn't answer (only simulated), a hostile zip with a huge list of members, real answers of TomTom and what3words, production.
 - Reused: the staging tables and `COPY` of the import, `LICENSE_DAMAGED`, `ConflictException`, `ExceptionSummary`, the test stand-ins.
+
+## 2026-12-29 13:53 — T0 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (documents only, no tests run).
+- What changed: sprint branch; acceptance criteria and owner decisions in the three specs; new TASKS.md; ROADMAP focus. All approved by the owner with the sprint plan.
+- Owner-approved document changes: ARCHITECTURE §1, §8, §9.3, §9.7 and P7; DOMAIN (temporary and replaced Stations, open question 2); PRODUCT (claim method); specs A2.2 §3.4, A2.3 AC16, A2.4 AC17 and AC20.
+- "Needs owner" of the last sprint: 5 and 6 are confirmed; 8, 9 and 10 are built in T1; 7 is not built (A2.4 §5, decision 13). 1 to 4 and 11 are still open.
+- Vanity callsigns: read-only counts in the local license data show that only 22 of 160,154 people whose vanity license names a previous callsign still have that one active. So spec A2.6 no longer has a third claim.
+- ⚠️ Owner: email bounces (TASKS.md, "Needs owner" 6).

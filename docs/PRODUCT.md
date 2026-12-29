@@ -41,4 +41,4 @@ See PRODUCT DOMAIN.md for data model details.
 | Public Net API           | Public API that exposes certain status information, such as whether a group has an active net, etc                              | Net Console, Groups           |        |
 
 ## Known Future Contraints (do not block these, but do NOT build these yet)
-- Users who claim a station to their user account will need to verify ownership of that station callsign to claim the station.  Verification method TBD.
+- Users who claim a station to their user account will need to verify ownership of that station callsign to claim the station.  The method is the address on the FCC license (A2.5).
