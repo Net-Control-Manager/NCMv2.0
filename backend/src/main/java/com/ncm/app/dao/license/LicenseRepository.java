@@ -73,6 +73,22 @@ public class LicenseRepository {
     update(type == LicenseType.AMATEUR ? INSERT_AMATEUR : INSERT_GMRS);
   }
 
+  /** With the ones in the staging table. They still count as licenses of their Stations. */
+  public void replaceUnreadableLicenses(LicenseType type) {
+    jdbcClient
+        .sql("DELETE FROM unreadable_license WHERE license_type = ?")
+        .param(type.name())
+        .update();
+    jdbcClient
+        .sql(
+            """
+            INSERT INTO unreadable_license (license_type, fcc_id, callsign)
+            SELECT ?, fcc_id, max(callsign) FROM unreadable_license_staging GROUP BY fcc_id
+            """)
+        .param(type.name())
+        .update();
+  }
+
   /** The date of the last imported file. Empty before the first import. */
   public Optional<Instant> findFileDate(LicenseType type) {
     return jdbcClient

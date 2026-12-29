@@ -1,6 +1,7 @@
 package com.ncm.app.service.station;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -14,6 +15,7 @@ import com.ncm.TestLicenseFile;
 import com.ncm.TestLicenses;
 import com.ncm.TestStations;
 import com.ncm.app.dao.station.StationRepository;
+import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.model.station.Station;
 import com.ncm.app.service.email.AdminNoticeService;
 import com.ncm.app.service.license.LicenseImportService;
@@ -22,6 +24,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -73,6 +77,7 @@ class WeeklyUpdateIntegrationTest extends IntegrationTest {
     testLicenses.awaitImportEnd();
     testGeocoding.reset();
     testStations.deleteAll();
+    testStations.signEveryoneOut();
     testLicenses.deleteAll();
   }
 
@@ -102,6 +107,55 @@ class WeeklyUpdateIntegrationTest extends IntegrationTest {
     assertNoPersonalData(log);
   }
 
+  /** The FCC's file still says that the license is Active. */
+  @ParameterizedTest
+  @CsvSource({"WRZZ001, 3/10/2030", "WR?Z001, 03/10/2030"})
+  void AC19_aLicenseThatCannotBeReadChangesNothing(String callsign, String expiryDate) {
+    importGmrsFile("Sun Dec 27 12:05:54 EST 2026", "WRZZ001", "03/10/2030");
+    stationImportService.importStation("WRZZ001");
+    testStations.signIn("WRZZ001");
+
+    importGmrsFile("Sun Jan  3 12:05:54 EST 2027", callsign, expiryDate);
+
+    assertThat(testLicenses.gmrsCallsigns()).hasSize(1000).doesNotContain("WRZZ001");
+    assertThat(stationRepository.findById(6L).orElseThrow())
+        .extracting("isDeactivated", "callsign", "version")
+        .containsExactly(false, "WRZZ001", 0L);
+    assertThat(testStations.callsignsWithTokens()).containsExactly("WRZZ001");
+    assertThatExceptionOfType(BusinessRuleException.class)
+        .isThrownBy(() -> stationImportService.importStation("WRZZ001"))
+        .returns("LICENSE_DAMAGED", BusinessRuleException::getCode);
+  }
+
+  /** The next file replaces what is known about unreadable licenses. */
+  @Test
+  void AC18_aLicenseThatEndsAfterItWasUnreadableDeactivatesItsStation() {
+    importGmrsFile("Sun Dec 27 12:05:54 EST 2026", "WRZZ001", "03/10/2030");
+    stationImportService.importStation("WRZZ001");
+    importGmrsFile("Sun Jan  3 12:05:54 EST 2027", "WRZZ001", "3/10/2030");
+
+    FccStandIn.serve(
+        FccStandIn.GMRS, TestLicenseFile.gmrs(1000).date("Sun Jan 10 12:05:54 EST 2027"));
+    runImport();
+
+    assertThat(stationRepository.findById(6L).orElseThrow().isDeactivated()).isTrue();
+  }
+
+  /**
+   * License 6 with this callsign and expiry date, among 1000 others so that one may be unusable.
+   */
+  private void importGmrsFile(String date, String callsign, String expiryDate) {
+    String row =
+        TestLicenseFile.licenseRow(6, callsign, "A", "ZA").replace("03/10/2030", expiryDate);
+    FccStandIn.serve(
+        FccStandIn.GMRS,
+        TestLicenseFile.gmrs(1000)
+            .row(TestLicenseFile.LICENSES, row)
+            .row(TestLicenseFile.HOLDERS, TestLicenseFile.holderRow(6, callsign))
+            .date(date));
+    runImport();
+  }
+
   private void importFiles(String date, String city) {
     Map<Integer, String> holder = TestLicenseFile.holderFields(5, "W1TST");
     holder.put(CITY, city);
@@ -113,6 +167,10 @@ class WeeklyUpdateIntegrationTest extends IntegrationTest {
             .row(TestLicenseFile.AMATEUR_DETAILS, TestLicenseFile.amateurDetailsRow(5, "W1TST"))
             .date(date));
     FccStandIn.serve(FccStandIn.GMRS, TestLicenseFile.gmrs().gmrsLicense(6, "WRAA001").date(date));
+    runImport();
+  }
+
+  private void runImport() {
     assertThat(licenseImportService.startImport()).isTrue();
     testLicenses.awaitImportEnd();
   }

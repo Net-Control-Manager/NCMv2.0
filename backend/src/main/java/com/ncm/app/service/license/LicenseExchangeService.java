@@ -29,6 +29,7 @@ class LicenseExchangeService {
     requireNotManyFewer(licenseRepository.countLicenses(type), rows.usable());
     licenseRepository.backUpLicenses(type);
     licenseRepository.replaceLicenses(type);
+    licenseRepository.replaceUnreadableLicenses(type);
     requireAllSaved(licenseRepository.countLicenses(type), rows.usable());
     long damaged = licenseRepository.countDamagedLicenses(type);
     requireFewUnusable(rows.skipped() + damaged, rows.total());

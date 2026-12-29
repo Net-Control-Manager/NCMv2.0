@@ -23,8 +23,9 @@ class LicenseStagingService {
   /** Clears the tables first, in case NCM stopped during an earlier import. */
   ActiveRows stage(LicenseType type, LicenseFile file) {
     clear();
-    long usable =
-        copy(file, LicenseFile.LICENSES, StagingTable.LICENSE, row -> toActiveLicense(type, row));
+    long usable = copyActive(file, StagingTable.LICENSE, row -> LicenseRows.toLicense(type, row));
+    copyActive(
+        file, StagingTable.UNREADABLE_LICENSE, row -> LicenseRows.toUnreadableLicense(type, row));
     copy(file, LicenseFile.HOLDERS, StagingTable.LICENSE_HOLDER, LicenseRows::toHolder);
     if (type == LicenseType.AMATEUR) {
       copy(
@@ -38,6 +39,15 @@ class LicenseStagingService {
 
   void clear() {
     licenseStagingRepository.deleteAll();
+  }
+
+  private long copyActive(
+      LicenseFile file, StagingTable table, Function<String[], Optional<List<String>>> toRow) {
+    return copy(
+        file,
+        LicenseFile.LICENSES,
+        table,
+        row -> LicenseRows.isActive(row) ? toRow.apply(row) : Optional.empty());
   }
 
   private long copy(
@@ -54,9 +64,5 @@ class LicenseStagingService {
     try (Stream<String[]> rows = file.rows(LicenseFile.LICENSES)) {
       return rows.filter(LicenseRows::isActive).count();
     }
-  }
-
-  private static Optional<List<String>> toActiveLicense(LicenseType type, String[] row) {
-    return LicenseRows.isActive(row) ? LicenseRows.toLicense(type, row) : Optional.empty();
   }
 }

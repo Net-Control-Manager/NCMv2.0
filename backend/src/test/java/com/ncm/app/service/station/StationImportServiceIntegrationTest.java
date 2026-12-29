@@ -70,7 +70,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
     testGeocoding.reset();
     testStations.deleteAll();
     testLicenses.deleteAll();
-    jdbcTemplate.update("DELETE FROM station_token");
+    testStations.signEveryoneOut();
   }
 
   @Test
@@ -168,8 +168,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
 
     stationImportService.importStation("W1TST");
 
-    assertThat(jdbcTemplate.queryForList("SELECT callsign FROM station_token", String.class))
-        .containsExactly("W1TSU");
+    assertThat(testStations.callsignsWithTokens()).containsExactly("W1TSU");
   }
 
   @Test
@@ -202,8 +201,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
     assertThat(stationImportService.importStation("W1TSU").id()).isEqualTo(5);
 
     assertThat(station(5).getCallsign()).isEqualTo("W1TSU");
-    assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM station_token", Long.class))
-        .isZero();
+    assertThat(testStations.callsignsWithTokens()).isEmpty();
   }
 
   /** Also when both deactivate the Station of an earlier holder. */
@@ -235,6 +233,15 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
             LicenseType.GMRS, 6, "WRAA001", null, null, null, null, null, null, null, true));
 
     assertRefused("WRAA001", "LICENSE_DAMAGED");
+  }
+
+  /** The FCC does have an Active license, so "no active license" would be wrong. */
+  @Test
+  void AC15_aLicenseThatWasNotImportedBecauseItCannotBeReadIsRefusedAsDamaged() {
+    jdbcTemplate.update("INSERT INTO unreadable_license VALUES ('GMRS', 6, 'WRAA001')");
+
+    assertRefused("WRAA001", "LICENSE_DAMAGED");
+    assertRefused("WRAA002", "NO_ACTIVE_LICENSE");
   }
 
   @Test

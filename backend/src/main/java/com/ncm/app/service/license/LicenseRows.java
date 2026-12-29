@@ -76,6 +76,19 @@ final class LicenseRows {
     }
   }
 
+  /**
+   * For an Active license that can't be used: its ID, and its callsign if that is valid. Empty if
+   * the license can be used, or if its ID can't be read.
+   */
+  static Optional<List<String>> toUnreadableLicense(LicenseType type, String[] fields) {
+    if (!hasFccId(fields) || toLicense(type, fields).isPresent()) {
+      return Optional.empty();
+    }
+    String callsign = text(fields, CALLSIGN);
+    return Optional.of(
+        Arrays.asList(text(fields, FCC_ID), type.allowsCallsign(callsign) ? callsign : null));
+  }
+
   /** Empty if it isn't known whose row it is. Marked as damaged if the rest can't be read (AC7). */
   static Optional<List<String>> toHolder(String[] fields) {
     return toDetails(fields, HOLDER_FIELDS, HOLDER);

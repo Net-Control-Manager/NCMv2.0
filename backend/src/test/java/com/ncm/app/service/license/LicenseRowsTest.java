@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ncm.TestLicenseFile;
 import com.ncm.app.model.license.LicenseType;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +56,24 @@ class LicenseRowsTest {
     assertThat(LicenseRows.toLicense(LicenseType.AMATEUR, license(8, "02/30/2020", 9, "")))
         .isEmpty();
     assertThat(LicenseRows.toLicense(LicenseType.AMATEUR, split("HD|1|||W1TST|A"))).isEmpty();
+  }
+
+  @Test
+  void AC7_anUnusableLicenseKeepsItsIdAndAValidCallsign() {
+    assertThat(LicenseRows.toUnreadableLicense(LicenseType.AMATEUR, license(9, "3/10/2030", 8, "")))
+        .hasValue(List.of("123", "W1TST"));
+    assertThat(LicenseRows.toUnreadableLicense(LicenseType.GMRS, licenseRow("WRAB12", "A")))
+        .hasValue(Arrays.asList("123", null));
+    assertThat(LicenseRows.toUnreadableLicense(LicenseType.GMRS, split("HD|123|||WRAB123|A")))
+        .hasValue(List.of("123", "WRAB123"));
+  }
+
+  @Test
+  void AC7_aUsableLicenseOrOneWithoutAnIdIsNotKeptAsUnreadable() {
+    assertThat(LicenseRows.toUnreadableLicense(LicenseType.GMRS, licenseRow("WRAB123", "A")))
+        .isEmpty();
+    assertThat(LicenseRows.toUnreadableLicense(LicenseType.AMATEUR, license(2, "12x", 9, "")))
+        .isEmpty();
   }
 
   @Test

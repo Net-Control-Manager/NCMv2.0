@@ -2,6 +2,7 @@ package com.ncm;
 
 import com.ncm.app.service.station.StationTokenService;
 import jakarta.servlet.http.Cookie;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -23,6 +24,14 @@ public class TestStations {
   public void deleteAll() {
     jdbcTemplate.update("UPDATE user_account SET ham_station_id = null, gmrs_station_id = null");
     jdbcTemplate.update("DELETE FROM station");
+  }
+
+  public List<String> callsignsWithTokens() {
+    return jdbcTemplate.queryForList("SELECT callsign FROM station_token", String.class);
+  }
+
+  public void signEveryoneOut() {
+    jdbcTemplate.update("DELETE FROM station_token");
   }
 
   /**

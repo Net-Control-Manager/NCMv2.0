@@ -87,7 +87,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
     testGeocoding.reset();
     testStations.deleteAll();
     testLicenses.deleteAll();
-    jdbcTemplate.update("DELETE FROM station_token");
+    testStations.signEveryoneOut();
   }
 
   @Test
@@ -166,7 +166,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
     stationSyncService.syncStations();
 
     assertThat(station().isDeactivated()).isTrue();
-    assertThat(callsignsWithTokens()).containsExactly("W1TSU");
+    assertThat(testStations.callsignsWithTokens()).containsExactly("W1TSU");
   }
 
   @Test
@@ -178,7 +178,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
     stationSyncService.syncStations();
 
     assertThat(station().isDeactivated()).isTrue();
-    assertThat(callsignsWithTokens()).isEmpty();
+    assertThat(testStations.callsignsWithTokens()).isEmpty();
     assertThat(stationRepository.existsById(9L)).isFalse();
   }
 
@@ -192,7 +192,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
     stationSyncService.syncStations();
 
     assertThat(station().isDeactivated()).isFalse();
-    assertThat(callsignsWithTokens()).isEmpty();
+    assertThat(testStations.callsignsWithTokens()).isEmpty();
   }
 
   @Test
@@ -219,7 +219,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
 
     assertThat(station().getCallsign()).isEqualTo("W1NEW");
     assertThat(station().isDeactivated()).isFalse();
-    assertThat(callsignsWithTokens()).isEmpty();
+    assertThat(testStations.callsignsWithTokens()).isEmpty();
   }
 
   @Test
@@ -245,7 +245,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
     assertThat(requestsDuringSync()).isEmpty();
 
     assertThat(station().getVersion()).isZero();
-    assertThat(callsignsWithTokens()).containsExactly("W1TST");
+    assertThat(testStations.callsignsWithTokens()).containsExactly("W1TST");
   }
 
   @Test
@@ -363,10 +363,6 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
         .extracting("version", "firstName", "city", "county", "what3words")
         .containsExactly(0L, "Robin", "Lee's Summit", "Jackson", "filled.count.soap");
     assertThat(station().hasLocation()).isTrue();
-  }
-
-  private List<String> callsignsWithTokens() {
-    return jdbcTemplate.queryForList("SELECT callsign FROM station_token", String.class);
   }
 
   private Station station() {

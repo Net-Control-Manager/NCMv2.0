@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum StagingTable {
   LICENSE("license_staging", "fcc_id, callsign, service_code, grant_date, expiry_date"),
+  UNREADABLE_LICENSE("unreadable_license_staging", "fcc_id, callsign"),
   LICENSE_HOLDER(
       "license_holder_staging",
       "fcc_id, is_damaged, entity_name, first_name, middle_initial, last_name, name_suffix,"

@@ -40,14 +40,24 @@ public class StationImportService {
     License license =
         stationLicenseRepository
             .findByCallsign(requireType(callsign), callsign)
-            .orElseThrow(() ->
-                new BusinessRuleException(
-                    "NO_ACTIVE_LICENSE", "The FCC has no active license with this callsign."));
+            .orElseThrow(() -> missingLicense(callsign));
     if (license.isDamaged()) {
-      throw new BusinessRuleException(
-          "LICENSE_DAMAGED", "The FCC's data for this license can't be read.");
+      throw damagedLicense();
     }
     return license;
+  }
+
+  /** A license that wasn't imported because it can't be read is still Active. */
+  private BusinessRuleException missingLicense(String callsign) {
+    return stationLicenseRepository.isUnreadable(callsign)
+        ? damagedLicense()
+        : new BusinessRuleException(
+            "NO_ACTIVE_LICENSE", "The FCC has no active license with this callsign.");
+  }
+
+  private static BusinessRuleException damagedLicense() {
+    return new BusinessRuleException(
+        "LICENSE_DAMAGED", "The FCC's data for this license can't be read.");
   }
 
   private static LicenseType requireType(String callsign) {

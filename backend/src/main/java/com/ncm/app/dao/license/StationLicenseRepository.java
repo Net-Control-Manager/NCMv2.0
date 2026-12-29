@@ -32,6 +32,24 @@ public class StationLicenseRepository {
         .optional();
   }
 
+  /**
+   * Whether the FCC has an Active license with this callsign that couldn't be imported. If its
+   * callsign can't be read either, the one of its active Station counts.
+   */
+  public boolean isUnreadable(String callsign) {
+    return jdbcClient
+        .sql(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM unreadable_license license
+                LEFT JOIN station ON station.id = license.fcc_id AND NOT station.is_deactivated
+              WHERE coalesce(license.callsign, station.callsign) = ?)
+            """)
+        .param(callsign)
+        .query(Boolean.class)
+        .single();
+  }
+
   /** The licenses of all active Stations, without damaged ones (AC19). */
   public List<License> findLicensesOfActiveStations(LicenseType type) {
     return findLicensesOfStations(type, "NOT station.is_deactivated");
@@ -44,7 +62,7 @@ public class StationLicenseRepository {
 
   /**
    * The active Stations whose license ended or now has another callsign (AC18). Not the ones with a
-   * damaged license (AC19).
+   * damaged license, or one that was left out of the import because it can't be read (AC19).
    */
   public List<Long> findIdsOfStationsWithoutTheirLicense(LicenseType type) {
     return jdbcClient
@@ -55,6 +73,8 @@ public class StationLicenseRepository {
             WHERE station.license_type = ? AND NOT station.is_deactivated
               AND (license.fcc_id IS NULL
                 OR (license.callsign <> station.callsign AND NOT license.is_damaged))
+              AND NOT EXISTS (
+                SELECT 1 FROM unreadable_license unreadable WHERE unreadable.fcc_id = station.id)
             """
                 .formatted(LicenseRepository.table(type)))
         .param(type.name())

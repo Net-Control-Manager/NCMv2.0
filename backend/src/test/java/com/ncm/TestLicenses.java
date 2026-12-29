@@ -23,7 +23,8 @@ public class TestLicenses {
           "amateur_license",
           "gmrs_license_backup",
           "amateur_license_backup",
-          "fcc_license_import");
+          "fcc_license_import",
+          "unreadable_license");
 
   private final JdbcTemplate jdbcTemplate;
   private final LicenseImportLockRepository licenseImportLockRepository;
