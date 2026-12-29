@@ -47,6 +47,10 @@ export type ChangePasswordRequest = {
     newPassword: string;
 };
 
+export type ChooseStationRequest = {
+    stationId: number;
+};
+
 export type StationSignInRequest = {
     callsign: string;
 };
@@ -155,6 +159,18 @@ export type TotpSetupResponse = {
 
 export type TwoFactorCodeRequest = {
     code: string;
+};
+
+export type ClaimStationRequest = {
+    callsign: string;
+    address: string;
+};
+
+export type ClaimedStationResponse = {
+    id: number;
+    callsign: string;
+    kind: 'HAM' | 'GMRS';
+    isDeactivated: boolean;
 };
 
 export type SystemInfoResponse = {
@@ -271,6 +287,22 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type ChooseStationData = {
+    body: ChooseStationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/current-station';
+};
+
+export type ChooseStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ChooseStationResponse = ChooseStationResponses[keyof ChooseStationResponses];
 
 export type SignInTemporaryStationData = {
     body: StationSignInRequest;
@@ -726,6 +758,38 @@ export type TurnOnEmailCodesResponses = {
 
 export type TurnOnEmailCodesResponse = TurnOnEmailCodesResponses[keyof TurnOnEmailCodesResponses];
 
+export type GetStationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/stations';
+};
+
+export type GetStationsResponses = {
+    /**
+     * OK
+     */
+    200: Array<ClaimedStationResponse>;
+};
+
+export type GetStationsResponse = GetStationsResponses[keyof GetStationsResponses];
+
+export type ClaimStationData = {
+    body: ClaimStationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/stations';
+};
+
+export type ClaimStationResponses = {
+    /**
+     * Created
+     */
+    201: ClaimedStationResponse;
+};
+
+export type ClaimStationResponse = ClaimStationResponses[keyof ClaimStationResponses];
+
 export type RequestEmailChangeData = {
     body: ChangeEmailRequest;
     path?: never;
@@ -869,6 +933,24 @@ export type RevokeStationTokenResponses = {
 };
 
 export type RevokeStationTokenResponse = RevokeStationTokenResponses[keyof RevokeStationTokenResponses];
+
+export type ReleaseStationData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/account/stations/{id}';
+};
+
+export type ReleaseStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ReleaseStationResponse = ReleaseStationResponses[keyof ReleaseStationResponses];
 
 export type LogInData = {
     body: {

@@ -4,8 +4,10 @@ import com.ncm.app.dao.license.StationLicenseRepository;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ConflictException;
 import com.ncm.app.model.license.License;
+import com.ncm.app.model.license.LicenseAddress;
 import com.ncm.app.model.license.LicenseType;
 import java.util.Arrays;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -43,10 +45,19 @@ class StationLicenseService {
         "LICENSE_DAMAGED", "The FCC's data for this license can't be read.");
   }
 
-  private static LicenseType requireType(String callsign) {
+  /** Empty if the callsign has no license that a User can claim (spec A2.5 AC3). */
+  Optional<LicenseAddress> findAddress(String callsign) {
+    return findType(callsign).flatMap(type -> stationLicenseRepository.findAddress(type, callsign));
+  }
+
+  private static Optional<LicenseType> findType(String callsign) {
     return Arrays.stream(LicenseType.values())
         .filter(type -> type.allowsCallsign(callsign))
-        .findFirst()
+        .findFirst();
+  }
+
+  private static LicenseType requireType(String callsign) {
+    return findType(callsign)
         .orElseThrow(() ->
             new BusinessRuleException(
                 "INVALID_CALLSIGN", "This isn't an amateur or GMRS callsign."));

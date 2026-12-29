@@ -4,7 +4,6 @@ import static com.ncm.CsrfToken.csrfToken;
 import static com.ncm.TestLicenses.amateur;
 import static com.ncm.TestLicenses.gmrs;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -133,7 +132,7 @@ class StationSignInServiceIntegrationTest extends IntegrationTest {
           jdbcTemplate.queryForList("SELECT id FROM station WHERE id = 5 FOR UPDATE");
           CompletableFuture<ResultActions> request =
               CompletableFuture.supplyAsync(() -> signInUnchecked("W1TST"));
-          awaitAWaitingLock();
+          testStations.awaitAWaitingLock();
           testStations.claim(user, 5);
           return request;
         });
@@ -291,14 +290,5 @@ class StationSignInServiceIntegrationTest extends IntegrationTest {
   private boolean isNoticeDue() {
     return jdbcTemplate.queryForObject(
         "SELECT is_location_notice_due FROM station WHERE id = 5", Boolean.class);
-  }
-
-  private void awaitAWaitingLock() {
-    await()
-        .until(() ->
-            jdbcTemplate.queryForObject(
-                    "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'",
-                    Integer.class)
-                > 0);
   }
 }

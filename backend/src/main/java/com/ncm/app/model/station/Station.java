@@ -110,6 +110,13 @@ public class Station {
     this.isDeactivated = true;
   }
 
+  /** Everything the User entered, when they no longer have this Station (spec A2.5 AC7). */
+  public void eraseUserDetails() {
+    this.email = null;
+    this.phoneNumber = null;
+    this.credentials = null;
+  }
+
   /** Without the value, because it is a location. */
   private static void requireValid(String value, Predicate<String> isValid) {
     if (value != null && !isValid.test(value)) {

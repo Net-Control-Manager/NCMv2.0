@@ -1148,3 +1148,13 @@
 - Development stack: rebuilt, volumes kept. Email log 5 rows and no Stations, before and after.
 - ⚠️ Owner: TASKS.md, "Needs owner" 7 (two tests that depend on timing) is new, and 5 (Java crashes) has news.
 - Reused: `importStation`, `TemporaryStationService`, `AccountSessions`, the settings pattern of `EmailLogSettings`, nginx's login limit.
+
+## 2026-12-29 15:15 — T5 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (backend). `./mvnw verify` green: 1223 backend tests (3 of them skipped), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: Users claim, release and switch between their Stations (AC1 to AC8, AC10); V25 saves the choice; deleting an account releases its Stations; nginx limits claims together with callsign sign-ins (AC16, last part).
+- Proved, and restored: without the address check, nine tests failed, among them AC2 to AC5. Without ending the sign-ins, both AC6 tests failed. Without locking the Station, the AC6 test with a sign-in at the same moment failed, and so did the one with an account deleted during its claim.
+- In those runs `neitherTheCallsignNorTheAddressIsLogged` failed too, only because the test tool prints the requests of failed tests. NCM's own log had none of these values.
+- nginx, tried on the rebuilt development stack with 60 claims at once, without a login or CSRF token: 41 reached the backend and 19 got 429. Reading and releasing Stations weren't limited at that moment.
+- Left for T7: the account page. Left for T9: erasing changed names, which don't exist yet.
+- Development stack: rebuilt, volumes kept, V25 applied. No Stations and 5 rows in the email log, as before, so nothing was sent.
+- Reused: `importStation`, `StationTokenService.endAll`, `lockActiveStation`, the attempt counter of the login pause, the existing test helpers. The test helper that waits for a lock moved to `TestStations`.

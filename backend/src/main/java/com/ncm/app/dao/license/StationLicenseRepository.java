@@ -1,6 +1,7 @@
 package com.ncm.app.dao.license;
 
 import com.ncm.app.model.license.License;
+import com.ncm.app.model.license.LicenseAddress;
 import com.ncm.app.model.license.LicenseType;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,17 @@ public class StationLicenseRepository {
         .sql(selectLicenses(type) + "WHERE license.callsign = ?")
         .param(callsign)
         .query(License.class)
+        .optional();
+  }
+
+  /** Not of a damaged license. */
+  public Optional<LicenseAddress> findAddress(LicenseType type, String callsign) {
+    return jdbcClient
+        .sql(
+            "SELECT fcc_id, street, po_box FROM %s WHERE callsign = ? AND NOT is_damaged"
+                .formatted(LicenseRepository.table(type)))
+        .param(callsign)
+        .query(LicenseAddress.class)
         .optional();
   }
 

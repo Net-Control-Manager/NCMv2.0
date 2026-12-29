@@ -11,8 +11,13 @@ map "$request_method $uri" $login_limit_key {
 limit_req_zone $login_limit_key zone=login:1m rate=30r/m;
 # Signing in with a callsign needs no password, so the limit only stops someone from trying or taking
 # many callsigns. It is higher, because an emergency operations centre may have many people behind
-# one address (spec A2.5 AC16).
-limit_req_zone $binary_remote_addr zone=station_sign_in:1m rate=60r/m;
+# one address (spec A2.5 AC16). Claiming a Station has the same limit, but reading one's own Stations,
+# on the same path, isn't limited.
+map "$request_method $uri" $station_limit_key {
+    "GET /api/v1/account/stations" "";
+    default $binary_remote_addr;
+}
+limit_req_zone $station_limit_key zone=station_sign_in:1m rate=60r/m;
 limit_req_status 429;
 
 server {
@@ -63,7 +68,7 @@ server {
         proxy_pass $backend;
     }
 
-    location ~ ^/api/v1/station/(temporary-)?sign-in(/|$) {
+    location ~ ^/api/v1/(station/(temporary-)?sign-in(/|$)|account/stations$) {
         limit_req zone=station_sign_in burst=40 nodelay;
         proxy_pass $backend;
     }

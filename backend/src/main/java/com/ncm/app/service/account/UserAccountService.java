@@ -16,6 +16,7 @@ import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.service.login.EmailCodeService;
+import com.ncm.app.service.station.ClaimRecordService;
 import com.ncm.app.util.EmailAddresses;
 import com.ncm.app.util.PhoneNumbers;
 import java.util.Optional;
@@ -38,6 +39,7 @@ public class UserAccountService {
   private final OneUseLinkService oneUseLinkService;
   private final EmailCodeService emailCodeService;
   private final AdminActionService adminActionService;
+  private final ClaimRecordService claimRecordService;
 
   @Transactional(readOnly = true)
   public SignUpAddressStatus getSignUpStatus(String email) {
@@ -140,9 +142,13 @@ public class UserAccountService {
     cancelLinksAndCode(account);
   }
 
-  /** AC16: keeps all data, also the 2FA settings, so a restored account is as safe as before. */
+  /**
+   * AC16: keeps the account's data, also the 2FA settings, so a restored account is as safe as
+   * before. Only its Stations are released (spec A2.5 AC7).
+   */
   @Transactional
   public void deleteUser(AccountName account) {
+    claimRecordService.releaseAllStations(account);
     findUser(account).markDeleted();
     cancelLinksAndCode(account);
   }

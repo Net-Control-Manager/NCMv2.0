@@ -1,5 +1,7 @@
 package com.ncm;
 
+import static org.awaitility.Awaitility.await;
+
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.model.license.LicenseType;
@@ -93,6 +95,16 @@ public class TestStations {
         """,
         user.id(),
         stationId);
+  }
+
+  /** Until some request waits for a row that another transaction has locked. */
+  public void awaitAWaitingLock() {
+    await()
+        .until(() ->
+            jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'",
+                    Integer.class)
+                > 0);
   }
 
   /** Like {@link #signIn}, for a temporary Station. */

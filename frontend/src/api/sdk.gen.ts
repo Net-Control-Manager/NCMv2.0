@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { AcceptAdminInvitationData, AcceptAdminInvitationResponses, ChangeAdminData, ChangeAdminResponses, ChangePasswordData, ChangePasswordResponses, ChangePhoneNumberData, ChangePhoneNumberResponses, ChangePreferencesData, ChangePreferencesResponses, CompletePasswordResetData, CompletePasswordResetResponses, CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, ConfirmAdminEmailChangeData, ConfirmAdminEmailChangeResponses, ConfirmEmailChangeData, ConfirmEmailChangeResponses, DeleteAccountData, DeleteAccountResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetAccountData, GetAccountResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, InviteAdminData, InviteAdminResponses, ListAdminsData, ListAdminsResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, RemoveAdminData, RemoveAdminResponses, RequestAdminEmailChangeData, RequestAdminEmailChangeResponses, RequestAdminResetLinkData, RequestAdminResetLinkResponses, RequestEmailChangeData, RequestEmailChangeResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, RequestUserResetLinkData, RequestUserResetLinkResponses, RestoreUserData, RestoreUserResponses, RevokeStationTokenData, RevokeStationTokenResponses, SearchStationTokensData, SearchStationTokensResponses, SearchUsersData, SearchUsersResponses, SendLoginCodeData, SendLoginCodeResponses, SignInStationData, SignInStationResponses, SignInTemporaryStationData, SignInTemporaryStationResponses, SignOutStationData, SignOutStationResponses, StartEmailCodesData, StartEmailCodesResponses, StartLicenseImportData, StartLicenseImportResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, SuspendUserData, SuspendUserResponses, TurnOffEmailCodesData, TurnOffEmailCodesResponses, TurnOffTotpData, TurnOffTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, UnsuspendUserData, UnsuspendUserResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
+import type { AcceptAdminInvitationData, AcceptAdminInvitationResponses, ChangeAdminData, ChangeAdminResponses, ChangePasswordData, ChangePasswordResponses, ChangePhoneNumberData, ChangePhoneNumberResponses, ChangePreferencesData, ChangePreferencesResponses, ChooseStationData, ChooseStationResponses, ClaimStationData, ClaimStationResponses, CompletePasswordResetData, CompletePasswordResetResponses, CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, ConfirmAdminEmailChangeData, ConfirmAdminEmailChangeResponses, ConfirmEmailChangeData, ConfirmEmailChangeResponses, DeleteAccountData, DeleteAccountResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetAccountData, GetAccountResponses, GetSessionData, GetSessionResponses, GetStationsData, GetStationsResponses, GetSystemInfoData, GetSystemInfoResponses, InviteAdminData, InviteAdminResponses, ListAdminsData, ListAdminsResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, ReleaseStationData, ReleaseStationResponses, RemoveAdminData, RemoveAdminResponses, RequestAdminEmailChangeData, RequestAdminEmailChangeResponses, RequestAdminResetLinkData, RequestAdminResetLinkResponses, RequestEmailChangeData, RequestEmailChangeResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, RequestUserResetLinkData, RequestUserResetLinkResponses, RestoreUserData, RestoreUserResponses, RevokeStationTokenData, RevokeStationTokenResponses, SearchStationTokensData, SearchStationTokensResponses, SearchUsersData, SearchUsersResponses, SendLoginCodeData, SendLoginCodeResponses, SignInStationData, SignInStationResponses, SignInTemporaryStationData, SignInTemporaryStationResponses, SignOutStationData, SignOutStationResponses, StartEmailCodesData, StartEmailCodesResponses, StartLicenseImportData, StartLicenseImportResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, SuspendUserData, SuspendUserResponses, TurnOffEmailCodesData, TurnOffEmailCodesResponses, TurnOffTotpData, TurnOffTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, UnsuspendUserData, UnsuspendUserResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -58,6 +58,15 @@ export const changePhoneNumber = <ThrowOnError extends boolean = true>(options: 
 
 export const changePassword = <ThrowOnError extends boolean = true>(options: Options<ChangePasswordData, ThrowOnError>): RequestResult<ChangePasswordResponses, unknown, ThrowOnError> => (options.client ?? client).put<ChangePasswordResponses, unknown, ThrowOnError>({
     url: '/api/v1/account/password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const chooseStation = <ThrowOnError extends boolean = true>(options: Options<ChooseStationData, ThrowOnError>): RequestResult<ChooseStationResponses, unknown, ThrowOnError> => (options.client ?? client).put<ChooseStationResponses, unknown, ThrowOnError>({
+    url: '/api/v1/account/current-station',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -231,6 +240,17 @@ export const turnOnEmailCodes = <ThrowOnError extends boolean = true>(options: O
     }
 });
 
+export const getStations = <ThrowOnError extends boolean = true>(options?: Options<GetStationsData, ThrowOnError>): RequestResult<GetStationsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetStationsResponses, unknown, ThrowOnError>({ url: '/api/v1/account/stations', ...options });
+
+export const claimStation = <ThrowOnError extends boolean = true>(options: Options<ClaimStationData, ThrowOnError>): RequestResult<ClaimStationResponses, unknown, ThrowOnError> => (options.client ?? client).post<ClaimStationResponses, unknown, ThrowOnError>({
+    url: '/api/v1/account/stations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const requestEmailChange = <ThrowOnError extends boolean = true>(options: Options<RequestEmailChangeData, ThrowOnError>): RequestResult<RequestEmailChangeResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestEmailChangeResponses, unknown, ThrowOnError>({
     url: '/api/v1/account/email-change',
     ...options,
@@ -262,6 +282,8 @@ export const deleteAccount = <ThrowOnError extends boolean = true>(options?: Opt
 export const getAccount = <ThrowOnError extends boolean = true>(options?: Options<GetAccountData, ThrowOnError>): RequestResult<GetAccountResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAccountResponses, unknown, ThrowOnError>({ url: '/api/v1/account', ...options });
 
 export const revokeStationToken = <ThrowOnError extends boolean = true>(options: Options<RevokeStationTokenData, ThrowOnError>): RequestResult<RevokeStationTokenResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RevokeStationTokenResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/station-tokens/{id}', ...options });
+
+export const releaseStation = <ThrowOnError extends boolean = true>(options: Options<ReleaseStationData, ThrowOnError>): RequestResult<ReleaseStationResponses, unknown, ThrowOnError> => (options.client ?? client).delete<ReleaseStationResponses, unknown, ThrowOnError>({ url: '/api/v1/account/stations/{id}', ...options });
 
 export const logIn = <ThrowOnError extends boolean = true>(options: Options<LogInData, ThrowOnError>): RequestResult<LogInResponses, unknown, ThrowOnError> => (options.client ?? client).post<LogInResponses, unknown, ThrowOnError>({
     ...urlSearchParamsBodySerializer,

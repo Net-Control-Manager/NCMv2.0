@@ -35,6 +35,14 @@ public class LoginAttemptRepository {
         == 1;
   }
 
+  /** Leaves the other attempts and when they expire. */
+  public void takeBackAttempt(String key) {
+    jdbcClient
+        .sql("UPDATE login_attempt SET attempts = attempts - 1 WHERE attempt_key = ?")
+        .param(key)
+        .update();
+  }
+
   public void deleteAttempts(String key) {
     jdbcClient.sql("DELETE FROM login_attempt WHERE attempt_key = ?").param(key).update();
   }

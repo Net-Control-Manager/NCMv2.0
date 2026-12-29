@@ -29,13 +29,16 @@ public interface StationRepository extends JpaRepository<Station, Long> {
 
   long countByDateCreatedAfter(Instant instant);
 
-  /** The ham Station first (spec A2.5 §5, decision 3). */
+  /** The one that the User acts as first: the ham Station until they switch (spec A2.5 AC10). */
   @Query(
       """
       SELECT station FROM UserAccount user
       JOIN Station station ON station.id = user.hamStationId OR station.id = user.gmrsStationId
       WHERE user.id = :userId AND NOT station.isDeactivated
-      ORDER BY CASE WHEN station.id = user.hamStationId THEN 0 ELSE 1 END
+      ORDER BY CASE
+        WHEN user.isGmrsStationChosen AND station.id = user.gmrsStationId THEN 0
+        WHEN station.id = user.hamStationId THEN 1
+        ELSE 2 END
       """)
   List<Station> findActiveStationsOfUser(@Param("userId") UUID userId);
 
