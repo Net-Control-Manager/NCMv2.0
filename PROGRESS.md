@@ -947,3 +947,10 @@
 - Result: done. No code changed and no tests run.
 - What changed: the owner postponed three fixes and wants them documented: the login pause with IPv6, a login at the moment of a password change, and the callsign in the record of Admin actions. They are in TASKS.md, "Postponed fixes", and wait for the owner's go-ahead. The first moved there from "Needs owner", the second from "Follow-ups".
 - Next: the owner takes the steps in TASKS.md, "Needs owner", and says when to move on.
+
+## 2026-12-28 23:45 — T0 (sprint A2.3 + A2.4)
+- Result: done (documents only, no tests run).
+- What changed: sprint branch; acceptance criteria, owner decisions and research in both specs; new TASKS.md; ROADMAP focus. The owner confirmed that all "Needs owner" steps of the last sprint are done, so A1.1, A1.2, A2.1 and A2.2 are set to done.
+- Owner-approved document changes: ARCHITECTURE §1 (TomTom, what3words, libphonenumber), §4.1 (format checks in `util/validators`), §8 (deactivating a Station revokes its callsign tokens); DOMAIN (Station id, ham and GMRS links, unlicensed Stations); spec A2.2 (phone rule, end of a callsign token).
+- The build order in spec A2.1 covers only A2.1 and A2.2. This sprint's order is in TASKS.md.
+- ⚠️ Owner: get the special terms from TomTom and what3words in writing before entering real keys (TASKS.md, "Needs owner").
