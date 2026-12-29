@@ -33,6 +33,12 @@ public class UserAccount {
   /** Whether Night mode is on. Null until the User chooses. */
   private Boolean isDarkMode;
 
+  /** The User's own amateur Station (spec A2.4 AC6). Null until the User claims it. */
+  private Long hamStationId;
+
+  /** The User's own GMRS Station. Null until the User claims it. */
+  private Long gmrsStationId;
+
   @Version private long version;
 
   protected UserAccount() {}

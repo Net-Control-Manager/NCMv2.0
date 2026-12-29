@@ -1035,3 +1035,9 @@
 - "Needs owner" 2 now names two more things to try with a real key: an address with a `/`, and one in Puerto Rico.
 - Not checked: any real answer of TomTom or what3words (T15 and the owner).
 - Reused: `GeocodingService`, the validators, Spring's `JsonMapper`.
+
+## 2026-12-29 01:10 — T11 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC5, AC6). `./mvnw verify` green: 1010 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: V20 with the `station` table and the two User links, the `Station` entity, and `License`, which is what a Station copies from the FCC. `ddl-auto: validate` accepts the geography column.
+- Two hash columns show which licenses changed since they were last copied. The email address, phone number and other things a User will change later don't count as a change of the license.
+- Reused: `LicenseType`, `Sha256`, `TestUsers`.

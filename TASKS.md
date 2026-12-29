@@ -27,7 +27,7 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 - [x] **T10. Location Router**, with cross streets. *(AC9)*
 
 **Step 4: Stations (A2.4)**
-- [ ] **T11. Station table and User links** (`hibernate-spatial` was added in T7). *(AC5, AC6)*
+- [x] **T11. Station table and User links** (`hibernate-spatial` was added in T7). *(AC5, AC6)*
 - [ ] **T12. New Station import.** *(AC13 to AC16)*
 - [ ] **T13. Weekly Station update.** *(AC17 to AC21)*
 - [ ] **T14. Emails to Admins about locations.** *(AC22, AC23)*
