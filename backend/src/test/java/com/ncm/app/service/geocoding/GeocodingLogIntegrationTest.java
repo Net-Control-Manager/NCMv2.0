@@ -33,7 +33,7 @@ class GeocodingLogIntegrationTest extends IntegrationTest {
           "Jackson",
           "Douglas",
           "Tudor",
-          "filled",
+          "filled.count",
           "38.9142",
           "94.3781",
           "EM28");

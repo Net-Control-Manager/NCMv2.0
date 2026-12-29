@@ -1158,3 +1158,9 @@
 - Left for T7: the account page. Left for T9: erasing changed names, which don't exist yet.
 - Development stack: rebuilt, volumes kept, V25 applied. No Stations and 5 rows in the email log, as before, so nothing was sent.
 - Reused: `importStation`, `StationTokenService.endAll`, `lockActiveStation`, the attempt counter of the login pause, the existing test helpers. The test helper that waits for a lock moved to `TestStations`.
+
+## 2026-12-29 15:21 — two tests that depended on timing
+- Result: done. The owner approved it on 2026-12-29 ("Needs owner" 7, now removed). `./mvnw verify` green: 1223 backend tests (3 of them skipped), 184 frontend tests. Only tests changed.
+- What changed: `GeocodingLogIntegrationTest` looks for `filled.count` instead of "filled", which the database pool also writes. `OneUseLinkServiceIntegrationTest` lets links expire at the app's current time instead of the database's.
+- Proved, and restored: with the three words written to the log, all three tests of the first class failed. Without the check of the expiry time, `aLinkWorksOnlyForItsLifetime` failed for all three kinds of links.
+- From now on, a failure of these tests is a real one.
