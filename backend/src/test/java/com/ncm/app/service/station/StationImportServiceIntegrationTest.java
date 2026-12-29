@@ -10,6 +10,7 @@ import com.ncm.IntegrationTest;
 import com.ncm.TestGeocoding;
 import com.ncm.TestLicenses;
 import com.ncm.TestStations;
+import com.ncm.TestSystemErrors;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.station.StationResponse;
@@ -41,6 +42,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
   private final TestLicenses testLicenses;
   private final TestStations testStations;
   private final TestGeocoding testGeocoding;
+  private final TestSystemErrors testSystemErrors;
   private final JdbcTemplate jdbcTemplate;
   private final TransactionTemplate transactionTemplate;
 
@@ -52,6 +54,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
       TestLicenses testLicenses,
       TestStations testStations,
       TestGeocoding testGeocoding,
+      TestSystemErrors testSystemErrors,
       JdbcTemplate jdbcTemplate,
       TransactionTemplate transactionTemplate) {
     this.stationImportService = stationImportService;
@@ -60,6 +63,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
     this.testLicenses = testLicenses;
     this.testStations = testStations;
     this.testGeocoding = testGeocoding;
+    this.testSystemErrors = testSystemErrors;
     this.jdbcTemplate = jdbcTemplate;
     this.transactionTemplate = transactionTemplate;
   }
@@ -72,6 +76,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
 
   @AfterEach
   void deleteEverything() {
+    testSystemErrors.deleteAll();
     testGeocoding.reset();
     testStations.deleteAll();
     testLicenses.deleteAll();
@@ -247,6 +252,8 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
     jdbcTemplate.update("INSERT INTO unreadable_license VALUES ('GMRS', 6, 'WRAA001')");
 
     assertRefused("WRAA001", "LICENSE_DAMAGED");
+    assertThat(testSystemErrors.about("WRAA001"))
+        .containsExactly("LICENSE_UNUSABLE: The FCC's data for this license can't be read.");
     assertRefused("WRAA002", "NO_ACTIVE_LICENSE");
   }
 
@@ -284,6 +291,19 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
     assertThat(station)
         .extracting("latLong", "county", "gridSquare", "what3words")
         .containsOnlyNulls();
+  }
+
+  @Test
+  void A27_AC22_aFailedAddressLookupIsRecordedWithTheStationOnly() {
+    testLicenses.save(amateur(5, "W1TST"));
+    GeocodingStandIn.reset();
+
+    stationImportService.importStation("W1TST");
+
+    assertThat(testSystemErrors.about("W1TST"))
+        .singleElement()
+        .asString()
+        .startsWith("ADDRESS_LOOKUP_FAILED: The address");
   }
 
   @Test

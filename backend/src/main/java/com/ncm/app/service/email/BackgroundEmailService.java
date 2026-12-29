@@ -1,6 +1,7 @@
 package com.ncm.app.service.email;
 
 import com.ncm.app.exception.ExceptionSummary;
+import com.ncm.app.service.systemstatus.SystemErrorRecorder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.task.AsyncTaskExecutor;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class BackgroundEmailService {
 
   private final AsyncTaskExecutor applicationTaskExecutor;
+  private final SystemErrorRecorder systemErrorRecorder;
 
   /**
    * Returns at once. Look the address up inside {@code email} too, because that also takes time. An
@@ -31,11 +33,12 @@ public class BackgroundEmailService {
   }
 
   /** Without the exception's message, which can hold an email address. */
-  private static void sendOrLogFailure(Runnable email) {
+  private void sendOrLogFailure(Runnable email) {
     try {
       email.run();
     } catch (RuntimeException exception) {
       log.error("A background email failed: {}", ExceptionSummary.withoutMessages(exception));
+      systemErrorRecorder.recordIfUnexpected(exception);
     }
   }
 }

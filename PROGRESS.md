@@ -1252,3 +1252,18 @@
 - Left for T14, T15 and T17: the refresh on the other three log pages.
 - Development stack: rebuilt, volumes kept, V29 applied. No Stations and 5 rows in the email log, as before.
 - Reused: `ListTable`, `TableSearch`, `TableFilter`, `Dialog`, `SortRules`, `ExceptionSummary`, the pattern of the nightly jobs. The format of times is now the shared `DateTime`.
+
+## 2026-12-29 17:57 — T14 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC22, AC23, and AC21 and AC24 for the errors). `./mvnw verify` green: 1297 backend tests (3 of them skipped), 254 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed.
+- What changed: errors are stored (V30) and counted when they repeat. The new page Errors (`/admin/logs/error`) shows them, and an Admin can mark one as solved. The top bar has a bell with the number of open errors and the latest ten.
+- New dependency (approved): `@radix-ui/react-popover` 1.4.1, published 2026-12-17, with its Radix parts and Floating UI, all from 2026-12-07 to 12-18. No advisories, signatures and origin confirmed by npm.
+- Looked at in screenshots, with made-up answers of the API: the page, the bell's popup, an opened error and the question before solving, each in Day and Night mode at computer and phone width.
+- Existing tests:
+  - The menu and the top bar have the errors and the bell now (AC22, AC23).
+  - `AdminActionRecordTest` lists the new search.
+  - The test of the error handler passes one more argument to its constructor.
+  - Tests of emails, imports and Station updates also check the recorded error.
+  - The log check of the empty stack also looks in `system_error`. It leaves out callsigns there, because an error names its Station.
+- Development stack: rebuilt, volumes kept, V30 applied. No Stations and 5 rows in the email log, as before.
+- For T20: report an error with `SystemErrorRecorder.recordError(kind, subject, detail)`.
+- Reused: `ListTable`, `TableSearch`, `TableFilter`, `SensitiveActionDialog`, `useAdminAction`, `LongText`, `WaitingRecords`, `LIVE_REFRESH`.

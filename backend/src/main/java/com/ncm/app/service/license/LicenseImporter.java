@@ -1,9 +1,11 @@
 package com.ncm.app.service.license;
 
 import com.ncm.app.dao.license.LicenseRepository;
+import com.ncm.app.dto.systemstatus.SystemErrorKind;
 import com.ncm.app.exception.ExceptionSummary;
 import com.ncm.app.model.license.LicenseType;
 import com.ncm.app.service.email.AdminNoticeService;
+import com.ncm.app.service.systemstatus.SystemErrorRecorder;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -29,6 +31,7 @@ class LicenseImporter {
   private final LicenseExchangeService licenseExchangeService;
   private final LicenseRepository licenseRepository;
   private final AdminNoticeService adminNoticeService;
+  private final SystemErrorRecorder systemErrorRecorder;
 
   /** AC3: a problem with one file doesn't stop the other. */
   void importLicenses() {
@@ -53,6 +56,7 @@ class LicenseImporter {
   }
 
   private void tellAdmins(LicenseType type, String reason) {
+    systemErrorRecorder.recordError(SystemErrorKind.LICENSE_IMPORT_FAILED, type.getLabel(), reason);
     adminNoticeService.sendToAdmins(
         "fcc-license-import-failed", Map.of("licenseType", type.getLabel(), "reason", reason));
   }

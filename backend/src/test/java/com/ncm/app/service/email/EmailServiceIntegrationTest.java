@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.ncm.IntegrationTest;
 import com.ncm.TestLogin;
+import com.ncm.TestSystemErrors;
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dto.ExternalServiceKeyName;
@@ -56,6 +57,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
   private final ExternalServiceKeyService externalServiceKeyService;
   private final PlatformTransactionManager transactionManager;
   private final TestLogin testLogin;
+  private final TestSystemErrors testSystemErrors;
   private final String recipient = "test-" + UUID.randomUUID() + "@example.org";
 
   @MockitoBean private Smtp2GoClient smtp2GoClient;
@@ -66,12 +68,14 @@ class EmailServiceIntegrationTest extends IntegrationTest {
       EmailLogService emailLogService,
       ExternalServiceKeyService externalServiceKeyService,
       PlatformTransactionManager transactionManager,
-      TestLogin testLogin) {
+      TestLogin testLogin,
+      TestSystemErrors testSystemErrors) {
     this.service = service;
     this.emailLogService = emailLogService;
     this.externalServiceKeyService = externalServiceKeyService;
     this.transactionManager = transactionManager;
     this.testLogin = testLogin;
+    this.testSystemErrors = testSystemErrors;
   }
 
   @BeforeEach
@@ -182,6 +186,9 @@ class EmailServiceIntegrationTest extends IntegrationTest {
         .hasNoCause();
 
     UUID id = logsFor(recipient).getFirst().id();
+    // Spec A2.7 AC21, AC22: the Admins see it, without the address and the provider's text.
+    assertThat(testSystemErrors.about("Email without a template"))
+        .containsExactly("EMAIL_FAILED: SMTP2Go didn't accept it. Email log ID: " + id);
     EmailLogResponse logged = emailLogService.getEmailLog(id);
     assertThat(logged.status()).isEqualTo("FAILED");
     assertThat(logged.failureReason()).isEqualTo("HTTP 400: mailbox blocked");
@@ -286,6 +293,20 @@ class EmailServiceIntegrationTest extends IntegrationTest {
     UUID id = service.sendEmailBasic(details, TEXT);
 
     assertThat(emailLogService.getEmailLog(id).status()).isEqualTo("SENT");
+  }
+
+  @Test
+  void A27_AC22_anEmailThatNcmRefusesToSendIsRecorded() {
+    testSystemErrors.deleteAll();
+
+    assertThatThrownBy(() -> service.sendEmailBasic(to("not an address"), TEXT))
+        .isInstanceOf(BusinessRuleException.class);
+
+    assertThat(testSystemErrors.all())
+        .singleElement()
+        .asString()
+        .startsWith("NCM couldn't send it: ")
+        .doesNotContain("not an address");
   }
 
   @Test

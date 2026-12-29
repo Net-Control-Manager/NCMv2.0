@@ -28,7 +28,7 @@ export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
     entries: [
       { label: 'System Activities', path: '/admin/logs/system' },
       { label: 'Emails' },
-      { label: 'Errors' },
+      { label: 'Errors', path: '/admin/logs/error' },
     ],
   },
   {

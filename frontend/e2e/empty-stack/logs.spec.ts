@@ -23,11 +23,15 @@ test('A21_AC21_theLogsHoldNoPasswordCodeTokenEmailAddressOrPhoneNumber', () => {
   expect(values.filter((value) => isIn(logs, value))).toEqual([]);
 });
 
-/** The system log keeps lines for 90 days, where every Admin can read them. */
-test('A27_AC21_theSystemLogHoldsNoneOfTheseEither', () => {
-  const lines = runSql('SELECT source, text FROM ncm.system_log;');
+/** Every Admin can read these tables. The subject of the other errors is a callsign, on purpose. */
+test('A27_AC21_theSystemLogAndTheErrorsHoldNoneOfTheseEither', () => {
+  const lines = runSql(`
+    SELECT source, text FROM ncm.system_log;
+    SELECT detail FROM ncm.system_error;
+    SELECT subject FROM ncm.system_error WHERE kind IN ('EMAIL_FAILED', 'UNEXPECTED_ERROR');`);
 
   expect(lines).toContain('Created the first Admin');
+  expect(lines).toContain('made-up-template');
   expect(readPrivateValues().filter((value) => isIn(lines, value))).toEqual([]);
 });
 

@@ -4,6 +4,7 @@ import type { PagedModelUserResponse } from '../../src/api';
 import { expectToFitAPhone } from '../fitsAPhone';
 import { FIRST_ADMIN } from './firstAdmin';
 import { rememberCookies, rememberPrivate } from './privateValues';
+import { runSql } from './stack';
 import {
   choosePassword,
   enterCode,
@@ -188,10 +189,30 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await expect(page.getByText('1 entry')).toBeVisible();
     await expectToFitAPhone(page);
 
-    await page.getByRole('button', { name: 'Open' }).click();
+    await page.getByRole('button', { name: 'Open', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Log line' });
     await expect(dialog.getByText('com.ncm.app.service.account.FirstAdminService')).toBeVisible();
     await dialog.getByRole('button', { name: 'Close' }).click();
+  });
+
+  await test.step('A2.7 AC22, AC23: an error is in the notifications until it is solved', async () => {
+    runSql(`INSERT INTO ncm.system_error (kind, subject, detail, first_at, last_at)
+      VALUES ('EMAIL_FAILED', 'made-up-template', 'A made-up reason.', now(), now());`);
+    await page.getByRole('link', { name: 'Admin Users' }).click();
+    const notifications = page.getByRole('button', { name: /^Notifications, open errors: / });
+    await expect(notifications).toHaveAccessibleName(/[1-9]/);
+    await notifications.press('Enter');
+    const popup = page.getByRole('dialog', { name: 'Notifications' });
+    await expect(popup.getByText('made-up-template')).toBeVisible();
+    await popup.getByRole('link', { name: 'All errors' }).click();
+    await expect(popup).toBeHidden();
+    await expect(page).toHaveURL('/admin/logs/error');
+
+    const row = page.getByRole('row').filter({ hasText: 'made-up-template' });
+    await expectToFitAPhone(page);
+    await row.getByRole('button', { name: 'Mark as solved' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Mark as solved' }).click();
+    await expect(row).toBeHidden();
     await page.getByRole('link', { name: 'Admin Users' }).click();
   });
 

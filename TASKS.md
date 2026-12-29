@@ -33,7 +33,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 
 **Step 5: Logs and errors**
 - [x] **T13.** System log and its page, with live refresh *(AC20, AC21, AC24)*
-- [ ] **T14.** Errors, their page, notifications *(AC21 to AC24)*
+- [x] **T14.** Errors, their page, notifications *(AC21 to AC24)*
 - [ ] **T15.** Admin Actions page *(AC24)*
 
 **Step 6: Emails**

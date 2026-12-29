@@ -145,6 +145,26 @@ export type SystemLogSummaryResponse = {
     firstLine: string;
 };
 
+export type SystemErrorSearchRequest = {
+    text: string;
+    kind?: 'ADDRESS_LOOKUP_FAILED' | 'LICENSE_UNUSABLE' | 'STATION_UPDATE_FAILED' | 'LICENSE_IMPORT_FAILED' | 'EMAIL_FAILED' | 'UNEXPECTED_ERROR';
+    isSolved?: boolean;
+};
+
+export type PagedModelSystemErrorSummaryResponse = {
+    content: Array<SystemErrorSummaryResponse>;
+    page: PageMetadata;
+};
+
+export type SystemErrorSummaryResponse = {
+    id: number;
+    kind: 'ADDRESS_LOOKUP_FAILED' | 'LICENSE_UNUSABLE' | 'STATION_UPDATE_FAILED' | 'LICENSE_IMPORT_FAILED' | 'EMAIL_FAILED' | 'UNEXPECTED_ERROR';
+    subject: string;
+    occurrences: number;
+    lastAt: string;
+    isSolved: boolean;
+};
+
 export type StationTokenSearchRequest = {
     callsign: string;
 };
@@ -245,6 +265,16 @@ export type SystemLogResponse = {
     level: 'ERROR' | 'WARN' | 'INFO';
     source: string;
     text: string;
+};
+
+export type SystemErrorResponse = {
+    id: number;
+    kind: 'ADDRESS_LOOKUP_FAILED' | 'LICENSE_UNUSABLE' | 'STATION_UPDATE_FAILED' | 'LICENSE_IMPORT_FAILED' | 'EMAIL_FAILED' | 'UNEXPECTED_ERROR';
+    subject: string;
+    detail: string;
+    occurrences: number;
+    firstAt: string;
+    lastAt: string;
 };
 
 export type UpdateKeyData = {
@@ -669,6 +699,53 @@ export type SearchSystemLogResponses = {
 
 export type SearchSystemLogResponse = SearchSystemLogResponses[keyof SearchSystemLogResponses];
 
+export type SolveSystemErrorData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/system-errors/{id}/solve';
+};
+
+export type SolveSystemErrorResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SolveSystemErrorResponse = SolveSystemErrorResponses[keyof SolveSystemErrorResponses];
+
+export type SearchSystemErrorsData = {
+    body: SystemErrorSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/system-errors/search';
+};
+
+export type SearchSystemErrorsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelSystemErrorSummaryResponse;
+};
+
+export type SearchSystemErrorsResponse = SearchSystemErrorsResponses[keyof SearchSystemErrorsResponses];
+
 export type SearchStationTokensData = {
     body: StationTokenSearchRequest;
     path?: never;
@@ -1042,6 +1119,24 @@ export type GetSystemLogLineResponses = {
 };
 
 export type GetSystemLogLineResponse = GetSystemLogLineResponses[keyof GetSystemLogLineResponses];
+
+export type GetSystemErrorData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/system-errors/{id}';
+};
+
+export type GetSystemErrorResponses = {
+    /**
+     * OK
+     */
+    200: SystemErrorResponse;
+};
+
+export type GetSystemErrorResponse = GetSystemErrorResponses[keyof GetSystemErrorResponses];
 
 export type ListKeyStatusesData = {
     body?: never;

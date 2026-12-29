@@ -1,7 +1,6 @@
 package com.ncm.app.service.station;
 
 import com.ncm.app.dao.station.StationRepository;
-import com.ncm.app.dto.location.GeocodingFailure;
 import com.ncm.app.dto.location.GeocodingResult;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.exception.NotFoundException;
@@ -79,7 +78,7 @@ class StationUpdateService {
   private static Optional<String> findProblem(
       Station station, GeocodingResult result, boolean isNewAddress) {
     if (!result.hasCoordinates()) {
-      return Optional.of(reasonOf(result.failures().getFirst()));
+      return Optional.of(result.failures().getFirst().reason().getDescription());
     }
     LocationDto location = result.location();
     boolean isAnythingLost =
@@ -91,13 +90,5 @@ class StationUpdateService {
 
   private static boolean isLost(String current, String next) {
     return current != null && next == null;
-  }
-
-  private static String reasonOf(GeocodingFailure failure) {
-    return switch (failure.reason()) {
-      case NOT_FOUND -> "The address wasn't found.";
-      case SERVICE_UNAVAILABLE -> "The address service didn't answer, or refused the request.";
-      case KEY_MISSING -> "The key of the address service is missing.";
-    };
   }
 }

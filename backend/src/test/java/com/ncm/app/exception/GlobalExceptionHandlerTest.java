@@ -219,7 +219,7 @@ class GlobalExceptionHandlerTest {
 
   private static MockMvc mockMvcLoggingMessages(boolean logExceptionMessages) {
     return MockMvcBuilders.standaloneSetup(new FailingController())
-        .setControllerAdvice(new GlobalExceptionHandler(logExceptionMessages))
+        .setControllerAdvice(new GlobalExceptionHandler(logExceptionMessages, event -> {}))
         .build();
   }
 

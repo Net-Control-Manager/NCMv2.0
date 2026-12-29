@@ -16,6 +16,7 @@ import com.ncm.FccStandIn;
 import com.ncm.IntegrationTest;
 import com.ncm.TestLicenseFile;
 import com.ncm.TestLicenses;
+import com.ncm.TestSystemErrors;
 import com.ncm.app.service.email.AdminNoticeService;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -45,15 +46,20 @@ class LicenseImporterIntegrationTest extends IntegrationTest {
   private final LicenseImporter licenseImporter;
   private final TestLicenses testLicenses;
   private final JdbcTemplate jdbcTemplate;
+  private final TestSystemErrors testSystemErrors;
 
   @MockitoBean private AdminNoticeService adminNoticeService;
 
   @Autowired
   LicenseImporterIntegrationTest(
-      LicenseImporter licenseImporter, TestLicenses testLicenses, JdbcTemplate jdbcTemplate) {
+      LicenseImporter licenseImporter,
+      TestLicenses testLicenses,
+      JdbcTemplate jdbcTemplate,
+      TestSystemErrors testSystemErrors) {
     this.licenseImporter = licenseImporter;
     this.testLicenses = testLicenses;
     this.jdbcTemplate = jdbcTemplate;
+    this.testSystemErrors = testSystemErrors;
   }
 
   @BeforeEach
@@ -144,6 +150,9 @@ class LicenseImporterIntegrationTest extends IntegrationTest {
 
     assertThat(gmrs()).isEqualTo(2);
     assertThat(log).contains("GMRS license import refused: The zip file is damaged.");
+    // Spec A2.7 AC22.
+    assertThat(testSystemErrors.about("GMRS"))
+        .containsExactly("LICENSE_IMPORT_FAILED: The zip file is damaged.");
   }
 
   @Test

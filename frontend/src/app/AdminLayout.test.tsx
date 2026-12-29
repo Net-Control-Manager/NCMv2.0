@@ -18,7 +18,6 @@ const COMING_LATER = [
   'Groups',
   'System POIs',
   'Emails',
-  'Errors',
   'Email Templates',
 ];
 
@@ -45,7 +44,7 @@ test('AC1_theTopBarHasEverythingAnAdminNeedsOnEveryPage', async () => {
     'href',
     '/admin/account',
   );
-  expect(topBar.getByText('Notifications')).toHaveTextContent('Notifications coming later');
+  expect(topBar.getByRole('button', { name: /^Notifications/ })).toBeInTheDocument();
   expect(topBar.getByRole('switch', { name: 'Night mode' })).toBeInTheDocument();
   expect(topBar.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
 });
@@ -57,7 +56,7 @@ test('AC1_pagesThatDoNotExistYetAreShownButCannotBeOpened', async () => {
   for (const label of COMING_LATER) {
     expect(menu.getByText(label)).toHaveTextContent(`${label} coming later`);
   }
-  expect(menu.getAllByRole('link')).toHaveLength(3);
+  expect(menu.getAllByRole('link')).toHaveLength(4);
 });
 
 test('AC1_theMenuShowsWhichPageIsOpen', async () => {

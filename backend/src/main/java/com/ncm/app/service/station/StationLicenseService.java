@@ -1,11 +1,13 @@
 package com.ncm.app.service.station;
 
 import com.ncm.app.dao.license.StationLicenseRepository;
+import com.ncm.app.dto.systemstatus.SystemErrorKind;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ConflictException;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.license.LicenseAddress;
 import com.ncm.app.model.license.LicenseType;
+import com.ncm.app.service.systemstatus.SystemErrorRecorder;
 import java.util.Arrays;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +20,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 class StationLicenseService {
 
+  private static final String DAMAGED = "The FCC's data for this license can't be read.";
+
   private final StationLicenseRepository stationLicenseRepository;
+  private final SystemErrorRecorder systemErrorRecorder;
 
   /** AC15: only FCC licenses. */
   License requireLicense(String callsign) {
@@ -27,7 +32,7 @@ class StationLicenseService {
             .findByCallsign(requireType(callsign), callsign)
             .orElseThrow(() -> missingLicense(callsign));
     if (license.isDamaged()) {
-      throw damagedLicense();
+      throw damagedLicense(callsign);
     }
     return license;
   }
@@ -35,14 +40,15 @@ class StationLicenseService {
   /** A license that wasn't imported because it can't be read is still Active. */
   private BusinessRuleException missingLicense(String callsign) {
     return stationLicenseRepository.isUnreadable(callsign)
-        ? damagedLicense()
+        ? damagedLicense(callsign)
         : new BusinessRuleException(
             "NO_ACTIVE_LICENSE", "The FCC has no active license with this callsign.");
   }
 
-  private static BusinessRuleException damagedLicense() {
-    return new BusinessRuleException(
-        "LICENSE_DAMAGED", "The FCC's data for this license can't be read.");
+  /** The licensee can't do anything about it, so the Admins learn of it too (spec A2.7 AC22). */
+  private BusinessRuleException damagedLicense(String callsign) {
+    systemErrorRecorder.recordError(SystemErrorKind.LICENSE_UNUSABLE, callsign, DAMAGED);
+    return new BusinessRuleException("LICENSE_DAMAGED", DAMAGED);
   }
 
   /**

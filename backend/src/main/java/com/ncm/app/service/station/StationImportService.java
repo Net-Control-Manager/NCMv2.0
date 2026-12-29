@@ -2,9 +2,12 @@ package com.ncm.app.service.station;
 
 import com.ncm.app.config.StationSettings;
 import com.ncm.app.dao.station.StationRepository;
+import com.ncm.app.dto.location.GeocodingResult;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.station.StationResponse;
+import com.ncm.app.dto.systemstatus.SystemErrorKind;
 import com.ncm.app.model.license.License;
+import com.ncm.app.service.systemstatus.SystemErrorRecorder;
 import com.ncm.app.util.Callsigns;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,6 +30,7 @@ public class StationImportService {
   private final StationRecordService stationRecordService;
   private final StationRepository stationRepository;
   private final StationSettings stationSettings;
+  private final SystemErrorRecorder systemErrorRecorder;
 
   /**
    * AC13 to AC16: returns the Station with this callsign, and creates it if needed. An old callsign
@@ -44,9 +48,16 @@ public class StationImportService {
 
   /** AC16: keeps whatever was found. */
   private LocationDto findLocation(License license) {
-    return license.street() == null || isLookupLimitReached()
-        ? LocationDto.UNKNOWN
-        : licenseAddressService.findLocation(license).location();
+    if (license.street() == null || isLookupLimitReached()) {
+      return LocationDto.UNKNOWN;
+    }
+    GeocodingResult result = licenseAddressService.findLocation(license);
+    if (!result.hasCoordinates()) {
+      String reason = result.failures().getFirst().reason().getDescription();
+      systemErrorRecorder.recordError(
+          SystemErrorKind.ADDRESS_LOOKUP_FAILED, license.callsign(), reason);
+    }
+    return result.location();
   }
 
   /**

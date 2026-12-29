@@ -5,14 +5,15 @@ import { useSensitiveAction } from './useSensitiveAction';
 /** The list of Admins, and the Admin's own account below it. */
 export const ADMINS_QUERY_KEY = [...PORTAL_QUERY_KEY, 'admins'];
 
-/** A change to the Admins, after which they are loaded again. */
+/** A change in the portal, after which what it changed is loaded again. */
 export function useAdminAction<Variables = void>(
   action: (variables: Variables) => Promise<object>,
+  changedQueryKey = ADMINS_QUERY_KEY,
 ) {
   const queryClient = useQueryClient();
   return useSensitiveAction(async (variables: Variables) => {
     const result = await action(variables);
-    await queryClient.invalidateQueries({ queryKey: ADMINS_QUERY_KEY });
+    await queryClient.invalidateQueries({ queryKey: changedQueryKey });
     return result;
   });
 }

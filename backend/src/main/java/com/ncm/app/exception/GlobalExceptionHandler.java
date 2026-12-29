@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -43,14 +44,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       new AuthenticationTrustResolverImpl();
 
   private final boolean logExceptionMessages;
+  private final ApplicationEventPublisher eventPublisher;
 
   /**
    * @param logExceptionMessages whether unexpected errors are logged with their messages. Only the
    *     {@code dev} profile turns this on, because messages can hold personal data.
    */
   public GlobalExceptionHandler(
-      @Value("${ncm.errors.log-exception-messages:false}") boolean logExceptionMessages) {
+      @Value("${ncm.errors.log-exception-messages:false}") boolean logExceptionMessages,
+      ApplicationEventPublisher eventPublisher) {
     this.logExceptionMessages = logExceptionMessages;
+    this.eventPublisher = eventPublisher;
   }
 
   @ExceptionHandler
@@ -137,6 +141,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   ProblemDetail toProblem(Exception exception) {
     UUID errorId = UUID.randomUUID();
     logUnexpectedError(errorId, exception);
+    eventPublisher.publishEvent(new UnexpectedErrorEvent(errorId, exception));
     ProblemDetail problem =
         problem(
             HttpStatus.INTERNAL_SERVER_ERROR,

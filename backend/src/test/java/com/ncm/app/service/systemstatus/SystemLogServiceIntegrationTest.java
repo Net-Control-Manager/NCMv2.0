@@ -179,7 +179,7 @@ class SystemLogServiceIntegrationTest extends IntegrationTest {
   private void letSpringQuoteAMessageInOurName() throws Exception {
     MockHttpServletResponse response = new MockHttpServletResponse();
     response.setCommitted(true);
-    new GlobalExceptionHandler(false)
+    new GlobalExceptionHandler(false, event -> {})
         .handleException(
             new HttpMessageNotReadableException(marker, new MockHttpInputMessage(new byte[0])),
             new ServletWebRequest(new MockHttpServletRequest(), response));
