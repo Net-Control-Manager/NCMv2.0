@@ -1079,3 +1079,10 @@
 - Documents: README (first download, geocoding keys), ROADMAP (A2.3 and A2.4 stay "in progress" until the review and the owner's checks). `.env.example` needed no change.
 - Not checked: real answers of TomTom and what3words, a real weekly run, the update with many Stations, production.
 - Reused: `FccStandIn`, `TestLicenseFile`, `TestGeocoding`, the pattern of `RealEmailTest`.
+
+## 2026-12-29 01:52 — T16 (sprint A2.3 + A2.4)
+- Result: done (review only, no code changed). `./mvnw verify` green: 1068 backend tests + 3 skipped.
+- What changed: `REVIEW.md` has 8 findings, 2 medium and 6 low. Four were shown with temporary tests, which are removed; four were confirmed by reading the code.
+- Most important: an Active license that can't be read completely deactivates its Station (1), and the weekly update can sign out the new holder of a callsign (2). Fix both before A2.5.
+- Not checked: real answers of the FCC, TomTom and what3words, real emails, the update with thousands of Stations. The browser tests weren't run again.
+- ⚠️ Owner: see "For the owner" in `REVIEW.md`: two effects of open question 5, no email when the FCC's file stays old, and whether NCM should catch up on a missed weekly run.

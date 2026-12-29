@@ -32,7 +32,7 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
 - [x] **T13. Weekly Station update.** *(AC17 to AC21)*
 - [x] **T14. Emails to Admins about locations.** *(AC22, AC23)*
 - [x] **T15. Final check.** Every criterion has a test, log check, docs, statuses, and an opt-in `RealGeocodingTest` like `RealEmailTest`.
-- [ ] **T16. Review** of the whole sprint by a fresh agent, which writes findings to `REVIEW.md` and changes no code.
+- [x] **T16. Review** of the whole sprint by a fresh agent, which writes findings to `REVIEW.md` and changes no code.
 - [ ] **T17. Review fixes** by another fresh agent. A finding that contradicts a spec, an owner decision or a known fact is not followed; it is recorded as rejected, with the reason. Changes to business rules wait for the owner.
 
 ## Needs owner
