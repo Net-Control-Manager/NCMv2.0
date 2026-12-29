@@ -2,6 +2,7 @@ package com.ncm.app.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -58,11 +59,12 @@ class AccountControllerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "call me", "12", "4025550100 4025550100 4025550100"})
+  @ValueSource(strings = {"", "call me", "12", "555-0100", "4025550100 4025550100 4025550100"})
   void AC14_somethingThatIsNotAPhoneNumberIsRefused(String phoneNumber) throws Exception {
     putJson(PHONE_NUMBER, "{\"phoneNumber\": \"%s\"}".formatted(phoneNumber))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.fieldErrors[0].field").value("phoneNumber"))
+        .andExpect(jsonPath("$.fieldErrors[0].message").value(startsWith("Enter a valid phone")))
         .andExpect(content().string(not(containsString("call me"))));
     verifyNoInteractions(ownAccountService);
   }

@@ -1,3 +1,7 @@
+ncm:
+  fcc-licenses:
+    # Each test starts its own imports.
+    imports-when-empty: false
 springdoc:
   api-docs:
     enabled: true

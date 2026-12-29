@@ -96,11 +96,41 @@ test('AC14_changesThePassword', async () => {
 });
 
 test('AC14_savesThePhoneNumber', async () => {
-  const phoneNumber = '+1 555 123 4567';
+  const phoneNumber = '+1 402 555 0100';
   vi.mocked(changePhoneNumber).mockResolvedValue(answer({ ...ACCOUNT, phoneNumber }));
   await openPage();
 
   await fill('Phone number', ` ${phoneNumber} `);
+  press(/Save/);
+
+  expect(await screen.findByText('Your phone number is saved.')).toBeInTheDocument();
+  expect(changePhoneNumber).toHaveBeenCalledWith({ body: { phoneNumber } });
+});
+
+test('A24_AC4_showsTheReasonAtTheFieldIfNcmRefusesThePhoneNumber', async () => {
+  const message = 'Enter a valid phone number.';
+  vi.mocked(changePhoneNumber).mockRejectedValue({
+    code: 'BAD_REQUEST',
+    detail: 'Invalid request content.',
+    fieldErrors: [{ field: 'phoneNumber', message }],
+  });
+  await openPage();
+
+  await fill('Phone number', '+1 555 123 4567');
+  press(/Save/);
+
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Phone number' })).toHaveAccessibleDescription(
+    /Enter a valid phone number/,
+  );
+});
+
+test('A24_AC4_acceptsASavedNumberWithAnExtension', async () => {
+  const phoneNumber = '+1 402-555-0100 ext. 12';
+  vi.mocked(getAccount).mockResolvedValue(answer({ ...ACCOUNT, phoneNumber }));
+  vi.mocked(changePhoneNumber).mockResolvedValue(answer({ ...ACCOUNT, phoneNumber }));
+  await openPage();
+
   press(/Save/);
 
   expect(await screen.findByText('Your phone number is saved.')).toBeInTheDocument();

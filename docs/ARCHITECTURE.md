@@ -22,6 +22,8 @@
 | Cache | Caffeine (in-process) |
 | PDF | Apache PDFBox (fills official FEMA ICS PDFs) |
 | Email | SMTP2Go HTTP API (Spring `RestClient`); Mustache templates (jmustache, values looked up only as map keys) |
+| Geocoding | TomTom Search and Reverse Geocoding APIs, what3words API (Spring `RestClient`); Hibernate Spatial and JTS for points |
+| Phone numbers | libphonenumber |
 | Frontend | React + TypeScript (strict), Vite, npm |
 | Frontend libs | React Router, TanStack Query, Zustand, React Hook Form + Zod, Leaflet (react-leaflet), Radix UI primitives, qrcode.react |
 | Styling | CSS Modules + CSS custom-property design tokens, Stylelint |
@@ -104,6 +106,8 @@ com.ncm.app
 └── exception/    domain exceptions and GlobalExceptionHandler
 ```
 A layer gets topic subpackages when it grows, named in glossary terms: `service/email/`, `dao/net/`, `model/net/`. Classes are named for what they do (`NetLifecycleService`, `NetRepository`, `Net`, `NetMapper`, `CreateNetRequest`). `util` is allowed as a package name only, never in a class or method name.
+
+**Format checks** (callsign, grid square, phone number, …) live in `util/validators`, one `XxxValidator` class per format. Each is a pure function that answers true or false for a string. Request records use them through a Bean Validation annotation; services call them directly. Never write a format check anywhere else (spec A2.3 §3.1).
 
 ### 4.2 Layer responsibilities
 | Layer | Does | Never |
@@ -237,7 +241,7 @@ Allowed, restricted to this list:
 - **Admins** log in with their own accounts, separate from User accounts, so that a compromised everyday account never gives Admin rights (owner, 2026-12-28). An Admin who also uses NCM as an operator has a second, normal User account. 2FA is required for Admins: TOTP or a one-use recovery code, never email codes. Only Users and Admins have passwords.
 - Sessions: server-side, stored with Spring Session JDBC, sent as `HttpOnly`, `Secure`, `SameSite=Lax` cookie. CSRF protection enabled (cookie-to-header pattern for the SPA). A User's session ends after 30 days without activity; an Admin's after 30 minutes without activity, and after 8 hours in any case.
 - **Login pause:** 5 wrong passwords pause that account for that internet address for 15 minutes; 5 wrong 2FA codes pause 2FA for the whole account for 15 minutes. nginx also limits requests to the login endpoints, and overwrites `X-Forwarded-For` so a caller can't fake an address.
-- **Station cookies:** unauthenticated participants act as a Station via a separate `HttpOnly`, `Secure` cookie with no expiry (owner's business decision, 2026-12-28; don't shorten it). It holds a random token, and only the token's hash is stored. Browsers cap a cookie's life at about 400 days, so the app renews it on every visit. Each cookie maps to a server-side token record (station, created time, last used), so it can be revoked. Only **Admins** can revoke station tokens; the app also revokes one when a User rightfully claims its Station (spec A2.2 §3.4). The user can sign out (deletes their own token). Issuance rules live in the check-in spec.
+- **Station cookies:** unauthenticated participants act as a Station via a separate `HttpOnly`, `Secure` cookie with no expiry (owner's business decision, 2026-12-28; don't shorten it). It holds a random token, and only the token's hash is stored. Browsers cap a cookie's life at about 400 days, so the app renews it on every visit. Each cookie maps to a server-side token record (station, created time, last used), so it can be revoked. Only **Admins** can revoke station tokens; the app also revokes one when a User rightfully claims its Station (spec A2.2 §3.4) or when the Station is deactivated (spec A2.4). The user can sign out (deletes their own token). Issuance rules live in the check-in spec.
 - Authorization checks live in services (or method security on service methods), never only in the frontend.
 - **Admin actions:** every state-changing action by an Admin is recorded with the Admin who did it, in the same transaction, in an append-only record without personal data or secrets.
 - Passwords hashed with Spring Security's default `DelegatingPasswordEncoder`.

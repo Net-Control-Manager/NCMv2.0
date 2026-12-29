@@ -76,7 +76,11 @@ class ExternalServiceKeyServiceTest {
             new ExternalServiceKeyStatusResponse(
                 ExternalServiceKeyName.SMTP2GO_API_KEY, true, updatedAt),
             new ExternalServiceKeyStatusResponse(
-                ExternalServiceKeyName.SMTP2GO_SENDER_ADDRESS, false, null));
+                ExternalServiceKeyName.SMTP2GO_SENDER_ADDRESS, false, null),
+            new ExternalServiceKeyStatusResponse(
+                ExternalServiceKeyName.TOMTOM_API_KEY, false, null),
+            new ExternalServiceKeyStatusResponse(
+                ExternalServiceKeyName.WHAT3WORDS_API_KEY, false, null));
   }
 
   @Test

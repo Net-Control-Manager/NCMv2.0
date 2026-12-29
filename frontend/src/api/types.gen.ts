@@ -9,7 +9,7 @@ export type UpdateExternalServiceKeyRequest = {
 };
 
 export type ExternalServiceKeyStatusResponse = {
-    name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS';
+    name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS' | 'TOMTOM_API_KEY' | 'WHAT3WORDS_API_KEY';
     isSet: boolean;
     updatedAt?: string;
 };
@@ -168,7 +168,7 @@ export type SessionResponse = {
 export type UpdateKeyData = {
     body: UpdateExternalServiceKeyRequest;
     path: {
-        name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS';
+        name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS' | 'TOMTOM_API_KEY' | 'WHAT3WORDS_API_KEY';
     };
     query?: never;
     url: '/api/v1/admin/external-service-keys/{name}';
@@ -484,6 +484,20 @@ export type SearchStationTokensResponses = {
 };
 
 export type SearchStationTokensResponse = SearchStationTokensResponses[keyof SearchStationTokensResponses];
+
+export type StartLicenseImportData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/fcc-license-imports';
+};
+
+export type StartLicenseImportResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
 
 export type RequestAdminEmailChangeData = {
     body: ChangeEmailRequest;

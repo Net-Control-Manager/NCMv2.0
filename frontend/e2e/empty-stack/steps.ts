@@ -20,8 +20,9 @@ export function newPassword() {
   return rememberPrivate(randomBytes(18).toString('base64'));
 }
 
+/** Written as NCM saves it, so the log check looks for the right text. */
 export function newPhoneNumber() {
-  return rememberPrivate(`+1 555 ${randomInt(1_000_000, 10_000_000).toString()}`);
+  return rememberPrivate(`+1 402-555-${randomInt(1_000, 10_000).toString()}`);
 }
 
 export async function askForLink(page: Page, path: string, email: string) {

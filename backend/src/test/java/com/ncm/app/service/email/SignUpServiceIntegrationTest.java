@@ -199,7 +199,7 @@ class SignUpServiceIntegrationTest extends IntegrationTest {
     ResultActions response =
         complete(token, PASSWORD, "+1 402 555 0100").andExpect(status().isNoContent());
 
-    assertThat(storedUser()).containsEntry("phone_number", "+1 402 555 0100");
+    assertThat(storedUser()).containsEntry("phone_number", "+1 402-555-0100");
     assertPassword(PASSWORD);
     assertVisitor(sessionCookie(response), "USER");
   }
@@ -240,7 +240,7 @@ class SignUpServiceIntegrationTest extends IntegrationTest {
     String second = newToken();
     complete(second, PASSWORD, null).andExpect(status().isNoContent());
 
-    assertRefused(complete(first, OTHER_PASSWORD, "555-0199"), "EMAIL_IN_USE");
+    assertRefused(complete(first, OTHER_PASSWORD, "402-555-0199"), "EMAIL_IN_USE");
 
     assertThat(storedUser()).containsEntry("phone_number", null);
     assertPassword(PASSWORD);

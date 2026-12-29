@@ -26,6 +26,7 @@
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <springdoc.version>3.3.0</springdoc.version>
     <java-otp.version>1.0.0</java-otp.version>
+    <libphonenumber.version>9.0.46</libphonenumber.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 
@@ -70,14 +71,26 @@
       <artifactId>java-otp</artifactId>
       <version>${java-otp.version}</version>
     </dependency>
+    <!-- Points, as JTS objects (ARCHITECTURE §1). -->
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-spatial</artifactId>
+    </dependency>
+    <!-- Phone numbers of any country (spec A2.4; owner approved 2026-12-28). -->
+    <dependency>
+      <groupId>com.googlecode.libphonenumber</groupId>
+      <artifactId>libphonenumber</artifactId>
+      <version>${libphonenumber.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-database-postgresql</artifactId>
     </dependency>
+    <!-- Compile scope for COPY, which loads the FCC licenses (spec A2.3; owner approved
+         2026-12-28). -->
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
-      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.springdoc</groupId>

@@ -118,11 +118,31 @@ class OwnAccountServiceIntegrationTest extends IntegrationTest {
     Cookie cookie = testLogin.signIn(user);
 
     changePhoneNumber(cookie, "{\"phoneNumber\": \"402-555-0100\"}").andExpect(status().isOk());
-    assertAccount(cookie, "phoneNumber", "402-555-0100");
+    assertAccount(cookie, "phoneNumber", "+1 402-555-0100");
 
     changePhoneNumber(cookie, "{}")
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.phoneNumber").isEmpty());
+  }
+
+  @Test
+  void A24_AC4_aPhoneNumberIsSavedInInternationalFormWithItsExtension() throws Exception {
+    Cookie cookie = testLogin.signIn(user);
+
+    changePhoneNumber(cookie, "{\"phoneNumber\": \"(402) 555-0100 x12\"}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.phoneNumber").value("+1 402-555-0100 ext. 12"));
+  }
+
+  @Test
+  void A24_AC4_anOldPhoneNumberStaysAsItIsUntilItIsChanged() throws Exception {
+    jdbcTemplate.update(
+        "UPDATE user_account SET phone_number = '555 1234' WHERE id = ?", user.id());
+    Cookie cookie = testLogin.signIn(user);
+
+    changeNightMode(cookie, true).andExpect(status().isOk());
+
+    assertAccount(cookie, "phoneNumber", "555 1234");
   }
 
   @Test
@@ -245,7 +265,7 @@ class OwnAccountServiceIntegrationTest extends IntegrationTest {
     assertThat(jdbcTemplate.queryForMap("SELECT * FROM user_account WHERE id = ?", user.id()))
         .containsEntry("is_deleted", true)
         .containsEntry("email", email)
-        .containsEntry("phone_number", "402-555-0100");
+        .containsEntry("phone_number", "+1 402-555-0100");
   }
 
   @Test

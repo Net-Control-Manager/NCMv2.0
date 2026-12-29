@@ -12,7 +12,8 @@ x-backend: &backend
     context: .
     dockerfile: docker/backend.Dockerfile
   read_only: true
-  tmpfs: [/tmp]
+  # Room for one license file of the FCC (spec A2.3). A file that never ends can't fill the memory.
+  tmpfs: ["/tmp:size=1g"]
 
 services:
   postgres:
@@ -98,6 +99,7 @@ services:
       NCM_CONFIG_ENCRYPTION_KEY: ${NCM_CONFIG_ENCRYPTION_KEY:?set it in .env}
       NCM_TOTP_ENCRYPTION_KEY: ${NCM_TOTP_ENCRYPTION_KEY:?set it in .env}
       NCM_DOMAIN: ${NCM_DOMAIN:?set it in .env}
+      NCM_FCC_IMPORT_WHEN_EMPTY: ${NCM_FCC_IMPORT_WHEN_EMPTY:-true}
       # Needed only while no Admin exists. The backend itself then refuses to start without them.
       NCM_FIRST_ADMIN_EMAIL: ${NCM_FIRST_ADMIN_EMAIL:-}
       NCM_FIRST_ADMIN_PASSWORD: ${NCM_FIRST_ADMIN_PASSWORD:-}

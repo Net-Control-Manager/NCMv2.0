@@ -18,6 +18,7 @@ import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.service.login.TotpService;
 import com.ncm.app.util.EmailAddresses;
+import com.ncm.app.util.PhoneNumbers;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -111,7 +112,7 @@ public class AdminAccountService {
   public AdminResponse changeDetails(AccountName account, ChangeAdminRequest request) {
     AdminAccount admin = findAdmin(account);
     admin.changeName(request.firstName(), request.lastName());
-    admin.changePhoneNumber(request.phoneNumber());
+    admin.changePhoneNumber(PhoneNumbers.normalize(request.phoneNumber()));
     adminActionService.recordAction(AdminActionKind.ADMIN_DETAILS_CHANGED, account.id());
     return toResponse(admin);
   }

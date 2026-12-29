@@ -15,7 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Browsers that are signed in with a callsign and no User account (spec A2.2 §3.4). The token never
- * expires here (owner's decision): only signing out, an Admin or a claim of the callsign ends it.
+ * expires here (owner's decision): only signing out, an Admin, a claim of the callsign or the
+ * deactivation of its Station (spec A2.4 AC18) ends it.
  */
 @Service
 @RequiredArgsConstructor

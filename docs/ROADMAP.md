@@ -2,8 +2,8 @@
 
 ## Current Focus
 **Milestone:** M.A2 - Users, Stations, & Auth
-**Feature:** A2.1 and A2.2, in one development cycle (build order in the A2.1 spec)
-**Spec:** `docs/specs/M.A2/A2.1-spring-security-setup.md`, `docs/specs/M.A2/A2.2-user-accounts.md`
+**Feature:** A2.3 and A2.4, in one development cycle (build order in `TASKS.md`)
+**Spec:** `docs/specs/M.A2/A2.3-fcc-license-data-import.md`, `docs/specs/M.A2/A2.4-fcc-station-sync.md`
 **Sprint Tasks:** `TASKS.md`
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
@@ -11,17 +11,17 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A1 - Foundation
 | Code | Feature              | Status      | Notes |
 |------|----------------------|-------------|-------|
-| A1.1 | Docker Architecture  | in progress | Built, reviewed and review fixes done (`A1-review-fixes.md`). Set to done after the first green CI run (AC13) |
-| A1.2 | Project Architecture | in progress | Built, reviewed and review fixes done (`A1-review-fixes.md`). Set to done after the first green CI run (AC13) |
+| A1.1 | Docker Architecture  | done        | Built, reviewed and review fixes done (`A1-review-fixes.md`) |
+| A1.2 | Project Architecture | done        | Built, reviewed and review fixes done (`A1-review-fixes.md`) |
 | A1.3 | Email Notifications  | done        | Backend only: the keys endpoint and page are built in A2.1 (owner, 2026-12-28). No email can be sent until a key can be entered |
 
 ## M.A2 - Users, Stations, & Auth
 | Code | Feature                 | Status  | Notes |
 |------|-------------------------|---------|-------|
-| A2.1 | Spring Security Setup   | in progress | Built, with the External Service Keys endpoint and page. Set to done after the owner's real email check and the first green CI run (`TASKS.md`) |
-| A2.2 | User Accounts           | in progress | Built. Set to done after the owner's checks in a real inbox and the first green CI run (`TASKS.md`) |
-| A2.3 | FCC License Data Import | planned |       |
-| A2.4 | FCC / Station Sync      | planned |       |
+| A2.1 | Spring Security Setup   | done | Includes the External Service Keys endpoint and page |
+| A2.2 | User Accounts           | done |       |
+| A2.3 | FCC License Data Import | in progress | Built and reviewed; the owner's checks are open (TASKS.md) |
+| A2.4 | FCC / Station Sync      | in progress | Built and reviewed; the owner's checks are open (TASKS.md) |
 | A2.5 | User Station Claim      | planned |       |
 | A2.6 | User Station Management | planned |       |
 | A2.7 | Admin Portal Build-Out  | planned |       |

@@ -25,6 +25,8 @@ import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -178,12 +180,30 @@ class ExternalServiceKeyServiceIntegrationTest extends IntegrationTest {
     mockMvc.perform(putKey("api-recent-code").cookie(recentCode)).andExpect(status().isOk());
   }
 
+  @ParameterizedTest
+  @EnumSource(names = {"TOMTOM_API_KEY", "WHAT3WORDS_API_KEY"})
+  void A24_AC1_theGeocodingKeysFollowTheSameRules(ExternalServiceKeyName name) throws Exception {
+    Cookie oldCode = testLogin.signInWithOldCode(admin, Duration.ofMinutes(10));
+    expectForbidden(putKey(name, "made-up-key").cookie(oldCode), "RECENT_CODE_REQUIRED");
+    int before = auditRowCount(name);
+
+    Cookie cookie = testLogin.signInWithCode(admin);
+    mockMvc.perform(putKey(name, "made-up-key").cookie(cookie)).andExpect(status().isOk());
+
+    assertThat(auditRowCount(name)).isEqualTo(before + 1);
+    assertThat(service.requireKeyValue(name).value()).isEqualTo("made-up-key");
+    mockMvc
+        .perform(get(KEYS).cookie(cookie))
+        .andExpect(jsonPath("$[?(@.name == '%s')].isSet", name).value(true))
+        .andExpect(content().string(not(containsString("made-up-key"))));
+  }
+
   @Test
   void AC18_theAuditRecordsTheLoggedInAdminWhateverTheRequestSays() throws Exception {
     String body = "{\"value\": \"api-who\", \"adminId\": \"%s\"}".formatted(UUID.randomUUID());
 
     mockMvc
-        .perform(putKeyBody(body).cookie(testLogin.signInWithCode(admin)))
+        .perform(putKeyBody(KEY, body).cookie(testLogin.signInWithCode(admin)))
         .andExpect(status().isOk());
 
     assertThat(
@@ -222,11 +242,16 @@ class ExternalServiceKeyServiceIntegrationTest extends IntegrationTest {
   }
 
   private static MockHttpServletRequestBuilder putKey(String value) {
-    return putKeyBody("{\"value\": \"" + value + "\"}");
+    return putKey(KEY, value);
   }
 
-  private static MockHttpServletRequestBuilder putKeyBody(String json) {
-    return put(KEYS + "/" + KEY)
+  private static MockHttpServletRequestBuilder putKey(ExternalServiceKeyName name, String value) {
+    return putKeyBody(name, "{\"value\": \"" + value + "\"}");
+  }
+
+  private static MockHttpServletRequestBuilder putKeyBody(
+      ExternalServiceKeyName name, String json) {
+    return put(KEYS + "/" + name)
         .contentType(MediaType.APPLICATION_JSON)
         .content(json)
         .with(csrfToken());
@@ -237,9 +262,13 @@ class ExternalServiceKeyServiceIntegrationTest extends IntegrationTest {
   }
 
   private int auditRowCount() {
+    return auditRowCount(KEY);
+  }
+
+  private int auditRowCount(ExternalServiceKeyName name) {
     return configJdbc
         .sql("SELECT count(*) FROM external_service_key_change WHERE key_name = ?")
-        .param(KEY.name())
+        .param(name.name())
         .query(Integer.class)
         .single();
   }

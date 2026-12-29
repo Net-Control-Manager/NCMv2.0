@@ -25,8 +25,9 @@ spring:
   task:
     execution:
       pool:
-        # Emails sent in the background (BackgroundEmailService). When the queue is full, the
-        # request fails instead of using ever more memory.
+        # Emails sent in the background (BackgroundEmailService), and the import of FCC licenses with
+        # the update of the Stations (LicenseImportService), which keeps one thread busy, possibly
+        # for hours. When the queue is full, the request fails instead of using ever more memory.
         max-size: 8
         queue-capacity: 1000
   data:
@@ -80,6 +81,17 @@ ncm:
   # The email provider (spec A1.3 §3.3). Its API key is an External Service Key, not a setting.
   smtp2go:
     base-url: https://api.smtp2go.com/v3
+  # The FCC's weekly license files (spec A2.3 §5). Public, so without a login.
+  fcc-licenses:
+    base-url: https://data.fcc.gov/download/pub/uls/complete
+    # Whether a starting backend imports them in the background if it has no licenses yet.
+    imports-when-empty: ${NCM_FCC_IMPORT_WHEN_EMPTY:true}
+  # Finds addresses and cross streets (spec A2.4 §3.3). Its key is an External Service Key.
+  tomtom:
+    base-url: https://api.tomtom.com
+  # Converts what3words addresses. Its key is an External Service Key too.
+  what3words:
+    base-url: https://api.what3words.com/v3
   # Have I Been Pwned (spec A2.1 AC2). It gets the first 5 characters of a password's SHA-1 hash.
   leaked-passwords:
     base-url: https://api.pwnedpasswords.com/range/

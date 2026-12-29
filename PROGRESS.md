@@ -947,3 +947,160 @@
 - Result: done. No code changed and no tests run.
 - What changed: the owner postponed three fixes and wants them documented: the login pause with IPv6, a login at the moment of a password change, and the callsign in the record of Admin actions. They are in TASKS.md, "Postponed fixes", and wait for the owner's go-ahead. The first moved there from "Needs owner", the second from "Follow-ups".
 - Next: the owner takes the steps in TASKS.md, "Needs owner", and says when to move on.
+
+## 2026-12-28 23:33 — T0 (sprint A2.3 + A2.4)
+- Result: done (documents only, no tests run).
+- What changed: sprint branch; acceptance criteria, owner decisions and research in both specs; new TASKS.md; ROADMAP focus. The owner confirmed that all "Needs owner" steps of the last sprint are done, so A1.1, A1.2, A2.1 and A2.2 are set to done.
+- Owner-approved document changes: ARCHITECTURE §1 (TomTom, what3words, libphonenumber), §4.1 (format checks in `util/validators`), §8 (deactivating a Station revokes its callsign tokens); DOMAIN (Station id, ham and GMRS links, unlicensed Stations); spec A2.2 (phone rule, end of a callsign token).
+- The build order in spec A2.1 covers only A2.1 and A2.2. This sprint's order is in TASKS.md.
+- ⚠️ Owner: get the special terms from TomTom and what3words in writing before entering real keys (TASKS.md, "Needs owner").
+
+## 2026-12-28 23:40 — T1 (sprint A2.3 + A2.4)
+- Result: done (A2.3 AC1, AC2). `./mvnw verify` green: 688 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests.
+- What changed: `CallsignValidator` in `util/validators` (amateur, GMRS or either), and a rule in `ArchitectureTest` that keeps every `*Validator` class in that package. The ARCHITECTURE text was already added in T0.
+- The validator expects a callsign as `Callsigns.normalize` writes it: small letters and spaces are invalid (AC1).
+- Also corrected: the time of the T0 entry above.
+- Reused: the pattern of the other rules in `ArchitectureTest`.
+
+## 2026-12-28 23:50 — T2 (sprint A2.3 + A2.4)
+- Result: done (A2.3 AC5, AC7, AC8: the file and its rows; the import itself is T3). `./mvnw verify` green: 720 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests.
+- What changed: V18 (license tables, backups, staging tables, date of the last file); `LicenseFile` checks the zip, its checksums and the line counts; `LicenseRows` reads the fields; `LicenseStagingRepository` saves them with `COPY`. The PostgreSQL driver is now a compile dependency (approved).
+- Field positions: the FCC's site refused the PDF again (HTTP 403), so I checked the positions against every row of the real 27 Dec files. Status, dates, callsigns, operator class, FRN, ZIP, state and PO box fit their fields in all but the known odd rows, first and last names agree with the entity name in all but 3 of 1.3 million, and every EN row has the callsign of its HD row. What isn't proved: that nothing in the 2026 PDF gives a field another meaning.
+- Found in the real files: today 4 active GMRS licenses have a holder row with an extra `|`, not 7. Four more have extra fields only in the license row, after the fields NCM uses. A few streets contain tabs. Every active amateur license has amateur details.
+- Reused: `CallsignValidator`, `IntegrationTest`, the pattern of `EmailRefusedException`.
+
+## 2026-12-28 23:56 — T3 (sprint A2.3 + A2.4)
+- Result: done (A2.3 AC4 to AC10, AC14; also AC13 in the service and "one failing doesn't stop the other" of AC3). `./mvnw verify` green: 746 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests.
+- What changed: the download, the staging, the exchange with its backup and limits, the log, and the import lock (`service/license`, `dao/license`). Nothing starts an import yet; that is T4.
+- Proved, each by breaking the code and restoring it: without the transaction, a refused import kept its changes and a reader saw an incomplete version (2 tests failed). Without the 10% limit, a file with 89 instead of 100 licenses was imported (1 failed). Without the lock, a second import started (1 failed).
+- `RestClients` now makes the SMTP2Go client and the FCC client, so the rules against redirects exist once. SMTP2Go's behavior didn't change.
+- Not tested with a file: "the saved rows don't match the rows read" (AC5). It needs a database that loses rows, so a unit test with a mocked repository covers it.
+- Owner decisions recorded (2026-12-28): address lookups only in the US and its territories (spec A2.4 §5), the review tasks T16 and T17, and the rules for unattended work and dependencies (TASKS.md).
+- Reused: `ExceptionSummary`, `applicationTaskExecutor`, the pattern of `EmailRefusedException` and `BackgroundEmailService`.
+
+## 2026-12-29 00:13 — T4 (sprint A2.3 + A2.4)
+- Result: done (A2.3 AC3, AC11 to AC13, AC15). `./mvnw verify` green: 763 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: `FccLicenseTask` (weekly and at startup), `POST /api/v1/admin/fcc-license-imports`, the email to Admins (`AdminNoticeService`, V19), and the setting `NCM_FCC_IMPORT_WHEN_EMPTY`. The API client is regenerated. `ConflictException` can now have its own code.
+- Real import on the local stack, from the FCC: 821,858 amateur licenses (41 seconds) and 492,586 GMRS licenses (15 seconds, 4 marked damaged). Both numbers match the Active rows of the file. In a separate stack with the same code, the backend stayed healthy and answered within 0.25 seconds during the import. It used at most 824 MB, the FCC file in `/tmp` included, and Postgres 711 MB at the last measurement.
+- Second import: both files were skipped as the same. Shown in that separate stack, by emptying one table by hand and restarting the backend. It has been removed.
+- Bug found by the real import: the FCC answers 403 to Java clients that ask for a compressed answer, which Spring does by default. No test with a stand-in could show that. `RestClients` no longer asks for one, which also applies to SMTP2Go.
+- ⚠️ Owner:
+  - Because of that bug, the development stack sent two real emails to its Admin on 2026-12-29 at 00:02 ("The import of Amateur licenses failed", and the same for GMRS). You can ignore them. This shouldn't have happened: the first real import should have run in a stack without real emails.
+  - The text of the email is mine. Please look at it.
+  - If the FCC refuses NCM again after a change on its side, the Admins get the email and the old data stays.
+- Not checked: a weekly run at its real time (only the schedule, by test), the endpoint on the real stack (only in integration tests), production.
+- Reused: `AdminActionService`, `EmailService`, `ExceptionSummary`, `TestLogin`, `TestAdmins`, `TestAdminActions`, the query for Admins with a completed setup.
+
+## 2026-12-29 00:23 — T5 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC1). `./mvnw verify` green: 765 backend tests + 1 skipped (`RealEmailTest`), 182 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: two more names in `ExternalServiceKeyName`, their texts on the page, and the regenerated API client. Storage, encryption, audit and the check for a recent code don't depend on the name of a key, so nothing else was needed.
+- `AC7_listsEveryAllowedKeyWithoutItsValue` now expects four keys instead of two, because the list grew.
+- Reused: everything of the SMTP2Go key.
+
+## 2026-12-29 00:37 — T6 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC2 to AC4). `./mvnw verify` green: 848 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: `GridSquareValidator`, `What3WordsValidator`, `PhoneNumberValidator`, `@ValidPhoneNumber` for requests, and `util/PhoneNumbers`, which writes the international form. The old rule in `dto/account` is deleted.
+- New dependency: `com.googlecode.libphonenumber:libphonenumber` 9.0.46 (owner approved), Google's library for phone numbers. It brings no other libraries. No specification for valid numbers of every country can be met without it.
+- Existing tests changed, only because the owner replaced the phone rule (spec A2.4 AC3, AC4): numbers such as `+1 555 123 4567` and `555-0100` aren't valid, and valid ones are now saved as `+1 402-555-0100`. The checks themselves stayed.
+- The page's own check is looser than before, so that a saved number with an extension can be saved again. NCM's answer shows at the field.
+- ⚠️ Owner: the text for a refused number is mine: "Enter a valid phone number. Outside the US, start with + and the country code."
+- Reused: the pattern of `CallsignValidator` and `EmailAddresses.normalize`, `showProblem`.
+
+## 2026-12-29 00:40 — T7 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC8, and AC7 for the grid square and its centre). `./mvnw verify` green: 879 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `util/GridSquares` (both directions), `util/Coordinates` (makes and checks points), and `LocationDto` with a masked `toString`.
+- New dependency: `hibernate-spatial`, already in ARCHITECTURE §1 and moved here from T11, because `LocationDto` needs its JTS `Point`. Spring Boot sets the version. It brings `jts-core` and `geolatte-geom`.
+- The expected grid squares in the tests are published examples, not results of this code.
+- Reused: `GridSquareValidator` in the tests.
+
+## 2026-12-29 00:51 — T8 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC11, and AC12 for what a client can log; the log line for a failure comes with T9). `./mvnw verify` green: 915 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `TomTomClient` (address, cross streets, nearest address, nearest cross street), `LookupRequests` (one retry after HTTP 429, and failures without the client's exception), and stand-ins for the tests. Nothing uses the client yet.
+- Proved, by breaking the code and restoring it: with the searched address logged on purpose, both tests of `GeocodingLogIntegrationTest` failed. With the client's exception logged, the test for an error answer failed. All loggers are on TRACE in these tests.
+- Different from the plan: no logger is limited in `application.yml`. At TRACE, neither Spring nor the JDK client wrote the web address, so a limit would do nothing. The test guards it.
+- Different from the plan: only the free-text search is used, not the structured one. The structured one needs one country per request, and the free-text one can search the US and its territories together.
+- Not checked: any real answer of TomTom, the match score limit of 0.8, and how it treats `&` and `/` in a search. Its documentation doesn't say. See "Needs owner" 2.
+- Reused: `RestClients`, the pattern of `Smtp2GoClient` and its test, `FccStandIn` (its server is now shared as `StandInServer`).
+
+## 2026-12-29 00:55 — T9 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC7, AC10, AC12). `./mvnw verify` green: 940 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `What3WordsClient`, `GeocodingService` (one method per form) and `GeocodingResult`. Each failure is logged like this: "Geocoding failed: STREET_ADDRESS is SERVICE_UNAVAILABLE (HTTP 403)".
+- Proved: with the typed location added to that log line on purpose, two tests of `GeocodingLogIntegrationTest` failed. Restored. The test now also covers what3words and the whole conversion.
+- Not checked: any real answer of what3words.
+- Reused: `LookupRequests`, `RestClients`, `ExternalServiceKeyService.requireKeyValue`, the validators, `GridSquares`, the transaction rule of decision 0003.
+
+## 2026-12-29 00:59 — T10 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC9, and AC10 for wrong input). `./mvnw verify` green: 1003 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `LocationRouter` and `util/CoordinateTexts`, which reads decimal coordinates and degrees with minutes and seconds. There is no endpoint and no toast (owner's decision), so nothing calls the router yet.
+- "Needs owner" 2 now names two more things to try with a real key: an address with a `/`, and one in Puerto Rico.
+- Not checked: any real answer of TomTom or what3words (T15 and the owner).
+- Reused: `GeocodingService`, the validators, Spring's `JsonMapper`.
+
+## 2026-12-29 01:10 — T11 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC5, AC6). `./mvnw verify` green: 1010 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: V20 with the `station` table and the two User links, the `Station` entity, and `License`, which is what a Station copies from the FCC. `ddl-auto: validate` accepts the geography column.
+- Two hash columns show which licenses changed since they were last copied. The email address, phone number and other things a User will change later don't count as a change of the license.
+- Reused: `LicenseType`, `Sha256`, `TestUsers`.
+
+## 2026-12-29 01:17 — T12 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC13 to AC16, and AC18 for a new holder). `./mvnw verify` green: 1031 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `StationImportService.importStation`, `StationRecordService` (saves, one short transaction each), `LicenseAddressService` (looks up a license's address) and `StationLicenseRepository`. There is no endpoint: A2.5 is the caller.
+- Proved: without the lock on the callsign, eight requests at the same moment made `AC14_requestsAtTheSameMomentGiveOneStation` fail with a version conflict. Restored.
+- Reused: `GeocodingService`, `StationTokenService.endAll`, `Callsigns.normalize`, `LicenseType.allowsCallsign`, the test stand-ins.
+
+## 2026-12-29 01:25 — T13 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC17 to AC21). `./mvnw verify` green: 1053 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: `StationSyncService` (which Stations to deactivate, activate or update) and `StationUpdateService` (one Station). `LicenseImportService` starts it after the import. Only licenses that have a Station are read.
+- Proved, by breaking the code and restoring it:
+  - Without revoking tokens on deactivation, four AC18 tests failed.
+  - With an aborted change that saves the new details anyway, two AC20 tests failed.
+- ⚠️ Owner: please confirm "Needs owner" 5 and 6.
+- Not checked: the time it takes with thousands of Stations. Each one is read on its own, and lookups run one after the other.
+- Reused: `StationRecordService`, `LicenseAddressService`, the import lock, `ExceptionSummary`.
+
+## 2026-12-29 01:32 — T14 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC22, AC23). `./mvnw verify` green: 1066 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: V21 with two email templates and one column on `station`, `StationNoticeService`, and the daily `StationNoticeTask`. `AdminNoticeService.sendToAdmins` now returns whether at least one Admin got the email.
+- No real email was sent. The development stack has no Stations, so neither email can go out there.
+- ⚠️ Owner:
+  - The texts of both emails are mine. Please look at them (V21).
+  - If more than 500 Stations fail in one week, the weekly email shows only the first 500. That can happen if TomTom doesn't answer or its key is missing.
+- Reused: `AdminNoticeService`, `EmailService`, `StationRecordService`, the pattern of V19 and `FccLicenseTask`.
+
+## 2026-12-29 01:42 — T15 (sprint A2.3 + A2.4)
+- Result: done. `./mvnw verify` green: 1068 backend tests + 3 skipped (`RealEmailTest` and the two of `RealGeocodingTest`), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- Criteria: a script lists at least one named test for each of the 15 criteria of A2.3 and the 23 of A2.4.
+- Whole chain: `WeeklyUpdateIntegrationTest` imports a license file, creates a Station, imports a changed file and checks the Station. The second test does the same while no address can be found. Both also check that the log has no callsign, name, address, coordinates or key.
+- `RealGeocodingTest` was rehearsed only against the stand-in, with made-up keys. The lookups and the printed match scores work, and no key is printed. The exact commands are in "Needs owner" 2.
+- Log check of the development stack, before and after the rebuild: no value of a password, key or email address in `.env`, no account address, no callsign, no coordinates, and none of 6000 sample names and streets.
+- Development stack: rebuilt, volumes kept, V20 and V21 applied. It has no Stations, and its email log still has 4 rows, so nothing was sent.
+- Endpoints: this sprint added only `POST /api/v1/admin/fcc-license-imports`. It is under the rule for Admin paths, and the service checks the Admin again.
+- Unused code: a search by method name found only `LocationRouter` and `importStation`, which wait for A5 and A2.5.
+- Documents: README (first download, geocoding keys), ROADMAP (A2.3 and A2.4 stay "in progress" until the review and the owner's checks). `.env.example` needed no change.
+- Not checked: real answers of TomTom and what3words, a real weekly run, the update with many Stations, production.
+- Reused: `FccStandIn`, `TestLicenseFile`, `TestGeocoding`, the pattern of `RealEmailTest`.
+
+## 2026-12-29 01:52 — T16 (sprint A2.3 + A2.4)
+- Result: done (review only, no code changed). `./mvnw verify` green: 1068 backend tests + 3 skipped.
+- What changed: `REVIEW.md` has 8 findings, 2 medium and 6 low. Four were shown with temporary tests, which are removed; four were confirmed by reading the code.
+- Most important: an Active license that can't be read completely deactivates its Station (1), and the weekly update can sign out the new holder of a callsign (2). Fix both before A2.5.
+- Not checked: real answers of the FCC, TomTom and what3words, real emails, the update with thousands of Stations. The browser tests weren't run again.
+- ⚠️ Owner: see "For the owner" in `REVIEW.md`: two effects of open question 5, no email when the FCC's file stays old, and whether NCM should catch up on a missed weekly run.
+
+## 2026-12-29 02:30 — T17 (sprint A2.3 + A2.4)
+- Result: done. `./mvnw verify` green before each of the six code commits, at the end 1089 backend tests + 3 skipped (`RealEmailTest` and the two of `RealGeocodingTest`) and 184 frontend tests. This last commit changes only documents, so it wasn't run again. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: findings 1 to 3 and 5 to 8 of `REVIEW.md` are fixed, one commit each (7 and 8 share one). The commit of each is in `REVIEW.md`. Finding 4 is new behaviour and waits for the owner. No finding was rejected, but one suggested alternative was: importing unreadable licenses as damaged contradicts A2.3 AC7.
+- Found while fixing finding 2: the same problem also existed when a join had already deactivated the Station that the update was about to deactivate. Fixed too.
+- Proved, by removing each fix, running its tests and restoring it:
+  - 1: without the check for unreadable licenses, the two AC19 cases failed. Without the check in `importStation`, the callsign got `NO_ACTIVE_LICENSE` and three tests failed.
+  - 2: without each of the two conditions, its own AC18 test failed, because the new holder's token was gone.
+  - 3: without the second look at the license, both tests failed.
+  - 5: without the four limits, their four tests failed.
+  - 6: without the new `catch`, three tests failed with the original exceptions.
+  - 7: without closing the connection, its test failed. Finding 8 changes only comments.
+- The limits of finding 5 come from the real files of 27 Dec 2026. I read only the end of each zip, which lists the sizes: the largest member is `HD.dat` with 241 MB.
+- Development stack: rebuilt, volumes kept, V22 applied. It still has 821,858 amateur and 492,586 GMRS licenses, and its email log had 4 rows before and after, so nothing was sent.
+- Java crashed four times during this task, inside its own compiler, once in the tests and three times in Maven. Repeating the command worked. For the last code commit I ran Maven with `MAVEN_OPTS=-XX:TieredStopAtLevel=1` in my own shell, which uses less of that compiler. No setting in the repository changed, and all checks ran.
+- ⚠️ Owner: TASKS.md, "Needs owner" 7 to 11 are new: a missed weekly run, weekly lookups without a what3words key, a new address without a county, an old FCC file, and the Java crashes.
+- Not checked: a real import with an unreadable license (the current files have none), a real key database that doesn't answer (only simulated), a hostile zip with a huge list of members, real answers of TomTom and what3words, production.
+- Reused: the staging tables and `COPY` of the import, `LICENSE_DAMAGED`, `ConflictException`, `ExceptionSummary`, the test stand-ins.

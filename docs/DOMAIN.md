@@ -13,7 +13,8 @@ erDiagram
     NET ||--o{ NET_ENTRY : has
     STATION ||--o{ NET_ENTRY : "checks in via"
     NET ||--o{ NET_TIMELINE_ENTRY : logs
-    USER }o--o| STATION : "is linked to"
+    USER |o--o| STATION : "is linked to (ham)"
+    USER |o--o| STATION : "is linked to (GMRS)"
     NET |o--o{ NET : "parent of (subnets)"
 ```
 
@@ -48,12 +49,13 @@ erDiagram
 
 ```mermaid
 erDiagram
-    USER }o--o| STATION : "is linked to"
+    USER |o--o| STATION : "is linked to (ham)"
+    USER |o--o| STATION : "is linked to (GMRS)"
     USER }o--o{ GROUP : "member / manager of"
 ```
 
-- **Station** — a callsign identity and the thing that acts in nets (FCC-licensed ham, or a non-ham with an issued callsign ❓). Holds contact info and free-text EmComm credentials (certifications, not login data). A Station can act in a net without a User account, identified by a browser cookie.
-- **User** — a login account (email + password) for everyday use. Optionally linked to one Station.
+- **Station** — a callsign identity and the thing that acts in nets with a ham or GMRS license. Its id is the FCC ID, so a new holder of an old callsign is a new Station, and the old one is deactivated. A callsign is unique among active Stations. Unlicensed participants are temporary Stations in a separate table, tied to their session token (A2.5). Holds contact info and free-text EmComm credentials (certifications, not login data). A Station can act in a net without a User account, identified by a browser cookie.
+- **User** — a login account (email + password) for everyday use. Optionally linked to one ham Station and one GMRS Station.
 - **Admin** — a separate login account (email + password + required 2FA) for administering the app. Never a User with extra rights, and never linked to a Station.
 
 ### Groups cluster
@@ -95,7 +97,7 @@ erDiagram
 | Net → Net (subnet) | 0..1 parent, many children | One level deep only ❓. A subnet cannot outlive its parent's close. |
 | NetTimelineEntry | append-only | Never updated or deleted. Corrections are new entries. |
 | Net → NetPOI, Group → GroupPOI etc. | 1 to many | Soft-deleted (`isDeleted`), never removed, because timeline/ICS history may refer to them. |
-| User → Station | many to 0..1 ❓ | A Station is claimed by at most one User; claim requires verification (future). |
+| User → Station | 0..1 to 0..1, twice | One optional link to a ham Station and one to a GMRS Station. A Station is claimed by at most one User; claim requires verification (future). |
 | Station edit rights in a Net | via NetACLEntry **or** NetRolePermission | Effective rights = the higher of the two. |
 | Group → NetTemplate | 1 to many | A template belongs to exactly one group. |
 | Group → Net | 0..1 to many | A group's POIs, preambles, closings and templates are available to nets it hosts. |
@@ -107,7 +109,7 @@ erDiagram
 
 ### Open questions (resolve before speccing the affected features)
 1. **User ↔ Group.** `Group.groupManagers User[]` is an array, and ordinary membership isn't modeled. A GroupMembership (user, group, role) table is probably needed.
-2. **Non-ham Stations.** Are they permanent Station rows, or valid only in one net? Callsigns "unique to that net" implies net-scoped. Decide before building check-in.
+2. **Non-ham Stations.** Are they permanent Station rows, or valid only in one net? Callsigns "unique to that net" implies net-scoped. Decided (owner, 2026-12-28): they are temporary and in a separate table. Still open: what a NetEntry or timeline entry refers to after one is erased. Decide before building check-in.
 3. **Re-check-in.** After checking out, does a station get a new NetEntry or reopen the old one?
 4. **Location.** NetEntry holds one current location, but APRS and GPS (future) need history. Keep the current location on NetEntry and add a location-history table later?
 5. **Not yet modeled:** announcements, inter-net messages/ICS 213, generated ICS forms, `isPreBuilt` meaning, and the v1.0 APRS/FCC/agenda/event tables noted in the diagram's errata.
