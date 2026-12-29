@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 class StationRecordService {
 
   private final StationRepository stationRepository;
+  private final StationLicenseService stationLicenseService;
   private final StationTokenService stationTokenService;
   private final StationMapper stationMapper;
 
@@ -43,12 +44,14 @@ class StationRecordService {
 
   /**
    * AC13, AC14: also deactivates the Station of an earlier holder. If someone else created this
-   * Station in the meantime, that one is returned.
+   * Station in the meantime, that one is returned. Reads the license again, because looking up the
+   * location takes time, and an import may have ended the license meanwhile.
    *
    * @param location may be unknown (AC16)
    */
   @Transactional
   StationResponse createStation(License license, LocationDto location) {
+    stationLicenseService.requireSameHolder(license);
     return findOrActivateStation(license)
         .orElseGet(() -> {
           stationRepository.findActiveByCallsign(license.callsign()).ifPresent(this::deactivate);

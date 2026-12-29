@@ -11,8 +11,10 @@ import com.ncm.TestGeocoding;
 import com.ncm.TestLicenses;
 import com.ncm.TestStations;
 import com.ncm.app.dao.station.StationRepository;
+import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.station.StationResponse;
 import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.exception.ConflictException;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.license.LicenseType;
 import com.ncm.app.model.station.Station;
@@ -34,6 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class StationImportServiceIntegrationTest extends IntegrationTest {
 
   private final StationImportService stationImportService;
+  private final StationRecordService stationRecordService;
   private final StationRepository stationRepository;
   private final TestLicenses testLicenses;
   private final TestStations testStations;
@@ -44,6 +47,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
   @Autowired
   StationImportServiceIntegrationTest(
       StationImportService stationImportService,
+      StationRecordService stationRecordService,
       StationRepository stationRepository,
       TestLicenses testLicenses,
       TestStations testStations,
@@ -51,6 +55,7 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
       JdbcTemplate jdbcTemplate,
       TransactionTemplate transactionTemplate) {
     this.stationImportService = stationImportService;
+    this.stationRecordService = stationRecordService;
     this.stationRepository = stationRepository;
     this.testLicenses = testLicenses;
     this.testStations = testStations;
@@ -242,6 +247,27 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
 
     assertRefused("WRAA001", "LICENSE_DAMAGED");
     assertRefused("WRAA002", "NO_ACTIVE_LICENSE");
+  }
+
+  /** An import can finish while the address is looked up. */
+  @Test
+  void AC15_aLicenseThatEndedDuringTheLookupIsRefused() {
+    assertThatThrownBy(
+            () -> stationRecordService.createStation(amateur(5, "W1TST"), LocationDto.UNKNOWN))
+        .isInstanceOfSatisfying(
+            BusinessRuleException.class,
+            exception -> assertThat(exception.getCode()).isEqualTo("NO_ACTIVE_LICENSE"));
+    assertThat(stationRepository.count()).isZero();
+  }
+
+  @Test
+  void AC14_aLicenseWithANewHolderSinceTheLookupIsRefused() {
+    testLicenses.save(amateur(9, "W1TST"));
+
+    assertThatThrownBy(
+            () -> stationRecordService.createStation(amateur(5, "W1TST"), LocationDto.UNKNOWN))
+        .isInstanceOf(ConflictException.class);
+    assertThat(stationRepository.count()).isZero();
   }
 
   @Test
