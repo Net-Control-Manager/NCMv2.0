@@ -1057,3 +1057,12 @@
 - ⚠️ Owner: please confirm "Needs owner" 5 and 6.
 - Not checked: the time it takes with thousands of Stations. Each one is read on its own, and lookups run one after the other.
 - Reused: `StationRecordService`, `LicenseAddressService`, the import lock, `ExceptionSummary`.
+
+## 2026-12-29 01:32 — T14 (sprint A2.3 + A2.4)
+- Result: done (A2.4 AC22, AC23). `./mvnw verify` green: 1066 backend tests + 1 skipped (`RealEmailTest`), 184 frontend tests.
+- What changed: V21 with two email templates and one column on `station`, `StationNoticeService`, and the daily `StationNoticeTask`. `AdminNoticeService.sendToAdmins` now returns whether at least one Admin got the email.
+- No real email was sent. The development stack has no Stations, so neither email can go out there.
+- ⚠️ Owner:
+  - The texts of both emails are mine. Please look at them (V21).
+  - If more than 500 Stations fail in one week, the weekly email shows only the first 500. That can happen if TomTom doesn't answer or its key is missing.
+- Reused: `AdminNoticeService`, `EmailService`, `StationRecordService`, the pattern of V19 and `FccLicenseTask`.

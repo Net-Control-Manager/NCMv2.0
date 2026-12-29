@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Brings the Stations up to date with the FCC licenses (spec A2.4 AC17 to AC21). The log never
+ * Brings the Stations up to date with the FCC licenses (spec A2.4 AC17 to AC22). The log never
  * names a Station.
  */
 @Slf4j
@@ -26,6 +26,7 @@ public class StationSyncService {
   private final StationRepository stationRepository;
   private final StationRecordService stationRecordService;
   private final StationUpdateService stationUpdateService;
+  private final StationNoticeService stationNoticeService;
 
   /** Never throws, so that a problem here doesn't look like a problem of the import before it. */
   public void syncStations() {
@@ -34,6 +35,16 @@ public class StationSyncService {
       syncOrLogFailure(type, failures);
     }
     log.info("Update of the Stations done: {} failed", failures.size());
+    tellAdmins(failures);
+  }
+
+  private void tellAdmins(Map<String, String> failures) {
+    try {
+      stationNoticeService.sendUpdateFailures(failures);
+    } catch (RuntimeException exception) {
+      log.error(
+          "The email about the Stations failed: {}", ExceptionSummary.withoutMessages(exception));
+    }
   }
 
   private void syncOrLogFailure(LicenseType type, Map<String, String> failures) {

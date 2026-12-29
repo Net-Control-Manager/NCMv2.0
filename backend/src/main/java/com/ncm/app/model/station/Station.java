@@ -63,6 +63,9 @@ public class Station {
   /** The license's {@link License#addressHash} when it was last copied. */
   private String addressHash;
 
+  /** Whether Admins still have to be told that this new Station has no location (AC23). */
+  private boolean isLocationNoticeDue;
+
   /** Null until it is saved. That tells a new Station from a stored one, which also has an id. */
   @Version private Long version;
 
@@ -90,6 +93,10 @@ public class Station {
 
   public boolean hasLocation() {
     return latLong != null;
+  }
+
+  public void requestLocationNotice() {
+    this.isLocationNoticeDue = true;
   }
 
   /** The callsign may differ from the earlier one: the FCC can change it on the same license. */

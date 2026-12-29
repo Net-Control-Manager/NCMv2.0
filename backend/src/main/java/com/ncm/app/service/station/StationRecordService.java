@@ -6,6 +6,7 @@ import com.ncm.app.dto.station.StationResponse;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.station.Station;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,9 @@ class StationRecordService {
           stationRepository.findActiveByCallsign(license.callsign()).ifPresent(this::deactivate);
           Station station = new Station(license);
           changeLocation(station, location);
+          if (license.street() != null && !station.hasLocation()) {
+            station.requestLocationNotice();
+          }
           return stationMapper.toResponse(stationRepository.save(station));
         });
   }
@@ -75,6 +79,12 @@ class StationRecordService {
     Station station = requireStation(license.fccId());
     station.copyDetails(license);
     changeLocation(station, location);
+  }
+
+  /** AC23: these Stations won't be in the next daily email. */
+  @Transactional
+  void clearLocationNotices(List<Long> ids) {
+    stationRepository.clearLocationNotices(ids);
   }
 
   private Station requireStation(long id) {
