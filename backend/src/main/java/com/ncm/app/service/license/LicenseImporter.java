@@ -3,12 +3,14 @@ package com.ncm.app.service.license;
 import com.ncm.app.dao.license.LicenseRepository;
 import com.ncm.app.exception.ExceptionSummary;
 import com.ncm.app.model.license.LicenseType;
+import com.ncm.app.service.email.AdminNoticeService;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -26,25 +28,33 @@ class LicenseImporter {
   private final LicenseStagingService licenseStagingService;
   private final LicenseExchangeService licenseExchangeService;
   private final LicenseRepository licenseRepository;
+  private final AdminNoticeService adminNoticeService;
 
   /** AC3: a problem with one file doesn't stop the other. */
   void importLicenses() {
     for (LicenseType type : LicenseType.values()) {
-      importOrLogFailure(type);
+      importOrTellAdmins(type);
     }
   }
 
-  private void importOrLogFailure(LicenseType type) {
+  private void importOrTellAdmins(LicenseType type) {
     try {
       downloadAndImport(type);
     } catch (LicenseFileRefusedException exception) {
       log.error("{} license import refused: {}", type.getLabel(), exception.getMessage());
+      tellAdmins(type, exception.getMessage());
     } catch (RuntimeException exception) {
       log.error(
           "{} license import failed: {}",
           type.getLabel(),
           ExceptionSummary.withoutMessages(exception));
+      tellAdmins(type, "Unexpected error. NCM's log has the details.");
     }
+  }
+
+  private void tellAdmins(LicenseType type, String reason) {
+    adminNoticeService.sendToAdmins(
+        "fcc-license-import-failed", Map.of("licenseType", type.getLabel(), "reason", reason));
   }
 
   private void downloadAndImport(LicenseType type) {

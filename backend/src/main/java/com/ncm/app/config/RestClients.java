@@ -25,6 +25,8 @@ final class RestClients {
             .build();
     JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
     requestFactory.setReadTimeout(timeout);
+    // The FCC's server answers 403 to Java clients that ask for a compressed answer.
+    requestFactory.enableCompression(false);
     return RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory).build();
   }
 }

@@ -65,7 +65,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler
   ProblemDetail toProblem(ConflictException exception) {
-    return problem(HttpStatus.CONFLICT, HttpStatus.CONFLICT.name(), exception.getMessage());
+    return problem(HttpStatus.CONFLICT, exception.getCode(), exception.getMessage());
   }
 
   /** A version conflict on an entity (ARCHITECTURE §4.8). The message names entities and IDs. */

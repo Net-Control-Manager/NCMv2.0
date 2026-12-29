@@ -7,11 +7,16 @@ import static com.ncm.TestLicenseFile.LICENSES;
 import static com.ncm.TestLicenseFile.holderRow;
 import static com.ncm.TestLicenseFile.licenseRow;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import com.ncm.FccStandIn;
 import com.ncm.IntegrationTest;
 import com.ncm.TestLicenseFile;
 import com.ncm.TestLicenses;
+import com.ncm.app.service.email.AdminNoticeService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @ExtendWith(OutputCaptureExtension.class)
 class LicenseImporterIntegrationTest extends IntegrationTest {
@@ -39,6 +45,8 @@ class LicenseImporterIntegrationTest extends IntegrationTest {
   private final LicenseImporter licenseImporter;
   private final TestLicenses testLicenses;
   private final JdbcTemplate jdbcTemplate;
+
+  @MockitoBean private AdminNoticeService adminNoticeService;
 
   @Autowired
   LicenseImporterIntegrationTest(
@@ -110,6 +118,8 @@ class LicenseImporterIntegrationTest extends IntegrationTest {
 
     assertThat(gmrs()).isEqualTo(2);
     assertThat(gmrsBackup()).isEqualTo(1);
+    verify(adminNoticeService, never())
+        .sendToAdmins(any(), argThat(values -> "GMRS".equals(values.get("licenseType"))));
     assertThat(log)
         .contains("GMRS license import skipped: no newer file than 2027-01-03T17:05:54Z");
   }
@@ -304,6 +314,11 @@ class LicenseImporterIntegrationTest extends IntegrationTest {
         .contains("GMRS license import failed: ")
         .contains("DuplicateKeyException")
         .doesNotContain("WRAB001");
+    verify(adminNoticeService)
+        .sendToAdmins(
+            "fcc-license-import-failed",
+            Map.of(
+                "licenseType", "GMRS", "reason", "Unexpected error. NCM's log has the details."));
   }
 
   @Test

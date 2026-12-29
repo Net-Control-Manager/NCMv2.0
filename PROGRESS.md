@@ -977,3 +977,16 @@
 - Not tested with a file: "the saved rows don't match the rows read" (AC5). It needs a database that loses rows, so a unit test with a mocked repository covers it.
 - Owner decisions recorded (2026-12-28): address lookups only in the US and its territories (spec A2.4 §5), the review tasks T16 and T17, and the rules for unattended work and dependencies (TASKS.md).
 - Reused: `ExceptionSummary`, `applicationTaskExecutor`, the pattern of `EmailRefusedException` and `BackgroundEmailService`.
+
+## 2026-12-29 00:13 — T4 (sprint A2.3 + A2.4)
+- Result: done (A2.3 AC3, AC11 to AC13, AC15). `./mvnw verify` green: 763 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: `FccLicenseTask` (weekly and at startup), `POST /api/v1/admin/fcc-license-imports`, the email to Admins (`AdminNoticeService`, V19), and the setting `NCM_FCC_IMPORT_WHEN_EMPTY`. The API client is regenerated. `ConflictException` can now have its own code.
+- Real import on the local stack, from the FCC: 821,858 amateur licenses (41 seconds) and 492,586 GMRS licenses (15 seconds, 4 marked damaged). Both numbers match the Active rows of the file. In a separate stack with the same code, the backend stayed healthy and answered within 0.25 seconds during the import. It used at most 824 MB, the FCC file in `/tmp` included, and Postgres 711 MB at the last measurement.
+- Second import: both files were skipped as the same. Shown in that separate stack, by emptying one table by hand and restarting the backend. It has been removed.
+- Bug found by the real import: the FCC answers 403 to Java clients that ask for a compressed answer, which Spring does by default. No test with a stand-in could show that. `RestClients` no longer asks for one, which also applies to SMTP2Go.
+- ⚠️ Owner:
+  - Because of that bug, the development stack sent two real emails to its Admin on 2026-12-29 at 00:02 ("The import of Amateur licenses failed", and the same for GMRS). You can ignore them. This shouldn't have happened: the first real import should have run in a stack without real emails.
+  - The text of the email is mine. Please look at it.
+  - If the FCC refuses NCM again after a change on its side, the Admins get the email and the old data stays.
+- Not checked: a weekly run at its real time (only the schedule, by test), the endpoint on the real stack (only in integration tests), production.
+- Reused: `AdminActionService`, `EmailService`, `ExceptionSummary`, `TestLogin`, `TestAdmins`, `TestAdminActions`, the query for Admins with a completed setup.

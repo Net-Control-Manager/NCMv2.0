@@ -17,5 +17,7 @@ public enum AdminActionKind {
   USER_SUSPENDED,
   USER_UNSUSPENDED,
   USER_RESTORED,
-  STATION_TOKEN_REVOKED
+  STATION_TOKEN_REVOKED,
+  /** Changes no account or token, so the subject is the Admin who did it. */
+  FCC_LICENSE_IMPORT_STARTED
 }

@@ -1,0 +1,47 @@
+package com.ncm.app.service.email;
+
+import com.ncm.app.dao.account.AdminAccountRepository;
+import com.ncm.app.dto.email.EmailDetails;
+import com.ncm.app.exception.ExceptionSummary;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Tells all Admins about something that needs their attention (spec A2.3 AC15). */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AdminNoticeService {
+
+  private final AdminAccountRepository adminAccountRepository;
+  private final EmailService emailService;
+
+  /**
+   * One email for each Admin, so nobody sees another's address. A failed email is only logged.
+   * Someone who was invited but hasn't completed the setup gets none: the address may be wrong.
+   * Like every email, it is refused inside a transaction (decision 0003).
+   */
+  @Transactional(propagation = Propagation.NEVER)
+  public void sendToAdmins(String templateKey, Map<String, ?> values) {
+    adminAccountRepository
+        .findActiveEmailsWithCompletedSetup()
+        .forEach(email -> sendOrLogFailure(email, templateKey, values));
+  }
+
+  /** Without the exception's message, which can hold an email address. */
+  private void sendOrLogFailure(String email, String templateKey, Map<String, ?> values) {
+    EmailDetails details = new EmailDetails(List.of(email), null, null, null, null, null);
+    try {
+      emailService.sendEmailTemplate(details, templateKey, values);
+    } catch (RuntimeException exception) {
+      log.error(
+          "The email {} to an Admin failed: {}",
+          templateKey,
+          ExceptionSummary.withoutMessages(exception));
+    }
+  }
+}

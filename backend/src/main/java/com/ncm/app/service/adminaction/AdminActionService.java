@@ -35,8 +35,9 @@ public class AdminActionService {
   }
 
   /**
-   * Records what Admins do to their own account, also with an emailed link. Then nobody has to be
-   * logged in, and whoever is logged in in that browser has nothing to do with it.
+   * Records what Admins do to their own account, or to nobody's. For their own account, also with
+   * an emailed link. Then nobody has to be logged in, and whoever is logged in in that browser has
+   * nothing to do with it.
    */
   public void recordOwnAction(AdminActionKind kind, AccountName admin) {
     add(kind, admin.id(), admin.id());

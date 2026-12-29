@@ -15,6 +15,15 @@ import org.springframework.data.repository.query.Param;
  */
 public interface AdminAccountRepository extends JpaRepository<AdminAccount, UUID> {
 
+  /** Completing the setup is what turns on TOTP. */
+  String ACTIVE_WITH_COMPLETED_SETUP =
+      """
+      FROM admin_account admin
+      WHERE NOT admin.is_deleted AND EXISTS (
+        SELECT 1 FROM totp_secret totp
+        WHERE totp.account_name = 'admin:' || admin.id AND totp.is_active)
+      """;
+
   @Query("SELECT admin FROM AdminAccount admin WHERE admin.email = :email AND NOT admin.isDeleted")
   Optional<AdminAccount> findActiveByEmail(@Param("email") String email);
 
@@ -28,22 +37,22 @@ public interface AdminAccountRepository extends JpaRepository<AdminAccount, UUID
   boolean isDeleted(@Param("id") UUID id);
 
   /**
-   * The Admins who can log in and manage others: not removed, and with a completed setup, which is
-   * what turns on TOTP. Locks them until the transaction ends. A second request waits here, and
-   * then no longer gets an Admin whom the first one removed.
+   * The Admins who can log in and manage others: not removed, and with a completed setup. Locks
+   * them until the transaction ends. A second request waits here, and then no longer gets an Admin
+   * whom the first one removed.
    */
   @Query(
       value =
-          """
-          SELECT admin.id FROM admin_account admin
-          WHERE NOT admin.is_deleted AND EXISTS (
-            SELECT 1 FROM totp_secret totp
-            WHERE totp.account_name = 'admin:' || admin.id AND totp.is_active)
-          ORDER BY admin.id
-          FOR UPDATE OF admin
-          """,
+          "SELECT admin.id "
+              + ACTIVE_WITH_COMPLETED_SETUP
+              + "ORDER BY admin.id FOR UPDATE OF admin",
       nativeQuery = true)
   List<UUID> lockActiveWithCompletedSetup();
+
+  @Query(
+      value = "SELECT admin.email " + ACTIVE_WITH_COMPLETED_SETUP + "ORDER BY admin.email",
+      nativeQuery = true)
+  List<String> findActiveEmailsWithCompletedSetup();
 
   /**
    * Saves a new account, or does nothing if an Admin has its address. One statement, so two

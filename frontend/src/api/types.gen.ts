@@ -485,6 +485,20 @@ export type SearchStationTokensResponses = {
 
 export type SearchStationTokensResponse = SearchStationTokensResponses[keyof SearchStationTokensResponses];
 
+export type StartLicenseImportData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/fcc-license-imports';
+};
+
+export type StartLicenseImportResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
 export type RequestAdminEmailChangeData = {
     body: ChangeEmailRequest;
     path: {

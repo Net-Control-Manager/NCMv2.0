@@ -9,6 +9,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,23 @@ class RestClientsTest {
 
     assertThat(client().get().uri("/file").retrieve().toBodilessEntity().getStatusCode())
         .isEqualTo(HttpStatus.FOUND);
+  }
+
+  /** The FCC's server refuses Java clients that ask for one (HTTP 403, seen on 2026-12-29). */
+  @Test
+  void A23_AC3_noCompressedAnswerIsAskedFor() {
+    AtomicReference<String> acceptedEncoding = new AtomicReference<>("no request came");
+    server.createContext(
+        "/",
+        exchange -> {
+          acceptedEncoding.set(exchange.getRequestHeaders().getFirst("Accept-Encoding"));
+          exchange.sendResponseHeaders(204, -1);
+          exchange.close();
+        });
+
+    client().get().uri("/file").retrieve().toBodilessEntity();
+
+    assertThat(acceptedEncoding).hasNullValue();
   }
 
   /** Otherwise a download that stops halfway would keep the import running forever. */

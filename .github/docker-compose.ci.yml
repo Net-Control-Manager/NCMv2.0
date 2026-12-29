@@ -1,8 +1,12 @@
 # CI only, on top of docker-compose.yml. Some GitHub runners have their own proxy listening on
 # 127.0.0.2:443, and Linux then refuses to publish 443 on all addresses. The browser tests only
-# need 127.0.0.1.
+# need 127.0.0.1. The backend also doesn't download the FCC's licenses.
 
 services:
+  backend:
+    environment:
+      NCM_FCC_IMPORT_WHEN_EMPTY: "false"
+
   nginx:
     ports: !override
       - "127.0.0.1:80:8080"

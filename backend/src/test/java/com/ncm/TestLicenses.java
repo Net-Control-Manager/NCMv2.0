@@ -40,6 +40,14 @@ public class TestLicenses {
     TABLES.forEach(table -> jdbcTemplate.update("DELETE FROM " + table));
   }
 
+  public void deleteAmateur() {
+    jdbcTemplate.update("DELETE FROM amateur_license");
+  }
+
+  public List<String> gmrsCallsigns() {
+    return jdbcTemplate.queryForList("SELECT callsign FROM gmrs_license", String.class);
+  }
+
   public long countGmrs() {
     return jdbcTemplate.queryForObject("SELECT count(*) FROM gmrs_license", Long.class);
   }

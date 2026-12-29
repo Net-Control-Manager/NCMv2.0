@@ -45,6 +45,13 @@ public class LicenseRepository {
 
   private final JdbcClient jdbcClient;
 
+  public boolean hasLicenses(LicenseType type) {
+    return jdbcClient
+        .sql("SELECT EXISTS (SELECT 1 FROM " + table(type) + ")")
+        .query(Boolean.class)
+        .single();
+  }
+
   public long countLicenses(LicenseType type) {
     return count("SELECT count(*) FROM " + table(type));
   }
