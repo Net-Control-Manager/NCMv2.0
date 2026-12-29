@@ -31,7 +31,7 @@ export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
     title: 'NCM Configuration',
     entries: [
       { label: 'Email Templates' },
-      { label: 'Admin Users' },
+      { label: 'Admin Users', path: '/admin/config/users' },
       { label: 'External Service Keys', path: '/admin/config/keys' },
     ],
   },

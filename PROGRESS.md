@@ -1212,3 +1212,14 @@
 - Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
 - ⚠️ Owner: there is no design for the portal and no image of the logo, so the look is mine and the logo is the text "NCM Admin".
 - Reused: `Dialog`, `Button`, `ButtonLink`, `Form`, `TextField`, `ThemeToggle`, `LogOutButton`, `ProtectedRoute`.
+
+## 2026-12-29 16:55 — T11 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC2). `./mvnw verify` green: 1255 backend tests (3 of them skipped), 232 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed.
+- What changed: the shared table `ListTable`, with sorting, search, filters and paging by the API, and editing in the row. Decision 0004. Its first user is the new Admin Users page, which finds Admins and edits their name and phone number.
+- New dependency (approved): `@tanstack/react-table` 9.3.1, published 2026-10-12, with 4 small packages behind it. No install scripts, no advisories, signatures and origin confirmed by npm. The newest version was 4 days old, so not that one.
+- Looked at in screenshots, with made-up answers of the API: the page with a row being edited, in Day and Night mode at computer and phone width.
+- Existing tests: `GET /admin/admins` became a search with pages (AC2), so the tests that read the list use that. One test of guests at a protected address uses the keys instead.
+- One earlier `e2e:setup` run failed, because my new step left the test on the wrong page.
+- Left for T12: inviting, changing the address, removing. Left for T13: refreshing by itself.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- Reused: `Form`, `TextField`, `useSchemaForm`, `useSensitiveAction`, `SortRules`, the search pattern of `UserController`.

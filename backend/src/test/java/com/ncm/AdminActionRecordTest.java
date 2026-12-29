@@ -44,6 +44,7 @@ class AdminActionRecordTest {
           "StationController.signInTemporaryStation",
           "StationController.signOutStation",
           // Searches: they are POST only to keep the search text out of nginx's log.
+          "AdminController.searchAdmins",
           "StationTokenController.searchStationTokens",
           "UserController.searchUsers");
 

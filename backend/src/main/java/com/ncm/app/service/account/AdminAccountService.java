@@ -6,6 +6,7 @@ import com.ncm.app.dao.account.AccountEmailRepository;
 import com.ncm.app.dao.account.AdminAccountRepository;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.AdminResponse;
+import com.ncm.app.dto.account.AdminSearchRequest;
 import com.ncm.app.dto.account.ChangeAdminRequest;
 import com.ncm.app.dto.account.CompleteAdminSetupRequest;
 import com.ncm.app.dto.account.UsedLink;
@@ -22,6 +23,8 @@ import com.ncm.app.util.PhoneNumbers;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,8 +75,10 @@ public class AdminAccountService {
   }
 
   @Transactional(readOnly = true)
-  public List<AdminResponse> listAdmins() {
-    return adminAccountRepository.findActiveSortedByEmail().stream().map(this::toResponse).toList();
+  public Page<AdminResponse> searchAdmins(AdminSearchRequest request, Pageable pageable) {
+    return adminAccountRepository
+        .searchActive(request.text().strip(), request.isSetupComplete(), pageable)
+        .map(this::toResponse);
   }
 
   /**

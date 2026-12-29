@@ -146,6 +146,16 @@ export type ChangeEmailRequest = {
     newEmail: string;
 };
 
+export type AdminSearchRequest = {
+    text: string;
+    isSetupComplete?: boolean;
+};
+
+export type PagedModelAdminResponse = {
+    content: Array<AdminResponse>;
+    page: PageMetadata;
+};
+
 export type InviteAdminRequest = {
     email: string;
 };
@@ -662,6 +672,35 @@ export type RequestAdminEmailChangeResponses = {
     202: unknown;
 };
 
+export type SearchAdminsData = {
+    body: AdminSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/admins/search';
+};
+
+export type SearchAdminsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelAdminResponse;
+};
+
+export type SearchAdminsResponse = SearchAdminsResponses[keyof SearchAdminsResponses];
+
 export type InviteAdminData = {
     body: InviteAdminRequest;
     path?: never;
@@ -945,22 +984,6 @@ export type ListKeyStatusesResponses = {
 };
 
 export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
-
-export type ListAdminsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/admin/admins';
-};
-
-export type ListAdminsResponses = {
-    /**
-     * OK
-     */
-    200: Array<AdminResponse>;
-};
-
-export type ListAdminsResponse = ListAdminsResponses[keyof ListAdminsResponses];
 
 export type DeleteAccountData = {
     body?: never;

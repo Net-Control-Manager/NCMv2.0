@@ -1,18 +1,20 @@
 package com.ncm.app.controller;
 
 import com.ncm.app.dto.account.AdminResponse;
+import com.ncm.app.dto.account.AdminSearchRequest;
 import com.ncm.app.dto.account.ChangeAdminRequest;
 import com.ncm.app.dto.account.ChangeEmailRequest;
 import com.ncm.app.dto.account.ConfirmEmailChangeRequest;
 import com.ncm.app.dto.account.InviteAdminRequest;
 import com.ncm.app.service.account.AdminManagementService;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -28,9 +30,11 @@ class AdminController {
 
   private final AdminManagementService adminManagementService;
 
-  @GetMapping
-  List<AdminResponse> listAdmins() {
-    return adminManagementService.listAdmins();
+  /** A POST, because nginx logs the address of every request, and a search holds an email. */
+  @PostMapping("/search")
+  PagedModel<AdminResponse> searchAdmins(
+      @Valid @RequestBody AdminSearchRequest request, @ParameterObject Pageable pageable) {
+    return new PagedModel<>(adminManagementService.searchAdmins(request, pageable));
   }
 
   @PostMapping("/invitations")

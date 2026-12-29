@@ -113,6 +113,13 @@ export const routes: RouteObject[] = [
           // Until the dashboard exists.
           { path: '/admin', element: <Navigate to="/admin/config/keys" replace /> },
           {
+            path: '/admin/config/users',
+            lazy: async () => ({
+              Component: (await import('../features/admin-users/components/AdminUsersPage'))
+                .AdminUsersPage,
+            }),
+          },
+          {
             path: '/admin/config/keys',
             lazy: async () => ({
               Component: (

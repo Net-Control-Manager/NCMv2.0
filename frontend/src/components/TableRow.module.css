@@ -1,0 +1,13 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@container (width < 54rem) {
+  .row {
+    display: block;
+    padding: var(--space-2) 0;
+    border-top: var(--size-border) solid var(--color-field-border);
+  }
+}

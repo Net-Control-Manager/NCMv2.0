@@ -18,7 +18,6 @@ const COMING_LATER = [
   'Emails',
   'Errors',
   'Email Templates',
-  'Admin Users',
 ];
 
 beforeEach(() => {
@@ -53,7 +52,7 @@ test('AC1_pagesThatDoNotExistYetAreShownButCannotBeOpened', async () => {
   for (const label of COMING_LATER) {
     expect(menu.getByText(label)).toHaveTextContent(`${label} coming later`);
   }
-  expect(menu.getAllByRole('link')).toHaveLength(1);
+  expect(menu.getAllByRole('link')).toHaveLength(2);
 });
 
 test('AC1_theMenuShowsWhichPageIsOpen', async () => {

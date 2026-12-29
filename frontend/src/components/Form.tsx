@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { type FieldValues, FormProvider, type UseFormReturn } from 'react-hook-form';
-import { showProblem } from '../lib/showProblem';
+import { submitForm } from '../lib/submitForm';
 import { Button } from './Button';
 import { ErrorMessage } from './ErrorMessage';
 import styles from './Form.module.css';
@@ -23,11 +23,7 @@ export function Form<Values extends FieldValues>({
   children,
 }: FormProps<Values>) {
   const { errors, isSubmitting } = form.formState;
-  const submit = form.handleSubmit(async (values) => {
-    await onSubmit(values).catch((error: unknown) => {
-      showProblem(form, error);
-    });
-  });
+  const submit = submitForm(form, onSubmit);
 
   return (
     <FormProvider {...form}>

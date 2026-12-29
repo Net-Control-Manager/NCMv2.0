@@ -18,6 +18,7 @@ interface TextFieldProps extends Omit<ComponentProps<'input'>, 'className' | 'id
   hint?: string;
   /** Only for a field that a heading beside it explains. Screen readers still read the label. */
   isLabelHidden?: boolean;
+  isCentered?: boolean;
   /** Shows what is typed in capitals, but keeps it as it is. */
   isInCapitals?: boolean;
   /**
@@ -32,6 +33,7 @@ export function TextField({
   label,
   hint,
   isLabelHidden,
+  isCentered,
   isInCapitals,
   isMasked,
   ...inputProps
@@ -65,7 +67,7 @@ export function TextField({
           styles.input,
           isMasked && styles.masked,
           isInCapitals && styles.capitals,
-          isLabelHidden && styles.centered,
+          isCentered && styles.centered,
         ]
           .filter(Boolean)
           .join(' ')}

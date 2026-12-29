@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import type { AdminResponse, PagedModelUserResponse } from '../../src/api';
+import type { PagedModelAdminResponse, PagedModelUserResponse } from '../../src/api';
 import { expectToFitAPhone } from '../fitsAPhone';
 import { FIRST_ADMIN } from './firstAdmin';
 import { rememberCookies, rememberPrivate } from './privateValues';
@@ -145,6 +145,31 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     if (normalSize) await page.setViewportSize(normalSize);
   });
 
+  await test.step('A2.7 AC2: the Admins are found, and edited in the row with the keyboard', async () => {
+    await page.getByRole('link', { name: 'Admin Users' }).click();
+    const row = page.getByRole('row').filter({ hasText: FIRST_ADMIN.email });
+    await expect(row).toBeVisible();
+
+    await page.getByRole('searchbox', { name: 'Email address or name' }).fill('nobody');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toHaveText('Nothing found.');
+    await page.getByRole('searchbox', { name: 'Email address or name' }).fill(FIRST_ADMIN.email);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toHaveText('1 entry');
+    await expect(page).toHaveURL('/admin/config/users');
+
+    const edit = page.getByRole('button', { name: `Edit ${FIRST_ADMIN.email}` });
+    await edit.press('Enter');
+    await expect(page.getByRole('textbox', { name: 'First name' })).toBeFocused();
+    await page.keyboard.type('Edited');
+    await expectToFitAPhone(page);
+    await page.getByRole('textbox', { name: 'First name' }).press('Enter');
+    await expect(page.getByRole('cell', { name: 'Edited' })).toBeVisible();
+    await expect(edit).toBeFocused();
+    await expectToFitAPhone(page);
+    await page.getByRole('link', { name: 'External Service Keys' }).click();
+  });
+
   await test.step('A2.2 AC6: an invited Admin sets up their account and is removed', async () => {
     const inbox = newInbox();
     const password = newPassword();
@@ -164,8 +189,9 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await invited.getByRole('button', { name: 'I saved these codes' }).click();
     await expect(invited).toHaveURL(KEYS_PAGE);
 
-    const admins = (await (await callApi(page, 'GET', 'admins')).json()) as AdminResponse[];
-    const id = admins.find(({ email }) => email === inbox.address)?.id ?? '';
+    const search = await callApi(page, 'POST', 'admins/search', { text: inbox.address });
+    const { content: admins } = (await search.json()) as PagedModelAdminResponse;
+    const id = admins[0]?.id ?? '';
     const newAddress = newInbox();
     const change = { newEmail: newAddress.address };
     expect((await callApi(page, 'POST', `admins/${id}/email-change`, change)).status()).toBe(202);

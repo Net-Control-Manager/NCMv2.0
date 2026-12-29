@@ -5,14 +5,18 @@ import com.ncm.app.config.security.AccountName;
 import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.AdminResponse;
+import com.ncm.app.dto.account.AdminSearchRequest;
 import com.ncm.app.dto.account.ChangeAdminRequest;
 import com.ncm.app.dto.account.ChangeEmailRequest;
 import com.ncm.app.dto.account.ConfirmEmailChangeRequest;
 import com.ncm.app.dto.account.InviteAdminRequest;
+import com.ncm.app.service.SortRules;
 import com.ncm.app.util.EmailAddresses;
-import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -21,13 +25,18 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AdminManagementService {
 
+  /** Not every column: the order of the password hashes, for example, is nobody's business. */
+  private static final Map<String, String> SORT_COLUMNS =
+      Map.of("email", "email", "firstName", "first_name", "lastName", "last_name");
+
   private final AdminAccountService adminAccountService;
   private final AccountEmailService accountEmailService;
   private final AccountSessions accountSessions;
 
   @PreAuthorize("@accessRules.admin()")
-  public List<AdminResponse> listAdmins() {
-    return adminAccountService.listAdmins();
+  public Page<AdminResponse> searchAdmins(AdminSearchRequest request, Pageable pageable) {
+    return adminAccountService.searchAdmins(
+        request, SortRules.sortedPageOfColumns(pageable, SORT_COLUMNS, "id"));
   }
 
   /** Can be repeated until the invited Admin has completed the setup: only the last link works. */

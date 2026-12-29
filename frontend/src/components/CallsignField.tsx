@@ -13,6 +13,7 @@ export function CallsignField({ label, isLabelHidden }: CallsignFieldProps) {
       name="callsign"
       label={label}
       isLabelHidden={isLabelHidden}
+      isCentered={isLabelHidden}
       placeholder={isLabelHidden ? 'CALLSIGN' : undefined}
       isInCapitals
       autoComplete="off"

@@ -154,7 +154,7 @@ class StationTokenServiceIntegrationTest extends IntegrationTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/api/v1/account", "/api/v1/admin/admins"})
+  @ValueSource(strings = {"/api/v1/account", "/api/v1/admin/external-service-keys"})
   void AC22_aStationOpensNothingThatNeedsAnAccount(String path) throws Exception {
     mockMvc
         .perform(get(path).cookie(testStations.signIn(callsign)))
