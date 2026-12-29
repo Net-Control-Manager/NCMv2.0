@@ -8,6 +8,7 @@ import {
   deleteAccount,
   enterSecondFactor,
   getAccount,
+  getStations,
   logIn,
   requestEmailChange,
   startEmailCodes,
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   visitorIs('USER');
   vi.mocked(getAccount).mockResolvedValue(answer(ACCOUNT));
+  vi.mocked(getStations).mockResolvedValue(answer([]));
   vi.mocked(logIn).mockResolvedValue(OK);
   vi.mocked(enterSecondFactor).mockResolvedValue(OK);
   vi.mocked(changePassword).mockResolvedValue(OK);
@@ -247,6 +249,7 @@ test('AC16_deletingSaysWhatHappensAndEndsOnAPageThatSaysItAgain', async () => {
   const router = await openPage();
   press('Delete account');
   const dialog = await screen.findByRole('dialog', { name: 'Delete your account?' });
+  expect(dialog).toHaveTextContent('Your Stations are released');
   expect(dialog).toHaveTextContent('NCM keeps your account');
   expect(dialog).toHaveTextContent('only an Admin can restore');
   expect(dialog).toHaveTextContent(`${EMAIL} can't be used to sign up again`);

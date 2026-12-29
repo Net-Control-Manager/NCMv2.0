@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import { ButtonRow } from '../../../components/ButtonRow';
-import { ProblemMessage } from '../../../components/ProblemMessage';
-import styles from './TwoFactorMethod.module.css';
+import { PanelItem } from './PanelItem';
 
 interface TwoFactorMethodProps {
   name: string;
@@ -13,21 +11,6 @@ interface TwoFactorMethodProps {
   children: ReactNode;
 }
 
-export function TwoFactorMethod({
-  name,
-  isOn,
-  explanation,
-  error,
-  children,
-}: TwoFactorMethodProps) {
-  return (
-    <div className={styles.method}>
-      <h3 className={styles.name}>
-        {name}: {isOn ? 'on' : 'off'}
-      </h3>
-      <p className={styles.explanation}>{explanation}</p>
-      {!!error && <ProblemMessage error={error} />}
-      <ButtonRow>{children}</ButtonRow>
-    </div>
-  );
+export function TwoFactorMethod({ name, isOn, ...itemProps }: TwoFactorMethodProps) {
+  return <PanelItem title={`${name}: ${isOn ? 'on' : 'off'}`} {...itemProps} />;
 }

@@ -1,4 +1,4 @@
-.method {
+.item {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) 0;
@@ -6,11 +6,11 @@
   text-align: center;
 }
 
-.method:last-child {
+.item:last-child {
   padding-bottom: 0;
 }
 
-.name {
+.title {
   margin: 0;
   font-size: var(--font-size-base);
 }

@@ -20,7 +20,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T4.** Sign-in endpoints and limits *(AC14 to AC16)*
 - [x] **T5.** Claim, release, switch: backend *(AC1 to AC8, AC10)*
 - [x] **T6.** Sign-in popup, header, sign-out *(AC13, AC17)*
-- [ ] **T7.** Stations on the account page *(AC1, AC5, AC7, AC8, AC10)*
+- [x] **T7.** Stations on the account page *(AC1, AC5, AC7, AC8, AC10)*
 
 **Step 3: Station management (A2.6)**
 - [ ] **T8.** Replaced Stations *(AC1 to AC4)*
@@ -94,6 +94,7 @@ Approved with the plan (owner, 2026-12-29).
 4. Push, and check that CI is green.
 5. Check this computer. Java itself crashed five times in builds (once on 2026-12-28, four times on 2026-12-29 from 02:11 to 02:25), each time at a different place inside its own compiler, not in NCM's code. Repeating the command worked in the end. The cause isn't known: run the Windows Memory Diagnostic, and update the JDK. The reports `hs_err_pid*.log` are in the repository folder and ignored by Git. It crashed several more times during T1 to T4 on 2026-12-29, twice inside its garbage collector and also with `TieredStopAtLevel=1`. That makes a fault of the memory or processor more likely than one of Java.
 6. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
+7. May the email about a deleted account mention the Stations? It says "Its data is kept", but since T5 deleting the account also releases its Stations and erases their contact details and credentials (A2.5 AC7), and restoring the account doesn't bring them back. Recommended: yes, one more sentence in the template `account-deleted-notice`. The page that asks for the confirmation already says it.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

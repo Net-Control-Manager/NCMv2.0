@@ -1173,3 +1173,14 @@
 - New browser tests: a licensed and a non-ham sign-in, only in the empty stack. Its log check now also looks for both callsigns.
 - Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
 - Reused: `Dialog`, `Form`, `TextField`, `ButtonLink`, `useForgetLogin`. They got small options: a wide dialog, a form with its button beside the field, a field with a hidden label.
+
+## 2026-12-29 15:50 — T7 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC1, AC5, AC7, AC8, AC10 on the page). `./mvnw verify` green: 1223 backend tests (3 of them skipped), 208 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed.
+- What changed: the panel "Your Stations" on the account page, to claim, switch and release. The texts about deleting an account now mention the Stations.
+- New browser test in the empty stack: a wrong and a right claim, the end of a callsign sign-in in another browser, switching, and releasing. Its log check now also looks for the callsigns and PO boxes used there.
+- Looked at in screenshots: the panel in Day and Night mode at computer width and in Night mode at phone width, the address dialog in Day mode at phone width, and the release dialog in Night mode at computer width. The API's answers were made up for that, because nothing may be claimed on the development stack.
+- Existing test: the one for the deletion dialog now also expects the text about the Stations.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: TASKS.md, "Needs owner" 7 is new: the text of the email about a deleted account.
+- Not checked: a claim with a real FCC license, on any stack.
+- Reused: `CallsignField`, `Dialog`, `SensitiveActionDialog`. The layout of a 2FA method is now the shared `PanelItem`.

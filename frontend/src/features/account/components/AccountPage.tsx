@@ -7,6 +7,7 @@ import { DeleteAccountPanel } from './DeleteAccountPanel';
 import { EmailPanel } from './EmailPanel';
 import { ChangePasswordPanel } from './ChangePasswordPanel';
 import { PhoneNumberPanel } from './PhoneNumberPanel';
+import { StationsPanel } from './StationsPanel';
 import { TwoFactorPanel } from './TwoFactorPanel';
 
 export function AccountPage() {
@@ -16,6 +17,7 @@ export function AccountPage() {
     <Page title="Your account">
       {account && (
         <>
+          <StationsPanel />
           <EmailPanel email={account.email} />
           <PhoneNumberPanel phoneNumber={account.phoneNumber ?? ''} />
           <ChangePasswordPanel />
