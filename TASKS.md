@@ -11,7 +11,7 @@ Nothing from this sprint is deployed until both features are done.
 
 **Step 1: FCC licenses (A2.3)**
 - [x] **T1. Callsign validator** and the build rule. *(AC1, AC2)*
-- [ ] **T2. License tables and file reading.** *(AC5, AC7, AC8)* First check the field positions against the FCC's PDF.
+- [x] **T2. License tables and file reading.** *(AC5, AC7, AC8)* First check the field positions against the FCC's PDF.
 - [ ] **T3. Import with backup.** *(AC4 to AC6, AC9, AC10, AC14)*
 - [ ] **T4. Weekly task, startup import, Admin endpoint.** *(AC3, AC11 to AC13)* Includes the email to Admins about a failed import *(AC15)*. Then one real import on the local stack.
 

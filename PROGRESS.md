@@ -961,3 +961,10 @@
 - The validator expects a callsign as `Callsigns.normalize` writes it: small letters and spaces are invalid (AC1).
 - Also corrected: the time of the T0 entry above.
 - Reused: the pattern of the other rules in `ArchitectureTest`.
+
+## 2026-12-28 23:50 — T2 (sprint A2.3 + A2.4)
+- Result: done (A2.3 AC5, AC7, AC8: the file and its rows; the import itself is T3). `./mvnw verify` green: 720 backend tests + 1 skipped (`RealEmailTest`), 181 frontend tests.
+- What changed: V18 (license tables, backups, staging tables, date of the last file); `LicenseFile` checks the zip, its checksums and the line counts; `LicenseRows` reads the fields; `LicenseStagingRepository` saves them with `COPY`. The PostgreSQL driver is now a compile dependency (approved).
+- Field positions: the FCC's site refused the PDF again (HTTP 403), so I checked the positions against every row of the real 27 Dec files. Status, dates, callsigns, operator class, FRN, ZIP, state and PO box fit their fields in all but the known odd rows, first and last names agree with the entity name in all but 3 of 1.3 million, and every EN row has the callsign of its HD row. What isn't proved: that nothing in the 2026 PDF gives a field another meaning.
+- Found in the real files: today 4 active GMRS licenses have a holder row with an extra `|`, not 7. Four more have extra fields only in the license row, after the fields NCM uses. A few streets contain tabs. Every active amateur license has amateur details.
+- Reused: `CallsignValidator`, `IntegrationTest`, the pattern of `EmailRefusedException`.
