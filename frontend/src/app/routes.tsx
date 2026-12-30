@@ -1,12 +1,11 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { LoadingPage } from '../components/LoadingPage';
 import { SystemInfoPage } from '../features/system/components/SystemInfoPage';
-import { AdminLayout } from './AdminLayout';
 import { AppLayout } from './AppLayout';
 import { PageError } from './PageError';
 import { ProtectedRoute } from './ProtectedRoute';
 
-/** Every page but the home page is loaded when it is first opened, so NCM starts faster. */
+/** Every page but the home page, and the admin portal's layout, is loaded when it is first opened, so NCM starts faster. */
 export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
@@ -108,7 +107,9 @@ export const routes: RouteObject[] = [
     errorElement: <PageError />,
     children: [
       {
-        element: <AdminLayout />,
+        lazy: async () => ({
+          Component: (await import('./AdminLayout')).AdminLayout,
+        }),
         children: [
           // Until the dashboard exists.
           { path: '/admin', element: <Navigate to="/admin/config/keys" replace /> },

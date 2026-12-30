@@ -1278,3 +1278,9 @@
 - Noticed, not changed: since T14 the script that every visitor of the public site loads is 26 kB larger (207 kB compressed, was 180). `AdminLayout` isn't loaded on demand like the pages, so the bell's popup is in it. Loading `AdminLayout` on demand in `routes.tsx` should solve it.
 - Left for T17: the Emails page, the last of the four log pages.
 - Reused: `ListTable`, `TableSearch`, `LIVE_REFRESH`, `SortRules`, the two existing records of actions.
+
+## 2026-12-29 18:17 — Fix after T15 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1303 backend tests (3 of them skipped), 256 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed. The verify run also covers the browser test that T15 changed last.
+- What changed: the admin portal's layout is loaded on demand. The script that every visitor of the public site loads is 181 kB compressed again (was 207).
+- Development stack: rebuilt, volumes kept.
+- Reused: the way `routes.tsx` loads its pages.
