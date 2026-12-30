@@ -12,6 +12,7 @@ import { useStations } from '../hooks/useStations';
 import { STATION_COLUMNS } from '../stationColumns';
 import { StationDialog } from './StationDialog';
 import { StationFilters } from './StationFilters';
+import { StationLocationDialog } from './StationLocationDialog';
 import { StationRowActions } from './StationRowActions';
 
 const ALL_STATIONS: StationSearchRequest = { text: '' };
@@ -22,6 +23,7 @@ export function StationsPage() {
   const { editNames, rowEditor, recentLoginDialog } = useStationNamesEditor();
   // Not in the row: a Station may leave the list with the change.
   const [managedStation, setManagedStation] = useState<ListedStationResponse>();
+  const [locatedStation, setLocatedStation] = useState<ListedStationResponse>();
   const [message, setMessage] = useState('');
 
   return (
@@ -53,6 +55,9 @@ export function StationsPage() {
             onEdit={() => {
               editNames(station);
             }}
+            onShowLocation={() => {
+              setLocatedStation(station);
+            }}
             onManage={() => {
               setMessage('');
               setManagedStation(station);
@@ -66,6 +71,14 @@ export function StationsPage() {
           onDone={setMessage}
           onClose={() => {
             setManagedStation(undefined);
+          }}
+        />
+      )}
+      {locatedStation && (
+        <StationLocationDialog
+          station={locatedStation}
+          onClose={() => {
+            setLocatedStation(undefined);
           }}
         />
       )}

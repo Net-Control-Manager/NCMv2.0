@@ -4,6 +4,7 @@
 }
 
 .unsorted {
+  white-space: nowrap;
   padding: var(--space-2) var(--space-3);
 }
 

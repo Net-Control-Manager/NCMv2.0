@@ -5,6 +5,7 @@ import com.ncm.app.dto.station.CurrentStation;
 import com.ncm.app.dto.station.ListedStationResponse;
 import com.ncm.app.dto.station.StationDetailsResponse;
 import com.ncm.app.dto.station.StationKind;
+import com.ncm.app.dto.station.StationLocationResponse;
 import com.ncm.app.dto.station.StationResponse;
 import com.ncm.app.dto.station.StationSearchRequest;
 import com.ncm.app.model.license.LicenseType;
@@ -33,6 +34,11 @@ interface StationMapper {
   @Mapping(target = "licenseFirstName", source = "firstName")
   @Mapping(target = "licenseLastName", source = "lastName")
   StationDetailsResponse toDetails(Station station);
+
+  @Mapping(target = "latitude", source = "station.latLong.y")
+  @Mapping(target = "longitude", source = "station.latLong.x")
+  @Mapping(target = "isLocationTyped", source = "station.locationTyped")
+  StationLocationResponse toLocation(Station station, String mapTileUrl);
 
   ListedStationResponse toListedStation(ListedStation station);
 

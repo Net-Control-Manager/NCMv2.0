@@ -1,10 +1,12 @@
 package com.ncm.app.service.station;
 
+import com.ncm.app.config.MapSettings;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.location.GeocodingFailureReason;
 import com.ncm.app.dto.location.GeocodingResult;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.station.ResetStationLocationRequest;
+import com.ncm.app.dto.station.StationLocationResponse;
 import com.ncm.app.dto.station.TypeStationLocationRequest;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ExternalServiceException;
@@ -20,8 +22,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Lets Admins correct where a Station is (spec A2.7 AC15, AC16). The lookups can take many seconds,
- * so they come before the transaction that saves the location. If one fails, nothing changes.
+ * Lets Admins see and correct where a Station is (spec A2.7 AC15 to AC17). The lookups can take
+ * many seconds, so they come before the transaction that saves the location. If one fails, nothing
+ * changes.
  */
 @Service
 @RequiredArgsConstructor
@@ -33,6 +36,18 @@ public class StationLocationService {
   private final LicenseAddressService licenseAddressService;
   private final LocationRouter locationRouter;
   private final StationRecordService stationRecordService;
+  private final StationMapper stationMapper;
+  private final MapSettings mapSettings;
+
+  /** AC17. */
+  @PreAuthorize("@accessRules.admin()")
+  @Transactional(readOnly = true)
+  public StationLocationResponse getLocation(long stationId) {
+    return stationRepository
+        .findById(stationId)
+        .map(station -> stationMapper.toLocation(station, mapSettings.tileUrl()))
+        .orElseThrow(() -> new NotFoundException("This Station doesn't exist."));
+  }
 
   /** AC15. */
   @PreAuthorize("@accessRules.adminWithRecentCode()")

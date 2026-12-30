@@ -4,6 +4,7 @@ import com.ncm.app.dto.station.ChangeStationNamesRequest;
 import com.ncm.app.dto.station.EnterPreviousCallsignRequest;
 import com.ncm.app.dto.station.ListedStationResponse;
 import com.ncm.app.dto.station.ResetStationLocationRequest;
+import com.ncm.app.dto.station.StationLocationResponse;
 import com.ncm.app.dto.station.StationSearchRequest;
 import com.ncm.app.dto.station.TypeStationLocationRequest;
 import com.ncm.app.service.station.StationLocationService;
@@ -14,6 +15,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -50,6 +52,11 @@ class AdminStationController {
   void enterPreviousCallsign(
       @PathVariable long id, @Valid @RequestBody EnterPreviousCallsignRequest request) {
     stationManagementService.enterPreviousCallsign(id, request);
+  }
+
+  @GetMapping("/{id}/location")
+  StationLocationResponse getStationLocation(@PathVariable long id) {
+    return stationLocationService.getLocation(id);
   }
 
   @PutMapping("/{id}/location")

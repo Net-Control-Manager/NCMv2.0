@@ -1356,3 +1356,15 @@
 - The refusal `PREVIOUS_STATION_CLAIMED` says "the previous callsign" instead of "your", because Admins see it too.
 - Development stack: rebuilt, volumes kept, V34 applied. No Stations and 5 rows in the email log, as before.
 - Reused: `ClaimRecordService.replaceStation` (its second half is shared now), `LicenseAddressService`, `LocationRouter`, `StationTokenManagementService`, `ListTable`, `useRowEditor`, `useSensitiveAction`. `UserActionButton` is now the shared `SensitiveActionButton`.
+
+## 2026-12-29 20:37 — T21 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC17). `./mvnw verify` green: 1441 backend tests (3 of them skipped), 293 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 18 passed.
+- What changed: a dialog on the Stations page with everything NCM knows about a location, and a map with a marker. The map's server is the setting `NCM_MAP_TILE_SERVER`.
+- New dependencies, all approved: `leaflet` 1.9.4 (2023-05), `react-leaflet` 5.0.0 (2024-12-14), `@types/leaflet` 1.9.23 (2026-11-25). They bring `@react-leaflet/core` 3.0.0 and `@types/geojson`. `npm audit` found nothing, and `npm audit signatures` reported no problem.
+- Proved in Chromium under NCM's real nginx headers (`frontend/e2e/stationMap.spec.ts`): the marker and the map's images appear, no rule is violated, nothing is loaded before the dialog opens, and the images are requested with only NCM's domain as the referrer. With the old Content-Security-Policy the same test failed, because the images were blocked. `/email-frame.html` is unchanged.
+- Not tested: real images of OpenStreetMap, and Firefox and Safari. The tests answer the requests themselves.
+- Looked at in screenshots, with made-up answers and images: the list, the dialog with a map and without a location, each in Day and Night mode at computer and phone width.
+- Two problems on the way: Java crashed once while the image of the backend was built (exit code 134, as in "Needs owner" 5), and one `e2e:setup` run failed because I ran another browser test at the same time, which deleted its list of values. Both were repeated and passed.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: `react-leaflet` has the license Hippocratic 2.1, which isn't a usual open-source license: it forbids uses that violate human rights. It is approved and nothing about NCM seems to conflict with it. If you don't want such a license, Leaflet alone (BSD) can do the same with a little more code.
+- Reused: `Dialog`, `ProblemMessage`, `StationMapper`, `StationLocationService`.

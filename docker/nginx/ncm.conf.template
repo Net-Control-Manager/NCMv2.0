@@ -39,7 +39,8 @@ server {
 
     # Locations that add their own headers keep these too.
     add_header_inherit merge;
-    add_header Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    # Images may also come from the map's server (spec A2.7 AC17).
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' ${NCM_MAP_TILE_SERVER}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy same-origin always;
     # Empty in development, and nginx then leaves the header out.

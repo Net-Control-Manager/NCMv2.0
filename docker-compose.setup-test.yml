@@ -10,10 +10,13 @@ services:
       NCM_FIRST_ADMIN_PASSWORD: ${NCM_SETUP_TEST_PASSWORD:?npm run e2e:setup sets it}
       NCM_SMTP2GO_BASE_URL: http://email-stand-in:8025
       NCM_FCC_IMPORT_WHEN_EMPTY: "false"
+      # Exists nowhere, so no map can contact OpenStreetMap.
+      NCM_MAP_TILE_SERVER: https://tiles.example
 
   nginx:
     environment:
       NCM_DOMAIN: localhost
+      NCM_MAP_TILE_SERVER: https://tiles.example
     ports: !override
       - "127.0.0.1:8443:8443"
 

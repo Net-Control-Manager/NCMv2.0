@@ -90,6 +90,9 @@ ncm:
     # After this many new Stations within 24 hours, further ones are created without an address
     # lookup (spec A2.5 AC16). The weekly update finds their location.
     lookups-per-day: ${NCM_STATION_LOOKUPS_PER_DAY:1000}
+  map:
+    # Where the browser gets the images of maps (spec A2.7 AC17). nginx allows only this address.
+    tile-server: ${NCM_MAP_TILE_SERVER:https://tile.openstreetmap.org}
   # Finds addresses and cross streets (spec A2.4 §3.3). Its key is an External Service Key.
   tomtom:
     base-url: https://api.tomtom.com

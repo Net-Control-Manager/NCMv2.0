@@ -44,7 +44,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T18.** Users page and actions *(AC4 to AC8)*
 - [x] **T19.** Impersonation *(AC9 to AC13)*
 - [x] **T20.** Stations page, sign-ins, location actions *(AC14 to AC16, AC18)*
-- [ ] **T21.** Location dialog with map *(AC17)*
+- [x] **T21.** Location dialog with map *(AC17)*
 - [ ] **T22.** Dashboard *(AC19)*
 
 **Step 8: Finish**
@@ -94,6 +94,7 @@ Approved with the plan (owner, 2026-12-29).
 4. Push, and check that CI is green.
 5. Check this computer. Java itself crashed five times in builds (once on 2026-12-28, four times on 2026-12-29 from 02:11 to 02:25), each time at a different place inside its own compiler, not in NCM's code. Repeating the command worked in the end. The cause isn't known: run the Windows Memory Diagnostic, and update the JDK. The reports `hs_err_pid*.log` are in the repository folder and ignored by Git. It crashed several more times during T1 to T4 on 2026-12-29, twice inside its garbage collector and also with `TieredStopAtLevel=1`. That makes a fault of the memory or processor more likely than one of Java.
 6. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
+7. `react-leaflet` (approved, used for the map since T21) has the license Hippocratic 2.1. It isn't a usual open-source license: it forbids uses that violate human rights. Confirm that this is fine for NCM. Otherwise Leaflet alone (BSD) can do the same with a little more code.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import {
   changeStationNames,
   enterPreviousCallsign,
+  getStationLocation,
   type ListedStationResponse,
   resetStationLocation,
   revokeStationToken,
@@ -186,6 +187,38 @@ test('AC16_twoCrossingStreetsAreSentAsTheApiExpectsThem', async () => {
       },
     });
   });
+});
+
+test('AC17_theLocationIsShownWithItsDetailsAndAMap', async () => {
+  vi.mocked(getStationLocation).mockResolvedValue(
+    answer({
+      latitude: 38.9142,
+      longitude: -94.3781,
+      gridSquare: 'EM28TV',
+      isLocationTyped: true,
+      mapTileUrl: 'https://tiles.example/{z}/{x}/{y}.png',
+    }),
+  );
+  await openPage();
+  press('Location of N0CALL');
+
+  expect(await screen.findByText('38.91420, -94.37810')).toBeInTheDocument();
+  expect(screen.getByText('EM28TV')).toBeInTheDocument();
+  expect(screen.getByText('Typed by an Admin')).toBeInTheDocument();
+  expect(screen.queryByText('County')).not.toBeInTheDocument();
+  expect(await screen.findByAltText('N0CALL')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'OpenStreetMap contributors' })).toBeInTheDocument();
+});
+
+test('AC17_withoutALocationTheDialogSaysSo', async () => {
+  vi.mocked(getStationLocation).mockResolvedValue(
+    answer({ isLocationTyped: false, mapTileUrl: 'https://tiles.example/{z}/{x}/{y}.png' }),
+  );
+  await openPage();
+  press('Location of N0CALL');
+
+  expect(await screen.findByText(/has no location, so there is no map/)).toBeInTheDocument();
+  expect(screen.queryByText('Source')).not.toBeInTheDocument();
 });
 
 test('AC18_signInsAreSearchedAndRevoked', async () => {

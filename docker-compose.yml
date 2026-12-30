@@ -101,6 +101,7 @@ services:
       NCM_DOMAIN: ${NCM_DOMAIN:?set it in .env}
       NCM_FCC_IMPORT_WHEN_EMPTY: ${NCM_FCC_IMPORT_WHEN_EMPTY:-true}
       NCM_STATION_LOOKUPS_PER_DAY: ${NCM_STATION_LOOKUPS_PER_DAY:-1000}
+      NCM_MAP_TILE_SERVER: ${NCM_MAP_TILE_SERVER:-https://tile.openstreetmap.org}
       # Needed only while no Admin exists. The backend itself then refuses to start without them.
       NCM_FIRST_ADMIN_EMAIL: ${NCM_FIRST_ADMIN_EMAIL:-}
       NCM_FIRST_ADMIN_PASSWORD: ${NCM_FIRST_ADMIN_PASSWORD:-}
@@ -133,6 +134,7 @@ services:
       NCM_TLS_CERTIFICATE: /etc/nginx/certs/fullchain.pem
       NCM_TLS_CERTIFICATE_KEY: /etc/nginx/certs/privkey.pem
       NCM_HSTS: ""
+      NCM_MAP_TILE_SERVER: ${NCM_MAP_TILE_SERVER:-https://tile.openstreetmap.org}
     ports:
       - "80:8080"
       - "443:8443"

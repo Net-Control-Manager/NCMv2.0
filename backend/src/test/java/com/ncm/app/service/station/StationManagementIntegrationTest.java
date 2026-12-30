@@ -6,6 +6,7 @@ import static com.ncm.TestLicenses.amateur;
 import static com.ncm.TestLicenses.gmrs;
 import static com.ncm.TestLicenses.license;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** What Admins do with Stations (spec A2.7 AC14 to AC16). */
+/** What Admins do with Stations (spec A2.7 AC14 to AC17). */
 class StationManagementIntegrationTest extends IntegrationTest {
 
   private static final String STATIONS = "/api/v1/admin/stations";
@@ -351,6 +352,40 @@ class StationManagementIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void AC17_anAdminSeesWhereAStationIs() throws Exception {
+    imported(amateur(NEW, "W1NEW"));
+
+    getLocation()
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.latitude").value(38.9142))
+        .andExpect(jsonPath("$.longitude").value(-94.3781))
+        .andExpect(jsonPath("$.what3words").value("filled.count.soap"))
+        .andExpect(jsonPath("$.gridSquare").isNotEmpty())
+        .andExpect(jsonPath("$.county").value("Jackson"))
+        .andExpect(jsonPath("$.city").value("Lee's Summit"))
+        .andExpect(jsonPath("$.isLocationTyped").value(false))
+        .andExpect(
+            jsonPath("$.mapTileUrl").value("https://tile.openstreetmap.org/{z}/{x}/{y}.png"));
+    typeLocation(TYPED, 0);
+    getLocation().andExpect(jsonPath("$.isLocationTyped").value(true));
+  }
+
+  @Test
+  void AC17_aStationWithoutALocationSaysSo() throws Exception {
+    imported(license(LicenseType.AMATEUR, NEW, "W1NEW", null));
+
+    getLocation().andExpect(status().isOk()).andExpect(jsonPath("$.latitude").doesNotExist());
+  }
+
+  @Test
+  void AC17_onlyAnAdminSeesALocation() throws Exception {
+    imported(amateur(NEW, "W1NEW"));
+    cookie = testLogin.signIn(newUser());
+
+    getLocation().andExpect(status().isForbidden());
+  }
+
+  @Test
   void AC3_everyChangeNeedsAnAdminWithARecentCode() throws Exception {
     imported(amateur(NEW, "W1NEW"));
     cookie = testLogin.signInWithOldCode(admin, Duration.ofMinutes(11));
@@ -446,6 +481,10 @@ class StationManagementIntegrationTest extends IntegrationTest {
     return request(
         put(STATIONS + "/7/location"),
         "{\"location\": \"" + location + "\", \"version\": " + version + "}");
+  }
+
+  private ResultActions getLocation() throws Exception {
+    return mockMvc.perform(get(STATIONS + "/7/location").cookie(cookie));
   }
 
   private ResultActions resetLocation(long version) throws Exception {

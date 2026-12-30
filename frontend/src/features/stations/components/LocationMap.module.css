@@ -1,0 +1,6 @@
+/* Leaflet stacks its parts with high numbers, which must not leave the map. */
+.map {
+  isolation: isolate;
+  height: var(--size-map);
+  border-radius: var(--radius-panel);
+}

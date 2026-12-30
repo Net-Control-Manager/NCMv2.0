@@ -434,6 +434,19 @@ export type SystemErrorResponse = {
     lastAt: string;
 };
 
+export type StationLocationResponse = {
+    latitude?: number;
+    longitude?: number;
+    gridSquare?: string;
+    what3words?: string;
+    county?: string;
+    city?: string;
+    state?: string;
+    zip?: string;
+    isLocationTyped: boolean;
+    mapTileUrl: string;
+};
+
 export type EmailAttachmentSummary = {
     fileName: string;
     contentType: string;
@@ -495,6 +508,24 @@ export type ChangeStationNamesResponses = {
 };
 
 export type ChangeStationNamesResponse = ChangeStationNamesResponses[keyof ChangeStationNamesResponses];
+
+export type GetStationLocationData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/location';
+};
+
+export type GetStationLocationResponses = {
+    /**
+     * OK
+     */
+    200: StationLocationResponse;
+};
+
+export type GetStationLocationResponse = GetStationLocationResponses[keyof GetStationLocationResponses];
 
 export type TypeStationLocationData = {
     body: TypeStationLocationRequest;
