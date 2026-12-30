@@ -48,7 +48,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T22.** Dashboard *(AC19)*
 
 **Step 8: Finish**
-- [ ] **T23.** Final check: a test per criterion, log check, documents, statuses
+- [x] **T23.** Final check: a test per criterion, log check, documents, statuses
 - [ ] **T24.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T25.** Fixes by another fresh agent. A finding that contradicts a spec or your decision is rejected, with the reason
 - [ ] **T26. Report** for the owner as a PDF: what happened in the sprint, and the next steps.
@@ -93,8 +93,12 @@ Approved with the plan (owner, 2026-12-29).
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
 4. Push, and check that CI is green.
 5. Check this computer. Java itself crashed five times in builds (once on 2026-12-28, four times on 2026-12-29 from 02:11 to 02:25), each time at a different place inside its own compiler, not in NCM's code. Repeating the command worked in the end. The cause isn't known: run the Windows Memory Diagnostic, and update the JDK. The reports `hs_err_pid*.log` are in the repository folder and ignored by Git. It crashed several more times during T1 to T4 on 2026-12-29, twice inside its garbage collector and also with `TieredStopAtLevel=1`. That makes a fault of the memory or processor more likely than one of Java. New during T22 on 2026-12-29: Java crashed again while the backend image was built (`SIGSEGV`, exit code 134), and 39 seconds later PostgreSQL crashed too (signal 11), in the test stack. Two unrelated programs make a fault of the hardware or of WSL more likely still. PostgreSQL holds your development data on the same computer, so make a backup of it soon.
+   **More serious since T23 (2026-12-29, 21:01 to 21:10):** the browser tests' stack failed five times in a row before a run passed. Java crashed twice (`SIGSEGV`), once as the running backend, and Node once (exit code 133). Twice PostgreSQL found damaged pages in a database that was only seconds old. So this computer doesn't only stop programs, it also changes data. In your development database, PostgreSQL has counted no damaged page so far, but it notices one only when it reads it. Make the backup now, to another computer, and test the memory before you rely on this one.
 6. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
 7. `react-leaflet` (approved, used for the map since T21) has the license Hippocratic 2.1. It isn't a usual open-source license: it forbids uses that violate human rights. Confirm that this is fine for NCM. Otherwise Leaflet alone (BSD) can do the same with a little more code.
+
+## Found by the final check, for the review (T24)
+1. **An email address can reach the backend's own log.** If two requests save the same address at the same moment, the database refuses the second one, and Hibernate logs the refusal with the address: `Detail: Key (email)=(...) already exists.` CLAUDE.md and ARCHITECTURE §8 forbid that. PostgreSQL's own log and the tables `system_log` and `system_error` are already protected (spec A2.1 §6, T20; A2.7 AC21). Seen in the output of `SystemLogServiceIntegrationTest`, which causes such an error on purpose; not reproduced with two real requests. Recommended fix: the PostgreSQL driver's setting `logServerErrorDetail=false` for both databases (not tried yet). Not fixed in T23, because `AC21_theAddressInAnErrorOfTheDatabaseIsNotStored` needs the address in that error, so an existing test must change with it.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

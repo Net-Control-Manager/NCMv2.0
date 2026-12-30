@@ -1379,3 +1379,22 @@
 - Development stack: rebuilt, volumes kept, V35 applied. No Stations and 5 rows in the email log, as before.
 - ⚠️ Owner: see "Needs owner" 5: PostgreSQL crashed on this computer too. Back up the development data.
 - Reused: `AdminPage`, `Panel`, `DateTime`, `StatusMessage`, `ProblemMessage`, `LicenseRepository.findFileDate`, `ExternalServiceKeyService.listKeyStatuses`. The titles of the service keys are shared now (`serviceKeyTitles.ts`).
+
+## 2026-12-29 21:15 — T23 (sprint A2.5 + A2.6 + A2.7)
+- Result: done, with one open finding for the review (below). `./mvnw verify` green: 1455 backend tests (3 of them skipped), 305 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 19 passed.
+- Criteria: a script found a named test for each one of A2.3 AC16, A2.4 AC17 and AC20, A2.5 AC1 to AC20, A2.6 AC1 to AC8 and A2.7 AC1 to AC29. I compared the test names with each criterion, and read the tests themselves only where a name left a doubt.
+- Added:
+  - A2.5 AC16: nginx limits sign-ins and claims, but not reading one's own Stations. No test covered nginx's part.
+  - A2.6 AC1: two simultaneous claims of the same two Stations lock the older one first.
+  - A2.6 AC1 and A2.7 AC28: `OlderDataMigrationIntegrationTest` runs V26 and V28 on older data in a second database. There was no way to test migrations before.
+  - A2.7 AC4: the end of a suspension on the Users page. A2.7 AC19: a refused "Import now".
+- Proved by breaking it on purpose, and restored: the other lock order, V26 without GMRS licenses, V28 with several Admins or without looking at the record. The new tests failed.
+- "To prove" in TASKS.md: all eight are recorded, in T2 (7 days, unique callsign), T5 (address check, end of sign-ins), T12 (owners), T13 (system log), T17 (script in an email) and T19 (impersonation).
+- Logs: I searched the output of the full test run, and `system_log`, `system_error` and the container logs of the browser tests' stack, for email addresses, phone numbers, codes, passwords, keys, addresses and locations. The only hit is an email address in the output of the test run.
+- ⚠️ That hit is a real gap in the backend's own log, and small: TASKS.md, "Found by the final check". Not fixed, because an existing test would have to change.
+- Looked at in screenshots, with made-up answers of the API, each in Day and Night mode at computer and phone width: the header of a signed-in station, the Stations panel, its address dialog with a refusal and its release dialog, the dialogs of Admin Users, "Confirm it's you", "Leave without saving?" and the scrolled impersonation banner. No layout faults.
+- Documents: ROADMAP and the three specs say "Built", with the review open. Sentences in §6 of A2.5 and A2.7 that announced work of later tasks now say what was built. `.env.example` has every new setting; README and ARCHITECTURE needed no change.
+- Development stack: rebuilt, volumes kept, all 35 migrations applied. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: "Needs owner" 5 is more serious now. Five `e2e:setup` runs failed before the sixth passed, without a change to the code: Java crashed while the image was built, Node crashed while the image was built, the running backend crashed in its garbage collector, and twice PostgreSQL found damaged pages in a new database.
+- Not tested: Firefox, Safari, a real phone, a screen reader, real emails, real answers of the FCC, TomTom, what3words and OpenStreetMap, many Stations, production.
+- Reused: `TestStations`, `DatabaseMigration.ncmFlyway`, `transactionTemplate` with a held lock as in the A2.6 AC4 test.
