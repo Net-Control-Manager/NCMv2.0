@@ -14,7 +14,8 @@ import {
 
 /**
  * A logged-in User has the theme of their account on every device (spec A2.2 AC18). The browser's
- * own theme is for everyone else, and for a User who never chose one.
+ * own theme is for everyone else, also for an Admin who acts as a User, and for a User who never
+ * chose one.
  */
 export function useTheme() {
   const { data: session, isLoading: isSessionLoading } = useSession();
@@ -24,7 +25,7 @@ export function useTheme() {
   );
   const [browserTheme, setBrowserTheme] = useState(readSavedTheme);
 
-  const isUser = isLoggedInUser(session);
+  const isUser = isLoggedInUser(session) && !session?.impersonation;
   const isVisitorKnown = !!session && (!isUser || !!account);
   const isDarkMode = accountChange.isPending ? accountChange.variables : account?.isDarkMode;
   const accountTheme = isUser ? themeOf(isDarkMode) : undefined;

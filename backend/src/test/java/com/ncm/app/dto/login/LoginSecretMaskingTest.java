@@ -2,6 +2,7 @@ package com.ncm.app.dto.login;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ncm.app.dto.ImpersonationResponse;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.AcceptAdminInvitationRequest;
 import com.ncm.app.dto.account.AccountResponse;
@@ -78,6 +79,7 @@ class LoginSecretMaskingTest {
                     new AdminResponse(id, "EMAIL", "NAME", "NAME", "PHONE", true, false),
                     new UserResponse(id, "EMAIL", "PHONE", false, false, false, false, List.of()),
                     new UserSearchRequest("EMAIL", null),
+                    new ImpersonationResponse("EMAIL", 1),
                     new InviteAdminRequest("EMAIL"),
                     new ChangeAdminRequest("NAME", "NAME", "PHONE"),
                     new AcceptAdminInvitationRequest(

@@ -12,6 +12,8 @@ export function useSession() {
     queryKey: SESSION_QUERY_KEY,
     queryFn: async ({ signal }) => (await getSession({ signal })).data,
     staleTime: Infinity,
+    // An Admin who acts as a User may have stopped in another tab (spec A2.7 AC10).
+    refetchOnWindowFocus: ({ state }) => (state.data?.impersonation ? 'always' : false),
   });
 }
 

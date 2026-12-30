@@ -42,6 +42,8 @@ class SecondFactorFilter extends AbstractAuthenticationProcessingFilter {
       HttpServletRequest request, HttpServletResponse response) {
     AccountName account =
         AccountSessions.currentAccount()
+            // An Admin who acts as a User must not get further with the User's code.
+            .filter(user -> AccountSessions.currentImpersonation().isEmpty())
             .orElseThrow(() -> new InsufficientAuthenticationException("No password login yet"));
     String code = Objects.requireNonNullElse(request.getParameter("code"), "");
     return getAuthenticationManager()

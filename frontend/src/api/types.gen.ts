@@ -356,12 +356,18 @@ export type SystemInfoResponse = {
     version: string;
 };
 
+export type ImpersonationResponse = {
+    userEmail: string;
+    secondsLeft: number;
+};
+
 export type SessionResponse = {
     visitor: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
     owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
     secondStepMethods: Array<'TOTP' | 'RECOVERY_CODE' | 'EMAIL'>;
     areEmailCodesBlocked: boolean;
     stationCallsign?: string;
+    impersonation?: ImpersonationResponse;
 };
 
 export type SystemLogResponse = {
@@ -786,6 +792,22 @@ export type SendLoginCodeResponses = {
 
 export type SendLoginCodeResponse = SendLoginCodeResponses[keyof SendLoginCodeResponses];
 
+export type StopImpersonationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/impersonation/stop';
+};
+
+export type StopImpersonationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type StopImpersonationResponse = StopImpersonationResponses[keyof StopImpersonationResponses];
+
 export type UnsuspendUserData = {
     body?: never;
     path: {
@@ -855,6 +877,24 @@ export type SendUserPasswordResetLinkResponses = {
      */
     202: unknown;
 };
+
+export type StartImpersonationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/impersonate';
+};
+
+export type StartImpersonationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type StartImpersonationResponse = StartImpersonationResponses[keyof StartImpersonationResponses];
 
 export type RequestUserEmailChangeData = {
     body: ChangeEmailRequest;

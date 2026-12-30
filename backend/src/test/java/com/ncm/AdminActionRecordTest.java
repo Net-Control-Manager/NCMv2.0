@@ -12,12 +12,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
@@ -105,7 +100,7 @@ class AdminActionRecordTest {
         if (isOnlyForUsers(endpoint)) {
           return;
         }
-        String name = nameOf(endpoint);
+        String name = EndpointCalls.nameOf(endpoint);
         boolean isListed = NOT_RECORDED.contains(name);
         if (isListed == isRecorded(endpoint)) {
           String problem = isListed ? " is recorded, but also on the list" : " isn't recorded";
@@ -119,7 +114,7 @@ class AdminActionRecordTest {
     return new ArchCondition<>("need a recent code, or be on the list") {
       @Override
       public void check(JavaMethod endpoint, ConditionEvents events) {
-        String name = nameOf(endpoint);
+        String name = EndpointCalls.nameOf(endpoint);
         if (WITHOUT_RECENT_CODE.contains(name) != hasRule(endpoint, "@accessRules.admin()")) {
           events.add(
               SimpleConditionEvent.violated(
@@ -129,44 +124,22 @@ class AdminActionRecordTest {
     };
   }
 
-  private static String nameOf(JavaMethod endpoint) {
-    return endpoint.getOwner().getSimpleName() + "." + endpoint.getName();
-  }
-
   private static boolean isOnlyForUsers(JavaMethod endpoint) {
     return hasRule(endpoint, "@accessRules.user");
   }
 
   private static boolean hasRule(JavaMethod endpoint, String startOfRule) {
-    return calledMethods(endpoint).stream()
-        .flatMap(method -> method.tryGetAnnotationOfType(PreAuthorize.class).stream())
-        .anyMatch(rule -> rule.value().startsWith(startOfRule));
+    return EndpointCalls.accessRulesOf(endpoint).stream()
+        .anyMatch(rule -> rule.startsWith(startOfRule));
   }
 
-  /** Follows the calls inside the app, because the record is written where the change is saved. */
   private static boolean isRecorded(JavaMethod endpoint) {
-    Set<JavaMethod> seen = new HashSet<>();
-    Deque<JavaMethod> open = new ArrayDeque<>(List.of(endpoint));
-    while (!open.isEmpty()) {
-      JavaMethod method = open.pop();
-      if (writesARecord(method)) {
-        return true;
-      }
-      calledMethods(method).stream().filter(seen::add).forEach(open::push);
-    }
-    return false;
+    return EndpointCalls.reaches(endpoint, AdminActionRecordTest::writesARecord);
   }
 
   private static boolean writesARecord(JavaMethod method) {
     return method.getOwner().isEquivalentTo(AdminActionService.class)
         || (method.getOwner().isEquivalentTo(ExternalServiceKeyRepository.class)
             && method.getName().equals("saveKeyAndAuditRow"));
-  }
-
-  private static List<JavaMethod> calledMethods(JavaMethod method) {
-    return method.getMethodCallsFromSelf().stream()
-        .filter(call -> call.getTargetOwner().getPackageName().startsWith("com.ncm.app"))
-        .flatMap(call -> call.getTarget().resolveMember().stream())
-        .toList();
   }
 }

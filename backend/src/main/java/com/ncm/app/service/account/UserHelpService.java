@@ -16,8 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * What Admins change to help a User, each together with its record (spec A2.7 AC5 to AC8). Doesn't
- * check who is calling: {@link UserManagementService} does.
+ * What Admins change to help a User, each together with its record (spec A2.7 AC5 to AC10). Doesn't
+ * check who is calling: {@link UserManagementService} and {@link ImpersonationService} do.
  */
 @Service
 @RequiredArgsConstructor
@@ -83,6 +83,24 @@ public class UserHelpService {
     adminActionService.recordAction(
         AdminActionKind.USER_STATION_RELEASED, account.id().toString(), "Station " + stationId);
     return callsign;
+  }
+
+  @Transactional(readOnly = true)
+  public void requireActiveUser(AccountName account) {
+    findActiveUser(account);
+  }
+
+  @Transactional
+  public void recordImpersonationStart(AccountName account) {
+    findActiveUser(account);
+    adminActionService.recordAction(
+        AdminActionKind.USER_IMPERSONATION_STARTED, account.id().toString());
+  }
+
+  @Transactional
+  public void recordImpersonationEnd(AccountName account) {
+    adminActionService.recordAction(
+        AdminActionKind.USER_IMPERSONATION_ENDED, account.id().toString());
   }
 
   private UserAccount findActiveUser(AccountName account) {

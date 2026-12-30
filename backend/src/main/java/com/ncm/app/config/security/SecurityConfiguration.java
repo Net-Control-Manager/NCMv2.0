@@ -8,6 +8,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -100,7 +101,9 @@ class SecurityConfiguration {
         .requestMatchers(ADMIN_SETUP_PATHS)
         .access(LoginRules.account(AccountKind.ADMIN))
         .requestMatchers(ACCOUNT_PATHS)
-        .access(LoginRules.account(AccountKind.USER))
+        .access(
+            AuthorizationManagers.anyOf(
+                LoginRules.account(AccountKind.USER), LoginRules.impersonation()))
         .anyRequest()
         .permitAll();
   }

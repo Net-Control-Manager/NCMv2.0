@@ -7,7 +7,9 @@ import com.ncm.app.dto.station.ChangeStationDetailsRequest;
 import com.ncm.app.dto.station.StationDetailsResponse;
 import com.ncm.app.exception.ConflictException;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.model.ImpersonatedChange;
 import com.ncm.app.model.station.Station;
+import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.util.EmailAddresses;
 import com.ncm.app.util.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ public class StationDetailsService {
   private final UserAccountRepository userAccountRepository;
   private final StationRepository stationRepository;
   private final StationMapper stationMapper;
+  private final AdminActionService adminActionService;
 
   @PreAuthorize("@accessRules.user()")
   @Transactional(readOnly = true)
@@ -44,6 +47,7 @@ public class StationDetailsService {
     station.setEmail(email == null ? null : EmailAddresses.normalize(email));
     station.setPhoneNumber(PhoneNumbers.normalize(request.phoneNumber()));
     station.setCredentials(textOrNull(request.credentials()));
+    adminActionService.recordIfImpersonated(ImpersonatedChange.STATION_DETAILS, stationId);
     return stationMapper.toDetails(stationRepository.saveAndFlush(station));
   }
 

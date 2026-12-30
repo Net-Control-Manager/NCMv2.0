@@ -24,6 +24,10 @@ public enum AdminActionKind {
   USER_EMAIL_CHANGE_REQUESTED("Change of a User's email address requested"),
   USER_AUTHENTICATOR_APP_REMOVED("User's authenticator app removed"),
   USER_STATION_RELEASED("User's Station released"),
+  USER_IMPERSONATION_STARTED("Started to act as a User"),
+  USER_IMPERSONATION_ENDED("Stopped acting as a User"),
+  /** The detail is an {@link ImpersonatedChange}. */
+  USER_CHANGED_WHILE_IMPERSONATED("Changed while acting as a User"),
   STATION_TOKEN_REVOKED("Callsign sign-in revoked"),
   SYSTEM_ERROR_SOLVED("Error marked as solved"),
   EMAIL_TEMPLATE_CHANGED("Email template changed"),

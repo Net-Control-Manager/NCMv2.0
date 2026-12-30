@@ -1,5 +1,7 @@
 package com.ncm.app.config.security;
 
+import static org.springframework.session.FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -47,6 +49,17 @@ public class AccountSessions {
         .filter(TRUST::isAuthenticated)
         .map(Authentication::getName)
         .map(AccountName::parse);
+  }
+
+  /** Empty unless an Admin acts as a User. Then {@link #currentAccount} is that User. */
+  public static Optional<Impersonation> currentImpersonation() {
+    return Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
+        .flatMap(Impersonation::findIn);
+  }
+
+  /** Who really uses this browser: the Admin, also while acting as a User. */
+  public static Optional<AccountName> accountInPerson() {
+    return currentImpersonation().map(Impersonation::admin).or(AccountSessions::currentAccount);
   }
 
   /** Like {@link #currentAccount}, for services whose access rule already refused guests. */
@@ -100,6 +113,24 @@ public class AccountSessions {
     }
   }
 
+  /**
+   * Lets the logged-in Admin act as this User (spec A2.7 AC9). It stays the Admin's session, with
+   * the age and the limits it had. It is also still found by the Admin's name, so that whatever
+   * ends the Admin's sessions ends this one too.
+   */
+  public void startImpersonation(AccountName user) {
+    Authentication adminLogin = SecurityContextHolder.getContext().getAuthentication();
+    currentSession().setAttribute(PRINCIPAL_NAME_INDEX_NAME, adminLogin.getName());
+    saveLogin(Impersonation.loginAs(user, adminLogin), new ChangeSessionIdAuthenticationStrategy());
+  }
+
+  /** Returns to the Admin's login as it was, so an old 2FA code stays old. */
+  public void endImpersonation() {
+    Authentication adminLogin = currentImpersonation().orElseThrow().adminLogin();
+    saveLogin(adminLogin, new ChangeSessionIdAuthenticationStrategy());
+    currentSession().removeAttribute(PRINCIPAL_NAME_INDEX_NAME);
+  }
+
   /** Logs the account out everywhere. */
   public void endAll(AccountName account) {
     sessionRepository
@@ -113,7 +144,7 @@ public class AccountSessions {
    * this session a new ID, which the database gets only at the end of the request.
    */
   public void endOthers(AccountName account) {
-    String currentId = currentRequest().getRequest().getSession().getId();
+    String currentId = currentSession().getId();
     sessionRepository.findByPrincipalName(account.toString()).keySet().stream()
         .filter(id -> !id.equals(currentId))
         .forEach(sessionRepository::deleteById);
@@ -127,6 +158,10 @@ public class AccountSessions {
     context.setAuthentication(authentication);
     SecurityContextHolder.setContext(context);
     securityContextRepository.saveContext(context, current.getRequest(), current.getResponse());
+  }
+
+  private static HttpSession currentSession() {
+    return currentRequest().getRequest().getSession();
   }
 
   private static ServletRequestAttributes currentRequest() {

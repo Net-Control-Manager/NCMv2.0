@@ -3,6 +3,7 @@ import { ButtonRow } from '../../../components/ButtonRow';
 import { Dialog } from '../../../components/Dialog';
 import { describeTwoFactor, describeUserStatus } from '../userTexts';
 import { ChangeUserEmail } from './ChangeUserEmail';
+import { ImpersonateUser } from './ImpersonateUser';
 import { ReleaseStation } from './ReleaseStation';
 import { RemoveAuthenticatorApp } from './RemoveAuthenticatorApp';
 import { RestoreUser } from './RestoreUser';
@@ -16,7 +17,7 @@ interface UserDialogProps {
   onClose: () => void;
 }
 
-/** Everything an Admin can do with a User (spec A2.7 AC4 to AC8). Closes after a change. */
+/** Everything an Admin can do with a User (spec A2.7 AC4 to AC9). Closes after a change. */
 export function UserDialog({ user, onDone, onClose }: UserDialogProps) {
   const isActive = !user.isSuspended && !user.isDeleted;
   const actionProps = {
@@ -41,6 +42,7 @@ export function UserDialog({ user, onDone, onClose }: UserDialogProps) {
         {user.stations.map((station) => (
           <ReleaseStation key={station.id} station={station} {...actionProps} />
         ))}
+        {isActive && <ImpersonateUser user={user} />}
         {user.isSuspended ? <UnsuspendUser {...actionProps} /> : <SuspendUser {...actionProps} />}
         {user.isDeleted && <RestoreUser {...actionProps} />}
       </ButtonRow>

@@ -19,7 +19,7 @@ import {
   turnOnTotp,
 } from '../../../api';
 import { fill, press } from '../../../testing/form';
-import { answer, visitorIs } from '../../../testing/mockedApi';
+import { adminActsAs, answer, visitorIs } from '../../../testing/mockedApi';
 import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
 import { AccountDeletedPage } from './AccountDeletedPage';
 import { AccountPage } from './AccountPage';
@@ -85,6 +85,16 @@ async function typeNewPassword() {
 function inDialog(name: string) {
   return within(screen.getByRole('dialog', { name }));
 }
+
+test('A27_AC11_anAdminWhoActsAsTheUserSeesOnlyWhatTheyMayChange', async () => {
+  adminActsAs('user@example.com');
+  renderWithQueryClient(<AccountPage />);
+
+  expect(await screen.findByRole('region', { name: 'Phone number' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Email address' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Password' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
+});
 
 test('AC14_changesThePassword', async () => {
   await openPage();

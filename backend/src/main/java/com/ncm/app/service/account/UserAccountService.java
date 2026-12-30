@@ -12,6 +12,7 @@ import com.ncm.app.dto.account.UserResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.AdminActionKind;
+import com.ncm.app.model.ImpersonatedChange;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.service.adminaction.AdminActionService;
@@ -103,6 +104,7 @@ public class UserAccountService {
   public AccountResponse changePhoneNumber(AccountName account, String phoneNumber) {
     UserAccount user = findUser(account);
     user.changePhoneNumber(PhoneNumbers.normalize(phoneNumber));
+    adminActionService.recordIfImpersonated(ImpersonatedChange.PHONE_NUMBER);
     return userAccountMapper.toResponse(user);
   }
 
@@ -111,6 +113,7 @@ public class UserAccountService {
   public AccountResponse changeDarkMode(AccountName account, boolean isDarkMode) {
     UserAccount user = findUser(account);
     user.changeDarkMode(isDarkMode);
+    adminActionService.recordIfImpersonated(ImpersonatedChange.NIGHT_MODE);
     return userAccountMapper.toResponse(user);
   }
 

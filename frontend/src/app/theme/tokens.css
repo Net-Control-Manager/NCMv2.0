@@ -46,6 +46,7 @@
   --size-switch-thumb: 1.25rem;
 
   /* Layers */
+  --layer-banner: 5;
   --layer-dialog: 10;
 }
 

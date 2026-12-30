@@ -42,7 +42,8 @@ class SessionControllerTest {
                 LoginStep.SECOND_FACTOR,
                 List.of(SecondStepMethod.TOTP, SecondStepMethod.EMAIL),
                 false,
-                "W1AW"));
+                "W1AW",
+                null));
 
     mockMvc
         .perform(get("/api/v1/session"))

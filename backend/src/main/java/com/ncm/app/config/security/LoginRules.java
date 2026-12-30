@@ -19,6 +19,11 @@ public final class LoginRules {
     return AuthorityAuthorizationManager.hasRole(kind.name());
   }
 
+  /** An Admin who acts as a User. Doesn't check whether that is over. */
+  public static AuthorizationManager<Object> impersonation() {
+    return AuthorityAuthorizationManager.hasAuthority(Impersonation.AUTHORITY);
+  }
+
   /**
    * Refuses this kind of account as if it never gave the factor, even if the session has it. Other
    * visitors are refused without being asked for one.

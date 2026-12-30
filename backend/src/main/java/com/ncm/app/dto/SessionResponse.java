@@ -11,10 +11,13 @@ import java.util.List;
  *     their authenticator app or a recovery code, because the password was reset (spec A2.2 AC24)
  * @param stationCallsign the callsign of the Station that this visitor acts as (spec A2.5 AC9);
  *     null if there is none
+ * @param impersonation if this is really an Admin who acts as the User (spec A2.7 AC10); otherwise
+ *     null
  */
 public record SessionResponse(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) VisitorType visitor,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LoginStep owedStep,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<SecondStepMethod> secondStepMethods,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean areEmailCodesBlocked,
-    String stationCallsign) {}
+    String stationCallsign,
+    ImpersonationResponse impersonation) {}

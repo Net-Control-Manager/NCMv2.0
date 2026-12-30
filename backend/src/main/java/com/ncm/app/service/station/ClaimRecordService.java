@@ -8,8 +8,10 @@ import com.ncm.app.dto.station.ClaimedStationResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ConflictException;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.model.ImpersonatedChange;
 import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.model.station.Station;
+import com.ncm.app.service.adminaction.AdminActionService;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -31,6 +33,7 @@ public class ClaimRecordService {
   private final StationLicenseRepository stationLicenseRepository;
   private final StationTokenService stationTokenService;
   private final StationMapper stationMapper;
+  private final AdminActionService adminActionService;
 
   @Transactional(readOnly = true)
   List<ClaimedStationResponse> findStations(AccountName account) {
@@ -68,6 +71,7 @@ public class ClaimRecordService {
       requireNoneOfThisKind(user, station);
       user.claimStation(station.getLicenseType(), stationId);
       stationTokenService.endAll(stationId);
+      adminActionService.recordIfImpersonated(ImpersonatedChange.STATION_CLAIMED, stationId);
     }
     return stationMapper.toClaimedStation(station);
   }
@@ -79,6 +83,7 @@ public class ClaimRecordService {
     if (!user.getStationIds().contains(stationId)) {
       throw stationNotFound();
     }
+    adminActionService.recordIfImpersonated(ImpersonatedChange.STATION_RELEASED, stationId);
     return release(user, stationId);
   }
 
@@ -98,6 +103,7 @@ public class ClaimRecordService {
             .findFirst()
             .orElseThrow(ClaimRecordService::stationNotFound);
     findUser(account).chooseStation(chosen.getLicenseType());
+    adminActionService.recordIfImpersonated(ImpersonatedChange.STATION_CHOSEN, stationId);
   }
 
   private Optional<Station> lockReplacedStation(long stationId) {

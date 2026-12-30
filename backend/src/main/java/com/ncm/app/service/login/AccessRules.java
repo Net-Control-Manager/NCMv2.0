@@ -57,17 +57,54 @@ public class AccessRules {
     return unlessBlocked(LoginRules.account(AccountKind.USER));
   }
 
-  /** A2.1 AC13: a fully logged-in User. Only a User with 2FA needs a code. */
+  /**
+   * Like {@link #userInPerson}, and also an Admin who acts as this User. So a change behind this
+   * rule must be recorded with {@code AdminActionService.recordIfImpersonated} (spec A2.7 AC12).
+   */
   public AuthorizationManager<Object> user() {
+    if (AccountSessions.currentImpersonation().isEmpty()) {
+      return userInPerson();
+    }
+    return isImpersonationOver()
+        ? SingleResultAuthorizationManager.denyAll()
+        : LoginRules.impersonation();
+  }
+
+  /** Spec A2.7 AC10: an Admin who acts as a User, also when the time is over. */
+  public AuthorizationManager<Object> impersonating() {
+    return LoginRules.impersonation();
+  }
+
+  /**
+   * A2.1 AC13: a fully logged-in User, never an Admin who acts as them. Only a User with 2FA needs
+   * a code.
+   */
+  public AuthorizationManager<Object> userInPerson() {
     return hasTwoFactor()
         ? userWithFactor(LoginFactor.CODE.required())
         : unlessBlocked(LoginRules.account(AccountKind.USER));
   }
 
-  /** A2.2 AC17: a User who entered a code, or without 2FA the password, in the last 10 minutes. */
+  /**
+   * A2.2 AC17: a User in person who entered a code, or without 2FA the password, in the last 10
+   * minutes.
+   */
   public AuthorizationManager<Object> userWithRecentLogin() {
     LoginFactor factor = hasTwoFactor() ? LoginFactor.CODE : LoginFactor.PASSWORD;
     return userWithFactor(factor.requiredWithin(RECENT));
+  }
+
+  /**
+   * Spec A2.7 AC10, AC13: whether an Admin acts as a User, but the time is over or one of the two
+   * accounts is blocked.
+   */
+  public boolean isImpersonationOver() {
+    return AccountSessions.currentImpersonation()
+        .filter(impersonation ->
+            !impersonation.timeLeft().isPositive()
+                || blockedAccountService.isBlocked(impersonation.admin())
+                || blockedAccountService.isBlocked(AccountSessions.requireCurrentAccount()))
+        .isPresent();
   }
 
   /** A2.2 AC2: whether this visitor must complete the Admin setup first. */

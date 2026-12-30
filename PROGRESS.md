@@ -1324,3 +1324,21 @@
   - The menu has one link more (AC1).
 - Development stack: rebuilt, volumes kept, V32 applied. No Stations and 5 rows in the email log, as before.
 - Reused: `ListTable`, `TableSearch`, `TableFilter`, `SensitiveActionDialog`, `useAdminAction`, `EmailAddressDialog` (was `AdminEmailDialog`), `ClaimRecordService`, `EmailLimitService`, `BackgroundEmailService`.
+
+## 2026-12-29 19:38 — T19 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC9 to AC13). `./mvnw verify` green: 1414 backend tests (3 of them skipped), 283 frontend tests. `npm run e2e` 14 passed, `npm run e2e:setup` 18 passed.
+- What changed: an Admin can act as a User for at most 30 minutes, from the Users page. A banner on every page names the User and has a button to stop. New email `impersonation-notice` (V33).
+- Proved by breaking it on purpose, one at a time. Each time tests failed, and the code was restored:
+  - A change without its record: the build test and `AC12_everyChangeIsRecordedWithTheAdmin`.
+  - A longer time limit: `AC10_itEndsAfter30MinutesHoweverActiveTheAdminIs`.
+  - The role of a User given to the impersonator: 12 tests, most of them for AC11.
+  - The session not stored under the Admin's name: `AC13_endingTheAdminsSessionsEndsItWithoutALoginLeft`.
+  - No check of the two accounts on each request: three tests for AC13.
+  - The 8 hours counted for the User instead of the Admin: `AC10_theLimitsOfTheAdminsSessionKeepRunning`.
+- Browser test: an Admin starts, changes the User's phone number and stops. The User gets the email, and the Admin Actions show all three.
+- Looked at in screenshots, with made-up answers of the API: the banner on the home and account page, also scrolled, and the dialogs, each in Day and Night mode at computer and phone width. The scrolled page only in two of the four.
+- One earlier `e2e:setup` run failed, because my new step matched two elements. Only one backend test changed after the browser tests, and the verify run covers it.
+- Existing tests: `AdminActionRecordTest` checks the same as before. What it shares with the new build test is now in `EndpointCalls`.
+- Not tested in a browser: the end by itself after 30 minutes. Tests of the API and of the banner cover it, with a changed clock.
+- Development stack: rebuilt, volumes kept, V33 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `AccountSessions`, `AccessRules`, `BlockedAccountService`, `AdminActionService`, `UserHelpService`, `UserActionButton`, `useSensitiveAction`.

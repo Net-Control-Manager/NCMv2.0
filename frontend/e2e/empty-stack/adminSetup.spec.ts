@@ -9,6 +9,7 @@ import {
   enterCode,
   newInbox,
   newPassword,
+  newPhoneNumber,
   signUp,
   waitForLoginLimit,
 } from './steps';
@@ -338,6 +339,47 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
       .click();
     await expect(page.getByRole('cell', { name: 'Active' })).toBeVisible();
     await expectToFitAPhone(page);
+  });
+  expect(browserErrors).toEqual([]);
+
+  await test.step('A2.7 AC9 to AC12: an Admin acts as a User, and the record shows it', async () => {
+    const inbox = newInbox();
+    const user = await newVisitor();
+    await waitForLoginLimit();
+    await signUp(user, inbox, newPassword());
+    await page.goto('/admin/users');
+    await manageUser(page, inbox.address);
+    await page.getByRole('button', { name: 'Act as this User' }).click();
+    await page
+      .getByRole('dialog', { name: 'Act as this User?' })
+      .getByRole('button', { name: 'Act as this User' })
+      .click();
+    const banner = page.getByRole('region', { name: 'Acting as a User' });
+    await expect(banner).toContainText(inbox.address);
+    expect((await inbox.nextEmail()).subject).toContain('An Admin is using your');
+    expect(await adminEndpointStatus(page)).toBe(403);
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeHidden();
+
+    await page.getByRole('link', { name: 'Your account' }).click();
+    await page.getByRole('textbox', { name: 'Phone number' }).fill(newPhoneNumber());
+    await page
+      .getByRole('region', { name: 'Phone number' })
+      .getByRole('button', { name: 'Save' })
+      .click();
+    await expect(page.getByRole('region', { name: 'Phone number' })).toContainText('saved');
+    await expect(page.getByRole('region', { name: 'Password' })).toBeHidden();
+    await expectToFitAPhone(page);
+
+    await banner.getByRole('button', { name: 'Stop' }).click();
+    await expect(page).toHaveURL('/admin/users');
+    await expect(banner).toBeHidden();
+    await page.goto('/admin/logs/admin-actions');
+    const rows = page.getByRole('table', { name: 'Admin actions' }).getByRole('row');
+    await expect(rows.nth(1)).toContainText('Stopped acting as a User');
+    await expect(rows.nth(2)).toContainText('Changed while acting as a User');
+    await expect(rows.nth(2)).toContainText('Phone number');
+    await expect(rows.nth(3)).toContainText('Started to act as a User');
+    await expect(rows.nth(3)).toContainText(FIRST_ADMIN.email);
   });
   expect(browserErrors).toEqual([]);
 

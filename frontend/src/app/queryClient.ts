@@ -5,7 +5,8 @@ import { SESSION_QUERY_KEY } from '../hooks/useSession';
 import { PORTAL_QUERY_KEY } from '../lib/portalQueries';
 import { readProblem } from '../lib/problem';
 
-const LOGIN_ENDED_CODES = ['UNAUTHORIZED', 'SECOND_FACTOR_REQUIRED'];
+/** The last one: an Admin's time to act as a User may be over. */
+const LOGIN_ENDED_CODES = ['UNAUTHORIZED', 'SECOND_FACTOR_REQUIRED', 'IMPERSONATION_REFUSED'];
 const MAX_RETRIES = 3;
 
 export function createQueryClient() {

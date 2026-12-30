@@ -98,6 +98,11 @@ public class AccountEmailService {
     send(email, "authenticator-app-removed-notice", loginPage());
   }
 
+  /** Spec A2.7 AC9. */
+  public void sendImpersonationNotice(String email) {
+    send(email, "impersonation-notice", Map.of());
+  }
+
   /** Spec A2.7 AC8. */
   public void sendStationReleasedNotice(String email, String callsign) {
     send(email, "station-released-notice", Map.of("callsign", callsign));

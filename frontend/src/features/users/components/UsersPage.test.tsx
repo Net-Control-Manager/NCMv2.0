@@ -7,15 +7,18 @@ import {
   restoreUser,
   searchUsers,
   sendUserPasswordResetLink,
+  startImpersonation,
   suspendUser,
   type UserResponse,
 } from '../../../api';
+import { loadPage } from '../../../lib/loadPage';
 import { fill } from '../../../testing/form';
 import { answer, visitorIs } from '../../../testing/mockedApi';
 import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
 import { UsersPage } from './UsersPage';
 
 vi.mock('../../../api');
+vi.mock('../../../lib/loadPage');
 
 const USER: UserResponse = {
   id: '1',
@@ -143,6 +146,19 @@ test('AC7_theAppIsRemovedOnlyAfterCheckingWhoTheUserIs', async () => {
     path: { id: '1' },
     body: { isIdentityChecked: true },
   });
+});
+
+test('AC9_anAdminActsAsAUserOnTheOpenedSite', async () => {
+  vi.mocked(startImpersonation).mockResolvedValue(answer(undefined));
+  await manage(USER.email);
+  pressIn(USER.email, 'Act as this User');
+
+  pressIn('Act as this User?', 'Act as this User');
+
+  await waitFor(() => {
+    expect(loadPage).toHaveBeenCalledWith('/');
+  });
+  expect(startImpersonation).toHaveBeenCalledWith({ path: { id: '1' } });
 });
 
 test('AC8_anAdminReleasesAStationButCannotClaimOne', async () => {

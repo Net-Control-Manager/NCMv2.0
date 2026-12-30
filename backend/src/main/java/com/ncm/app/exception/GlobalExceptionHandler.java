@@ -18,9 +18,11 @@ import org.springframework.security.authentication.AuthenticationTrustResolverIm
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.authorization.FactorAuthorizationDecision;
 import org.springframework.security.authorization.RequiredFactorError;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.switchuser.SwitchUserGrantedAuthority;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -122,15 +124,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   /** Someone who isn't logged in gets 401, also when a service refused them. */
   @ExceptionHandler
   ProblemDetail toProblem(AccessDeniedException exception) {
-    if (!TRUST_RESOLVER.isAuthenticated(SecurityContextHolder.getContext().getAuthentication())) {
+    Authentication login = SecurityContextHolder.getContext().getAuthentication();
+    if (!TRUST_RESOLVER.isAuthenticated(login)) {
       return notLoggedIn();
     }
     if (exception instanceof AuthorizationDeniedException denied
         && denied.getAuthorizationResult() instanceof FactorAuthorizationDecision decision) {
       return factorNeeded(decision.getFactorErrors().getFirst());
     }
+    if (isImpersonation(login)) {
+      return problem(
+          HttpStatus.FORBIDDEN,
+          "IMPERSONATION_REFUSED",
+          "You can't do this while acting as a User.");
+    }
     return problem(
         HttpStatus.FORBIDDEN, HttpStatus.FORBIDDEN.name(), "You are not allowed to do this.");
+  }
+
+  /** An Admin who acts as a User (spec A2.7 AC11). */
+  private static boolean isImpersonation(Authentication login) {
+    return login.getAuthorities().stream().anyMatch(SwitchUserGrantedAuthority.class::isInstance);
   }
 
   /**
