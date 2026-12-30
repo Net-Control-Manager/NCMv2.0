@@ -1368,3 +1368,14 @@
 - Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
 - ⚠️ Owner: `react-leaflet` has the license Hippocratic 2.1, which isn't a usual open-source license: it forbids uses that violate human rights. It is approved and nothing about NCM seems to conflict with it. If you don't want such a license, Leaflet alone (BSD) can do the same with a little more code.
 - Reused: `Dialog`, `ProblemMessage`, `StationMapper`, `StationLocationService`.
+
+## 2026-12-29 20:51 — T22 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC19). `./mvnw verify` green: 1448 backend tests (3 of them skipped), 303 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 18 passed.
+- What changed: `/admin` is the dashboard. It shows the numbers of AC19 and the age of the FCC data, with "Import now". Accounts store when they were created (V35).
+- Existing tests changed, because `/admin` no longer leads to the keys page (AC19): `AdminLayout.test.tsx`, `AdminLoginPage.test.tsx` and `adminSetup.spec.ts` (address after logging in, and Dashboard is no longer "coming later").
+- The first run after `verify` failed: Java crashed while the backend image was built, and PostgreSQL crashed in the test stack, both with a segmentation fault. The browser tests and screenshots were repeated without a change to the code, and passed.
+- Not tested: the time the page takes with 800,000 licenses (it never reads those tables), a refused import on the page (the refusal itself is tested in the backend), and a real import.
+- Looked at in screenshots, with made-up answers: numbers with and without problems, and a started import, each in Day and Night mode at computer and phone width.
+- Development stack: rebuilt, volumes kept, V35 applied. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: see "Needs owner" 5: PostgreSQL crashed on this computer too. Back up the development data.
+- Reused: `AdminPage`, `Panel`, `DateTime`, `StatusMessage`, `ProblemMessage`, `LicenseRepository.findFileDate`, `ExternalServiceKeyService.listKeyStatuses`. The titles of the service keys are shared now (`serviceKeyTitles.ts`).

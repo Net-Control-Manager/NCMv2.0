@@ -473,6 +473,22 @@ export type EmailLogResponse = {
     bulkBatchId?: string;
 };
 
+export type DashboardResponse = {
+    users: number;
+    newUsers: number;
+    activeStations: number;
+    newActiveStations: number;
+    stationsWithoutLocation: number;
+    stationSignIns: number;
+    newStationSignIns: number;
+    emailsSent: number;
+    emailsFailed: number;
+    openErrors: number;
+    missingKeys: Array<'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS' | 'TOMTOM_API_KEY' | 'WHAT3WORDS_API_KEY'>;
+    amateurFileDate?: string;
+    gmrsFileDate?: string;
+};
+
 export type EnterPreviousCallsignData = {
     body: EnterPreviousCallsignRequest;
     path: {
@@ -1759,6 +1775,22 @@ export type GetLoggedEmailResponses = {
 };
 
 export type GetLoggedEmailResponse = GetLoggedEmailResponses[keyof GetLoggedEmailResponses];
+
+export type GetDashboardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/dashboard';
+};
+
+export type GetDashboardResponses = {
+    /**
+     * OK
+     */
+    200: DashboardResponse;
+};
+
+export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
 
 export type GetOwnAdminData = {
     body?: never;

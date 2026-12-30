@@ -11,7 +11,7 @@ import { routes } from './routes';
 
 vi.mock('../api');
 
-const COMING_LATER = ['Dashboard', 'Groups', 'System POIs'];
+const COMING_LATER = ['Groups', 'System POIs'];
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.mocked(listKeyStatuses).mockResolvedValue(answer([]));
 });
 
-async function openPortal(path = '/admin') {
+async function openPortal(path = '/admin/config/keys') {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   renderWithQueryClient(<RouterProvider router={router} />);
   await screen.findByRole('heading', { level: 1, name: 'External Service Keys' });
@@ -48,7 +48,7 @@ test('AC1_pagesThatDoNotExistYetAreShownButCannotBeOpened', async () => {
   for (const label of COMING_LATER) {
     expect(menu.getByText(label)).toHaveTextContent(`${label} coming later`);
   }
-  expect(menu.getAllByRole('link')).toHaveLength(9);
+  expect(menu.getAllByRole('link')).toHaveLength(10);
 });
 
 test('AC1_theMenuShowsWhichPageIsOpen', async () => {

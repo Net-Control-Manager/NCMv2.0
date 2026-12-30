@@ -112,8 +112,18 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await reload;
 
     await page.getByRole('button', { name: 'I saved these codes' }).click();
-    await expect(page).toHaveURL(KEYS_PAGE);
+    await expect(page).toHaveURL('/admin');
     expect(await adminEndpointStatus(page)).toBe(404);
+  });
+
+  await test.step('A2.7 AC19: the dashboard shows what is missing', async () => {
+    const attention = page.getByRole('region', { name: 'Needs attention' });
+    const missingKeys = attention.getByRole('listitem').filter({ hasText: 'service keys' });
+    await expect(missingKeys).toContainText('4');
+    await expect(page.getByText('Amateur: not imported yet')).toBeVisible();
+    await expectToFitAPhone(page);
+    await missingKeys.getByRole('link').click();
+    await expect(page).toHaveURL(KEYS_PAGE);
   });
 
   await test.step('A2.1 AC19: the Admin sets a key, and its value is never shown', async () => {
@@ -238,7 +248,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     const invitedSecret = await readSecret(invited);
     await enterCode(invited, 'Code from your app', totpCode(invitedSecret), 'Finish setup');
     await invited.getByRole('button', { name: 'I saved these codes' }).click();
-    await expect(invited).toHaveURL(KEYS_PAGE);
+    await expect(invited).toHaveURL('/admin');
 
     await invited.getByRole('link', { name: 'Admin Users' }).click();
     await expect(invited.getByText('Only the owner can change this.')).toBeVisible();
@@ -496,7 +506,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     // The setup used the current code, and each code works once.
     await code.fill(totpCode(secret, 1));
     await otherPage.getByRole('button', { name: 'Continue' }).click();
-    await expect(otherPage).toHaveURL(KEYS_PAGE);
+    await expect(otherPage).toHaveURL('/admin');
     expect(await adminEndpointStatus(otherPage)).toBe(404);
   });
 
@@ -506,7 +516,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await otherPage.getByRole('button', { name: 'Use a recovery code' }).click();
     await otherPage.getByLabel('Recovery code').fill(recoveryCodes[0] ?? '');
     await otherPage.getByRole('button', { name: 'Continue' }).click();
-    await expect(otherPage).toHaveURL(KEYS_PAGE);
+    await expect(otherPage).toHaveURL('/admin');
   });
 
   async function newVisitor() {

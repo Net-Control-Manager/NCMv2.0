@@ -12,7 +12,7 @@ export interface AdminMenuSection {
 
 /** The pages of the admin portal (spec A2.7 §3.1). */
 export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
-  { entries: [{ label: 'Dashboard' }] },
+  { entries: [{ label: 'Dashboard', path: '/admin' }] },
   {
     title: 'NCM Management',
     entries: [

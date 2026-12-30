@@ -18,6 +18,8 @@ export function AdminMenuList({ label: listLabel, entries, onChoose }: AdminMenu
           {path ? (
             <NavLink
               to={path}
+              // Every other page is below this one, but isn't part of it.
+              end={path === '/admin'}
               onClick={onChoose}
               className={({ isActive }) =>
                 [styles.entry, isActive ? styles.current : styles.link].join(' ')

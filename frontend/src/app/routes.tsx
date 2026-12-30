@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from 'react-router';
+import { type RouteObject } from 'react-router';
 import { LoadingPage } from '../components/LoadingPage';
 import { SystemInfoPage } from '../features/system/components/SystemInfoPage';
 import { AppLayout } from './AppLayout';
@@ -111,8 +111,13 @@ export const routes: RouteObject[] = [
           Component: (await import('./AdminLayout')).AdminLayout,
         }),
         children: [
-          // Until the dashboard exists.
-          { path: '/admin', element: <Navigate to="/admin/config/keys" replace /> },
+          {
+            path: '/admin',
+            lazy: async () => ({
+              Component: (await import('../features/dashboard/components/DashboardPage'))
+                .DashboardPage,
+            }),
+          },
           {
             path: '/admin/account',
             lazy: async () => ({
