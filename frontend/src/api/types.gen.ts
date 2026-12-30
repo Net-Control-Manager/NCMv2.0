@@ -14,6 +14,37 @@ export type ExternalServiceKeyStatusResponse = {
     updatedAt?: string;
 };
 
+export type UpdateEmailTemplateRequest = {
+    subjectTemplate: string;
+    htmlTemplate: string;
+    textTemplate: string;
+    version?: number;
+};
+
+export type EmailTemplateResponse = {
+    templateKey?: string;
+    description?: string;
+    subjectTemplate?: string;
+    htmlTemplate?: string;
+    textTemplate?: string;
+    placeholders?: Array<string>;
+    version?: number;
+    updatedAt?: string;
+};
+
+export type UpdateEmailLayoutRequest = {
+    htmlLayout: string;
+    textLayout: string;
+    version?: number;
+};
+
+export type EmailLayoutResponse = {
+    htmlLayout?: string;
+    textLayout?: string;
+    version?: number;
+    updatedAt?: string;
+};
+
 export type ChangeAdminRequest = {
     firstName: string;
     lastName: string;
@@ -181,6 +212,28 @@ export type StationTokenResponse = {
     lastUsedAt: string;
 };
 
+export type EmailBody = {
+    subject?: string;
+    htmlBody?: string;
+    textBody?: string;
+};
+
+export type EmailTemplateSearchRequest = {
+    text: string;
+};
+
+export type EmailTemplateSummaryResponse = {
+    templateKey?: string;
+    description?: string;
+    subjectTemplate?: string;
+    updatedAt?: string;
+};
+
+export type PagedModelEmailTemplateSummaryResponse = {
+    content: Array<EmailTemplateSummaryResponse>;
+    page: PageMetadata;
+};
+
 export type ChangeEmailRequest = {
     newEmail: string;
 };
@@ -311,6 +364,74 @@ export type UpdateKeyResponses = {
 };
 
 export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
+
+export type GetEmailTemplateData = {
+    body?: never;
+    path: {
+        templateKey: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/email-templates/{templateKey}';
+};
+
+export type GetEmailTemplateResponses = {
+    /**
+     * OK
+     */
+    200: EmailTemplateResponse;
+};
+
+export type GetEmailTemplateResponse = GetEmailTemplateResponses[keyof GetEmailTemplateResponses];
+
+export type UpdateEmailTemplateData = {
+    body: UpdateEmailTemplateRequest;
+    path: {
+        templateKey: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/email-templates/{templateKey}';
+};
+
+export type UpdateEmailTemplateResponses = {
+    /**
+     * OK
+     */
+    200: EmailTemplateResponse;
+};
+
+export type UpdateEmailTemplateResponse = UpdateEmailTemplateResponses[keyof UpdateEmailTemplateResponses];
+
+export type GetEmailLayoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/email-layout';
+};
+
+export type GetEmailLayoutResponses = {
+    /**
+     * OK
+     */
+    200: EmailLayoutResponse;
+};
+
+export type GetEmailLayoutResponse = GetEmailLayoutResponses[keyof GetEmailLayoutResponses];
+
+export type UpdateEmailLayoutData = {
+    body: UpdateEmailLayoutRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/email-layout';
+};
+
+export type UpdateEmailLayoutResponses = {
+    /**
+     * OK
+     */
+    200: EmailLayoutResponse;
+};
+
+export type UpdateEmailLayoutResponse = UpdateEmailLayoutResponses[keyof UpdateEmailLayoutResponses];
 
 export type RemoveAdminData = {
     body?: never;
@@ -805,6 +926,69 @@ export type StartLicenseImportResponses = {
      */
     202: unknown;
 };
+
+export type PreviewEmailTemplateData = {
+    body: UpdateEmailTemplateRequest;
+    path: {
+        templateKey: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/email-templates/{templateKey}/preview';
+};
+
+export type PreviewEmailTemplateResponses = {
+    /**
+     * OK
+     */
+    200: EmailBody;
+};
+
+export type PreviewEmailTemplateResponse = PreviewEmailTemplateResponses[keyof PreviewEmailTemplateResponses];
+
+export type SearchEmailTemplatesData = {
+    body: EmailTemplateSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/email-templates/search';
+};
+
+export type SearchEmailTemplatesResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelEmailTemplateSummaryResponse;
+};
+
+export type SearchEmailTemplatesResponse = SearchEmailTemplatesResponses[keyof SearchEmailTemplatesResponses];
+
+export type PreviewEmailLayoutData = {
+    body: UpdateEmailLayoutRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/email-layout/preview';
+};
+
+export type PreviewEmailLayoutResponses = {
+    /**
+     * OK
+     */
+    200: EmailBody;
+};
+
+export type PreviewEmailLayoutResponse = PreviewEmailLayoutResponses[keyof PreviewEmailLayoutResponses];
 
 export type RequestAdminEmailChangeData = {
     body: ChangeEmailRequest;

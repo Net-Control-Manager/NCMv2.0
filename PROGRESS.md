@@ -1284,3 +1284,15 @@
 - What changed: the admin portal's layout is loaded on demand. The script that every visitor of the public site loads is 181 kB compressed again (was 207).
 - Development stack: rebuilt, volumes kept.
 - Reused: the way `routes.tsx` loads its pages.
+
+## 2026-12-29 18:28 — T16 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC26, and the API part of AC25). `./mvnw verify` green: 1359 backend tests (3 of them skipped), 256 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed.
+- What changed: endpoints to find, read, preview and save the email templates and the layout. Each template now has sample values and required values (V31). Saving needs a recent 2FA code and is recorded with the Admin. No template's text changed; a test previews and saves each one as it is.
+- Found while testing: the Mustache library crashes on `{{}}` and shows an unclosed `{{name` as text. Both are refused now.
+- Existing tests:
+  - The template tests of A1.3 log in as an Admin now, because the methods are protected (AC25). The one that lists templates uses the search with pages (AC2).
+  - The preview test takes its sample value from the test template instead of passing it.
+  - `AdminActionRecordTest` lists the new search and the two previews.
+- Development stack: rebuilt, volumes kept, V31 applied.
+- Left for T17: the pages.
+- Reused: `EmailTemplateRenderer`, `SortRules`, `AdminActionService`, the version check of A1.3.

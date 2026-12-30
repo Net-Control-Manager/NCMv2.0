@@ -22,6 +22,8 @@ public enum AdminActionKind {
   USER_RESTORED("User restored"),
   STATION_TOKEN_REVOKED("Callsign sign-in revoked"),
   SYSTEM_ERROR_SOLVED("Error marked as solved"),
+  EMAIL_TEMPLATE_CHANGED("Email template changed"),
+  EMAIL_LAYOUT_CHANGED("Layout of the emails changed"),
   /** Changes no account or token, so the subject is the Admin who did it. */
   FCC_LICENSE_IMPORT_STARTED("Import of FCC licenses started"),
   /** Never in the table of the others: it is recorded beside the keys, in their own database. */

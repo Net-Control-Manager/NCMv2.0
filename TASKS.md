@@ -37,7 +37,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T15.** Admin Actions page *(AC24)*
 
 **Step 6: Emails**
-- [ ] **T16.** Template rules and endpoints *(AC25, AC26)*
+- [x] **T16.** Template rules and endpoints *(AC25, AC26)*
 - [ ] **T17.** Safe email frame, editor page, email log page *(AC24, AC25, AC27)*
 
 **Step 7: Users and Stations**

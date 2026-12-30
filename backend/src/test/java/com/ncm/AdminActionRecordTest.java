@@ -45,9 +45,13 @@ class AdminActionRecordTest {
           "StationController.signInStation",
           "StationController.signInTemporaryStation",
           "StationController.signOutStation",
+          // Previews: they save nothing.
+          "EmailLayoutController.previewEmailLayout",
+          "EmailTemplateController.previewEmailTemplate",
           // Searches: they are POST only to keep the search text out of nginx's log.
           "AdminActionController.searchAdminActions",
           "AdminController.searchAdmins",
+          "EmailTemplateController.searchEmailTemplates",
           "SystemErrorController.searchSystemErrors",
           "SystemLogController.searchSystemLog",
           "StationTokenController.searchStationTokens",
@@ -60,9 +64,13 @@ class AdminActionRecordTest {
           "AdminController.confirmAdminEmailChange",
           // Nothing is lost by it (spec A2.3 AC12).
           "FccLicenseImportController.startLicenseImport",
+          // Previews: they save nothing.
+          "EmailLayoutController.previewEmailLayout",
+          "EmailTemplateController.previewEmailTemplate",
           // Searches.
           "AdminActionController.searchAdminActions",
           "AdminController.searchAdmins",
+          "EmailTemplateController.searchEmailTemplates",
           "SystemErrorController.searchSystemErrors",
           "SystemLogController.searchSystemLog",
           "StationTokenController.searchStationTokens",
