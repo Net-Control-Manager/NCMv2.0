@@ -112,13 +112,13 @@ class AdminActionServiceIntegrationTest extends IntegrationTest {
 
   /** A new column must be looked at: no personal data and no secrets. */
   @Test
-  void AC26_aRecordHoldsOnlyIdsTheKindAndTheTime() {
+  void AC26_aRecordHoldsOnlyIdsFixedTextsAndTheTime() {
     assertThat(
             jdbcTemplate.queryForList(
                 "SELECT column_name FROM information_schema.columns"
                     + " WHERE table_name = 'admin_action'",
                 String.class))
-        .containsExactlyInAnyOrder("id", "kind", "admin_id", "subject_id", "happened_at");
+        .containsExactlyInAnyOrder("id", "kind", "admin_id", "subject_id", "detail", "happened_at");
   }
 
   private void recordAs(AccountName account) {

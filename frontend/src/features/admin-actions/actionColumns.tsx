@@ -13,4 +13,5 @@ export const ACTION_COLUMNS = column.columns([
   column.accessor('admin', { header: 'Admin', enableSorting: false, meta: { isWide: true } }),
   column.accessor('action', { header: 'Action', enableSorting: false }),
   column.accessor('subject', { header: 'Changed', enableSorting: false, meta: { isWide: true } }),
+  column.accessor('detail', { header: 'Details', enableSorting: false }),
 ]);

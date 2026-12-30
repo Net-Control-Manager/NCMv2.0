@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { Dialog } from '../../../components/Dialog';
-import { Form } from '../../../components/Form';
-import { RecentLoginDialog } from '../../../components/RecentLoginDialog';
-import { TextField } from '../../../components/TextField';
-import type { useAdminAction } from '../../../hooks/useAdminAction';
-import { useSchemaForm } from '../../../hooks/useSchemaForm';
-import { emailRule } from '../../../lib/formRules';
+import { Dialog } from './Dialog';
+import { Form } from './Form';
+import { RecentLoginDialog } from './RecentLoginDialog';
+import { TextField } from './TextField';
+import type { useAdminAction } from '../hooks/useAdminAction';
+import { useSchemaForm } from '../hooks/useSchemaForm';
+import { emailRule } from '../lib/formRules';
 
-interface AdminEmailDialogProps {
+interface EmailAddressDialogProps {
   title: string;
   description: string;
   label: string;
@@ -19,8 +19,8 @@ interface AdminEmailDialogProps {
   onClose: () => void;
 }
 
-/** Asks for the address of an Admin. Render it only while it is open, so it starts empty. */
-export function AdminEmailDialog({
+/** Asks for the address of someone else. Render it only while it is open, so it starts empty. */
+export function EmailAddressDialog({
   title,
   description,
   label,
@@ -28,7 +28,7 @@ export function AdminEmailDialog({
   action: { mutateAsync, recentLoginDialog },
   onSent,
   onClose,
-}: AdminEmailDialogProps) {
+}: EmailAddressDialogProps) {
   const form = useSchemaForm(z.record(z.string(), emailRule), { [name]: '' });
 
   async function send({ [name]: email = '' }: Record<string, string>) {

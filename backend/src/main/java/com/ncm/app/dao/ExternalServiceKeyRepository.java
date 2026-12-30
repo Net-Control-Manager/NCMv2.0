@@ -77,7 +77,7 @@ public class ExternalServiceKeyRepository {
     String columns =
         """
         SELECT 'key-' || id AS id, 'EXTERNAL_SERVICE_KEY_CHANGED' AS kind, admin_id,
-          key_name AS subject_id, changed_at AS happened_at
+          key_name AS subject_id, NULL AS detail, changed_at AS happened_at
         """;
     String order =
         "ORDER BY changed_at %1$s, external_service_key_change.id %1$s LIMIT :limit"

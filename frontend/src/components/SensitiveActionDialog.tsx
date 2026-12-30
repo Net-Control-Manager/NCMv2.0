@@ -13,6 +13,7 @@ interface SensitiveActionDialogProps {
   action: ReturnType<typeof useSensitiveAction<void>>;
   isOpen: boolean;
   onClose: () => void;
+  onDone?: () => void;
 }
 
 /** Asks whether the visitor is sure, and does it after they confirm. */
@@ -23,6 +24,7 @@ export function SensitiveActionDialog({
   action,
   isOpen,
   onClose,
+  onDone,
 }: SensitiveActionDialogProps) {
   const { mutate, isPending, error, reset, recentLoginDialog } = action;
 
@@ -46,7 +48,9 @@ export function SensitiveActionDialog({
             onClick={() => {
               mutate(undefined, {
                 onSuccess: (isDone) => {
-                  if (isDone) onClose();
+                  if (!isDone) return;
+                  onClose();
+                  onDone?.();
                 },
               });
             }}

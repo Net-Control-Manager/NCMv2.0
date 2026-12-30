@@ -108,7 +108,8 @@ public class AdminActionLogService {
         action.happenedAt(),
         action.kind().getLabel(),
         adminOf(action, admins),
-        subjectOf(action, admins));
+        subjectOf(action, admins),
+        action.detail());
   }
 
   private static String adminOf(RecordedAdminAction action, Map<UUID, String> admins) {

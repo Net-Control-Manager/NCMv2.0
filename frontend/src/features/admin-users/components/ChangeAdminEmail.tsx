@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type AdminResponse, requestAdminEmailChange } from '../../../api';
 import { Button } from '../../../components/Button';
 import { useAdminAction } from '../../../hooks/useAdminAction';
-import { AdminEmailDialog } from './AdminEmailDialog';
+import { EmailAddressDialog } from '../../../components/EmailAddressDialog';
 
 interface ChangeAdminEmailProps {
   admin: AdminResponse;
@@ -28,7 +28,7 @@ export function ChangeAdminEmail({ admin, onDone }: ChangeAdminEmailProps) {
         Email
       </Button>
       {isOpen && (
-        <AdminEmailDialog
+        <EmailAddressDialog
           title="Change the email address"
           description={`The new address gets a link. The address changes when this Admin is logged in, opens that link within 24 hours and confirms it. We also tell ${admin.email}.`}
           label="New email address"

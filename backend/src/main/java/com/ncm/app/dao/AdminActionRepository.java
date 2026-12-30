@@ -24,12 +24,13 @@ public class AdminActionRepository {
     jdbcClient
         .sql(
             """
-            INSERT INTO admin_action (kind, admin_id, subject_id, happened_at)
-            VALUES (:kind, :adminId, :subjectId, :happenedAt)
+            INSERT INTO admin_action (kind, admin_id, subject_id, detail, happened_at)
+            VALUES (:kind, :adminId, :subjectId, :detail, :happenedAt)
             """)
         .param("kind", action.kind().name())
         .param("adminId", action.adminId())
         .param("subjectId", action.subjectId())
+        .param("detail", action.detail())
         .param("happenedAt", Timestamp.from(action.happenedAt()))
         .update();
   }
@@ -39,7 +40,7 @@ public class AdminActionRepository {
     String order = " ORDER BY happened_at %1$s, admin_action.id %1$s LIMIT :limit";
     return jdbcClient
         .sql(
-            "SELECT 'action-' || id AS id, kind, admin_id, subject_id, happened_at"
+            "SELECT 'action-' || id AS id, kind, admin_id, subject_id, detail, happened_at"
                 + MATCHING
                 + order.formatted(direction))
         .param("adminIds", filter.adminIdArray())

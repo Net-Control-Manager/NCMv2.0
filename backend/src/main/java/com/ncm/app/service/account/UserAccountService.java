@@ -21,8 +21,6 @@ import com.ncm.app.util.EmailAddresses;
 import com.ncm.app.util.PhoneNumbers;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +38,7 @@ public class UserAccountService {
   private final EmailCodeService emailCodeService;
   private final AdminActionService adminActionService;
   private final ClaimRecordService claimRecordService;
+  private final UserListService userListService;
 
   @Transactional(readOnly = true)
   public SignUpAddressStatus getSignUpStatus(String email) {
@@ -153,21 +152,13 @@ public class UserAccountService {
     cancelLinksAndCode(account);
   }
 
-  /** AC7: also finds suspended and deleted Users. */
-  @Transactional(readOnly = true)
-  public Page<UserResponse> searchUsers(String partOfEmail, Pageable pageable) {
-    return userAccountRepository
-        .findByEmailContaining(EmailAddresses.normalize(partOfEmail), pageable)
-        .map(userAccountMapper::toUserResponse);
-  }
-
   @Transactional
   public UserResponse suspendUser(AccountName account) {
     UserAccount user = findUser(account);
     user.suspend();
     cancelLinksAndCode(account);
     adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, account.id().toString());
-    return userAccountMapper.toUserResponse(user);
+    return userListService.getUser(user);
   }
 
   @Transactional
@@ -175,7 +166,7 @@ public class UserAccountService {
     UserAccount user = findUser(account);
     user.unsuspend();
     adminActionService.recordAction(AdminActionKind.USER_UNSUSPENDED, account.id().toString());
-    return userAccountMapper.toUserResponse(user);
+    return userListService.getUser(user);
   }
 
   /** The 2FA settings were kept, so they protect the account again. */
@@ -184,7 +175,7 @@ public class UserAccountService {
     UserAccount user = findUser(account);
     user.restore();
     adminActionService.recordAction(AdminActionKind.USER_RESTORED, account.id().toString());
-    return userAccountMapper.toUserResponse(user);
+    return userListService.getUser(user);
   }
 
   /** Only after a right code from an email to this User's address (AC12). */
@@ -209,7 +200,7 @@ public class UserAccountService {
     oneUseLinkService.cancelLink(LinkPurpose.PASSWORD_RESET, account.toString());
   }
 
-  private static BusinessRuleException emailInUse() {
+  static BusinessRuleException emailInUse() {
     return new BusinessRuleException(EMAIL_IN_USE, "This email address already has an account.");
   }
 

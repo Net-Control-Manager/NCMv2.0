@@ -10,6 +10,7 @@ import com.ncm.app.exception.ConflictException;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.model.station.Station;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +40,14 @@ public class ClaimRecordService {
         .toList();
   }
 
+  /** For Admins, who see the Stations of many Users at once. Leaves out unknown IDs. */
+  @Transactional(readOnly = true)
+  public List<ClaimedStationResponse> findStations(Collection<Long> stationIds) {
+    return stationRepository.findAllById(stationIds).stream()
+        .map(stationMapper::toClaimedStation)
+        .toList();
+  }
+
   /**
    * AC1, AC5, AC6. Locks the Station first, like a sign-in with its callsign, so that none can
    * survive the claim and two Users can't both get it. A Station that it replaces (spec A2.6 AC1)
@@ -63,14 +72,14 @@ public class ClaimRecordService {
     return stationMapper.toClaimedStation(station);
   }
 
-  /** AC7. */
+  /** AC7. Returns the callsign. */
   @Transactional
-  void releaseStation(AccountName account, long stationId) {
+  public String releaseStation(AccountName account, long stationId) {
     UserAccount user = findUser(account);
     if (!user.getStationIds().contains(stationId)) {
       throw stationNotFound();
     }
-    release(user, stationId);
+    return release(user, stationId);
   }
 
   /** AC7: for an account that is being deleted. */
@@ -118,9 +127,11 @@ public class ClaimRecordService {
     }
   }
 
-  private void release(UserAccount user, long stationId) {
+  private String release(UserAccount user, long stationId) {
     user.releaseStation(stationId);
-    stationRepository.findById(stationId).orElseThrow().eraseUserDetails();
+    Station station = stationRepository.findById(stationId).orElseThrow();
+    station.eraseUserDetails();
+    return station.getCallsign();
   }
 
   private void requireUnclaimed(long stationId) {
@@ -145,6 +156,6 @@ public class ClaimRecordService {
   }
 
   private static NotFoundException stationNotFound() {
-    return new NotFoundException("You have no such Station.");
+    return new NotFoundException("This account has no such Station.");
   }
 }

@@ -1311,3 +1311,16 @@
   - The menu has two links more (AC1). `AdminActionRecordTest` lists the new search.
 - Development stack: rebuilt, volumes kept.
 - Reused: `ListTable`, `TableSearch`, `TableFilter`, `LIVE_REFRESH`, `Form`, `useAdminAction`, `useStayOnPage` (now also for changes that may not exist), `LongText`. The label, hint and error of `TextField` are now in `Field`, shared with the new `TextAreaField`.
+
+## 2026-12-29 19:15 — T18 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC4 to AC8, and AC3 for these changes). `./mvnw verify` green: 1383 backend tests (3 of them skipped), 274 frontend tests. `npm run e2e` 14 passed, `npm run e2e:setup` 18 passed.
+- What changed: the page Users (`/admin/users`) with search by email address or callsign, a status filter, and a dialog with everything an Admin can do: reset link, email change, removing the authenticator app, releasing a Station, suspending and restoring. Two new email templates and a field for details in the record of Admin actions (V32).
+- Looked at in screenshots, with made-up answers of the API: the list, the dialog, and the dialogs for the email address, the app and a Station, each in Day and Night mode at computer and phone width.
+- Two earlier `e2e:setup` runs failed: one because the browser test didn't compile, one because my new step matched two texts on the page.
+- Existing tests:
+  - The search for Users has the field `text` instead of `email`, because it finds callsigns too (AC4). The tests of A2.2 AC7 use it.
+  - `AC26_aRecordHoldsOnlyIdsTheKindAndTheTime` lists the new field `detail` and has "FixedTexts" in its name. It still holds no personal data (AC8 needs to say which Station).
+  - The browser test for suspending a User uses the page instead of the API (AC4).
+  - The menu has one link more (AC1).
+- Development stack: rebuilt, volumes kept, V32 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `ListTable`, `TableSearch`, `TableFilter`, `SensitiveActionDialog`, `useAdminAction`, `EmailAddressDialog` (was `AdminEmailDialog`), `ClaimRecordService`, `EmailLimitService`, `BackgroundEmailService`.

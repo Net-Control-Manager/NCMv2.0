@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import type { PagedModelUserResponse } from '../../src/api';
 import { expectToFitAPhone } from '../fitsAPhone';
 import { FIRST_ADMIN } from './firstAdmin';
 import { rememberCookies, rememberPrivate } from './privateValues';
@@ -50,15 +49,11 @@ function emailIn(page: Page, frameTitle: string) {
   return page.frameLocator(`iframe[title="${frameTitle}"]`).frameLocator('iframe');
 }
 
-/** As a page does it. The page for Users comes later in A2.7. */
-async function callApi(page: Page, method: string, path: string, data?: object) {
-  const cookies = await page.context().cookies();
-  const token = cookies.find(({ name }) => name === 'XSRF-TOKEN')?.value ?? '';
-  return page.request.fetch(`/api/v1/admin/${path}`, {
-    method,
-    data,
-    headers: { 'X-XSRF-TOKEN': token },
-  });
+/** Finds the User on the page for Users, and opens the dialog with everything an Admin can do. */
+async function manageUser(page: Page, email: string) {
+  await page.getByLabel('Email address or callsign').fill(email);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: `Manage ${email}` }).click();
 }
 
 async function expectSavedAndForgotten(page: Page, value: string) {
@@ -319,25 +314,30 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await expect(page).toHaveURL(KEYS_PAGE);
   });
 
-  await test.step('A2.2 AC7: an Admin searches Users', async () => {
-    const users = await callApi(page, 'POST', 'users/search?size=5', { email: 'nobody' });
-    expect(users.status()).toBe(200);
-    expect(await users.json()).toMatchObject({ content: [], page: { totalElements: 0 } });
-  });
-
-  await test.step('A2.2 AC7: suspending a User ends their login at once', async () => {
+  await test.step('A2.7 AC4: suspending a User ends their login at once', async () => {
     const inbox = newInbox();
     const user = await newVisitor();
     await waitForLoginLimit();
     await signUp(user, inbox, newPassword());
-    expect((await user.request.get('/api/v1/account')).status()).toBe(200);
-
-    const search = await callApi(page, 'POST', 'users/search', { email: inbox.address });
-    const { content } = (await search.json()) as PagedModelUserResponse;
-    const id = content[0]?.id ?? '';
-    expect((await callApi(page, 'POST', `users/${id}/suspend`)).status()).toBe(200);
+    await page.getByRole('link', { name: 'Users', exact: true }).click();
+    await expect(page).toHaveURL('/admin/users');
+    await manageUser(page, inbox.address);
+    await page.getByRole('button', { name: 'Suspend' }).click();
+    await page
+      .getByRole('dialog', { name: 'Suspend this User?' })
+      .getByRole('button', { name: 'Suspend' })
+      .click();
+    await expect(page.getByText(`${inbox.address} is suspended.`)).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Suspended' })).toBeVisible();
     expect((await user.request.get('/api/v1/account')).status()).toBe(401);
-    expect((await callApi(page, 'POST', `users/${id}/unsuspend`)).status()).toBe(200);
+    await page.getByRole('button', { name: `Manage ${inbox.address}` }).click();
+    await page.getByRole('button', { name: 'End suspension' }).click();
+    await page
+      .getByRole('dialog', { name: 'End the suspension?' })
+      .getByRole('button', { name: 'End suspension' })
+      .click();
+    await expect(page.getByRole('cell', { name: 'Active' })).toBeVisible();
+    await expectToFitAPhone(page);
   });
   expect(browserErrors).toEqual([]);
 

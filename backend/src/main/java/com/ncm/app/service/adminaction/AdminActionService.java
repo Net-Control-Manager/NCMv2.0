@@ -27,11 +27,20 @@ public class AdminActionService {
 
   /** Records an action by the logged-in Admin. */
   public void recordAction(AdminActionKind kind, String subjectId) {
+    recordAction(kind, subjectId, null);
+  }
+
+  /**
+   * Records an action by the logged-in Admin.
+   *
+   * @param detail what the kind and the subject don't say. Only IDs and fixed texts
+   */
+  public void recordAction(AdminActionKind kind, String subjectId, String detail) {
     AccountName admin =
         AccountSessions.currentAccount()
             .filter(account -> account.kind() == AccountKind.ADMIN)
             .orElseThrow(() -> new IllegalStateException("No Admin is logged in: " + kind));
-    add(kind, admin.id(), subjectId);
+    add(kind, admin.id(), subjectId, detail);
   }
 
   /**
@@ -40,15 +49,15 @@ public class AdminActionService {
    * nothing to do with it.
    */
   public void recordOwnAction(AdminActionKind kind, AccountName admin) {
-    add(kind, admin.id(), admin.id().toString());
+    add(kind, admin.id(), admin.id().toString(), null);
   }
 
   /** The only action without an Admin: NCM does it when it starts (AC1). */
   public void recordFirstAdmin(UUID firstAdminId) {
-    add(AdminActionKind.FIRST_ADMIN_CREATED, null, firstAdminId.toString());
+    add(AdminActionKind.FIRST_ADMIN_CREATED, null, firstAdminId.toString(), null);
   }
 
-  private void add(AdminActionKind kind, UUID adminId, String subjectId) {
-    adminActionRepository.add(new AdminAction(kind, adminId, subjectId, Instant.now()));
+  private void add(AdminActionKind kind, UUID adminId, String subjectId, String detail) {
+    adminActionRepository.add(new AdminAction(kind, adminId, subjectId, detail, Instant.now()));
   }
 }

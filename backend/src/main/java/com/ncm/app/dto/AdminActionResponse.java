@@ -9,13 +9,15 @@ import java.time.Instant;
  * @param action in words
  * @param admin the name and address of the Admin
  * @param subject what was changed: an Admin, a service key, or an ID
+ * @param detail more about it, if there is more
  */
 public record AdminActionResponse(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String id,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant happenedAt,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String action,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String admin,
-    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String subject) {
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String subject,
+    String detail) {
 
   /** Masked, because it holds personal data. */
   @Override

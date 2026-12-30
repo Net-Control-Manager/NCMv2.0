@@ -11,7 +11,7 @@ import { routes } from './routes';
 
 vi.mock('../api');
 
-const COMING_LATER = ['Dashboard', 'Users', 'Stations', 'Groups', 'System POIs'];
+const COMING_LATER = ['Dashboard', 'Stations', 'Groups', 'System POIs'];
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -48,7 +48,7 @@ test('AC1_pagesThatDoNotExistYetAreShownButCannotBeOpened', async () => {
   for (const label of COMING_LATER) {
     expect(menu.getByText(label)).toHaveTextContent(`${label} coming later`);
   }
-  expect(menu.getAllByRole('link')).toHaveLength(7);
+  expect(menu.getAllByRole('link')).toHaveLength(8);
 });
 
 test('AC1_theMenuShowsWhichPageIsOpen', async () => {

@@ -41,7 +41,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T17.** Safe email frame, editor page, email log page *(AC24, AC25, AC27)*
 
 **Step 7: Users and Stations**
-- [ ] **T18.** Users page and actions *(AC4 to AC8)*
+- [x] **T18.** Users page and actions *(AC4 to AC8)*
 - [ ] **T19.** Impersonation *(AC9 to AC13)*
 - [ ] **T20.** Stations page, sign-ins, location actions *(AC14 to AC16, AC18)*
 - [ ] **T21.** Location dialog with map *(AC17)*

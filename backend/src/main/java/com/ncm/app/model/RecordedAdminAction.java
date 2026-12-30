@@ -10,6 +10,12 @@ import java.util.UUID;
  * @param adminId null for {@link AdminActionKind#FIRST_ADMIN_CREATED}, and for service keys that
  *     were changed before there were Admins
  * @param subjectId what was changed, or the name of the service key
+ * @param detail what the kind and the subject don't say, or null
  */
 public record RecordedAdminAction(
-    String id, AdminActionKind kind, UUID adminId, String subjectId, Instant happenedAt) {}
+    String id,
+    AdminActionKind kind,
+    UUID adminId,
+    String subjectId,
+    String detail,
+    Instant happenedAt) {}

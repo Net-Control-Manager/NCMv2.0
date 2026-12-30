@@ -134,16 +134,35 @@ export type PasswordResetResponse = {
     account: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
 };
 
+export type ClaimedStationResponse = {
+    id: number;
+    callsign: string;
+    kind: 'HAM' | 'GMRS';
+    isDeactivated: boolean;
+};
+
 export type UserResponse = {
     id: string;
     email: string;
     phoneNumber?: string;
     isSuspended: boolean;
     isDeleted: boolean;
+    hasAuthenticatorApp: boolean;
+    usesEmailCodes: boolean;
+    stations: Array<ClaimedStationResponse>;
+};
+
+export type ChangeEmailRequest = {
+    newEmail: string;
+};
+
+export type RemoveAuthenticatorAppRequest = {
+    isIdentityChecked?: boolean;
 };
 
 export type UserSearchRequest = {
-    email: string;
+    text: string;
+    status?: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
 };
 
 export type PageMetadata = {
@@ -260,10 +279,6 @@ export type PagedModelEmailLogSummaryResponse = {
     page: PageMetadata;
 };
 
-export type ChangeEmailRequest = {
-    newEmail: string;
-};
-
 export type AdminSearchRequest = {
     text: string;
     isSetupComplete?: boolean;
@@ -292,6 +307,7 @@ export type AdminActionResponse = {
     action: string;
     admin: string;
     subject: string;
+    detail?: string;
 };
 
 export type PagedModelAdminActionResponse = {
@@ -333,13 +349,6 @@ export type TwoFactorCodeRequest = {
 export type ClaimStationRequest = {
     callsign: string;
     address: string;
-};
-
-export type ClaimedStationResponse = {
-    id: number;
-    callsign: string;
-    kind: 'HAM' | 'GMRS';
-    isDeactivated: boolean;
 };
 
 export type SystemInfoResponse = {
@@ -830,6 +839,56 @@ export type RestoreUserResponses = {
 };
 
 export type RestoreUserResponse = RestoreUserResponses[keyof RestoreUserResponses];
+
+export type SendUserPasswordResetLinkData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/password-reset-link';
+};
+
+export type SendUserPasswordResetLinkResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type RequestUserEmailChangeData = {
+    body: ChangeEmailRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/email-change';
+};
+
+export type RequestUserEmailChangeResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type RemoveUserAuthenticatorAppData = {
+    body: RemoveAuthenticatorAppRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/authenticator-app/remove';
+};
+
+export type RemoveUserAuthenticatorAppResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveUserAuthenticatorAppResponse = RemoveUserAuthenticatorAppResponses[keyof RemoveUserAuthenticatorAppResponses];
 
 export type SearchUsersData = {
     body: UserSearchRequest;
@@ -1530,6 +1589,25 @@ export type GetAccountResponses = {
 };
 
 export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type ReleaseUserStationData = {
+    body?: never;
+    path: {
+        id: string;
+        stationId: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/stations/{stationId}';
+};
+
+export type ReleaseUserStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ReleaseUserStationResponse = ReleaseUserStationResponses[keyof ReleaseUserStationResponses];
 
 export type RevokeStationTokenData = {
     body?: never;
