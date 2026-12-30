@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Shows an email in the admin portal without letting it do anything (spec A2.7 AC27). nginx sends
+     this page with its own strict rules. They also apply to the email in the inner frame, which
+     can't run scripts at all. docker/nginx/ncm.conf.template allows the script below by its hash. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Email</title>
+    <style>
+      html,
+      body,
+      iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border: 0;
+        background: white;
+        color-scheme: light;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe title="Email" sandbox=""></iframe>
+    <script>
+      addEventListener('message', ({ source, data }) => {
+        if (source !== parent) return;
+        const email = new DOMParser().parseFromString(data, 'text/html');
+        // The rules don't stop a <link> from connecting to another server.
+        email.querySelectorAll('link').forEach((link) => link.remove());
+        // Every link aims at the whole page, which the sandbox forbids, so a click does nothing.
+        email.querySelectorAll('[target]').forEach((link) => link.removeAttribute('target'));
+        const base = email.createElement('base');
+        base.target = '_top';
+        email.head.prepend(base);
+        document.querySelector('iframe').srcdoc =
+          '<!doctype html>' + email.documentElement.outerHTML;
+      });
+    </script>
+  </body>
+</html>

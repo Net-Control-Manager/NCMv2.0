@@ -27,7 +27,7 @@ export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
     subtitle: 'System Logs',
     entries: [
       { label: 'System Activities', path: '/admin/logs/system' },
-      { label: 'Emails' },
+      { label: 'Emails', path: '/admin/logs/email' },
       { label: 'Errors', path: '/admin/logs/error' },
       { label: 'Admin Actions', path: '/admin/logs/admin-actions' },
     ],
@@ -35,7 +35,7 @@ export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
   {
     title: 'NCM Configuration',
     entries: [
-      { label: 'Email Templates' },
+      { label: 'Email Templates', path: '/admin/config/emails' },
       { label: 'Admin Users', path: '/admin/config/users' },
       { label: 'External Service Keys', path: '/admin/config/keys' },
     ],

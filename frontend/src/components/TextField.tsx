@@ -1,6 +1,6 @@
-import { type ComponentProps, useId } from 'react';
+import type { ComponentProps } from 'react';
 import { useFormContext } from 'react-hook-form';
-import { HiddenText } from './HiddenText';
+import { Field } from './Field';
 import styles from './TextField.module.css';
 
 /** Keeps a value out of the browser's form history, spelling check and keyboard suggestions. */
@@ -38,47 +38,26 @@ export function TextField({
   isMasked,
   ...inputProps
 }: TextFieldProps) {
-  const { register, getFieldState, formState } = useFormContext();
-  const { error } = getFieldState(name, formState);
-  const inputId = useId();
-  const hintId = useId();
-  const errorId = useId();
-
-  const labelElement = (
-    <label htmlFor={inputId} className={styles.label}>
-      {label}
-    </label>
-  );
+  const { register } = useFormContext();
 
   return (
-    <div className={styles.field}>
-      {isLabelHidden ? <HiddenText>{labelElement}</HiddenText> : labelElement}
-      {hint && (
-        <p id={hintId} className={styles.hint}>
-          {hint}
-        </p>
+    <Field name={name} label={label} hint={hint} isLabelHidden={isLabelHidden}>
+      {(fieldProps) => (
+        <input
+          {...(isMasked && NOT_REMEMBERED)}
+          {...inputProps}
+          {...register(name)}
+          {...fieldProps}
+          className={[
+            styles.input,
+            isMasked && styles.masked,
+            isInCapitals && styles.capitals,
+            isCentered && styles.centered,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        />
       )}
-      <input
-        {...(isMasked && NOT_REMEMBERED)}
-        {...inputProps}
-        {...register(name)}
-        id={inputId}
-        className={[
-          styles.input,
-          isMasked && styles.masked,
-          isInCapitals && styles.capitals,
-          isCentered && styles.centered,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        aria-invalid={!!error}
-        aria-describedby={[hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined}
-      />
-      {error && (
-        <p id={errorId} className={styles.error}>
-          {error.message}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }

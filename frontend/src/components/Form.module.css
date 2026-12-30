@@ -5,6 +5,10 @@
   margin: 0 auto;
 }
 
+.wide {
+  max-width: none;
+}
+
 .inline {
   display: grid;
   grid-template-columns: 1fr auto;

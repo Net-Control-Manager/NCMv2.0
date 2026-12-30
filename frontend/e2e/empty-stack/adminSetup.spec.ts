@@ -45,6 +45,11 @@ async function saveApiKey(page: Page, value: string) {
   await apiKeyPanel(page).getByRole('button', { name: 'Save' }).click();
 }
 
+/** The email itself is in a frame inside the frame. */
+function emailIn(page: Page, frameTitle: string) {
+  return page.frameLocator(`iframe[title="${frameTitle}"]`).frameLocator('iframe');
+}
+
 /** As a page does it. The page for Users comes later in A2.7. */
 async function callApi(page: Page, method: string, path: string, data?: object) {
   const cookies = await page.context().cookies();
@@ -277,6 +282,43 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await page.getByRole('link', { name: 'External Service Keys' }).click();
   });
 
+  await test.step('A2.7 AC24, AC27: an email from the log is shown without its secret link', async () => {
+    await page.getByRole('link', { name: 'Emails', exact: true }).click();
+    await page.getByLabel('To, subject or template').fill('admin-invitation');
+    await page.getByRole('button', { name: /Search/ }).click();
+    const row = page.getByRole('row').filter({ hasText: 'admin-invitation' });
+    await expect(row).toContainText('Sent');
+    await expectToFitAPhone(page);
+
+    await row.getByRole('button', { name: 'Open' }).click();
+    const link = emailIn(page, 'The email').getByRole('link', {
+      name: 'Set up your Admin account',
+    });
+    await expect(link).toHaveAttribute('href', '[hidden]');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  });
+
+  await test.step('A2.7 AC25: a template is edited beside its preview and saved', async () => {
+    await page.getByRole('link', { name: 'Email Templates' }).click();
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'fcc-license-file-old' })
+      .getByRole('link', { name: 'Edit' })
+      .click();
+    const email = emailIn(page, 'Rendered email');
+    await expect(email.getByText('January 1, 2026')).toBeVisible();
+    await page.getByLabel('HTML').fill('<p style="color: rgb(1, 2, 3)">From {{fileDate}}</p>');
+    await expect(email.getByText('From January 1, 2026')).toHaveCSS('color', 'rgb(1, 2, 3)');
+
+    await page.getByRole('link', { name: 'Emails', exact: true }).click();
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Saved.')).toBeVisible();
+    await expectToFitAPhone(page);
+    await page.getByRole('link', { name: 'External Service Keys' }).click();
+    await expect(page).toHaveURL(KEYS_PAGE);
+  });
+
   await test.step('A2.2 AC7: an Admin searches Users', async () => {
     const users = await callApi(page, 'POST', 'users/search?size=5', { email: 'nobody' });
     expect(users.status()).toBe(200);
@@ -298,6 +340,23 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     expect((await callApi(page, 'POST', `users/${id}/unsuspend`)).status()).toBe(200);
   });
   expect(browserErrors).toEqual([]);
+
+  await test.step('A2.7 AC26: a mistake is explained while typing and is not saved', async () => {
+    await page.goto('/admin/config/emails/two-factor-code');
+    const email = emailIn(page, 'Rendered email');
+    await expect(email.getByText('123456')).toBeVisible();
+    const preview = page.getByRole('region', { name: 'Preview' });
+
+    await page.getByLabel('HTML').fill('<p>{{cod}}</p>');
+    await expect(preview.getByText('There is no value "cod" at this place.')).toBeVisible();
+    await expect(email.getByText('123456')).toBeVisible();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('There is no value "cod" at this place.')).toHaveCount(2);
+
+    await page.getByRole('link', { name: 'External Service Keys' }).click();
+    await page.getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(page).toHaveURL(KEYS_PAGE);
+  });
 
   await test.step('A2.1 AC17: without a recent code, the page asks and then saves', async () => {
     // Waiting 10 minutes takes too long, so the first answer is the one the API would give then.

@@ -3,6 +3,7 @@ package com.ncm.app.service.email;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ncm.IntegrationTest;
+import com.ncm.TestEmailLog;
 import com.ncm.TestLogin;
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
@@ -41,18 +42,18 @@ class RealEmailTest extends IntegrationTest {
           "This attachment arrived intact: é ✓ 73".getBytes(StandardCharsets.UTF_8));
 
   private final EmailService emailService;
-  private final EmailLogService emailLogService;
+  private final TestEmailLog testEmailLog;
   private final ExternalServiceKeyService externalServiceKeyService;
   private final TestLogin testLogin;
 
   @Autowired
   RealEmailTest(
       EmailService emailService,
-      EmailLogService emailLogService,
+      TestEmailLog testEmailLog,
       ExternalServiceKeyService externalServiceKeyService,
       TestLogin testLogin) {
     this.emailService = emailService;
-    this.emailLogService = emailLogService;
+    this.testEmailLog = testEmailLog;
     this.externalServiceKeyService = externalServiceKeyService;
     this.testLogin = testLogin;
   }
@@ -94,13 +95,9 @@ class RealEmailTest extends IntegrationTest {
 
   private EmailLogResponse onlyLogFor(String recipient) {
     EmailLogSearchCriteria criteria =
-        new EmailLogSearchCriteria(recipient, null, null, null, null, null);
+        new EmailLogSearchCriteria(recipient, null, null, null, null, null, null);
     UUID id =
-        emailLogService
-            .searchEmailLogs(criteria, PageRequest.of(0, 1))
-            .getContent()
-            .getFirst()
-            .id();
-    return emailLogService.getEmailLog(id);
+        testEmailLog.searchEmailLogs(criteria, PageRequest.of(0, 1)).getContent().getFirst().id();
+    return testEmailLog.getEmailLog(id);
   }
 }

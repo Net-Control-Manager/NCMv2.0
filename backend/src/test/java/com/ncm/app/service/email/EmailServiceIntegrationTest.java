@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ncm.IntegrationTest;
+import com.ncm.TestEmailLog;
 import com.ncm.TestLogin;
 import com.ncm.TestSystemErrors;
 import com.ncm.app.config.security.AccountKind;
@@ -53,7 +54,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
   private static final EmailBody TEXT = new EmailBody("Subject", null, "Hi");
 
   private final EmailService service;
-  private final EmailLogService emailLogService;
+  private final TestEmailLog testEmailLog;
   private final ExternalServiceKeyService externalServiceKeyService;
   private final PlatformTransactionManager transactionManager;
   private final TestLogin testLogin;
@@ -65,13 +66,13 @@ class EmailServiceIntegrationTest extends IntegrationTest {
   @Autowired
   EmailServiceIntegrationTest(
       EmailService service,
-      EmailLogService emailLogService,
+      TestEmailLog testEmailLog,
       ExternalServiceKeyService externalServiceKeyService,
       PlatformTransactionManager transactionManager,
       TestLogin testLogin,
       TestSystemErrors testSystemErrors) {
     this.service = service;
-    this.emailLogService = emailLogService;
+    this.testEmailLog = testEmailLog;
     this.externalServiceKeyService = externalServiceKeyService;
     this.transactionManager = transactionManager;
     this.testLogin = testLogin;
@@ -112,7 +113,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
     UUID id = service.sendEmailBasic(details, body);
 
     verify(smtp2GoClient).send(API_KEY, OutgoingEmail.basic("net@example.org", details, body));
-    EmailLogResponse logged = emailLogService.getEmailLog(id);
+    EmailLogResponse logged = testEmailLog.getEmailLog(id);
     assertThat(logged.status()).isEqualTo("SENT");
     assertThat(logged.providerEmailId()).isEqualTo("smtp2go-1");
     assertThat(logged.sender()).isEqualTo("net@example.org");
@@ -124,8 +125,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC12_sendsPlainTextFromTheDefaultSender() {
-    EmailLogResponse logged =
-        emailLogService.getEmailLog(service.sendEmailBasic(to(recipient), TEXT));
+    EmailLogResponse logged = testEmailLog.getEmailLog(service.sendEmailBasic(to(recipient), TEXT));
 
     assertThat(logged.sender()).isEqualTo(SENDER);
     assertThat(logged.textBody()).isEqualTo("Hi");
@@ -138,7 +138,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
         service.sendEmailTemplate(
             to(recipient), "test-greeting", Map.of("callsign", "K5ABC", "netName", "Skywarn"));
 
-    EmailLogResponse logged = emailLogService.getEmailLog(id);
+    EmailLogResponse logged = testEmailLog.getEmailLog(id);
     assertThat(logged.templateKey()).isEqualTo("test-greeting");
     assertThat(logged.toAddresses()).containsExactly(recipient);
     assertThat(logged.htmlBody()).contains("<strong>K5ABC</strong>");
@@ -157,7 +157,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
     assertThat(sent.getValue().body().subject()).contains("code-123456");
     assertThat(sent.getValue().body().htmlBody()).contains("code-123456");
     assertThat(sent.getValue().body().textBody()).contains("code-123456");
-    EmailLogResponse logged = emailLogService.getEmailLog(id);
+    EmailLogResponse logged = testEmailLog.getEmailLog(id);
     assertThat(logged.toString()).doesNotContain("code-123456");
     assertThat(logged.textBody()).contains("[hidden]").contains("Skywarn");
     assertThat(log.getOut()).doesNotContain("code-123456");
@@ -189,7 +189,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
     // Spec A2.7 AC21, AC22: the Admins see it, without the address and the provider's text.
     assertThat(testSystemErrors.about("Email without a template"))
         .containsExactly("EMAIL_FAILED: SMTP2Go didn't accept it. Email log ID: " + id);
-    EmailLogResponse logged = emailLogService.getEmailLog(id);
+    EmailLogResponse logged = testEmailLog.getEmailLog(id);
     assertThat(logged.status()).isEqualTo("FAILED");
     assertThat(logged.failureReason()).isEqualTo("HTTP 400: mailbox blocked");
     assertThat(log.getOut()).doesNotContain("mailbox blocked").doesNotContain(recipient);
@@ -264,7 +264,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
   private EmailLogResponse onlyLogFor(String address) {
     List<EmailLogSummaryResponse> logs = logsFor(address);
     assertThat(logs).hasSize(1);
-    return emailLogService.getEmailLog(logs.getFirst().id());
+    return testEmailLog.getEmailLog(logs.getFirst().id());
   }
 
   @Test
@@ -292,7 +292,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
 
     UUID id = service.sendEmailBasic(details, TEXT);
 
-    assertThat(emailLogService.getEmailLog(id).status()).isEqualTo("SENT");
+    assertThat(testEmailLog.getEmailLog(id).status()).isEqualTo("SENT");
   }
 
   @Test
@@ -366,7 +366,7 @@ class EmailServiceIntegrationTest extends IntegrationTest {
 
     UUID id = service.sendEmailBasic(details, TEXT);
 
-    assertThat(emailLogService.getEmailLog(id).status()).isEqualTo("SENT");
+    assertThat(testEmailLog.getEmailLog(id).status()).isEqualTo("SENT");
   }
 
   @Test
@@ -398,9 +398,9 @@ class EmailServiceIntegrationTest extends IntegrationTest {
   }
 
   private List<EmailLogSummaryResponse> logsFor(String address) {
-    return emailLogService
+    return testEmailLog
         .searchEmailLogs(
-            new EmailLogSearchCriteria(address, null, null, null, null, null),
+            new EmailLogSearchCriteria(address, null, null, null, null, null, null),
             PageRequest.of(0, 10))
         .getContent();
   }

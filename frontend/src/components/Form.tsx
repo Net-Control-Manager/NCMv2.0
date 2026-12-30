@@ -12,6 +12,8 @@ interface FormProps<Values extends FieldValues> {
   submitLabel: ReactNode;
   /** Puts the button beside a single field. */
   isInline?: boolean;
+  /** Uses the whole width, for long texts. */
+  isWide?: boolean;
   children: ReactNode;
 }
 
@@ -20,6 +22,7 @@ export function Form<Values extends FieldValues>({
   onSubmit,
   submitLabel,
   isInline,
+  isWide,
   children,
 }: FormProps<Values>) {
   const { errors, isSubmitting } = form.formState;
@@ -28,7 +31,9 @@ export function Form<Values extends FieldValues>({
   return (
     <FormProvider {...form}>
       <form
-        className={isInline ? styles.inline : styles.form}
+        className={[isInline ? styles.inline : styles.form, isWide && styles.wide]
+          .filter(Boolean)
+          .join(' ')}
         noValidate
         onSubmit={(event) => void submit(event)}
       >

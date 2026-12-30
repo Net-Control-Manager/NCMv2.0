@@ -93,6 +93,19 @@ server {
         add_header Cache-Control "no-store";
     }
 
+    # The frame that shows emails in the admin portal, as if their content were hostile (spec A2.7
+    # AC27). Its rules replace the ones above: nothing is loaded, only the page's own script runs
+    # (allowed by its hash, which a frontend test compares), and it counts as another website. The
+    # email inside it inherits them.
+    location = /email-frame.html {
+        add_header_inherit off;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'sha256-0fT4Um2r4GwE3LZTVcBJd4LmgyzbYNZW7p7ReSusqBI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Strict-Transport-Security "${NCM_HSTS}" always;
+        add_header Cache-Control "no-store";
+    }
+
     # Any other path belongs to the React router.
     location / {
         try_files $uri /index.html;

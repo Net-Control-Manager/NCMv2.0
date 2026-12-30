@@ -1,0 +1,7 @@
+.frame {
+  display: block;
+  width: 100%;
+  height: var(--size-email);
+  border: var(--size-border) solid var(--color-field-border);
+  border-radius: var(--radius-control);
+}

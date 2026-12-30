@@ -128,6 +128,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: '/admin/logs/email',
+            lazy: async () => ({
+              Component: (await import('../features/email-log/components/EmailLogPage'))
+                .EmailLogPage,
+            }),
+          },
+          {
             path: '/admin/logs/error',
             lazy: async () => ({
               Component: (await import('../features/system-errors/components/SystemErrorsPage'))
@@ -139,6 +146,27 @@ export const routes: RouteObject[] = [
             lazy: async () => ({
               Component: (await import('../features/admin-actions/components/AdminActionsPage'))
                 .AdminActionsPage,
+            }),
+          },
+          {
+            path: '/admin/config/emails',
+            lazy: async () => ({
+              Component: (await import('../features/email-templates/components/EmailTemplatesPage'))
+                .EmailTemplatesPage,
+            }),
+          },
+          {
+            path: '/admin/config/emails/layout',
+            lazy: async () => ({
+              Component: (await import('../features/email-templates/components/EmailLayoutPage'))
+                .EmailLayoutPage,
+            }),
+          },
+          {
+            path: '/admin/config/emails/:templateKey',
+            lazy: async () => ({
+              Component: (await import('../features/email-templates/components/EmailTemplatePage'))
+                .EmailTemplatePage,
             }),
           },
           {

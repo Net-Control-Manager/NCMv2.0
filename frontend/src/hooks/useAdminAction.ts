@@ -6,8 +6,8 @@ import { useSensitiveAction } from './useSensitiveAction';
 export const ADMINS_QUERY_KEY = [...PORTAL_QUERY_KEY, 'admins'];
 
 /** A change in the portal, after which what it changed is loaded again. */
-export function useAdminAction<Variables = void>(
-  action: (variables: Variables) => Promise<object>,
+export function useAdminAction<Variables = void, Result extends object = object>(
+  action: (variables: Variables) => Promise<Result>,
   changedQueryKey = ADMINS_QUERY_KEY,
 ) {
   const queryClient = useQueryClient();

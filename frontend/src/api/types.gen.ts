@@ -22,14 +22,14 @@ export type UpdateEmailTemplateRequest = {
 };
 
 export type EmailTemplateResponse = {
-    templateKey?: string;
-    description?: string;
-    subjectTemplate?: string;
-    htmlTemplate?: string;
-    textTemplate?: string;
-    placeholders?: Array<string>;
-    version?: number;
-    updatedAt?: string;
+    templateKey: string;
+    description: string;
+    subjectTemplate: string;
+    htmlTemplate: string;
+    textTemplate: string;
+    placeholders: Array<string>;
+    version: number;
+    updatedAt: string;
 };
 
 export type UpdateEmailLayoutRequest = {
@@ -39,10 +39,10 @@ export type UpdateEmailLayoutRequest = {
 };
 
 export type EmailLayoutResponse = {
-    htmlLayout?: string;
-    textLayout?: string;
-    version?: number;
-    updatedAt?: string;
+    htmlLayout: string;
+    textLayout: string;
+    version: number;
+    updatedAt: string;
 };
 
 export type ChangeAdminRequest = {
@@ -213,9 +213,9 @@ export type StationTokenResponse = {
 };
 
 export type EmailBody = {
-    subject?: string;
-    htmlBody?: string;
-    textBody?: string;
+    subject: string;
+    htmlBody: string;
+    textBody: string;
 };
 
 export type EmailTemplateSearchRequest = {
@@ -223,14 +223,40 @@ export type EmailTemplateSearchRequest = {
 };
 
 export type EmailTemplateSummaryResponse = {
-    templateKey?: string;
-    description?: string;
-    subjectTemplate?: string;
-    updatedAt?: string;
+    templateKey: string;
+    description: string;
+    subjectTemplate: string;
+    updatedAt: string;
 };
 
 export type PagedModelEmailTemplateSummaryResponse = {
     content: Array<EmailTemplateSummaryResponse>;
+    page: PageMetadata;
+};
+
+export type EmailLogSearchCriteria = {
+    recipient?: string;
+    status?: string;
+    templateKey?: string;
+    bulkBatchId?: string;
+    createdFrom?: string;
+    createdUntil?: string;
+    text?: string;
+};
+
+export type EmailLogSummaryResponse = {
+    id: string;
+    createdAt: string;
+    status: string;
+    sender: string;
+    toAddresses: Array<string>;
+    subject: string;
+    templateKey?: string;
+    bulkBatchId?: string;
+};
+
+export type PagedModelEmailLogSummaryResponse = {
+    content: Array<EmailLogSummaryResponse>;
     page: PageMetadata;
 };
 
@@ -345,6 +371,32 @@ export type SystemErrorResponse = {
     occurrences: number;
     firstAt: string;
     lastAt: string;
+};
+
+export type EmailAttachmentSummary = {
+    fileName: string;
+    contentType: string;
+    sizeBytes: number;
+};
+
+export type EmailLogResponse = {
+    id: string;
+    createdAt: string;
+    status: string;
+    statusChangedAt: string;
+    sender: string;
+    toAddresses: Array<string>;
+    ccAddresses: Array<string>;
+    bccAddresses: Array<string>;
+    replyTo?: string;
+    subject: string;
+    htmlBody?: string;
+    textBody?: string;
+    templateKey?: string;
+    attachments: Array<EmailAttachmentSummary>;
+    providerEmailId?: string;
+    failureReason?: string;
+    bulkBatchId?: string;
 };
 
 export type UpdateKeyData = {
@@ -974,6 +1026,35 @@ export type SearchEmailTemplatesResponses = {
 
 export type SearchEmailTemplatesResponse = SearchEmailTemplatesResponses[keyof SearchEmailTemplatesResponses];
 
+export type SearchEmailLogData = {
+    body: EmailLogSearchCriteria;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/email-log/search';
+};
+
+export type SearchEmailLogResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelEmailLogSummaryResponse;
+};
+
+export type SearchEmailLogResponse = SearchEmailLogResponses[keyof SearchEmailLogResponses];
+
 export type PreviewEmailLayoutData = {
     body: UpdateEmailLayoutRequest;
     path?: never;
@@ -1383,6 +1464,24 @@ export type ListKeyStatusesResponses = {
 };
 
 export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
+
+export type GetLoggedEmailData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/email-log/{id}';
+};
+
+export type GetLoggedEmailResponses = {
+    /**
+     * OK
+     */
+    200: EmailLogResponse;
+};
+
+export type GetLoggedEmailResponse = GetLoggedEmailResponses[keyof GetLoggedEmailResponses];
 
 export type GetOwnAdminData = {
     body?: never;

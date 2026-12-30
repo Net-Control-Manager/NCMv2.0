@@ -1296,3 +1296,18 @@
 - Development stack: rebuilt, volumes kept, V31 applied.
 - Left for T17: the pages.
 - Reused: `EmailTemplateRenderer`, `SortRules`, `AdminActionService`, the version check of A1.3.
+
+## 2026-12-29 18:50 — T17 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC25, AC27, and AC24 for the emails, so AC24 is complete). `./mvnw verify` green: 1362 backend tests (3 of them skipped), 267 frontend tests. `npm run e2e` 14 passed, `npm run e2e:setup` 18 passed.
+- What changed: the pages Email Templates (list, editor with preview, layout) and Emails (search, opened email). Emails are shown in a sandboxed frame with rules of its own in nginx.
+- Proved in Chromium under NCM's real nginx headers, before building the pages: `frontend/e2e/emailFrame.spec.ts` shows an email that tries scripts, remote content, redirects, links and forms. Nothing runs, leaves the browser or moves the portal. Broken on purpose, by changing the frame page on its way to the browser:
+  - Without the frame's strict rules, 10 requests went to the other server, and the test failed. Scripts still didn't run, because the inner sandbox stops them on its own.
+  - With a loose inner sandbox, the test failed because the email was gone from the frame, with and without the strict rules.
+- Not tested: the frame in Firefox and Safari. The tests run only in Chromium.
+- Looked at in screenshots, with made-up answers of the API: the list, the editor, a mistake, the layout, the email log and an opened email, each in Day and Night mode at computer and phone width. The question before leaving only at computer width.
+- Two earlier `e2e:setup` runs failed because of my new test steps: a check of the page behind an open dialog, and a click on an email's link, which the browser reports as refused. Only that browser test changed after the verify run; it was linted and run again.
+- Existing tests:
+  - Tests that read the email log do it as an Admin now, through `TestEmailLog`, because the log is protected (AC24).
+  - The menu has two links more (AC1). `AdminActionRecordTest` lists the new search.
+- Development stack: rebuilt, volumes kept.
+- Reused: `ListTable`, `TableSearch`, `TableFilter`, `LIVE_REFRESH`, `Form`, `useAdminAction`, `useStayOnPage` (now also for changes that may not exist), `LongText`. The label, hint and error of `TextField` are now in `Field`, shared with the new `TextAreaField`.
