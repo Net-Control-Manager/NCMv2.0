@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { type APIResponse, expect, type Page, test } from '@playwright/test';
 import { expectToFitAPhone } from '../fitsAPhone';
 import { rememberPrivate } from './privateValues';
 import { runSql } from './stack';
@@ -98,4 +98,17 @@ test('A25_AC1_AC3_AC6_AC7_AC10_aUserClaimsSwitchesAndReleasesStations', async ({
     await guest.getByRole('button', { name: 'Submit' }).click();
     await expect(guest.getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
+});
+
+/** The last test of this file, because the requests of the others count too. */
+test('A25_AC16_signInsAndClaimsAreLimitedPerAddressButReadingIsNot', async ({ request }) => {
+  const statuses = (ask: () => Promise<APIResponse>) =>
+    Promise.all(Array.from({ length: 60 }, async () => (await ask()).status()));
+
+  // Refused by NCM anyway, because the CSRF token is missing. nginx counts them all the same.
+  for (const path of ['station/sign-in', 'station/temporary-sign-in', 'account/stations']) {
+    expect(await statuses(() => request.post(`/api/v1/${path}`)), path).toContain(429);
+  }
+
+  expect(await statuses(() => request.get('/api/v1/account/stations'))).not.toContain(429);
 });

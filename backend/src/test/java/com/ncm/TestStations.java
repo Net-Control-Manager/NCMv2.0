@@ -99,12 +99,17 @@ public class TestStations {
 
   /** Until some request waits for a row that another transaction has locked. */
   public void awaitAWaitingLock() {
+    awaitWaitingLocks(1);
+  }
+
+  /** Like {@link #awaitAWaitingLock}, for several requests. */
+  public void awaitWaitingLocks(int number) {
     await()
         .until(() ->
             jdbcTemplate.queryForObject(
                     "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'",
                     Integer.class)
-                > 0);
+                >= number);
   }
 
   /** Like {@link #signIn}, for a temporary Station. */

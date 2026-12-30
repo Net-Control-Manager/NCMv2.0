@@ -9,6 +9,7 @@ import {
   sendUserPasswordResetLink,
   startImpersonation,
   suspendUser,
+  unsuspendUser,
   type UserResponse,
 } from '../../../api';
 import { loadPage } from '../../../lib/loadPage';
@@ -86,6 +87,24 @@ test('AC4_anAdminSuspendsAUserAfterConfirming', async () => {
 
   expect(await screen.findByText('user@example.com is suspended.')).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('AC4_anAdminEndsASuspensionAfterConfirming', async () => {
+  const suspended = { ...USER, isSuspended: true };
+  vi.mocked(searchUsers).mockResolvedValue(
+    answer({
+      content: [suspended],
+      page: { number: 0, size: 20, totalElements: 1, totalPages: 1 },
+    }),
+  );
+  vi.mocked(unsuspendUser).mockResolvedValue(answer(USER));
+  await manage(USER.email);
+  pressIn(USER.email, 'End suspension');
+  expect(unsuspendUser).not.toHaveBeenCalled();
+
+  pressIn('End the suspension?', 'End suspension');
+
+  expect(await screen.findByText('user@example.com is no longer suspended.')).toBeInTheDocument();
 });
 
 test('AC4_aDeletedUserCanOnlyBeRestoredOrSuspended', async () => {

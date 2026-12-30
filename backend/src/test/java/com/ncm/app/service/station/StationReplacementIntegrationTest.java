@@ -18,9 +18,11 @@ import com.ncm.TestUsers;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.exception.BusinessRuleException;
 import jakarta.servlet.http.Cookie;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -258,6 +260,35 @@ class StationReplacementIntegrationTest extends IntegrationTest {
 
     assertCode(claim.join(), 409, "PREVIOUS_STATION_CLAIMED");
     assertThat(replacementOf(OLD)).isNull();
+  }
+
+  /**
+   * Both claims need both Stations. While they wait for the old one, neither may hold the new one:
+   * someone who has the old one and wants the new one would wait forever.
+   */
+  @Test
+  void AC1_twoClaimsOfTheSameTwoStationsLockTheOlderOneFirst() throws Exception {
+    Cookie other = newLogin();
+    stationImportService.importStation("W1OLD");
+    testLicenses.save(amateur(NEW, "W1NEW"), "W1OLD");
+    stationImportService.importStation("W1NEW");
+
+    List<CompletableFuture<Integer>> claims =
+        transactionTemplate.execute(transaction -> {
+          jdbcTemplate.queryForList("SELECT id FROM station WHERE id = ? FOR UPDATE", OLD);
+          List<CompletableFuture<Integer>> requests =
+              Stream.of(login, other)
+                  .map(cookie ->
+                      CompletableFuture.supplyAsync(() ->
+                          claimUnchecked(cookie, "W1NEW").andReturn().getResponse().getStatus()))
+                  .toList();
+          testStations.awaitWaitingLocks(2);
+          jdbcTemplate.queryForList("SELECT id FROM station WHERE id = ? FOR UPDATE NOWAIT", NEW);
+          return requests;
+        });
+
+    assertThat(claims.stream().map(CompletableFuture::join)).containsExactlyInAnyOrder(201, 409);
+    assertThat(replacementOf(OLD)).isEqualTo(NEW);
   }
 
   /** W1NEW belongs to the logged-in User and has replaced W1OLD. */

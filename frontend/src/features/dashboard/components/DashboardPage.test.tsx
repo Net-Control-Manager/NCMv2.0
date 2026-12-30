@@ -74,6 +74,19 @@ test('AC19_theAgeOfTheFccDataIsShownAndAnImportStarted', async () => {
   expect(await panel.findByText(/The import has started/)).toBeInTheDocument();
 });
 
+test('AC19_aRefusedImportSaysWhyAndCanBeTriedAgain', async () => {
+  const detail = 'An import of licenses is already running.';
+  vi.mocked(startLicenseImport).mockRejectedValue({ code: 'IMPORT_RUNNING', detail });
+  await openPage();
+  const panel = within(screen.getByRole('region', { name: 'FCC licenses' }));
+
+  fireEvent.click(panel.getByRole('button', { name: 'Import now' }));
+
+  expect(await panel.findByRole('alert')).toHaveTextContent(detail);
+  expect(panel.queryByText(/The import has started/)).not.toBeInTheDocument();
+  expect(panel.getByRole('button', { name: 'Import now' })).toBeEnabled();
+});
+
 test('AC19_itIsLoadedAgainWhenThePageGetsTheFocusAndNeverRegularly', async () => {
   await openPage();
   await act(() => vi.advanceTimersByTimeAsync(10 * 60 * 1000));
