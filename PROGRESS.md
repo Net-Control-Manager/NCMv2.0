@@ -1342,3 +1342,17 @@
 - Not tested in a browser: the end by itself after 30 minutes. Tests of the API and of the banner cover it, with a changed clock.
 - Development stack: rebuilt, volumes kept, V33 applied. No Stations and 5 rows in the email log, as before.
 - Reused: `AccountSessions`, `AccessRules`, `BlockedAccountService`, `AdminActionService`, `UserHelpService`, `UserActionButton`, `useSensitiveAction`.
+
+## 2026-12-29 20:17 — T20 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC14, AC15, AC16, AC18, and AC3 for these changes). `./mvnw verify` green: 1432 backend tests (3 of them skipped), 291 frontend tests. `npm run e2e` 14 passed, `npm run e2e:setup` 18 passed.
+- What changed: the page Stations (`/admin/stations`) with licensed and temporary Stations, names edited in the row, and a dialog to type a location, reset it or enter a previous callsign. The page Callsign sign-ins (`/admin/stations/sign-ins`) searches and revokes. V34 stores whether a location was typed.
+- The weekly update would have replaced a typed location without a what3words address, and would have looked up an address again every week that an Admin had already corrected. Both have a test now.
+- Browser test: an Admin finds a signed-in Station, changes its name, types its location and ends its sign-in. The typed location is on the list of values that the log check looks for.
+- Two earlier `e2e:setup` runs failed because my new step searched for a name that it then changed. The search finds the name on the license too now, which an Admin needs anyway.
+- Looked at in screenshots, with made-up answers of the API: the list, a row being edited, and all dialogs and the sign-ins, each in Day and Night mode at computer and phone width. The title "Location" broke into two lines at 1280 pixels; T21 fixes it.
+- Existing tests:
+  - The browser test of the first Admin has 90 seconds instead of 30. It goes through most of the portal and took 28.5 seconds after T19. It checks everything it did before.
+  - The menu has one link more (AC1). `AdminActionRecordTest` lists the new search.
+- The refusal `PREVIOUS_STATION_CLAIMED` says "the previous callsign" instead of "your", because Admins see it too.
+- Development stack: rebuilt, volumes kept, V34 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `ClaimRecordService.replaceStation` (its second half is shared now), `LicenseAddressService`, `LocationRouter`, `StationTokenManagementService`, `ListTable`, `useRowEditor`, `useSensitiveAction`. `UserActionButton` is now the shared `SensitiveActionButton`.

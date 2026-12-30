@@ -1,11 +1,11 @@
 import { suspendUser } from '../../../api';
 import { useUserAction } from '../hooks/useUserAction';
 import type { UserActionProps } from '../userActionProps';
-import { UserActionButton } from './UserActionButton';
+import { SensitiveActionButton } from '../../../components/SensitiveActionButton';
 
 export function SuspendUser({ user: { id, email }, onDone }: UserActionProps) {
   return (
-    <UserActionButton
+    <SensitiveActionButton
       label="Suspend"
       title="Suspend this User?"
       description={`${email} is logged out at once and can't log in until you end the suspension.`}

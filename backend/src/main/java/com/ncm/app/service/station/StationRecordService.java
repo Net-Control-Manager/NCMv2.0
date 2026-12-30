@@ -5,8 +5,10 @@ import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.station.StationResponse;
 import com.ncm.app.exception.ConflictException;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.station.Station;
+import com.ncm.app.service.adminaction.AdminActionService;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ class StationRecordService {
   private final StationLicenseService stationLicenseService;
   private final StationTokenService stationTokenService;
   private final StationMapper stationMapper;
+  private final AdminActionService adminActionService;
 
   /**
    * AC14, AC18: the active Station with the license's callsign, unless it belongs to an earlier
@@ -78,18 +81,62 @@ class StationRecordService {
     requireStation(license.fccId()).copyDetails(license);
   }
 
-  /** AC17. */
+  /** AC17. An Admin may have typed a location during the lookup: that one stays. */
   @Transactional
   void updateDetailsAndLocation(License license, LocationDto location) {
     Station station = requireStation(license.fccId());
+    if (!station.keepsTypedLocation(license)) {
+      changeLocation(station, location);
+    }
+    station.copyDetails(license);
+  }
+
+  /**
+   * Spec A2.7 AC15.
+   *
+   * @param version of the Station that the Admin saw
+   */
+  @Transactional
+  void resetLocation(License license, LocationDto location, long version) {
+    Station station = lockUnchangedStation(license.fccId(), version);
     station.copyDetails(license);
     changeLocation(station, location);
+    recordAction(AdminActionKind.STATION_LOCATION_RESET, station);
+  }
+
+  /**
+   * Spec A2.7 AC16.
+   *
+   * @param license the Station's own, if NCM has it
+   * @param version of the Station that the Admin saw
+   */
+  @Transactional
+  void typeLocation(long id, Optional<License> license, LocationDto location, long version) {
+    Station station = lockUnchangedStation(id, version);
+    license.ifPresent(station::copyDetails);
+    station.typeLocation(
+        location.latLong(), location.county(), location.gridSquare(), location.what3words());
+    recordAction(AdminActionKind.STATION_LOCATION_TYPED, station);
   }
 
   /** AC23: these Stations won't be in the next daily email. */
   @Transactional
   void clearLocationNotices(List<Long> ids) {
     stationRepository.clearLocationNotices(ids);
+  }
+
+  private Station lockUnchangedStation(long id, long version) {
+    Station station =
+        stationRepository
+            .lockActiveStation(id)
+            .orElseThrow(() -> new NotFoundException("There is no active Station with this ID."));
+    StationVersions.requireUnchanged(station, version);
+    return station;
+  }
+
+  /** Without the location. */
+  private void recordAction(AdminActionKind kind, Station station) {
+    adminActionService.recordAction(kind, String.valueOf(station.getId()));
   }
 
   private Station requireStation(long id) {

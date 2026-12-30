@@ -28,6 +28,10 @@ public enum AdminActionKind {
   USER_IMPERSONATION_ENDED("Stopped acting as a User"),
   /** The detail is an {@link ImpersonatedChange}. */
   USER_CHANGED_WHILE_IMPERSONATED("Changed while acting as a User"),
+  STATION_NAMES_CHANGED("Station's names changed"),
+  STATION_PREVIOUS_CALLSIGN_ENTERED("Previous callsign of a Station entered"),
+  STATION_LOCATION_RESET("Station's location reset to the license address"),
+  STATION_LOCATION_TYPED("Station's location typed"),
   STATION_TOKEN_REVOKED("Callsign sign-in revoked"),
   SYSTEM_ERROR_SOLVED("Error marked as solved"),
   EMAIL_TEMPLATE_CHANGED("Email template changed"),

@@ -40,7 +40,9 @@ class StationUpdateService {
     if (license.street() == null && isNewAddress && station.hasLocation()) {
       return Optional.of(ONLY_PO_BOX);
     }
-    if (license.street() != null && (isNewAddress || isLocationIncomplete(station))) {
+    if (license.street() != null
+        && (isNewAddress || isLocationIncomplete(station))
+        && !station.keepsTypedLocation(license)) {
       return updateWithLocation(station, license, isNewAddress);
     }
     updateDetailsIfChanged(station, license);

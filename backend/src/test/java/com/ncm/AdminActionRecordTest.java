@@ -46,6 +46,7 @@ class AdminActionRecordTest {
           // Searches: they are POST only to keep the search text out of nginx's log.
           "AdminActionController.searchAdminActions",
           "AdminController.searchAdmins",
+          "AdminStationController.searchStations",
           "EmailLogController.searchEmailLog",
           "EmailTemplateController.searchEmailTemplates",
           "SystemErrorController.searchSystemErrors",
@@ -66,6 +67,7 @@ class AdminActionRecordTest {
           // Searches.
           "AdminActionController.searchAdminActions",
           "AdminController.searchAdmins",
+          "AdminStationController.searchStations",
           "EmailLogController.searchEmailLog",
           "EmailTemplateController.searchEmailTemplates",
           "SystemErrorController.searchSystemErrors",

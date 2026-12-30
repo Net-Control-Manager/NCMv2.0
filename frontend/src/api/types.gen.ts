@@ -4,6 +4,22 @@ export type ClientOptions = {
     baseUrl: 'http://localhost' | (string & {});
 };
 
+export type EnterPreviousCallsignRequest = {
+    callsign: string;
+    version: number;
+};
+
+export type ChangeStationNamesRequest = {
+    changedFirstName?: string;
+    changedLastName?: string;
+    version: number;
+};
+
+export type TypeStationLocationRequest = {
+    location: string;
+    version: number;
+};
+
 export type UpdateExternalServiceKeyRequest = {
     value: string;
 };
@@ -215,6 +231,36 @@ export type SystemErrorSummaryResponse = {
     isSolved: boolean;
 };
 
+export type ResetStationLocationRequest = {
+    version: number;
+};
+
+export type StationSearchRequest = {
+    text: string;
+    kind?: 'HAM' | 'GMRS' | 'TEMPORARY';
+    status?: 'ACTIVE' | 'DEACTIVATED' | 'REPLACED';
+    isLocationMissing?: boolean;
+};
+
+export type ListedStationResponse = {
+    id: string;
+    callsign: string;
+    kind: 'HAM' | 'GMRS' | 'TEMPORARY';
+    firstName?: string;
+    lastName?: string;
+    licenseFirstName?: string;
+    licenseLastName?: string;
+    status: 'ACTIVE' | 'DEACTIVATED' | 'REPLACED';
+    isLocationMissing: boolean;
+    isClaimed: boolean;
+    version: number;
+};
+
+export type PagedModelListedStationResponse = {
+    content: Array<ListedStationResponse>;
+    page: PageMetadata;
+};
+
 export type StationTokenSearchRequest = {
     callsign: string;
 };
@@ -413,6 +459,60 @@ export type EmailLogResponse = {
     failureReason?: string;
     bulkBatchId?: string;
 };
+
+export type EnterPreviousCallsignData = {
+    body: EnterPreviousCallsignRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/previous-callsign';
+};
+
+export type EnterPreviousCallsignResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type EnterPreviousCallsignResponse = EnterPreviousCallsignResponses[keyof EnterPreviousCallsignResponses];
+
+export type ChangeStationNamesData = {
+    body: ChangeStationNamesRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/names';
+};
+
+export type ChangeStationNamesResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ChangeStationNamesResponse = ChangeStationNamesResponses[keyof ChangeStationNamesResponses];
+
+export type TypeStationLocationData = {
+    body: TypeStationLocationRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/location';
+};
+
+export type TypeStationLocationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TypeStationLocationResponse = TypeStationLocationResponses[keyof TypeStationLocationResponses];
 
 export type UpdateKeyData = {
     body: UpdateExternalServiceKeyRequest;
@@ -1034,6 +1134,53 @@ export type SearchSystemErrorsResponses = {
 };
 
 export type SearchSystemErrorsResponse = SearchSystemErrorsResponses[keyof SearchSystemErrorsResponses];
+
+export type ResetStationLocationData = {
+    body: ResetStationLocationRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/location/reset';
+};
+
+export type ResetStationLocationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ResetStationLocationResponse = ResetStationLocationResponses[keyof ResetStationLocationResponses];
+
+export type SearchStationsData = {
+    body: StationSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/stations/search';
+};
+
+export type SearchStationsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelListedStationResponse;
+};
+
+export type SearchStationsResponse = SearchStationsResponses[keyof SearchStationsResponses];
 
 export type SearchStationTokensData = {
     body: StationTokenSearchRequest;

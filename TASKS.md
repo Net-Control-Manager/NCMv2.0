@@ -43,7 +43,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 **Step 7: Users and Stations**
 - [x] **T18.** Users page and actions *(AC4 to AC8)*
 - [x] **T19.** Impersonation *(AC9 to AC13)*
-- [ ] **T20.** Stations page, sign-ins, location actions *(AC14 to AC16, AC18)*
+- [x] **T20.** Stations page, sign-ins, location actions *(AC14 to AC16, AC18)*
 - [ ] **T21.** Location dialog with map *(AC17)*
 - [ ] **T22.** Dashboard *(AC19)*
 

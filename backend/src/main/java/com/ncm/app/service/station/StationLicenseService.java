@@ -7,6 +7,7 @@ import com.ncm.app.exception.ConflictException;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.license.LicenseAddress;
 import com.ncm.app.model.license.LicenseType;
+import com.ncm.app.model.station.Station;
 import com.ncm.app.service.systemstatus.SystemErrorRecorder;
 import java.util.Arrays;
 import java.util.Optional;
@@ -49,6 +50,13 @@ class StationLicenseService {
   private BusinessRuleException damagedLicense(String callsign) {
     systemErrorRecorder.recordError(SystemErrorKind.LICENSE_UNUSABLE, callsign, DAMAGED);
     return new BusinessRuleException("LICENSE_DAMAGED", DAMAGED);
+  }
+
+  /** Empty if the Station's own license ended or can't be read. */
+  Optional<License> findLicenseOf(Station station) {
+    return stationLicenseRepository
+        .findByCallsign(station.getLicenseType(), station.getCallsign())
+        .filter(license -> license.fccId() == station.getId() && !license.isDamaged());
   }
 
   /**

@@ -106,6 +106,26 @@ public class ClaimRecordService {
     adminActionService.recordIfImpersonated(ImpersonatedChange.STATION_CHOSEN, stationId);
   }
 
+  /**
+   * Spec A2.7 AC14: for an Admin who knows that both belong to the same licensee. Locks the older
+   * one first, like a claim. A User who still has the old Station keeps it, and nothing is linked.
+   *
+   * @param version of the current Station that the Admin saw
+   */
+  @Transactional
+  void linkPreviousStation(long previousId, long stationId, long version) {
+    Station previous = stationRepository.lockStation(previousId).orElseThrow();
+    Station station =
+        stationRepository
+            .lockActiveStation(stationId)
+            .orElseThrow(() -> new NotFoundException("There is no active Station with this ID."));
+    StationVersions.requireUnchanged(station, version);
+    if (previous.isReplaced()) {
+      throw new ConflictException("The previous Station has just been replaced.");
+    }
+    replaceUnclaimedStation(previous, station);
+  }
+
   private Optional<Station> lockReplacedStation(long stationId) {
     return stationLicenseRepository
         .findIdOfReplacedStation(stationId)
@@ -118,9 +138,12 @@ public class ClaimRecordService {
     if (user.getStationIds().contains(old.getId())) {
       station.takeUserDetailsFrom(old);
       user.releaseStation(old.getId());
-    } else {
-      requireReplaceable(old.getId());
     }
+    replaceUnclaimedStation(old, station);
+  }
+
+  private void replaceUnclaimedStation(Station old, Station station) {
+    requireReplaceable(old.getId());
     old.replaceBy(station);
     stationTokenService.endAll(old.getId());
   }
@@ -129,7 +152,7 @@ public class ClaimRecordService {
     if (userAccountRepository.isClaimed(stationId)) {
       throw new ConflictException(
           "PREVIOUS_STATION_CLAIMED",
-          "The Station with your previous callsign belongs to another account.");
+          "The Station with the previous callsign belongs to another account.");
     }
   }
 

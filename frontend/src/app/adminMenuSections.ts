@@ -17,7 +17,7 @@ export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
     title: 'NCM Management',
     entries: [
       { label: 'Users', path: '/admin/users' },
-      { label: 'Stations' },
+      { label: 'Stations', path: '/admin/stations' },
       { label: 'Groups' },
       { label: 'System POIs' },
     ],

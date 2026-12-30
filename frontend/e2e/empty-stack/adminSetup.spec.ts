@@ -69,6 +69,8 @@ async function expectSavedAndForgotten(page: Page, value: string) {
 
 /** One test, because the setup can be done only once and the logins need what it gives. */
 test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ page, browser }) => {
+  // More than one short test takes: this one goes through most of the admin portal.
+  test.setTimeout(90_000);
   const browserErrors: string[] = [];
   page.on('console', (message) => {
     if (message.type() === 'error') browserErrors.push(message.text());
@@ -382,6 +384,44 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await expect(rows.nth(3)).toContainText(FIRST_ADMIN.email);
   });
   expect(browserErrors).toEqual([]);
+
+  await test.step('A2.7 AC14, AC16, AC18: an Admin changes a Station and ends its sign-in', async () => {
+    const callsign = rememberPrivate('W1ADM');
+    const location = rememberPrivate('38.51237, -94.25173');
+    // With only a PO box, so that NCM looks up no address.
+    runSql(`INSERT INTO ncm.amateur_license
+      (fcc_id, callsign, service_code, first_name, last_name, po_box, is_damaged)
+      VALUES (4, '${callsign}', 'HA', 'Robin', 'Example', '74124', false)`);
+    const stationPage = await newVisitor();
+    await stationPage.goto('/');
+    await stationPage.getByRole('textbox', { name: 'Your callsign' }).fill(callsign);
+    await stationPage.getByRole('button', { name: 'Submit' }).click();
+    await expect(stationPage.getByText(callsign)).toBeVisible();
+
+    await page.goto('/admin/stations');
+    await page.getByRole('searchbox', { name: 'Callsign or name' }).fill('robin');
+    await page.getByRole('button', { name: 'Search' }).click();
+    const row = page.getByRole('row').filter({ hasText: callsign });
+    await row.getByRole('button', { name: 'Edit names' }).click();
+    await page.getByRole('textbox', { name: 'First name' }).fill('Bobby');
+    await page.keyboard.press('Enter');
+    await expect(row.getByRole('cell', { name: 'Bobby' })).toBeVisible();
+    await expect(row.getByRole('cell', { name: 'Missing' })).toBeVisible();
+
+    await row.getByRole('button', { name: 'Manage' }).click();
+    await page.getByRole('button', { name: 'Type a location' }).click();
+    await page.getByRole('textbox', { name: 'Location' }).fill(location);
+    await page.getByRole('button', { name: 'Save location' }).click();
+    await expect(page.getByText(`${callsign} has a new location.`)).toBeVisible();
+    await expect(row.getByRole('cell', { name: 'Known' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Callsign sign-ins' }).click();
+    await page.getByRole('button', { name: `Revoke a sign-in of ${callsign}` }).click();
+    await page.getByRole('button', { name: 'Revoke', exact: true }).click();
+    await expect(page.getByText(`A sign-in of ${callsign} is revoked.`)).toBeVisible();
+    await stationPage.goto('/');
+    await expect(stationPage.getByRole('dialog', { name: 'Welcome to NCM!' })).toBeVisible();
+  });
 
   await test.step('A2.7 AC26: a mistake is explained while typing and is not saved', async () => {
     await page.goto('/admin/config/emails/two-factor-code');

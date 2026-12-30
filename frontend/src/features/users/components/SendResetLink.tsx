@@ -1,11 +1,11 @@
 import { sendUserPasswordResetLink } from '../../../api';
 import { useUserAction } from '../hooks/useUserAction';
 import type { UserActionProps } from '../userActionProps';
-import { UserActionButton } from './UserActionButton';
+import { SensitiveActionButton } from '../../../components/SensitiveActionButton';
 
 export function SendResetLink({ user: { id, email }, onDone }: UserActionProps) {
   return (
-    <UserActionButton
+    <SensitiveActionButton
       label="Send reset link"
       title="Send a password reset link?"
       description={`${email} gets an email with a link to choose a new password. You never see the link.`}

@@ -32,6 +32,32 @@ public interface StationRepository extends JpaRepository<Station, Long> {
   @Query("SELECT station FROM Station station WHERE station.id = :id")
   Optional<Station> lockStation(@Param("id") long id);
 
+  /**
+   * The Stations with this callsign that a ham Station could replace: older ones that nothing has
+   * replaced yet (spec A2.6 AC2). The latest first.
+   */
+  @Query(
+      """
+      SELECT station.id FROM Station station
+      WHERE station.callsign = :callsign AND station.id < :id AND station.replacedByStationId IS NULL
+        AND station.licenseType = 'AMATEUR'
+        AND EXISTS (
+          SELECT 1 FROM Station newer WHERE newer.id = :id AND newer.licenseType = 'AMATEUR')
+      ORDER BY station.id DESC
+      """)
+  List<Long> findOlderHamStations(@Param("id") long id, @Param("callsign") String callsign);
+
+  /** Like {@link #findOlderHamStations}, but only with the same registration number (FRN). */
+  @Query(
+      """
+      SELECT station.id FROM Station station JOIN Station newer ON newer.id = :id
+      WHERE station.callsign = :callsign AND station.id < :id AND station.frn = newer.frn
+        AND station.replacedByStationId IS NULL
+        AND station.licenseType = 'AMATEUR' AND newer.licenseType = 'AMATEUR'
+      ORDER BY station.id DESC
+      """)
+  List<Long> findOlderOfSameLicensee(@Param("id") long id, @Param("callsign") String callsign);
+
   long countByDateCreatedAfter(Instant instant);
 
   /** The one that the User acts as first: the ham Station until they switch (spec A2.5 AC10). */

@@ -2,6 +2,7 @@ package com.ncm.app.model.station;
 
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.license.LicenseType;
+import com.ncm.app.util.Texts;
 import com.ncm.app.util.validators.GridSquareValidator;
 import com.ncm.app.util.validators.What3WordsValidator;
 import jakarta.persistence.Entity;
@@ -41,9 +42,9 @@ public class Station {
   private String lastName;
 
   /** What the User wants to be shown instead of the name on the license (spec A2.6 AC7). */
-  @Setter private String changedFirstName;
+  private String changedFirstName;
 
-  @Setter private String changedLastName;
+  private String changedLastName;
 
   /** Null if the address couldn't be found. */
   @JdbcTypeCode(SqlTypes.GEOGRAPHY)
@@ -78,6 +79,9 @@ public class Station {
   /** Whether Admins still have to be told that this new Station has no location (AC23). */
   private boolean isLocationNoticeDue;
 
+  /** Whether an Admin typed the location, so only a new address replaces it (spec A2.7 AC16). */
+  private boolean isLocationTyped;
+
   /** Null until it is saved. That tells a new Station from a stored one, which also has an id. */
   @Version private Long version;
 
@@ -101,6 +105,24 @@ public class Station {
     this.county = county;
     this.gridSquare = gridSquare;
     this.what3words = what3words;
+    this.isLocationTyped = false;
+  }
+
+  /** Like {@link #changeLocation}, for a location that an Admin typed. */
+  public void typeLocation(Point latLong, String county, String gridSquare, String what3words) {
+    changeLocation(latLong, county, gridSquare, what3words);
+    this.isLocationTyped = true;
+  }
+
+  /** Whether an Admin typed the location, and this license still has the same address. */
+  public boolean keepsTypedLocation(License license) {
+    return isLocationTyped && license.addressHash().equals(addressHash);
+  }
+
+  /** An empty name brings back the one on the license. */
+  public void changeNames(String firstName, String lastName) {
+    this.changedFirstName = Texts.stripToNull(firstName);
+    this.changedLastName = Texts.stripToNull(lastName);
   }
 
   /** The name to show everywhere. */

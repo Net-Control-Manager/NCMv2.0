@@ -1,7 +1,7 @@
 import { type ClaimedStationResponse, releaseUserStation } from '../../../api';
 import { useUserAction } from '../hooks/useUserAction';
 import type { UserActionProps } from '../userActionProps';
-import { UserActionButton } from './UserActionButton';
+import { SensitiveActionButton } from '../../../components/SensitiveActionButton';
 
 interface ReleaseStationProps extends UserActionProps {
   station: ClaimedStationResponse;
@@ -9,7 +9,7 @@ interface ReleaseStationProps extends UserActionProps {
 
 export function ReleaseStation({ user, station, onDone }: ReleaseStationProps) {
   return (
-    <UserActionButton
+    <SensitiveActionButton
       label={`Release ${station.callsign}`}
       title="Release this Station?"
       description={`${station.callsign} no longer belongs to ${user.email}, and the details that the User added to it are deleted. We tell the User by email.`}
