@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Reads the record of Admin actions, which nothing in the app does yet. */
+/** Reads the record of Admin actions by what was changed. */
 @Component
 @RequiredArgsConstructor
 public class TestAdminActions {

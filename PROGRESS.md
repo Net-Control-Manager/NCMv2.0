@@ -1267,3 +1267,14 @@
 - Development stack: rebuilt, volumes kept, V30 applied. No Stations and 5 rows in the email log, as before.
 - For T20: report an error with `SystemErrorRecorder.recordError(kind, subject, detail)`.
 - Reused: `ListTable`, `TableSearch`, `TableFilter`, `SensitiveActionDialog`, `useAdminAction`, `LongText`, `WaitingRecords`, `LIVE_REFRESH`.
+
+## 2026-12-29 18:08 — T15 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC24 for the Admin Actions). `./mvnw verify` green: 1303 backend tests (3 of them skipped), 256 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed.
+- What changed: the new page Admin Actions (`/admin/logs/admin-actions`) shows every recorded action with the Admin's name, also for removed Admins. The changes to service keys come from the other database.
+- Looked at in screenshots, with made-up answers of the API: the page in Day and Night mode at computer and phone width.
+- One earlier `e2e:setup` run failed, because my new step matched two rows while the old list was still shown. Only that browser test changed after the verify run; it was linted and run again.
+- Existing tests: the menu has one link more (AC1). `AdminActionRecordTest` lists the new search. The browser test for Admins got new steps.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- Noticed, not changed: since T14 the script that every visitor of the public site loads is 26 kB larger (207 kB compressed, was 180). `AdminLayout` isn't loaded on demand like the pages, so the bell's popup is in it. Loading `AdminLayout` on demand in `routes.tsx` should solve it.
+- Left for T17: the Emails page, the last of the four log pages.
+- Reused: `ListTable`, `TableSearch`, `LIVE_REFRESH`, `SortRules`, the two existing records of actions.

@@ -203,6 +203,23 @@ export type ConfirmEmailChangeRequest = {
     token: string;
 };
 
+export type AdminActionSearchRequest = {
+    text: string;
+};
+
+export type AdminActionResponse = {
+    id: string;
+    happenedAt: string;
+    action: string;
+    admin: string;
+    subject: string;
+};
+
+export type PagedModelAdminActionResponse = {
+    content: Array<AdminActionResponse>;
+    page: PageMetadata;
+};
+
 export type AdminSetupResponse = {
     secret: string;
     setupUri: string;
@@ -863,6 +880,35 @@ export type ConfirmAdminEmailChangeResponses = {
 };
 
 export type ConfirmAdminEmailChangeResponse = ConfirmAdminEmailChangeResponses[keyof ConfirmAdminEmailChangeResponses];
+
+export type SearchAdminActionsData = {
+    body: AdminActionSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/admin-actions/search';
+};
+
+export type SearchAdminActionsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelAdminActionResponse;
+};
+
+export type SearchAdminActionsResponse = SearchAdminActionsResponses[keyof SearchAdminActionsResponses];
 
 export type StartTotpData = {
     body?: never;

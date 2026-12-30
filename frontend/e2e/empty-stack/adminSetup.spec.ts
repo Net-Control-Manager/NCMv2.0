@@ -258,6 +258,22 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByRole('cell', { name: newAddress.address })).toHaveCount(0);
     expect(await adminEndpointStatus(invited)).toBe(401);
+
+    await page.getByRole('link', { name: 'Admin Actions' }).click();
+    await page.getByLabel('Admin or action').fill(newAddress.address);
+    await page.getByRole('button', { name: /Search/ }).click();
+    const invitedAdminsActions = page
+      .getByRole('row')
+      .filter({ hasText: `Invited Admin, ${newAddress.address}` });
+    await expect(invitedAdminsActions.filter({ hasText: "Admin's setup completed" })).toBeVisible();
+  });
+
+  await test.step('A2.7 AC24: the Admin Actions include the changes to service keys', async () => {
+    await page.getByLabel('Admin or action').fill('service key');
+    await page.getByRole('button', { name: /Search/ }).click();
+    const change = page.getByRole('row').filter({ hasText: 'Service key changed' }).last();
+    await expect(change).toContainText(FIRST_ADMIN.email);
+    await expectToFitAPhone(page);
     await page.getByRole('link', { name: 'External Service Keys' }).click();
   });
 

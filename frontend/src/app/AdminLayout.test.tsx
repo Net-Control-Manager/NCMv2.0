@@ -56,7 +56,7 @@ test('AC1_pagesThatDoNotExistYetAreShownButCannotBeOpened', async () => {
   for (const label of COMING_LATER) {
     expect(menu.getByText(label)).toHaveTextContent(`${label} coming later`);
   }
-  expect(menu.getAllByRole('link')).toHaveLength(4);
+  expect(menu.getAllByRole('link')).toHaveLength(5);
 });
 
 test('AC1_theMenuShowsWhichPageIsOpen', async () => {

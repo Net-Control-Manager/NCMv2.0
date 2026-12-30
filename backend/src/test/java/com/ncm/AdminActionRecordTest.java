@@ -46,6 +46,7 @@ class AdminActionRecordTest {
           "StationController.signInTemporaryStation",
           "StationController.signOutStation",
           // Searches: they are POST only to keep the search text out of nginx's log.
+          "AdminActionController.searchAdminActions",
           "AdminController.searchAdmins",
           "SystemErrorController.searchSystemErrors",
           "SystemLogController.searchSystemLog",
@@ -60,6 +61,7 @@ class AdminActionRecordTest {
           // Nothing is lost by it (spec A2.3 AC12).
           "FccLicenseImportController.startLicenseImport",
           // Searches.
+          "AdminActionController.searchAdminActions",
           "AdminController.searchAdmins",
           "SystemErrorController.searchSystemErrors",
           "SystemLogController.searchSystemLog",
