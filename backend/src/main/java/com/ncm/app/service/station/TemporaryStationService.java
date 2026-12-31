@@ -32,7 +32,8 @@ public class TemporaryStationService {
     if (!TemporaryCallsignValidator.isValid(normalized)) {
       throw new BusinessRuleException(
           "CALLSIGN_NOT_ALLOWED",
-          "Use 3 to 20 letters, digits and hyphens that don't look like an FCC callsign.");
+          "Use 3 to 20 letters, digits and hyphens, with at least one letter or digit, that don't"
+              + " look like an FCC callsign.");
     }
     stationTokenService.endCurrentToken();
     endExpiredStations();

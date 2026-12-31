@@ -130,6 +130,7 @@ test('AC18_theInfoButtonExplainsWhichCallsignsAreAllowed', async () => {
   press('About non-ham callsigns');
 
   expect(explanation).toBeVisible();
+  expect(explanation).toHaveTextContent('at least one letter or digit');
 });
 
 test('an empty callsign is not sent', async () => {

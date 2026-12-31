@@ -36,8 +36,9 @@ export function NonHamOption({ onSignedIn }: { onSignedIn: () => void }) {
         />
       </div>
       <p id={explanationId} className={styles.explanation} hidden={!isExplained}>
-        Choose any free callsign of 3 to 20 letters, digits and hyphens that doesn&apos;t look like
-        an FCC callsign. It is yours for 7 days, or until you sign out.
+        Choose any free callsign of 3 to 20 letters, digits and hyphens that has at least one letter
+        or digit and doesn&apos;t look like an FCC callsign. It is yours for 7 days, or until you
+        sign out.
       </p>
     </SignInOption>
   );

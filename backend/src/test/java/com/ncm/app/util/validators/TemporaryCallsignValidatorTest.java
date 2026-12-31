@@ -41,6 +41,18 @@ class TemporaryCallsignValidatorTest {
   }
 
   @ParameterizedTest
+  @ValueSource(strings = {"---", "--------------------"})
+  void AC18_onlyHyphensAreRefused(String callsign) {
+    assertThat(TemporaryCallsignValidator.isValid(callsign)).isFalse();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"--A", "-1-"})
+  void AC18_oneLetterOrDigitIsEnough(String callsign) {
+    assertThat(TemporaryCallsignValidator.isValid(callsign)).isTrue();
+  }
+
+  @ParameterizedTest
   @ValueSource(
       strings = {"W1AW", "KA1ABC", "WRAA001", "KAA1234", "W1AW-EOC", "EOC-W1AW", "A-WRAA001-B"})
   void AC18_theFormOfAnFccCallsignIsRefusedAlsoAsAPart(String callsign) {
