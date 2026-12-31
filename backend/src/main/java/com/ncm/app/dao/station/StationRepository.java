@@ -32,6 +32,11 @@ public interface StationRepository extends JpaRepository<Station, Long> {
   @Query("SELECT station FROM Station station WHERE station.id = :id")
   Optional<Station> lockStation(@Param("id") long id);
 
+  /** Like {@link #lockStation}. The oldest first, like every lock on more than one Station. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT station FROM Station station WHERE station.id IN :ids ORDER BY station.id")
+  List<Station> lockStations(@Param("ids") List<Long> ids);
+
   /**
    * The Stations with this callsign that a ham Station could replace: older ones that nothing has
    * replaced yet (spec A2.6 AC2). The latest first.

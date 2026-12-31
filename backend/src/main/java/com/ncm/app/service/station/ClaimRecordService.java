@@ -76,22 +76,28 @@ public class ClaimRecordService {
     return stationMapper.toClaimedStation(station);
   }
 
-  /** AC7. Returns the callsign. */
+  /**
+   * AC7. Returns the callsign. Locks the Station before reading who has it, like a change of its
+   * details, so that details saved at the same moment can't stay on it.
+   */
   @Transactional
   public String releaseStation(AccountName account, long stationId) {
+    Station station =
+        stationRepository.lockStation(stationId).orElseThrow(ClaimRecordService::stationNotFound);
     UserAccount user = findUser(account);
     if (!user.getStationIds().contains(stationId)) {
       throw stationNotFound();
     }
     adminActionService.recordIfImpersonated(ImpersonatedChange.STATION_RELEASED, stationId);
-    return release(user, stationId);
+    release(user, station);
+    return station.getCallsign();
   }
 
-  /** AC7: for an account that is being deleted. */
+  /** AC7: for an account that is being deleted. Locks its Stations before changing anything. */
   @Transactional
   public void releaseAllStations(AccountName account) {
     UserAccount user = findUser(account);
-    user.getStationIds().forEach(stationId -> release(user, stationId));
+    stationRepository.lockStations(user.getStationIds()).forEach(station -> release(user, station));
   }
 
   /** AC10. Only a Station that works now. */
@@ -156,11 +162,9 @@ public class ClaimRecordService {
     }
   }
 
-  private String release(UserAccount user, long stationId) {
-    user.releaseStation(stationId);
-    Station station = stationRepository.findById(stationId).orElseThrow();
+  private static void release(UserAccount user, Station station) {
+    user.releaseStation(station.getId());
     station.eraseUserDetails();
-    return station.getCallsign();
   }
 
   private void requireUnclaimed(long stationId) {

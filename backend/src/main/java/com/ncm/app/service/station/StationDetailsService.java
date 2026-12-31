@@ -30,13 +30,25 @@ public class StationDetailsService {
   @PreAuthorize("@accessRules.user()")
   @Transactional(readOnly = true)
   public StationDetailsResponse getDetails(long stationId) {
-    return stationMapper.toDetails(requireOwnStation(stationId));
+    requireOwner(stationId);
+    return stationRepository
+        .findById(stationId)
+        .map(stationMapper::toDetails)
+        .orElseThrow(StationDetailsService::stationNotFound);
   }
 
+  /**
+   * Locks the Station before checking who has it, like a release, so that nothing is saved on a
+   * Station that was released at the same moment.
+   */
   @PreAuthorize("@accessRules.user()")
   @Transactional
   public StationDetailsResponse changeDetails(long stationId, ChangeStationDetailsRequest request) {
-    Station station = requireOwnStation(stationId);
+    Station station =
+        stationRepository
+            .lockStation(stationId)
+            .orElseThrow(StationDetailsService::stationNotFound);
+    requireOwner(stationId);
     StationVersions.requireUnchanged(station, request.version());
     String email = Texts.stripToNull(request.email());
     station.changeNames(request.changedFirstName(), request.changedLastName());
@@ -49,11 +61,14 @@ public class StationDetailsService {
   }
 
   /** AC5: the same answer for a Station of someone else and for one that doesn't exist. */
-  private Station requireOwnStation(long stationId) {
-    return userAccountRepository
+  private void requireOwner(long stationId) {
+    userAccountRepository
         .findById(AccountSessions.requireCurrentAccount().id())
         .filter(user -> user.getStationIds().contains(stationId))
-        .flatMap(user -> stationRepository.findById(stationId))
-        .orElseThrow(() -> new NotFoundException("You have no such Station."));
+        .orElseThrow(StationDetailsService::stationNotFound);
+  }
+
+  private static NotFoundException stationNotFound() {
+    return new NotFoundException("You have no such Station.");
   }
 }

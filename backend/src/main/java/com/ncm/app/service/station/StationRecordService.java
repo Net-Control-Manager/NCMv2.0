@@ -122,6 +122,7 @@ class StationRecordService {
   /** AC23: these Stations won't be in the next daily email. */
   @Transactional
   void clearLocationNotices(List<Long> ids) {
+    stationRepository.lockStations(ids);
     stationRepository.clearLocationNotices(ids);
   }
 
