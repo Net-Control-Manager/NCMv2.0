@@ -3,6 +3,7 @@ package com.ncm.app.service.systemstatus;
 import static com.ncm.CsrfToken.csrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.util.Throwables.getStackTrace;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -23,10 +24,13 @@ import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -39,6 +43,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.context.request.ServletWebRequest;
 
 @Slf4j
+@ExtendWith(OutputCaptureExtension.class)
 class SystemLogServiceIntegrationTest extends IntegrationTest {
 
   private static final String LINES = "/api/v1/admin/system-log-lines/";
@@ -142,7 +147,7 @@ class SystemLogServiceIntegrationTest extends IntegrationTest {
 
   /** The driver's message quotes the address, and Hibernate logs it. */
   @Test
-  void AC21_theAddressInAnErrorOfTheDatabaseIsNotStored() {
+  void AC21_theAddressInAnErrorOfTheDatabaseIsNotStored(CapturedOutput output) {
     String email = marker + "@example.com";
     userAccountRepository.saveAndFlush(new UserAccount(email, "hash", null));
     long linesOfHibernate = linesFrom("org.hibernate");
@@ -152,9 +157,11 @@ class SystemLogServiceIntegrationTest extends IntegrationTest {
         .isInstanceOfSatisfying(
             DataIntegrityViolationException.class,
             exception -> {
-              assertThat(exception).hasStackTraceContaining(email);
+              assertThat(getStackTrace(exception)).doesNotContain(email);
               log.error("A failure {}", "with an exception", exception);
             });
+    assertThat(output.getAll()).doesNotContain(email);
+    log.error("A failure {}", "with an exception", new DataIntegrityViolationException(email));
     writer.storeWaitingLines();
 
     assertThat(linesFrom("org.hibernate")).isGreaterThan(linesOfHibernate);

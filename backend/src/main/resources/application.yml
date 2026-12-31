@@ -8,6 +8,11 @@ spring:
     url: ${NCM_DB_URL}
     username: ncm_app
     password: ${NCM_APP_PASSWORD}
+    hikari:
+      data-source-properties:
+        # PostgreSQL's errors quote refused rows, with addresses and phone numbers, and Hibernate
+        # logs them. Also set in ConfigDatabase and DatabaseMigration.
+        logServerErrorDetail: "false"
   flyway:
     # The running app never migrates: the migrate step runs DatabaseMigration (decision 0002).
     enabled: false
