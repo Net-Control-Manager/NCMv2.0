@@ -13,6 +13,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
@@ -54,9 +55,21 @@ class AdminActionRecordTest {
           "StationTokenController.searchStationTokens",
           "UserController.searchUsers");
 
+  /**
+   * The rules that ask for a recent code, or that no Admin passes. Endpoints without any rule are
+   * on the list of {@link EndpointProtectionTest}.
+   */
+  private static final Pattern STRICT_RULE =
+      Pattern.compile("@accessRules\\.(adminWithRecentCode|user\\w*)\\(\\)");
+
   /** Changes that a spec allows without a code from the last 10 minutes. */
   private static final Set<String> WITHOUT_RECENT_CODE =
       Set.of(
+          // This Admin has no authenticator app yet, so there is no code to ask for.
+          "AdminSetupController.startTotp",
+          "AdminSetupController.completeSetup",
+          // Only gives up rights, also after the time is over (spec A2.7 AC10).
+          "ImpersonationController.stopImpersonation",
           // Needs the link from the email (spec A2.2 AC6).
           "AdminController.confirmAdminEmailChange",
           // Nothing is lost by it (spec A2.3 AC12).
@@ -117,7 +130,7 @@ class AdminActionRecordTest {
       @Override
       public void check(JavaMethod endpoint, ConditionEvents events) {
         String name = EndpointCalls.nameOf(endpoint);
-        if (WITHOUT_RECENT_CODE.contains(name) != hasRule(endpoint, "@accessRules.admin()")) {
+        if (WITHOUT_RECENT_CODE.contains(name) == hasOnlyStrictRules(endpoint)) {
           events.add(
               SimpleConditionEvent.violated(
                   endpoint, name + " needs no recent code, or is on the list without a reason"));
@@ -133,6 +146,11 @@ class AdminActionRecordTest {
   private static boolean hasRule(JavaMethod endpoint, String startOfRule) {
     return EndpointCalls.accessRulesOf(endpoint).stream()
         .anyMatch(rule -> rule.startsWith(startOfRule));
+  }
+
+  private static boolean hasOnlyStrictRules(JavaMethod endpoint) {
+    return EndpointCalls.accessRulesOf(endpoint).stream()
+        .allMatch(rule -> STRICT_RULE.matcher(rule).matches());
   }
 
   private static boolean isRecorded(JavaMethod endpoint) {
