@@ -51,7 +51,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 - [x] **T23.** Final check: a test per criterion, log check, documents, statuses
 - [x] **T24.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [x] **T25.** Fixes by another fresh agent. A finding that contradicts a spec or your decision is rejected, with the reason
-- [ ] **T26. Report** for the owner as a PDF: what happened in the sprint, and the next steps.
+- [x] **T26. Report** for the owner as a PDF: what happened in the sprint, and the next steps.
 
 ## How it is built
 Approved with the plan (owner, 2026-12-29).
@@ -107,6 +107,8 @@ Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start the
 ## Follow-ups
 Carry this section, "Postponed fixes" and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
+- Early in the next sprint: a claim locks the Station and then deletes its sign-ins, but the weekly update deletes the sign-ins of an ended Station before it writes the Station. On the same Station at the same moment, PostgreSQL may end one of them with an error. Only read in the code. Fix: lock the Station first in `StationRecordService.deactivate` and `activate` too, and test both at once.
+- During each sprint: run `./mvnw verify` on Linux too, not only at the end. A test that failed only there made CI red (2026-12-30).
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
 - `@hey-api/openapi-ts` update: remove the npm `overrides` block in `frontend/package.json` once it ships patched `cross-spawn`, `semver` and `js-yaml`. Dependabot won't update overrides.

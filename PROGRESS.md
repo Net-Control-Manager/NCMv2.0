@@ -1436,3 +1436,8 @@
 - Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
 - ⚠️ Owner: "Needs owner" 6. Also, only read in the code and not tried: a claim locks the Station and then deletes its sign-ins, while the weekly update deletes the sign-ins of an ended Station and then changes the Station. If both hit the same Station at the same moment, PostgreSQL may end one of them. This is older than T25, and wasn't changed.
 - Reused: `StationRepository.lockStation`, `TestStations.awaitWaitingLocks`, `EndpointCalls`.
+
+## 2026-12-30 21:39 — T26 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. The report for the owner is a PDF outside the repository. Only documents changed in this commit, so `./mvnw verify` wasn't repeated for it.
+- Linux: `./mvnw verify` passed on `50a1878` in a Linux container (UTC, clean clone): 1472 backend tests (3 of them skipped), the frontend's build, tests and lint, and the API client was up to date.
+- ⚠️ Owner: CI on GitHub hasn't confirmed the fix yet. Push the branch, and merge only when CI is green. The possible lock problem between a claim and the weekly update is now the first follow-up in TASKS.md.
