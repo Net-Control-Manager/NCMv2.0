@@ -19,7 +19,12 @@ export function StationLocation({ callsign, location }: StationLocationProps) {
       <LocationDetails location={location} />
       {isKnown ? (
         <Suspense fallback={<p>Loading the map…</p>}>
-          <LocationMap label={callsign} position={[latitude, longitude]} tileUrl={mapTileUrl} />
+          <LocationMap
+            label={callsign}
+            latitude={latitude}
+            longitude={longitude}
+            tileUrl={mapTileUrl}
+          />
         </Suspense>
       ) : (
         <p>This Station has no location, so there is no map.</p>

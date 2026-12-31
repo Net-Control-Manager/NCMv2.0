@@ -1398,3 +1398,16 @@
 - ⚠️ Owner: "Needs owner" 5 is more serious now. Five `e2e:setup` runs failed before the sixth passed, without a change to the code: Java crashed while the image was built, Node crashed while the image was built, the running backend crashed in its garbage collector, and twice PostgreSQL found damaged pages in a new database.
 - Not tested: Firefox, Safari, a real phone, a screen reader, real emails, real answers of the FCC, TomTom, what3words and OpenStreetMap, many Stations, production.
 - Reused: `TestStations`, `DatabaseMigration.ncmFlyway`, `transactionTemplate` with a held lock as in the A2.6 AC4 test.
+
+## 2026-12-30 20:15 — A2.7, map without react-leaflet
+- Result: done. `./mvnw verify` green: 1455 backend tests (3 of them skipped), 308 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 19 passed.
+- What changed: `react-leaflet` and `@react-leaflet/core` (both Hippocratic 2.1) are removed, approved by the owner on 2026-12-30. Leaflet alone draws the same map. Nothing was added or updated.
+- The three components stay, because ARCHITECTURE §9.7 asks for one component per layer. Two small hooks replace the library: `useLeafletMap` creates and removes the map, `useMapLayer` one layer.
+- One difference: if the location changes while the map is open, the map now moves there. Before, only the marker moved.
+- New tests under React's StrictMode (`LocationMap.test.tsx`): one marker and one credit, a changed location, and removal. The second one failed with my first version, which made a new map for each location. No existing test changed.
+- This computer: the owner removed a faulty memory stick on 2026-12-30, and 24 GB remain. The earlier "Needs owner" 5 is closed. A fresh `npm ci`, a clean `./mvnw clean verify` and a build of the images without the cache passed before the change. Nothing crashed in any run of this task. A full dump of the development database, thrown away at once, read all of its tables without an error, and PostgreSQL counts no damaged page. Indexes weren't checked.
+- Looked at in screenshots, with made-up answers and images: the dialog with the map, in Day and Night mode at computer and phone width.
+- Development stack: rebuilt, volumes kept.
+- Not tested: real images of OpenStreetMap, Firefox, Safari.
+- ⚠️ Owner: `npm audit` reports `minimatch`, a build tool ("Needs owner" 6).
+- Reused: the marker, credit and settings of T21, and its browser test.

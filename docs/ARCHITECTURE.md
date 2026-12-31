@@ -25,7 +25,7 @@
 | Geocoding | TomTom Search and Reverse Geocoding APIs, what3words API (Spring `RestClient`); Hibernate Spatial and JTS for points |
 | Phone numbers | libphonenumber |
 | Frontend | React + TypeScript (strict), Vite, npm |
-| Frontend libs | React Router, TanStack Query, TanStack Table, Zustand, React Hook Form + Zod, Leaflet (react-leaflet), Radix UI primitives, qrcode.react |
+| Frontend libs | React Router, TanStack Query, TanStack Table, Zustand, React Hook Form + Zod, Leaflet, Radix UI primitives, qrcode.react |
 | Styling | CSS Modules + CSS custom-property design tokens, Stylelint |
 | Runtime | Docker; nginx reverse proxy |
 | CI | GitHub Actions |
@@ -322,7 +322,7 @@ Browser code (`src/`) is type-checked without Node types (`tsconfig.app.json`), 
 - Future constraint: offline use may be added later. Don't block it — all server writes go through the API layer/hooks (one place to add queuing later), never directly from components.
 
 ### 9.7 Map
-- Leaflet via react-leaflet. The admin portal uses OpenStreetMap's tiles (owner, 2026-12-29), with its credit shown. The provider for the net map: **TBD**. Don't hard-code a tile URL; read it from configuration.
+- Leaflet, without a React wrapper. The admin portal uses OpenStreetMap's tiles (owner, 2026-12-29), with its credit shown. The provider for the net map: **TBD**. Don't hard-code a tile URL; read it from configuration.
 - Future constraints: weather radar and warning polygons will be overlaid. Keep map layers composable (one component per layer).
 
 ---
