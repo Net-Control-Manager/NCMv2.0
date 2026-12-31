@@ -49,7 +49,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 
 **Step 8: Finish**
 - [x] **T23.** Final check: a test per criterion, log check, documents, statuses
-- [ ] **T24.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [x] **T24.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T25.** Fixes by another fresh agent. A finding that contradicts a spec or your decision is rejected, with the reason
 - [ ] **T26. Report** for the owner as a PDF: what happened in the sprint, and the next steps.
 
