@@ -75,8 +75,9 @@ jobs:
         working-directory: frontend
         run: npm run e2e:setup
 
+      # Without .env, Docker Compose refuses every command, and its error would hide the real one.
       - name: Show container logs
-        if: failure()
+        if: failure() && hashFiles('.env') != ''
         run: docker compose logs
 
       # Shows what holds a port if the stack could not publish it.

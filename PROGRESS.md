@@ -1411,3 +1411,12 @@
 - Not tested: real images of OpenStreetMap, Firefox, Safari.
 - ⚠️ Owner: `npm audit` reports `minimatch`, a build tool ("Needs owner" 6).
 - Reused: the marker, credit and settings of T21, and its browser test.
+
+## 2026-12-30 20:24 — A2.7, red CI
+- Result: done. `./mvnw verify` green on this computer: 1455 backend tests (3 of them skipped), 308 frontend tests. Not run on Linux or in CI yet.
+- Cause: a race in `GeocodingLogIntegrationTest`, not a fault in NCM. Since T13 and T14, log lines and errors wait in memory until a job stores them. This test logs everything, so the database driver printed the waiting ones of earlier tests, also "Geocoding failed", into its log.
+- What changed: the test has everything that waits stored before it raises the log level. No check was loosened: every assertion and the list of private values are as before.
+- Proved, and restored: a waiting line and a waiting error each made the test fail every time without the fix. With both waiting, it passes with the fix. When NCM logged an address on purpose, all three tests failed.
+- Other tests: only `EmailContentMaskingTest` also raises a log level, and only for the logger of web requests, so it can't have this problem.
+- `ci.yml`: "Show container logs" runs only if `.env` exists. Otherwise its own error hid the real one.
+- Reused: `SystemErrorRecorder.storeWaitingErrors`, `SystemLogWriter.storeWaitingLines`.

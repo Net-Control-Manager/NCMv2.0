@@ -6,6 +6,8 @@ import com.ncm.GeocodingStandIn;
 import com.ncm.IntegrationTest;
 import com.ncm.TestGeocoding;
 import com.ncm.app.dto.location.CrossStreets;
+import com.ncm.app.service.systemstatus.SystemErrorRecorder;
+import com.ncm.app.service.systemstatus.SystemLogWriter;
 import com.ncm.app.util.Coordinates;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -41,18 +43,27 @@ class GeocodingLogIntegrationTest extends IntegrationTest {
   private final GeocodingService service;
   private final TestGeocoding testGeocoding;
   private final LoggingSystem loggingSystem;
+  private final SystemErrorRecorder systemErrorRecorder;
+  private final SystemLogWriter systemLogWriter;
 
   @Autowired
   GeocodingLogIntegrationTest(
-      GeocodingService service, TestGeocoding testGeocoding, LoggingSystem loggingSystem) {
+      GeocodingService service,
+      TestGeocoding testGeocoding,
+      LoggingSystem loggingSystem,
+      SystemErrorRecorder systemErrorRecorder,
+      SystemLogWriter systemLogWriter) {
     this.service = service;
     this.testGeocoding = testGeocoding;
     this.loggingSystem = loggingSystem;
+    this.systemErrorRecorder = systemErrorRecorder;
+    this.systemLogWriter = systemLogWriter;
   }
 
   @BeforeEach
   void logEverything() throws Exception {
     testGeocoding.setKeys();
+    storeWhatEarlierTestsLeft();
     loggingSystem.setLogLevel(LoggingSystem.ROOT_LOGGER_NAME, LogLevel.TRACE);
     loggingSystem.setLogLevel(STAND_IN_LOGGER, LogLevel.OFF);
   }
@@ -100,6 +111,15 @@ class GeocodingLogIntegrationTest extends IntegrationTest {
     assertThat(log.getAll())
         .contains("Geocoding failed: WHAT3WORDS is KEY_MISSING (no request)")
         .doesNotContain(PRIVATE);
+  }
+
+  /**
+   * Log lines and errors of earlier tests wait in memory until a job stores them. On the most
+   * detailed level, the database driver would print them into this test's log.
+   */
+  private void storeWhatEarlierTestsLeft() {
+    systemErrorRecorder.storeWaitingErrors();
+    systemLogWriter.storeWaitingLines();
   }
 
   private void convertEveryForm() {
