@@ -18,6 +18,7 @@ No sign of invented work. The code does what `PROGRESS.md` and the specs say, wi
 - **Evidence:** seen in a run, with a temporary test in a copy that forced this order. Without earlier details, the save succeeded and `private@example.com` stayed on the Station while no account had it. With earlier details, the save was refused as it should be.
 - **Certainty:** certain that the code allows it. Not reproduced with two real requests. That the next User sees the details is read in the code (`linkStation` erases nothing).
 - **Suggested fix:** lock the Station (`stationRepository.lockStation`) in both places, and check the ownership after getting the lock. Add a test for a Station without earlier details.
+- **Outcome:** fixed in `feadbc1`. Saving details and every kind of release lock the Station first and check the owner afterwards. Several Stations are locked oldest first. `StationReleaseIntegrationTest` sends the two requests at the same time, in both orders, for a release by the User, by an Admin and by deleting the account. With the old code the address stayed on the Station in all three cases.
 
 ### 2. Medium, already known: an email address can reach the backend's own log
 - **Where:** `TASKS.md:99`, "Found by the final check"
@@ -26,6 +27,7 @@ No sign of invented work. The code does what `PROGRESS.md` and the specs say, wi
 - **How it shows:** nobody sees it in the app. The address is in the log on the server.
 - **Evidence and certainty:** taken from `TASKS.md`; I didn't reproduce it.
 - **Suggested fix:** the one in `TASKS.md` (`logServerErrorDetail=false` for both databases). `AC21_theAddressInAnErrorOfTheDatabaseIsNotStored` needs the address in the error, so that test must change with it, and must still prove its rule.
+- **Outcome:** fixed in `5c19cd4` for the app's two databases and the migrations, in the code instead of `.env`. `DatabaseErrorIntegrationTest` reproduced the fault with two transactions at the same moment, and also covers empty and forbidden values, batches and every connection. The changed AC21 test requires that the address is absent, and proves its own rule with an error that has the address in its message.
 
 ### 3. Minor: the build test for recent 2FA codes checks less than the spec says
 - **Where:** `backend/src/test/java/com/ncm/AdminActionRecordTest.java:115-127`; claim in `docs/specs/M.A2/A2.7-admin-portal.md:206`
@@ -33,6 +35,7 @@ No sign of invented work. The code does what `PROGRESS.md` and the specs say, wi
 - **How it shows:** not at all today. The two methods of `AdminSetupService` that use `adminInSetup()` can't ask for a code, because that Admin has no authenticator app yet. A future endpoint could slip through.
 - **Evidence and certainty:** read in the code; certain.
 - **Suggested fix:** let the test require `adminWithRecentCode()` or an entry on the list, and add the setup endpoints with their reason.
+- **Outcome:** fixed in `5ff64df`. The stricter test also found `ImpersonationController.stopImpersonation`, which is on the list now, because ending an impersonation only gives up rights.
 
 ### 4. Minor: a non-ham callsign can consist only of hyphens
 - **Where:** `backend/src/main/java/com/ncm/app/util/validators/TemporaryCallsignValidator.java:13`
@@ -40,6 +43,7 @@ No sign of invented work. The code does what `PROGRESS.md` and the specs say, wi
 - **How it shows:** a visitor can appear as `---` in lists.
 - **Evidence and certainty:** seen in a run (the validator answers "valid"); certain.
 - **Suggested fix:** the owner decides whether at least one letter or digit is required.
+- **Outcome:** the owner decided on 2026-12-30 that it is required. Done in `044ef69`: A2.5 decision 4 and AC18, the check, its message and the explanation in the popup.
 
 ### 5. Minor: one sentence in the spec is wrong
 - **Where:** `docs/specs/M.A2/A2.6-user-station-management.md:68`
@@ -47,11 +51,13 @@ No sign of invented work. The code does what `PROGRESS.md` and the specs say, wi
 - **How it shows:** the User reads "You have no such Station", which is a good answer. Only the document is wrong.
 - **Evidence and certainty:** read in the code; certain.
 - **Suggested fix:** correct the sentence together with finding 1.
+- **Outcome:** corrected in `b4e3245`. A move to a new Station gives 404 too.
 
 ### 6. Minor, already known: `npm audit` reports `minimatch`
 - **Where:** `TASKS.md:96`, "Needs owner" 6. Versions 11.0.0 to 11.0.24, GHSA-p9q2-3w37-w9wr, rated moderate.
 - **How it shows:** not at all for visitors: only the build tools use it.
 - **Suggested fix:** the one in `TASKS.md`, after the owner's approval.
+- **Outcome:** open. The owner approved it, but every version without the fault is less than 7 days old: 11.0.25 is from 2026-12-25, and `npm audit fix` would install 11.0.31 from 2026-12-29. Nothing was changed. See "Needs owner" 6 in `TASKS.md`.
 
 ## Do the tests fail when a rule is broken?
 

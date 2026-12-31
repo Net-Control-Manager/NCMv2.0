@@ -1420,3 +1420,19 @@
 - Other tests: only `EmailContentMaskingTest` also raises a log level, and only for the logger of web requests, so it can't have this problem.
 - `ci.yml`: "Show container logs" runs only if `.env` exists. Otherwise its own error hid the real one.
 - Reused: `SystemErrorRecorder.storeWaitingErrors`, `SystemLogWriter.storeWaitingLines`.
+
+## 2026-12-30 21:30 — T25 (sprint A2.5 + A2.6 + A2.7)
+- Result: done, except finding 6 (below). `./mvnw verify` green for each commit that changes code; the last one: 1472 backend tests (3 of them skipped), 308 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 19 passed.
+- What changed: findings 1 to 5 of `REVIEW.md`, one commit each. The outcome is beside each finding. Findings and fixes were approved by the owner on 2026-12-30.
+- Proved, and restored:
+  - Finding 1: with the old code, saved details stayed on the Station after a release by the User, by an Admin and by deleting the account. With the reverse lock order, the test of the order failed.
+  - Finding 2: without the driver's setting, all five new tests failed, and the address was in the log.
+  - Finding 3: a change with `adminInSetup()` instead of a recent code passed the old test and fails the new one.
+  - Finding 4: the new tests failed before the change.
+- Existing test changed, approved by the owner: `AC21_theAddressInAnErrorOfTheDatabaseIsNotStored` now requires that the address isn't in the error or the log.
+- Locks: the daily email about Stations without a location now also locks its Stations oldest first, so it can't block a deletion of an account that locks two.
+- Not done: finding 6. The owner approved `npm audit fix`, but it would install `minimatch` 11.0.31, one day old, and every version without the fault is younger than 7 days. `package.json` and the lock file are unchanged.
+- This computer: VS Code's Java extension builds into the same `target` folder. Once this left a broken generated file, and once `clean` failed. Nothing crashed. A clean build helped; I ran single tests in a copy of the repository.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: "Needs owner" 6. Also, only read in the code and not tried: a claim locks the Station and then deletes its sign-ins, while the weekly update deletes the sign-ins of an ended Station and then changes the Station. If both hit the same Station at the same moment, PostgreSQL may end one of them. This is older than T25, and wasn't changed.
+- Reused: `StationRepository.lockStation`, `TestStations.awaitWaitingLocks`, `EndpointCalls`.

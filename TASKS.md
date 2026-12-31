@@ -50,7 +50,7 @@ Never commit the breakage. Record each proof in PROGRESS.md.
 **Step 8: Finish**
 - [x] **T23.** Final check: a test per criterion, log check, documents, statuses
 - [x] **T24.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [ ] **T25.** Fixes by another fresh agent. A finding that contradicts a spec or your decision is rejected, with the reason
+- [x] **T25.** Fixes by another fresh agent. A finding that contradicts a spec or your decision is rejected, with the reason
 - [ ] **T26. Report** for the owner as a PDF: what happened in the sprint, and the next steps.
 
 ## How it is built
@@ -93,10 +93,10 @@ Approved with the plan (owner, 2026-12-29).
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
 4. Push, and check that CI is green.
 5. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
-6. Allow an update of `minimatch`, which only the build tools use and which never reaches visitors. `npm audit` reports a moderate problem in 11.0.0 to 11.0.24 (GHSA-p9q2-3w37-w9wr): a harmful file pattern can make it very slow. Recommended: yes, with `npm audit fix`.
+6. Update `minimatch`, which only the build tools use and which never reaches visitors (approved on 2026-12-30, not done yet). `npm audit fix` would install 11.0.31 of 2026-12-29, and every version without the known faults is less than 7 days old. Recommended: run `npm audit fix` from 2027-01-05 on, and check that only `minimatch`, `@isaacs/nonrecursive-glob-match` and `brace-expansion` change in the lock file. A trial on a copy changed only these three, and `npm audit` then found nothing. Three moderate problems are known now, in `minimatch` up to 11.0.24 and in `@isaacs/nonrecursive-glob-match` up to 1.1.10: a harmful file pattern can make them very slow or use much memory.
 
 ## Found by the final check, for the review (T24)
-1. **An email address can reach the backend's own log.** If two requests save the same address at the same moment, the database refuses the second one, and Hibernate logs the refusal with the address: `Detail: Key (email)=(...) already exists.` CLAUDE.md and ARCHITECTURE §8 forbid that. PostgreSQL's own log and the tables `system_log` and `system_error` are already protected (spec A2.1 §6, T20; A2.7 AC21). Seen in the output of `SystemLogServiceIntegrationTest`, which causes such an error on purpose; not reproduced with two real requests. Recommended fix: the PostgreSQL driver's setting `logServerErrorDetail=false` for both databases (not tried yet). Not fixed in T23, because `AC21_theAddressInAnErrorOfTheDatabaseIsNotStored` needs the address in that error, so an existing test must change with it.
+1. An email address could reach the backend's own log. Fixed in T25 (`5c19cd4`), see finding 2 in `REVIEW.md`.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

@@ -22,9 +22,9 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 | A2.2 | User Accounts           | done |       |
 | A2.3 | FCC License Data Import | in progress | Built and reviewed; the owner's checks are open (TASKS.md) |
 | A2.4 | FCC / Station Sync      | in progress | Built and reviewed; the owner's checks are open (TASKS.md) |
-| A2.5 | User Station Claim      | in progress | Built; the review is open (TASKS.md) |
-| A2.6 | User Station Management | in progress | Built; the review is open (TASKS.md) |
-| A2.7 | Admin Portal Build-Out  | in progress | Built; the review is open (TASKS.md) |
+| A2.5 | User Station Claim      | in progress | Built and reviewed (REVIEW.md); the owner's checks are open (TASKS.md) |
+| A2.6 | User Station Management | in progress | Built and reviewed (REVIEW.md); the owner's checks are open (TASKS.md) |
+| A2.7 | Admin Portal Build-Out  | in progress | Built and reviewed (REVIEW.md); the owner's checks are open (TASKS.md) |
 
 ## M.A3 - Groups
 | Code | Feature                  | Status  | Notes |
