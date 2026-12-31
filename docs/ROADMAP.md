@@ -27,51 +27,46 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 | A2.7 | Admin Portal Build-Out  | planned |       |
 
 ## M.A3 - Groups
-| Code | Feature                  | Status  | Notes |
-|------|--------------------------|---------|-------|
-| A3.1 | Groups                   | planned |       |
-| A3.2 | Group POIs               | planned |       |
-| A3.4 | Group Preambles/Closings | planned |       |
+| Code | Feature                                  | Status  | Notes                                 |
+|------|------------------------------------------|---------|---------------------------------------|
+| A3.1 | Groups Backend                           | planned |                                       |
+| A3.2 | Flow: Create a Group                     | planned |                                       |
+| A3.3 | Flow: Edit a Group                       | planned |                                       |
+| A3.4 | Flow: Create/Edit Net Template           | planned |                                       |
+| A3.5 | Flow: Create/Edit Group Preamble/Closing | planned |                                       |
+| A3.6 | Group POI Backend                        | planned | Group POI UI will be deferred to M.A6 |
+| A3.7 | Admin: Group Management                  | planned |                                       |
 
-## M.A4 - Net Console Backend
-| Code    | Feature                         | Status    | Notes   |
-|---------|---------------------------------|-----------|---------|
-| A4.1    | Nets                            | planned   |         |
-| A4.2    | Net ACL                         | planned   |         |
-| A4.3    | Net Timeline                    | planned   |         |
-| A4.4    | Console Live Updates            | planned   |         |
-| A4.5    | Station Geocoding               | planned   |         |
-| A4.6    | Net Announcements               | planned   |         |
-| A4.7    | PAR Checks                      | planned   |         |
+## M.A4 - Net Console
+| Code  | Feature                       | Status  | Notes |
+|-------|-------------------------------|---------|-------|
+| A4.1  | Net Backend                   | planned |       |
+| A4.2  | Net ACL                       | planned |       |
+| A4.3  | Net Timeline                  | planned |       |
+| A4.4  | Flow: Create Net              | planned |       |
+| A4.5  | Flow: Edit Net                | planned |       |
+| A4.6  | Flow: Station Check-In        | planned |       |
+| A4.7  | Flow: Edit Operators          | planned |       |
+| A4.8  | Feature: Stations Tab         | planned |       |
+| A4.9  | Feature: Timeline Tab         | planned |       |
+| A4.10 | Page Updates / Refresh        | planned |       |
+| A4.11 | Station Ident / Status Checks | planned |       |
+| A4.12 | Net Entry Edit Backend        | planned |       |
+| A4.13 | Net Entry Edit Frontend       | planned |       |
+| A4.14 | Command Terminal              | planned |       |
+| A4.15 | Flow: Close Net               | planned |       |
+| A4.16 | Flow: Reopen Net              | planned |       |
+| A4.17 | Flow: Announcements           | planned |       |
 
 ### Future-Proofing Notes
 - In future updates, the console will receive live alerts from other parts of the app (eg: if one NCO sends an ICS 213 to another net's NCO).  Do not develop this now, but allow for realtime messaging between nets in the future.
-
-## M.A5 - Net Console UI
-| Code    | Feature                         | Status    | Notes   |
-| ------- | ------------------------------- | --------- | ------- |
-| A5.1    | Net Console General UI          | planned   |         |
-| A5.2    | Active Stations Tab             | planned   |         |
-| A5.3    | Active Stations Interactivity   | planned   |         |
-| A5.4    | Net Info Tab                    | planned   |         |
-| A5.5    | Net Timeline Tab                | planned   |         |
-| A5.6    | Station Check-In                | planned   |         |
-| A5.7    | Command Terminal                | planned   |         |
-| A5.8    | Net Edit Dialog                 | planned   |         |
-| A5.9    | Net Operators Dialog            | planned   |         |
-| A5.10   | Net Reports Dialog              | planned   |         |
-| A5.11   | Net Close Dialog                | planned   |         |
-| A5.12   | Net Reopen Dialog               | planned   |         |
-| A5.13   | PAR Check UI                    | planned   |         |
-
-### Future-Proofing Notes
 - Timeline entries will need to support links to external resources (eg: M.B2 - when a subnet is created & subsequently closed, the ICS 214 for the subnet will need to link from the parent timeline/214).
 
 ## M.A6 - Net Console Map
 | Code | Feature             | Status  | Notes |
 |------|---------------------|---------|-------|
-| A6.1 | Net Mapping         | planned |       |
-| A6.2 | Net Map Tab         | planned |       |
+| A6.1 | Net Mapping Backend | planned |       |
+| A6.2 | Feature: Map Tab    | planned |       |
 | A6.3 | Admin - System POIs | planned |       |
 | A6.4 | Groups - Group POIs | planned |       |
 | A6.5 | Nets - Net POIs     | planned |       |
