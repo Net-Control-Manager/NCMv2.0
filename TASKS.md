@@ -1,19 +1,17 @@
-# TASKS — Sprint A3.4_2027-01-01: Net Templates and Roll Calls
+# TASKS — Sprint A3.5_2027-01-01: Preambles and Closings
 
-**Spec:** `docs/specs/M.A3/A3.4-flow-create-edit-net-template.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.4_2027-01-01`
-Do tasks in order. One task = one commit, prefixed with `A3.4:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
-Only new dependency: dnd-kit, in T3.
+**Spec:** `docs/specs/M.A3/A3.5-flow-create-edit-preamble-closing.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.5_2027-01-01`
+Do tasks in order. One task = one commit, prefixed with `A3.5:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
+Only new dependencies: jsoup in T1, Tiptap in T2.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [x] **T1.** Roll call endpoints (AC7 to AC9).
-- [x] **T2.** Template endpoints with net types and bands (AC3, AC4, AC8, AC9).
-- [x] **T3.** `RollCallDialog` with dnd-kit (AC7).
-- [x] **T4.** Section with both tables (AC1, AC8).
-- [x] **T5.** Editor with `ChipsField` and frequency rows (AC2 to AC6), reusing `useStayOnPage` and `LeaveEditorDialog`, which moves to `components/`.
-- [x] **T6.** Final check: a test per criterion, screenshots, documents, statuses
-- [x] **T7.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [x] **T8.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
+- [ ] **T1.** Endpoints for both, with jsoup's `Safelist` (AC4, AC6).
+- [ ] **T2.** `RichTextField` and `RichText` with Tiptap and `injectCSS: false`; its styles in a `.module.css` (AC3, AC5).
+- [ ] **T3.** Section and dialogs (AC1, AC2).
+- [ ] **T4.** Final check: a test per criterion, screenshots, documents, statuses
+- [ ] **T5.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [ ] **T6.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.

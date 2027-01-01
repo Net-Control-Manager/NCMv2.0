@@ -2175,3 +2175,8 @@
   1. Questions without typed text, such as "Delete this Roll Call?" or "Remove the logo?", stay open if someone presses Back, while the section behind them changes. Nothing is lost, and the answer still does what the question says. Recommended: a small task that closes them with Back too. I left it, because it concerns older pages as well. Found by reading.
   2. Whoever leaves the page while a Group is being deleted is probably taken to My Groups when the answer comes, as in finding 4. Recommended: keep it, because the message there says that the Group is gone. Found by reading.
 - Reused: `useStayOnPage`, `LeaveQuestion`, `WaitingRequests`, the pattern of the lock in `StationRepository.lockCallsign`.
+
+## 2027-01-01 13:30 — T0 (sprint A3.5)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.5_2027-01-01` from `develop` (65935ec), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.5. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.
