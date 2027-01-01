@@ -2117,3 +2117,10 @@
 - Looked at: the editor empty, filled in, with errors, after a conflict, the question before leaving and the Roll Call dialog in it, at 1280, 375 and 320 pixels in Day and Night mode.
 - Not checked: choosing a Band from the browser's own list of suggestions by hand. Tests only imitate what the browser sends then. Enter and "Add" work in any case.
 - Reused: `FieldRows`, `FrequencyFields`, `SuggestionField`, `SelectField`, `UnsavedWorkGuard`, `RollCallDialog`, `useDialogAddress`, `useGroupChange`, `BandsProblem`, `SectionBox`, `ArrivalMessage`, the text rules of the Group forms.
+
+## 2027-01-01 12:04 — T6, a fault found by the Linux run (sprint A3.4)
+- Result: done. `./mvnw verify` in the Linux container on `6d55750` failed in one old frontend test: `AC6_noHistoryEntryHoldsTheSecretOfALinkWith ""` of `useLinkToken.test.tsx`.
+- Cause: a fault in NCM, not in the test. Removing the secret of an emailed link from the address also removed the mark that NCM itself had opened the sign-in popup. If the popup was opened in that very moment, closing it left one history entry too many, so the person had to press Back twice. No secret stayed in the address.
+- What changed: `useLinkToken` keeps the state of the history entry. The new test `AC6_closingADialogOpenedWhileTheSecretIsBeingRemovedLeavesNoExtraHistoryEntry` fails without this, with the same extra entry as in the Linux run.
+- Changed existing test: `AC6_aDialogOpenedWhileTheSecretIsBeingRemovedDoesNotKeepIt` shares its page with the new test now. What it checks is the same.
+- Reused: `useDialogAddress`, the helpers of the test.

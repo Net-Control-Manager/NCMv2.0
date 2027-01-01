@@ -88,25 +88,54 @@ test.each(['', '?signin'])(
   },
 );
 
-test('AC6_aDialogOpenedWhileTheSecretIsBeingRemovedDoesNotKeepIt', async () => {
-  const opens: (() => void)[] = [];
-  function LinkPage({ onRender }: { onRender: (open: () => void) => void }) {
+/** A page opened by a link, and its dialog as the page knew it each time that it was drawn. */
+function openLinkPage() {
+  const dialogs: ReturnType<typeof useDialogAddress>[] = [];
+  function LinkPage({ onRender }: { onRender: (dialog: (typeof dialogs)[number]) => void }) {
     useLinkToken();
-    onRender(useDialogAddress('signin').open);
+    onRender(useDialogAddress('signin'));
     return null;
   }
-  const page = <LinkPage onRender={(open) => opens.push(open)} />;
+  const page = <LinkPage onRender={(dialog) => dialogs.push(dialog)} />;
   const router = createMemoryRouter([{ path: '*', element: page }], {
     initialEntries: ['/login', '/link#the-secret'],
   });
   render(<RouterProvider router={router} />);
-  await waitUntilTheSecretIsGone(router);
+  return { router, dialogs };
+}
 
-  // What was on the screen first still knows the address with the secret.
+/** What was on the screen first still knows the address with the secret. */
+async function openDialogFromTheFirstScreen({ router, dialogs }: ReturnType<typeof openLinkPage>) {
+  await waitUntilTheSecretIsGone(router);
   act(() => {
-    opens[0]?.();
+    dialogs[0]?.open();
+  });
+  await waitUntilTheSecretIsGone(router);
+}
+
+test('AC6_aDialogOpenedWhileTheSecretIsBeingRemovedDoesNotKeepIt', async () => {
+  const page = openLinkPage();
+
+  await openDialogFromTheFirstScreen(page);
+
+  expect(await addressesInHistory(page.router)).toEqual([
+    '/login',
+    '/link',
+    '/link?signin',
+    '/login',
+  ]);
+});
+
+test('AC6_closingADialogOpenedWhileTheSecretIsBeingRemovedLeavesNoExtraHistoryEntry', async () => {
+  const page = openLinkPage();
+  await openDialogFromTheFirstScreen(page);
+
+  act(() => {
+    page.dialogs.at(-1)?.close();
+  });
+  await waitFor(() => {
+    expect(page.router.state.location.search).toBe('');
   });
 
-  await waitUntilTheSecretIsGone(router);
-  expect(await addressesInHistory(router)).toEqual(['/login', '/link', '/link?signin', '/login']);
+  expect(await addressesInHistory(page.router)).toEqual(['/login', '/link', '/login']);
 });
