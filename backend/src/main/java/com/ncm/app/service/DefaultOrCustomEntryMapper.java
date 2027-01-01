@@ -1,5 +1,6 @@
 package com.ncm.app.service;
 
+import com.ncm.app.dto.DefaultEntryResponse;
 import com.ncm.app.dto.DefaultOrCustomEntryResponse;
 import com.ncm.app.model.DefaultOrCustomEntry;
 import java.util.List;
@@ -13,6 +14,8 @@ public interface DefaultOrCustomEntryMapper {
 
   @Mapping(target = "isDefault", source = "default")
   DefaultOrCustomEntryResponse toResponse(DefaultOrCustomEntry entry);
+
+  DefaultEntryResponse toDefaultEntry(DefaultOrCustomEntry entry);
 
   List<DefaultOrCustomEntryResponse> toResponses(List<? extends DefaultOrCustomEntry> entries);
 }

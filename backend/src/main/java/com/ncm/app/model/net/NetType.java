@@ -15,4 +15,9 @@ public class NetType extends DefaultOrCustomEntry {
   public NetType(String name, UUID ownerId) {
     super(name, ownerId);
   }
+
+  /** A default one. */
+  public NetType(String name, int position) {
+    super(name, position);
+  }
 }

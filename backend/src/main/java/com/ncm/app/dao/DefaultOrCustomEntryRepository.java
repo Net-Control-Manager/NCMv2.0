@@ -14,11 +14,19 @@ import org.springframework.data.repository.query.Param;
 public interface DefaultOrCustomEntryRepository<T extends DefaultOrCustomEntry>
     extends JpaRepository<T, UUID> {
 
-  /** What this User can choose: first their own entries by name, then the default ones in order. */
+  /**
+   * What this User can choose: first their own entries by name, then the default ones in order.
+   * Without a default one that has the name of an own one, which an Admin may add later (spec A3.7
+   * AC5). {@link #findActiveByName} takes the own one too.
+   */
   @Query(
       """
       SELECT entry FROM #{#entityName} entry
       WHERE (entry.isDefault OR entry.ownerId = :userId) AND NOT entry.isDeleted
+        AND NOT (entry.isDefault AND EXISTS (
+          SELECT own.id FROM #{#entityName} own
+          WHERE own.ownerId = :userId AND NOT own.isDeleted
+            AND lower(own.name) = lower(entry.name)))
       ORDER BY entry.position NULLS FIRST, lower(entry.name)
       """)
   List<T> findActiveForUser(@Param("userId") UUID userId);
@@ -48,6 +56,30 @@ public interface DefaultOrCustomEntryRepository<T extends DefaultOrCustomEntry>
           return findActiveByName(userId, name).orElseThrow();
         });
   }
+
+  /** In their order. */
+  @Query(
+      """
+      SELECT entry FROM #{#entityName} entry
+      WHERE entry.isDefault AND NOT entry.isDeleted
+      ORDER BY entry.position
+      """)
+  List<T> findActiveDefaults();
+
+  /** Also of deleted entries, which keep theirs. 0 without any. */
+  @Query("SELECT coalesce(max(entry.position), 0) FROM #{#entityName} entry")
+  int findLastPosition();
+
+  /**
+   * Makes other requests that change the default entries of this list wait until this transaction
+   * ends. The first number is only for this lock.
+   *
+   * @param list another text for each of the three lists
+   */
+  @Query(
+      value = "SELECT count(*) FROM pg_advisory_xact_lock(2006, hashtext(:list))",
+      nativeQuery = true)
+  long lockDefaults(@Param("list") String list);
 
   long countByOwnerId(UUID ownerId);
 

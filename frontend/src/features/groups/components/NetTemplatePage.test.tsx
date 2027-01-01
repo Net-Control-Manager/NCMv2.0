@@ -630,7 +630,7 @@ test('A34_AC9_afterAConflictTheTypingStaysAndThePageSaysWhatWouldBeReplaced', as
     madeUpNetTemplate({
       name: 'Theirs',
       defaultNetName: 'New',
-      bands: [{ id: '2m', name: '2m' }],
+      bands: [{ id: '2m', name: '2m', isRemoved: false }],
       rollCallId: undefined,
       version: 8,
     }),
@@ -686,8 +686,8 @@ test('A34_AC9_bandsThatTheGroupUsesElsewhereAreOfferedWithTheirId', async () => 
     MONDAY,
     madeUpNetTemplate({
       id: 'other',
-      netType: { id: 'theirs', name: 'Picnic' },
-      bands: [{ id: 'their-band', name: 'Hill repeater' }],
+      netType: { id: 'theirs', name: 'Picnic', isRemoved: false },
+      bands: [{ id: 'their-band', name: 'Hill repeater', isRemoved: false }],
       frequencies: [],
     }),
   );
@@ -702,6 +702,47 @@ test('A34_AC9_bandsThatTheGroupUsesElsewhereAreOfferedWithTheirId', async () => 
       netType: { id: 'theirs' },
       bands: [{ id: 'their-band' }],
     });
+  });
+});
+
+/** With its name only, NCM saves it as the User's own one. With its ID, NCM would refuse it. */
+test('A37_AC5_aRemovedEntryOfAnotherNetTemplateIsNotOffered', async () => {
+  savedAre(
+    madeUpNetTemplate({
+      id: 'other',
+      netType: { id: 'old-type', name: 'Old Type', isRemoved: true },
+      bands: [{ id: 'old-band', name: 'Old Band', isRemoved: true }],
+      frequencies: [],
+    }),
+  );
+  await openNewAndFill();
+  await fill('Net Type', 'Old Type');
+  await typeBand('Old Band');
+
+  press(/^Create Net Template/);
+
+  await waitFor(() => {
+    expect(sentBody()).toMatchObject({
+      netType: { name: 'Old Type' },
+      bands: [{ name: 'Old Band' }],
+    });
+  });
+});
+
+test('A37_AC5_aNetTemplateKeepsItsRemovedEntries', async () => {
+  savedAre({
+    ...MONDAY,
+    netType: { id: 'old-type', name: 'Old Type', isRemoved: true },
+    bands: [{ id: 'old-band', name: 'Old Band', isRemoved: true }],
+    frequencies: [],
+  });
+  open(EDIT);
+  await fill('Net Template name', 'New name');
+
+  press(/Save Net Template/);
+
+  await waitFor(() => {
+    expect(sentBody()).toMatchObject({ netType: { id: 'old-type' }, bands: [{ id: 'old-band' }] });
   });
 });
 

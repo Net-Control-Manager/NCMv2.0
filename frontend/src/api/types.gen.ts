@@ -17,6 +17,7 @@ export type GroupFrequencyResponse = {
     id: string;
     bandId: string;
     bandName: string;
+    isBandRemoved: boolean;
     frequency: string;
     backupFrequency?: string;
     version: number;
@@ -83,6 +84,7 @@ export type NetTemplateRequest = {
 export type NamedEntryResponse = {
     id: string;
     name: string;
+    isRemoved: boolean;
 };
 
 export type NetTemplateFrequencyResponse = {
@@ -180,6 +182,16 @@ export type EmailLayoutResponse = {
     textLayout: string;
     version: number;
     updatedAt: string;
+};
+
+export type DefaultEntryRequest = {
+    name?: string;
+};
+
+export type DefaultEntryResponse = {
+    id: string;
+    name: string;
+    version: number;
 };
 
 export type ChangeAdminRequest = {
@@ -1268,6 +1280,48 @@ export type UpdateEmailLayoutResponses = {
 
 export type UpdateEmailLayoutResponse = UpdateEmailLayoutResponses[keyof UpdateEmailLayoutResponses];
 
+export type RemoveDefaultEntryData = {
+    body?: never;
+    path: {
+        entryId: string;
+    };
+    query: {
+        kind: 'GROUP_TYPE' | 'NET_TYPE' | 'BAND';
+        version: number;
+    };
+    url: '/api/v1/admin/default-entries/{entryId}';
+};
+
+export type RemoveDefaultEntryResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveDefaultEntryResponse = RemoveDefaultEntryResponses[keyof RemoveDefaultEntryResponses];
+
+export type RenameDefaultEntryData = {
+    body: DefaultEntryRequest;
+    path: {
+        entryId: string;
+    };
+    query: {
+        kind: 'GROUP_TYPE' | 'NET_TYPE' | 'BAND';
+        version: number;
+    };
+    url: '/api/v1/admin/default-entries/{entryId}';
+};
+
+export type RenameDefaultEntryResponses = {
+    /**
+     * OK
+     */
+    200: DefaultEntryResponse;
+};
+
+export type RenameDefaultEntryResponse = RenameDefaultEntryResponses[keyof RenameDefaultEntryResponses];
+
 export type RemoveAdminData = {
     body?: never;
     path: {
@@ -2315,6 +2369,42 @@ export type PreviewEmailLayoutResponses = {
 };
 
 export type PreviewEmailLayoutResponse = PreviewEmailLayoutResponses[keyof PreviewEmailLayoutResponses];
+
+export type GetDefaultEntriesData = {
+    body?: never;
+    path?: never;
+    query: {
+        kind: 'GROUP_TYPE' | 'NET_TYPE' | 'BAND';
+    };
+    url: '/api/v1/admin/default-entries';
+};
+
+export type GetDefaultEntriesResponses = {
+    /**
+     * OK
+     */
+    200: Array<DefaultEntryResponse>;
+};
+
+export type GetDefaultEntriesResponse = GetDefaultEntriesResponses[keyof GetDefaultEntriesResponses];
+
+export type AddDefaultEntryData = {
+    body: DefaultEntryRequest;
+    path?: never;
+    query: {
+        kind: 'GROUP_TYPE' | 'NET_TYPE' | 'BAND';
+    };
+    url: '/api/v1/admin/default-entries';
+};
+
+export type AddDefaultEntryResponses = {
+    /**
+     * Created
+     */
+    201: DefaultEntryResponse;
+};
+
+export type AddDefaultEntryResponse = AddDefaultEntryResponses[keyof AddDefaultEntryResponses];
 
 export type RequestAdminEmailChangeData = {
     body: ChangeEmailRequest;

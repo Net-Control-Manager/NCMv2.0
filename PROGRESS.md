@@ -2328,3 +2328,28 @@
   5. The record says which User was added or removed, by ID. For an invitation by email it only says that there was one, because the address mustn't be there.
   6. An Admin sees the open invitations as the managers do. One of someone who was removed stays in the list for up to 7 days though it doesn't work any more (A3.3).
 - Reused: `GroupRecordService`, `GroupFrequencyRecordService`, `GroupManagerRecordService`, `EmailLimitService`, `BackgroundEmailService`, `WaitingRequests`, `TestAdminActions`.
+
+## 2027-01-01 17:06 — T3 (sprint A3.7)
+- Result: done (AC5 and AC6 on the server, and the open point of A3.4 in the browser). Green: `./mvnw clean verify` as one command, 2052 backend tests (3 of them skipped) and 712 frontend tests, `npm run e2e` (62 passed), `npm run e2e:setup` (24 passed). The local stack is rebuilt and healthy, and its volumes are kept. Not looked up in its database: that V43 is applied there. No migration was needed for this task.
+- What changed: `DefaultEntryController` with four endpoints at `/api/v1/admin/default-entries`, one service for all three lists, and three new kinds of Admin actions.
+- For the next agent (T6, T5):
+  - `kind` is a query parameter of all four: `GROUP_TYPE`, `NET_TYPE` or `BAND`.
+  - `getDefaultEntries` (`GET ?kind=`): all of them in their order, each with `id`, `name` and `version`. T5 can use it for the choice of types and Bands too.
+  - `addDefaultEntry` (`POST ?kind=`, 201) and `renameDefaultEntry` (`PUT /{entryId}?kind=&version=`) take `name` (at most 50 characters) and answer the saved one. `removeDefaultEntry` (`DELETE /{entryId}?kind=&version=`) answers 204.
+  - Errors: 400, 403 `RECENT_CODE_REQUIRED`, 404 if it was removed (or is a custom one), 409 `CONFLICT`, 422 `DEFAULT_ENTRY_EXISTS`.
+  - The question before removing should say that the entry stays where it is used. The API doesn't say how many Groups use it.
+  - New in answers: `isRemoved` for each Net Type and Band of a Net Template, and `isBandRemoved` for each frequency of a Group.
+- **Open point of A3.4, settled:** the Net Template editor and the frequencies of a Group don't offer a removed Band or Net Type any more, also if the Group uses it elsewhere. Where it is used already, it stays and can be saved again. Typing its name creates an own entry of that User, as for any other name.
+- **Same names:** an Admin can add a default entry with the name that a User typed before. That User keeps the own one and sees only that one. Until now no list could have both.
+- Two Admins at once take turns for each list, so the same name isn't added twice.
+- Bands have only a name and a place in the list. Frequencies belong to Groups and Net Templates.
+- Tried by breaking the code on purpose, and restored: 13 parts on the server, in two rounds of several parts at once, and 2 in the browser. Tests failed in both rounds and for both browser parts. Because the server parts were broken together, this doesn't prove each one alone. Only the place of removed entries was also tried alone. Not proved: that renaming an entry to its own name in other capitals is covered, because another failure in the same test hid it.
+- Existing tests changed, no check removed: the made-up Net Templates and frequencies of the frontend tests have the new fields. `AdminGroupEndpointAccessIntegrationTest` (T1) covers the new endpoints.
+- Not checked: Linux and random orders of the backend tests (T8 does that), how the new email looks, real emails.
+- ⚠️ Owner (for review):
+  1. The order of the default entries can't be changed, because AC5 names only adding, renaming and removing. So a new Group Type stands after "Other". Recommended: add "Up" and "Down" later, if that bothers you.
+  2. A new name shows at once in every Group and Net Template that uses the entry. Recommended: keep it. In M.A4, decide whether old nets should keep the old name.
+  3. Nothing stops an Admin from removing all default Bands. Managers could then add no frequency to a Group, unless it uses a Band already. Recommended: leave it, because an Admin can add Bands again at any time.
+  4. A removed entry can't be brought back in the portal. Adding its name again makes a new entry, and Groups that used the old one keep the old one. Recommended: leave it.
+- For T7: `docs/ROADMAP.md` and the follow-up "Groups needs its page in the admin portal" are unchanged until the pages exist. The spec's §6 has the decisions of T1 to T3.
+- Reused: `DefaultOrCustomEntryRepository`, `GroupVersions`, the lock pattern of A3.4, `useNetChoices`, `FrequencyEditor`.

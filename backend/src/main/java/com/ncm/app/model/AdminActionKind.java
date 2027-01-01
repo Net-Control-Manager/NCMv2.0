@@ -43,6 +43,10 @@ public enum AdminActionKind {
   GROUP_MANAGER_REMOVED("Manager of a Group removed"),
   GROUP_INVITATION_WITHDRAWN("Invitation to a Group withdrawn"),
   GROUP_RESTORED("Group restored"),
+  /** A Group Type, Net Type or Band. The detail says which of these, here and below. */
+  DEFAULT_ENTRY_ADDED("Default entry added"),
+  DEFAULT_ENTRY_RENAMED("Default entry renamed"),
+  DEFAULT_ENTRY_REMOVED("Default entry removed"),
   SYSTEM_ERROR_SOLVED("Error marked as solved"),
   EMAIL_TEMPLATE_CHANGED("Email template changed"),
   EMAIL_LAYOUT_CHANGED("Layout of the emails changed"),

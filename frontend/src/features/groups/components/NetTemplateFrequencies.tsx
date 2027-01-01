@@ -1,15 +1,19 @@
 import { useFormContext } from 'react-hook-form';
-import type { NamedEntryResponse } from '../../../api';
 import { BandsProblem } from '../../../components/BandsProblem';
 import { ChipsField } from '../../../components/ChipsField';
 import { FieldRows } from '../../../components/FieldRows';
 import { FrequencyFields } from '../../../components/FrequencyFields';
 import { MAX_FREQUENCIES } from '../../../lib/groupRules';
 import { useNetFrequencyRows } from '../hooks/useNetFrequencyRows';
-import { isEmptyFrequency, type NetTemplateValues, whyNotChosen } from '../netTemplateRules';
+import {
+  isEmptyFrequency,
+  type NetEntry,
+  type NetTemplateValues,
+  whyNotChosen,
+} from '../netTemplateRules';
 
 /** The Bands and the frequencies of a Net Template (spec A3.4 AC4, AC5). */
-export function NetTemplateFrequencies({ bands }: { bands: NamedEntryResponse[] }) {
+export function NetTemplateFrequencies({ bands }: { bands: NetEntry[] }) {
   const { watch } = useFormContext<NetTemplateValues>();
   const { rows, addEmpty, addRowOf, removeEmptyRowsOf } = useNetFrequencyRows();
   const typed = watch('frequencies');

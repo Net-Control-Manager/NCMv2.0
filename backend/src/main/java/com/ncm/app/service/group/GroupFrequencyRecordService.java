@@ -52,16 +52,16 @@ class GroupFrequencyRecordService {
    */
   List<GroupFrequencyResponse> addFrequencies(
       UUID groupId, AccountName user, List<GroupFrequencyRequest> requests) {
-    Map<UUID, String> bandNames = bandNamesFor(groupId, user);
+    Map<UUID, Band> bands = bandsFor(groupId, user);
     List<GroupFrequencyResponse> added = new ArrayList<>();
     for (GroupFrequencyRequest request : requests) {
-      String bandName = requireBand(bandNames, request.bandId());
+      Band band = requireBand(bands, request.bandId());
       GroupFrequency frequency =
           new GroupFrequency(
               groupId,
               toBandFrequency(request.bandId(), request.frequency(), request.backupFrequency()),
               added.size());
-      added.add(groupMapper.toFrequency(groupFrequencyRepository.save(frequency), bandName));
+      added.add(groupMapper.toFrequency(groupFrequencyRepository.save(frequency), band));
     }
     return added;
   }
@@ -75,27 +75,27 @@ class GroupFrequencyRecordService {
           "TOO_MANY_FREQUENCIES",
           "A Group can have at most %d frequencies.".formatted(MAX_FREQUENCIES));
     }
-    String bandName = requireBand(bandNamesFor(groupId, user), request.bandId());
+    Band band = requireBand(bandsFor(groupId, user), request.bandId());
     BandFrequency frequency =
         toBandFrequency(request.bandId(), request.frequency(), request.backupFrequency());
     int position = present.isEmpty() ? 0 : present.getLast().getPosition() + 1;
     recordChange(groupId);
     return groupMapper.toFrequency(
-        groupFrequencyRepository.save(new GroupFrequency(groupId, frequency, position)), bandName);
+        groupFrequencyRepository.save(new GroupFrequency(groupId, frequency, position)), band);
   }
 
   /** A3.3 AC6. Its Band can stay, also if it can't be chosen any more. */
   GroupFrequencyResponse changeFrequency(
       UUID groupId, AccountName user, UUID id, ChangeGroupFrequencyRequest request) {
     GroupFrequency saved = findFrequency(groupId, id, request.version());
-    String bandName =
+    Band band =
         request.bandId().equals(saved.getFrequency().bandId())
-            ? bandRepository.findById(request.bandId()).orElseThrow().getName()
-            : requireBand(bandNamesFor(groupId, user), request.bandId());
+            ? bandRepository.findById(request.bandId()).orElseThrow()
+            : requireBand(bandsFor(groupId, user), request.bandId());
     saved.changeFrequency(
         toBandFrequency(request.bandId(), request.frequency(), request.backupFrequency()));
     recordChange(groupId);
-    return groupMapper.toFrequency(groupFrequencyRepository.saveAndFlush(saved), bandName);
+    return groupMapper.toFrequency(groupFrequencyRepository.saveAndFlush(saved), band);
   }
 
   void removeFrequency(UUID groupId, UUID id, long seenVersion) {
@@ -128,12 +128,12 @@ class GroupFrequencyRecordService {
   List<GroupFrequencyResponse> findFrequencies(UUID groupId) {
     List<GroupFrequency> frequencies =
         groupFrequencyRepository.findByGroupIdOrderByPosition(groupId);
-    Map<UUID, String> bandNames =
-        namesOf(
+    Map<UUID, Band> bands =
+        byId(
             bandRepository.findAllById(
                 frequencies.stream().map(saved -> saved.getFrequency().bandId()).toList()));
     return frequencies.stream()
-        .map(saved -> groupMapper.toFrequency(saved, bandNames.get(saved.getFrequency().bandId())))
+        .map(saved -> groupMapper.toFrequency(saved, bands.get(saved.getFrequency().bandId())))
         .toList();
   }
 
@@ -151,16 +151,16 @@ class GroupFrequencyRecordService {
   }
 
   /** The Bands that this User can choose for this Group. */
-  private Map<UUID, String> bandNamesFor(UUID groupId, AccountName user) {
-    return namesOf(bandRepository.findActiveForGroup(groupId, user.id()));
+  private Map<UUID, Band> bandsFor(UUID groupId, AccountName user) {
+    return byId(bandRepository.findActiveForGroup(groupId, user.id()));
   }
 
-  private static String requireBand(Map<UUID, String> bandNames, UUID bandId) {
-    return Optional.ofNullable(bandNames.get(bandId)).orElseThrow(BandService::bandUnknown);
+  private static Band requireBand(Map<UUID, Band> bands, UUID bandId) {
+    return Optional.ofNullable(bands.get(bandId)).orElseThrow(BandService::bandUnknown);
   }
 
-  private static Map<UUID, String> namesOf(List<Band> bands) {
-    return bands.stream().collect(Collectors.toMap(Band::getId, Band::getName));
+  private static Map<UUID, Band> byId(List<Band> bands) {
+    return bands.stream().collect(Collectors.toMap(Band::getId, Function.identity()));
   }
 
   private static BandFrequency toBandFrequency(

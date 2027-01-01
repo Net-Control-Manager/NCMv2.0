@@ -27,14 +27,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
- * Who reaches the Admins' endpoints about Groups (spec A3.7 AC3, AC6), also new ones: it finds them
- * itself. A new one with a request body needs a right one here.
+ * Who reaches the Admins' endpoints about Groups and the default entries (spec A3.7 AC3, AC6), also
+ * new ones: it finds them itself. A new one with a request body needs a right one here.
  */
 class AdminGroupEndpointAccessIntegrationTest extends IntegrationTest {
 
   private static final String GROUPS = "/api/v1/admin/groups";
   private static final String GROUP = GROUPS + "/{groupId}";
   private static final String ID = "00000000-0000-0000-0000-000000000000";
+  private static final String DEFAULT_ENTRIES = "/api/v1/admin/default-entries";
   private static final String SEARCH = "POST " + GROUPS + "/search";
 
   private static final Map<String, String> JSON_BODIES =
@@ -50,7 +51,9 @@ class AdminGroupEndpointAccessIntegrationTest extends IntegrationTest {
           Map.entry(
               "PUT " + GROUP + "/frequencies/{frequencyId}",
               "{\"bandId\": \"%s\", \"frequency\": \"146.520\", \"version\": 0}".formatted(ID)),
-          Map.entry("PUT " + GROUP + "/frequencies/order", "{\"frequencies\": []}"));
+          Map.entry("PUT " + GROUP + "/frequencies/order", "{\"frequencies\": []}"),
+          Map.entry("POST " + DEFAULT_ENTRIES, "{\"name\": \"2m\"}"),
+          Map.entry("PUT " + DEFAULT_ENTRIES + "/{entryId}", "{\"name\": \"2m\"}"));
 
   private final MockMvc mockMvc;
   private final RequestMappingHandlerMapping requestMappingHandlerMapping;
@@ -125,7 +128,9 @@ class AdminGroupEndpointAccessIntegrationTest extends IntegrationTest {
   /** Website, description, logo, texts, Net Templates, Roll Calls, and deleting the Group. */
   @Test
   void AC3_whatAnAdminMustNotChangeHasNoEndpoint() {
-    assertThat(endpoints().stream().filter(endpoint -> !endpoint.startsWith("GET ")))
+    assertThat(
+            endpoints().stream()
+                .filter(endpoint -> endpoint.contains(GROUPS) && !endpoint.startsWith("GET ")))
         .containsExactlyInAnyOrder(
             SEARCH,
             "PUT " + GROUP + "/names",
@@ -161,7 +166,7 @@ class AdminGroupEndpointAccessIntegrationTest extends IntegrationTest {
     return requestMappingHandlerMapping.getHandlerMethods().keySet().stream()
         .flatMap(mapping ->
             mapping.getPatternValues().stream()
-                .filter(path -> path.startsWith(GROUPS))
+                .filter(path -> path.startsWith(GROUPS) || path.startsWith(DEFAULT_ENTRIES))
                 .flatMap(path ->
                     mapping.getMethodsCondition().getMethods().stream()
                         .map(method -> method + " " + path)))
@@ -179,6 +184,7 @@ class AdminGroupEndpointAccessIntegrationTest extends IntegrationTest {
     var request =
         request(HttpMethod.valueOf(parts[0]), path)
             .param("version", "0")
+            .param("kind", "BAND")
             .contentType(MediaType.APPLICATION_JSON)
             .content(JSON_BODIES.getOrDefault(endpoint, "{}"))
             .with(csrfToken());

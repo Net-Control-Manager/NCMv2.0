@@ -17,6 +17,7 @@ import com.ncm.app.model.group.GroupManager;
 import com.ncm.app.model.group.GroupManagerInvitation;
 import com.ncm.app.model.group.ListedGroup;
 import com.ncm.app.model.group.ListedGroupInvitation;
+import com.ncm.app.model.net.Band;
 import com.ncm.app.model.station.Station;
 import com.ncm.app.util.Callsigns;
 import com.ncm.app.util.EmailAddresses;
@@ -78,8 +79,12 @@ interface GroupMapper {
   GroupResponse toResponse(
       Group group, String groupType, List<GroupFrequencyResponse> frequencies, UUID logoVersion);
 
-  @Mapping(target = "bandId", source = "saved.frequency.bandId")
+  @Mapping(target = "id", source = "saved.id")
+  @Mapping(target = "version", source = "saved.version")
+  @Mapping(target = "bandId", source = "band.id")
+  @Mapping(target = "bandName", source = "band.name")
+  @Mapping(target = "isBandRemoved", source = "band.deleted")
   @Mapping(target = "frequency", source = "saved.frequency.frequency")
   @Mapping(target = "backupFrequency", source = "saved.frequency.backupFrequency")
-  GroupFrequencyResponse toFrequency(GroupFrequency saved, String bandName);
+  GroupFrequencyResponse toFrequency(GroupFrequency saved, Band band);
 }

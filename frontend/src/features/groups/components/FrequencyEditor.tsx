@@ -20,7 +20,11 @@ interface FrequencyEditorProps {
 export function FrequencyEditor({ editor, frequencies }: FrequencyEditorProps) {
   const { form, isGone, save, stop } = editor;
   const { data: bands = [] } = useBands();
-  const usedBands = frequencies.map(({ bandId, bandName }) => ({ id: bandId, name: bandName }));
+  const savedBandId = form.formState.defaultValues?.bandId;
+  // A Band that an Admin removed can stay, but can't be chosen for another frequency (A3.7 AC5).
+  const usedBands = frequencies
+    .filter(({ bandId, isBandRemoved }) => !isBandRemoved || bandId === savedBandId)
+    .map(({ bandId, bandName }) => ({ id: bandId, name: bandName }));
   const { setFocus } = form;
 
   // The button that opened it is gone.

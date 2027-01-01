@@ -39,5 +39,6 @@ interface NetTemplateMapper {
     return toNamedEntry(bands.get(bandId));
   }
 
+  @Mapping(target = "isRemoved", source = "deleted")
   NamedEntryResponse toNamedEntry(DefaultOrCustomEntry entry);
 }

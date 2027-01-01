@@ -33,6 +33,7 @@ const frequency = (
   id,
   bandId: '2m',
   bandName: '2 m',
+  isBandRemoved: false,
   frequency: `${id} MHz`,
   version: 0,
   ...changes,
@@ -479,6 +480,19 @@ test('A33_AC3_aFrequencyIsChangedInItsRowAlsoWithABandOfAnotherManager', async (
     body: { bandId: 'own', frequency: 'first MHz', backupFrequency: '146.550', version: 7 },
   });
   expect(screen.getByRole('button', { name: 'Edit first MHz (Their Band)' })).toHaveFocus();
+});
+
+test('A37_AC5_aRemovedBandCanStayButIsNotOfferedForAnotherFrequency', async () => {
+  const removed = frequency('first', { bandId: 'old', bandName: 'Old Band', isBandRemoved: true });
+  await openWith([removed, frequency('second')]);
+
+  press('Edit first MHz (Old Band)');
+  expect(await rows().findByLabelText('Band')).toHaveValue('old');
+  press('Cancel');
+
+  press('Edit second MHz (2 m)');
+  expect(await rows().findByLabelText('Band')).toHaveValue('2m');
+  expect(screen.queryByRole('option', { name: 'Old Band' })).not.toBeInTheDocument();
 });
 
 test('A33_AC3_aFrequencyCannotBeChangedWhileItIsSaved', async () => {

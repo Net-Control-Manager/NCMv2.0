@@ -5,14 +5,18 @@ export function madeUpNetTemplate(changes: Partial<NetTemplateResponse> = {}): N
     id: '1b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11',
     name: 'Monday Net',
     defaultNetName: '{group} on {date}',
-    netType: { id: 'weekly', name: 'Weekly' },
+    netType: { id: 'weekly', name: 'Weekly', isRemoved: false },
     bands: [
-      { id: '2m', name: '2m' },
-      { id: '70cm', name: '70cm' },
+      { id: '2m', name: '2m', isRemoved: false },
+      { id: '70cm', name: '70cm', isRemoved: false },
     ],
     frequencies: [
-      { band: { id: '2m', name: '2m' }, frequency: '146.520 MHz', backupFrequency: '147.000 MHz' },
-      { band: { id: '70cm', name: '70cm' }, frequency: '443.125 MHz' },
+      {
+        band: { id: '2m', name: '2m', isRemoved: false },
+        frequency: '146.520 MHz',
+        backupFrequency: '147.000 MHz',
+      },
+      { band: { id: '70cm', name: '70cm', isRemoved: false }, frequency: '443.125 MHz' },
     ],
     rollCallId: 'officers',
     version: 3,

@@ -1,16 +1,20 @@
 import type { GroupResponse, NamedEntryResponse } from '../../../api';
 import { useBands } from '../../../hooks/useBands';
 import { isSameName } from '../../../lib/names';
-import type { NetChoices } from '../netTemplateRules';
+import type { NetChoices, NetEntry } from '../netTemplateRules';
 import { useNetTemplates } from './useNetTemplates';
 import { useNetTypes } from './useNetTypes';
 import { useRollCalls } from './useRollCalls';
 
 /** The first one with each name. */
-const onePerName = (entries: NamedEntryResponse[]) =>
+const onePerName = (entries: NetEntry[]) =>
   entries.filter(
     ({ name }, index) => entries.findIndex((other) => isSameName(other.name, name)) === index,
   );
+
+/** An entry that an Admin removed stays only where it is used (spec A3.7 AC5). */
+const withoutRemoved = (entries: NamedEntryResponse[]) =>
+  entries.filter(({ isRemoved }) => !isRemoved);
 
 /**
  * What can be chosen for a Net Template: first what it has already, then the User's own and the
@@ -35,13 +39,15 @@ export function useNetChoices(group: GroupResponse, netTemplateId?: string): Net
     netTypes: onePerName([
       ...edited.map(({ netType }) => netType),
       ...netTypes,
-      ...netTemplates.map(({ netType }) => netType),
+      ...withoutRemoved(netTemplates.map(({ netType }) => netType)),
     ]),
     bands: onePerName([
       ...bandsOf(edited),
       ...bands,
-      ...bandsOf(netTemplates),
-      ...group.frequencies.map(({ bandId, bandName }) => ({ id: bandId, name: bandName })),
+      ...withoutRemoved(bandsOf(netTemplates)),
+      ...group.frequencies
+        .filter(({ isBandRemoved }) => !isBandRemoved)
+        .map(({ bandId, bandName }) => ({ id: bandId, name: bandName })),
     ]),
     rollCalls,
   };

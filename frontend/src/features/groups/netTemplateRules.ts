@@ -105,14 +105,17 @@ export function toNetTemplateValues(netTemplate?: NetTemplateResponse): NetTempl
   };
 }
 
+/** A Net Type or Band. */
+export type NetEntry = Pick<NamedEntryResponse, 'id' | 'name'>;
+
 /** What the User can choose now. If several have the same name, the first one counts. */
 export interface NetChoices {
-  netTypes: NamedEntryResponse[];
-  bands: NamedEntryResponse[];
+  netTypes: NetEntry[];
+  bands: NetEntry[];
   rollCalls: { id: string }[];
 }
 
-const toChosenOrTyped = (known: NamedEntryResponse[], name: string): ChosenOrTypedRequest => {
+const toChosenOrTyped = (known: NetEntry[], name: string): ChosenOrTypedRequest => {
   const chosen = known.find((entry) => isSameName(entry.name, name));
   return chosen ? { id: chosen.id } : { name };
 };

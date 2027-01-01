@@ -23,7 +23,7 @@ const MONDAY = madeUpNetTemplate();
 const TEMPLATE_OF_OTHERS = madeUpNetTemplate({
   id: 'weather',
   name: 'Weather Net',
-  netType: { id: 'weather', name: 'Weather' },
+  netType: { id: 'weather', name: 'Weather', isRemoved: false },
   bands: [],
   frequencies: [],
   rollCallId: undefined,
