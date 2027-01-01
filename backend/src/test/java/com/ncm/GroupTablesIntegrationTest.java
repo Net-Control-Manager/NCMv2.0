@@ -53,6 +53,8 @@ class GroupTablesIntegrationTest extends IntegrationTest {
     "group_manager, group_id, ncm_group",
     "group_manager, user_id, user_account",
     "group_manager, added_by_user_id, user_account",
+    "group_manager_invitation, group_id, ncm_group",
+    "group_manager_invitation, invited_by_user_id, user_account",
     "group_frequency, group_id, ncm_group",
     "group_frequency, band_id, band",
     "group_preamble, group_id, ncm_group",

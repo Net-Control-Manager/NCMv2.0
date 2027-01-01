@@ -1,12 +1,32 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
-import { expect, test, vi } from 'vitest';
-import { getAccount } from '../api';
+import { beforeAll, expect, test, vi } from 'vitest';
+import {
+  enterSecondFactor,
+  getAccount,
+  getGroupInvitations,
+  getGroups,
+  logIn,
+  logOut,
+} from '../api';
+import { fill, press } from '../testing/form';
 import { answer, visitorIs } from '../testing/mockedApi';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
 import { routes } from './routes';
 
 vi.mock('../api');
+
+/** Loads every page once. The first time, each is compiled, which can take longer than a test waits. */
+async function loadPages(pages: RouteObject[]): Promise<void> {
+  await Promise.all(
+    pages.map(async ({ lazy, children = [] }) => {
+      if (typeof lazy === 'function') await lazy();
+      await loadPages(children);
+    }),
+  );
+}
+
+beforeAll(() => loadPages(routes));
 
 function open(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -26,6 +46,7 @@ const PUBLIC_PAGES = [
   ['/admin/confirm-email#a-token', 'Change your Admin email address'],
   ['/nets/sample', 'NCM Development Chat (2025-11-02 @ 13:42 CDT)'],
   ['/account', 'Log in'],
+  ['/groups', 'Log in'],
   ['/account/confirm-email#a-token', 'Change your email address'],
 ] as const;
 
@@ -66,6 +87,59 @@ test('AC14_aLoggedInUserReachesTheirAccountFromTheHeader', async () => {
   fireEvent.click(await header.findByRole('link', { name: 'My Account' }));
 
   expect(await screen.findByRole('heading', { level: 1, name: 'My Account' })).toBeInTheDocument();
+});
+
+test('A32_AC2_aLoggedInUserReachesTheirGroupsFromTheHeader', async () => {
+  visitorIs('USER');
+  vi.mocked(getGroups).mockResolvedValue(answer([]));
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
+  open('/');
+
+  const header = within(await screen.findByRole('banner'));
+  fireEvent.click(await header.findByRole('link', { name: 'My Groups' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'My Groups' })).toBeInTheDocument();
+});
+
+test('A32_AC11_someoneWhoOpensMyGroupsFromAnEmailGetsThereAfterTheLogin', async () => {
+  visitorIs('GUEST');
+  vi.mocked(logIn).mockResolvedValue(answer(undefined));
+  vi.mocked(getGroups).mockResolvedValue(answer([]));
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
+  open('/groups');
+  await fill('Email address', 'user@example.com');
+  await fill('Password', 'secret password');
+  visitorIs('USER', 'SECOND_FACTOR', ['TOTP']);
+  press(/Log in/);
+  await screen.findByRole('heading', { name: 'Enter your code' });
+  vi.mocked(enterSecondFactor).mockResolvedValue(answer(undefined));
+  visitorIs('USER');
+
+  await fill('Code from your app', '123456');
+  press(/Continue/);
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'My Groups' })).toBeInTheDocument();
+});
+
+test('A32_AC11_afterALogoutTheNextPersonStartsAtTheHomePage', async () => {
+  visitorIs('USER');
+  vi.mocked(logOut).mockResolvedValue(answer(undefined));
+  vi.mocked(logIn).mockResolvedValue(answer(undefined));
+  vi.mocked(getGroups).mockResolvedValue(answer([]));
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
+  open('/groups');
+  await screen.findByRole('heading', { level: 1, name: 'My Groups' });
+  visitorIs('GUEST');
+  press('Log out');
+  await fill('Email address', 'next@example.com');
+  await fill('Password', 'secret password');
+  visitorIs('USER');
+
+  press(/Log in/);
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: /Welcome to Net Control/ }),
+  ).toBeInTheDocument();
 });
 
 test.each([

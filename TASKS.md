@@ -1,17 +1,17 @@
-# TASKS — Sprint A3.1_2027-01-01: Groups Backend
+# TASKS — Sprint A3.2_2027-01-01: Create a Group
 
-**Spec:** `docs/specs/M.A3/A3.1-groups-backend.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.1_2027-01-01`
-Do tasks in order. One task = one commit, prefixed with `A3.1:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages.
-No new dependency. No endpoints for Groups yet: they come with A3.2.
+**Spec:** `docs/specs/M.A3/A3.2-flow-create-group.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.2_2027-01-01`
+Do tasks in order. One task = one commit, prefixed with `A3.2:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages.
+No new dependency.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [x] **T1.** Claim dialog text: `ClaimStationDialog` *(AC7)*
-- [x] **T2.** Lock the Station before its sign-ins in `StationRecordService.deactivate` and `activate`, with a test that runs both at once *(AC8)*
-- [x] **T3.** Types and bands with their default entries *(AC1, AC2)*
-- [x] **T4.** Group, managers, frequencies, logo table and `GroupAccessService` *(AC3 to AC5)*
-- [x] **T5.** Preambles, closings, roll calls, net templates *(AC3, AC4)*
-- [x] **T6.** POI tables and `util/validators/GeoJsonValidator` *(AC6)*
+- [x] **T1.** Header and account link *(AC1)*
+- [x] **T2.** Create and list Groups with types, bands and frequencies, log *(AC2, AC3, AC5, AC13)*
+- [x] **T3.** Logo: `GroupLogoImages` with `ImageIO`, which reads the size first and decodes with subsampling; nginx `client_max_body_size 5m` only for this path *(AC7)*
+- [x] **T4.** Managers by callsign, invitations, two email templates, limits, cleanup of expired invitations *(AC9 to AC12)*
+- [x] **T5.** `/groups` page with cards and invitations *(AC2, AC11)*
+- [x] **T6.** `CreateGroupDialog` with `onCreated(group)`, `SuggestionField`, frequency rows *(AC3 to AC6, AC8)*
 - [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
 - [x] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [x] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason

@@ -28,6 +28,7 @@ public class AccountEmailService {
 
   private static final String LINK = "link";
   private static final String LOGIN_PAGE = "loginPage";
+  private static final String GROUPS_PAGE = "groupsPage";
 
   private final OneUseLinkService oneUseLinkService;
   private final EmailService emailService;
@@ -108,10 +109,27 @@ public class AccountEmailService {
     send(email, "station-released-notice", Map.of("callsign", callsign));
   }
 
+  /** Spec A3.2 AC10: the same words with and without an account. */
+  public void sendGroupInvitation(String email) {
+    send(
+        email,
+        "group-invitation",
+        Map.of(GROUPS_PAGE, groupsPage(), "signUpPage", siteSettings.addressOf("/signup")));
+  }
+
+  /** Spec A3.2 AC9. */
+  public void sendGroupManagerNotice(String email) {
+    send(email, "group-manager-notice", Map.of(GROUPS_PAGE, groupsPage()));
+  }
+
   public void sendAdminInvitation(AccountName invited, String email) {
     SecretValue link =
         oneUseLinkService.createLink(LinkPurpose.ADMIN_INVITATION, invited.toString());
     send(email, "admin-invitation", Map.of(LINK, link));
+  }
+
+  private String groupsPage() {
+    return siteSettings.addressOf("/groups");
   }
 
   private Map<String, String> loginPage() {

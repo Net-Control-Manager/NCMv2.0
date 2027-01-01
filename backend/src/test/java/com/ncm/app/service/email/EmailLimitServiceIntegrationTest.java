@@ -38,13 +38,13 @@ class EmailLimitServiceIntegrationTest extends IntegrationTest {
   void AC25_theLimitsAreTheApprovedOnes() {
     assertThat(LimitedEmail.values())
         .extracting(LimitedEmail::getMaxPerHour)
-        .containsExactly(3, 3, 3, 10, 3);
+        .containsExactly(3, 3, 3, 10, 3, 3, 3, 20);
   }
 
   @ParameterizedTest
   @EnumSource
   void AC25_eachKindHasItsOwnCount(LimitedEmail kind) {
-    assertThat(countAllowed(kind, 12)).isEqualTo(kind.getMaxPerHour());
+    assertThat(countAllowed(kind, 25)).isEqualTo(kind.getMaxPerHour());
 
     for (LimitedEmail other : LimitedEmail.values()) {
       assertThat(isAllowed(other)).isEqualTo(other != kind);

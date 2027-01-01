@@ -1,0 +1,24 @@
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.item:not(:first-child) {
+  padding-top: var(--space-3);
+  border-top: var(--size-border) solid var(--color-band-border);
+}
+
+.text {
+  min-width: 0;
+}
+
+.line {
+  margin: 0;
+}
+
+.end {
+  color: var(--color-text-muted);
+}

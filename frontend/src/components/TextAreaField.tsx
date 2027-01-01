@@ -7,10 +7,12 @@ interface TextAreaFieldProps {
   name: string;
   label: string;
   rows: number;
+  /** For normal text. Without it, the field is for source text, such as HTML. */
+  isProse?: boolean;
 }
 
-/** For source text, such as HTML. */
-export function TextAreaField({ name, label, rows }: TextAreaFieldProps) {
+/** For text of several lines. */
+export function TextAreaField({ name, label, rows, isProse }: TextAreaFieldProps) {
   const { register } = useFormContext();
 
   return (
@@ -20,9 +22,9 @@ export function TextAreaField({ name, label, rows }: TextAreaFieldProps) {
           {...register(name)}
           {...fieldProps}
           rows={rows}
-          spellCheck={false}
+          spellCheck={!!isProse}
           autoComplete="off"
-          className={styles.input}
+          className={[styles.input, isProse ? styles.prose : styles.source].join(' ')}
         />
       )}
     </Field>

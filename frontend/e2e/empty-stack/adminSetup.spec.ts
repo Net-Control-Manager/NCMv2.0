@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { expectToFitAPhone } from '../fitsAPhone';
 import { FIRST_ADMIN } from './firstAdmin';
 import { rememberCookies, rememberPrivate } from './privateValues';
@@ -14,6 +14,7 @@ import {
   waitForLoginLimit,
 } from './steps';
 import { readSecret, totpCode } from './totpCode';
+import { test } from './test';
 
 const KEYS_PAGE = '/admin/config/keys';
 const RECOVERY_CODE = /^([A-Z2-7]{4}-){3}[A-Z2-7]{4}$/;

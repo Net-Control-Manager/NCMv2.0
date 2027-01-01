@@ -1,0 +1,9 @@
+.item {
+  padding: var(--space-2);
+  border: var(--size-border) solid var(--color-band-border);
+  border-radius: var(--radius-control);
+}
+
+.success {
+  margin: 0;
+}

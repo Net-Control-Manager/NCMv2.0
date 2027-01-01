@@ -150,6 +150,44 @@ export type PasswordResetResponse = {
     account: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
 };
 
+export type CreateGroupRequest = {
+    name?: string;
+    groupType?: string;
+    callsign?: string;
+    website?: string;
+    description?: string;
+    frequencies: Array<GroupFrequencyRequest>;
+};
+
+export type GroupFrequencyRequest = {
+    bandId: string;
+    frequency?: string;
+    backupFrequency?: string;
+};
+
+export type GroupFrequencyResponse = {
+    id: string;
+    bandId: string;
+    bandName: string;
+    frequency: string;
+    backupFrequency?: string;
+};
+
+export type GroupResponse = {
+    id: string;
+    name: string;
+    groupType: string;
+    callsign: string;
+    website?: string;
+    description?: string;
+    frequencies: Array<GroupFrequencyResponse>;
+};
+
+export type InviteManagerRequest = {
+    callsign?: string;
+    email?: string;
+};
+
 export type ClaimedStationResponse = {
     id: number;
     callsign: string;
@@ -416,6 +454,19 @@ export type SessionResponse = {
     impersonation?: ImpersonationResponse;
 };
 
+export type GroupSummaryResponse = {
+    id: string;
+    name: string;
+    callsign: string;
+    hasLogo: boolean;
+};
+
+export type DefaultOrCustomEntryResponse = {
+    id: string;
+    name: string;
+    isDefault: boolean;
+};
+
 export type SystemLogResponse = {
     id: number;
     loggedAt: string;
@@ -488,6 +539,49 @@ export type DashboardResponse = {
     amateurFileDate?: string;
     gmrsFileDate?: string;
 };
+
+export type GroupInvitationResponse = {
+    id: string;
+    groupName: string;
+    groupCallsign: string;
+    expiresAt: string;
+};
+
+export type GetGroupLogoData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/logo';
+};
+
+export type GetGroupLogoResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type GetGroupLogoResponse = GetGroupLogoResponses[keyof GetGroupLogoResponses];
+
+export type ChangeGroupLogoData = {
+    body: Blob | File;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/logo';
+};
+
+export type ChangeGroupLogoResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ChangeGroupLogoResponse = ChangeGroupLogoResponses[keyof ChangeGroupLogoResponses];
 
 export type EnterPreviousCallsignData = {
     body: EnterPreviousCallsignRequest;
@@ -954,6 +1048,56 @@ export type StopImpersonationResponses = {
 };
 
 export type StopImpersonationResponse = StopImpersonationResponses[keyof StopImpersonationResponses];
+
+export type GetGroupsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/groups';
+};
+
+export type GetGroupsResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupSummaryResponse>;
+};
+
+export type GetGroupsResponse = GetGroupsResponses[keyof GetGroupsResponses];
+
+export type CreateGroupData = {
+    body: CreateGroupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/groups';
+};
+
+export type CreateGroupResponses = {
+    /**
+     * Created
+     */
+    201: GroupResponse;
+};
+
+export type CreateGroupResponse = CreateGroupResponses[keyof CreateGroupResponses];
+
+export type InviteGroupManagerData = {
+    body: InviteManagerRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/manager-invitations';
+};
+
+export type InviteGroupManagerResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type InviteGroupManagerResponse = InviteGroupManagerResponses[keyof InviteGroupManagerResponses];
 
 export type UnsuspendUserData = {
     body?: never;
@@ -1644,6 +1788,24 @@ export type ClaimStationResponses = {
 
 export type ClaimStationResponse = ClaimStationResponses[keyof ClaimStationResponses];
 
+export type AcceptGroupInvitationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/account/group-invitations/{id}/accept';
+};
+
+export type AcceptGroupInvitationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type AcceptGroupInvitationResponse = AcceptGroupInvitationResponses[keyof AcceptGroupInvitationResponses];
+
 export type RequestEmailChangeData = {
     body: ChangeEmailRequest;
     path?: never;
@@ -1705,6 +1867,38 @@ export type GetSessionResponses = {
 };
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type GetGroupTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/group-types';
+};
+
+export type GetGroupTypesResponses = {
+    /**
+     * OK
+     */
+    200: Array<DefaultOrCustomEntryResponse>;
+};
+
+export type GetGroupTypesResponse = GetGroupTypesResponses[keyof GetGroupTypesResponses];
+
+export type GetBandsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/bands';
+};
+
+export type GetBandsResponses = {
+    /**
+     * OK
+     */
+    200: Array<DefaultOrCustomEntryResponse>;
+};
+
+export type GetBandsResponse = GetBandsResponses[keyof GetBandsResponses];
 
 export type GetSystemLogLineData = {
     body?: never;
@@ -1840,6 +2034,22 @@ export type GetAccountResponses = {
 
 export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
 
+export type GetGroupInvitationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/group-invitations';
+};
+
+export type GetGroupInvitationsResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupInvitationResponse>;
+};
+
+export type GetGroupInvitationsResponse = GetGroupInvitationsResponses[keyof GetGroupInvitationsResponses];
+
 export type ReleaseUserStationData = {
     body?: never;
     path: {
@@ -1876,6 +2086,24 @@ export type RevokeStationTokenResponses = {
 };
 
 export type RevokeStationTokenResponse = RevokeStationTokenResponses[keyof RevokeStationTokenResponses];
+
+export type DeclineGroupInvitationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/account/group-invitations/{id}';
+};
+
+export type DeclineGroupInvitationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeclineGroupInvitationResponse = DeclineGroupInvitationResponses[keyof DeclineGroupInvitationResponses];
 
 export type LogInData = {
     body: {

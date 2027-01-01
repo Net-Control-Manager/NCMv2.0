@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { ACCOUNT_QUERY_KEY } from '../hooks/useAccount';
 import { ADMINS_QUERY_KEY } from '../hooks/useAdminAction';
+import { GROUPS_QUERY_KEY } from '../hooks/useGroups';
 import { SESSION_QUERY_KEY } from '../hooks/useSession';
 import { createQueryClient } from './queryClient';
 
@@ -18,6 +19,23 @@ test.each([
   });
 
   expect(queryClient.getQueryData(ACCOUNT_QUERY_KEY)).toEqual(expected);
+});
+
+test.each([
+  ['GUEST', undefined],
+  ['ADMIN', undefined],
+  ['USER', [{ name: 'Example Group' }]],
+])('A32_AC2_when the visitor is %s, the loaded Groups are %o', async (visitor, expected) => {
+  const queryClient = createQueryClient();
+  const listKey = [...GROUPS_QUERY_KEY, 'list'];
+  queryClient.setQueryData(listKey, [{ name: 'Example Group' }]);
+
+  await queryClient.query({
+    queryKey: SESSION_QUERY_KEY,
+    queryFn: () => ({ visitor }),
+  });
+
+  expect(queryClient.getQueryData(listKey)).toEqual(expected);
 });
 
 test.each([

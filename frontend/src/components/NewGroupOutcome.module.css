@@ -1,0 +1,21 @@
+.outcome {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.outcome:focus {
+  outline: none;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-base);
+}
+
+.managers {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

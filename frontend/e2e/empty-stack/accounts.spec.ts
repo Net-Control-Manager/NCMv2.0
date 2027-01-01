@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { FIRST_ADMIN } from './firstAdmin';
 import { Inbox } from './inbox';
 import { compose } from './stack';
@@ -14,6 +14,7 @@ import {
   waitForLoginLimit,
 } from './steps';
 import { readSecret, totpCode } from './totpCode';
+import { test } from './test';
 
 test.beforeEach(waitForLoginLimit);
 

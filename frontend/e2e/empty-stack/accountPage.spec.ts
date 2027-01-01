@@ -1,10 +1,11 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { expectToFitAPhone } from '../fitsAPhone';
 import type { Inbox } from './inbox';
 import {
   askForLink,
   choosePassword,
   enterCode,
+  expectLoggedInAt,
   expectLoggedInAtHome,
   logIn,
   newInbox,
@@ -13,6 +14,7 @@ import {
   waitForLoginLimit,
 } from './steps';
 import { readSecret, totpCode } from './totpCode';
+import { test } from './test';
 
 test.beforeEach(waitForLoginLimit);
 
@@ -47,7 +49,7 @@ test('AC14_aNewPasswordEndsTheLoginsInOtherBrowsers', async ({ page, browser }) 
   await otherPage.goto('/account');
   await expect(otherPage).toHaveURL('/login');
   await logIn(otherPage, inbox.address, password);
-  await expectLoggedInAtHome(otherPage);
+  await expectLoggedInAt(otherPage, '/account');
 });
 
 test('AC15_aNewEmailCountsAfterItsLinkIsConfirmedInALoggedOutBrowser', async ({

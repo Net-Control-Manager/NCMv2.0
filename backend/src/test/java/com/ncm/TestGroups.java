@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Adds and deletes Groups. No endpoint does that yet. */
+/** Adds and deletes Groups without their rules. */
 @Component
 @RequiredArgsConstructor
 public class TestGroups {
@@ -30,6 +30,7 @@ public class TestGroups {
           "group_preamble",
           "group_frequency",
           "group_logo",
+          "group_manager_invitation",
           "group_manager",
           "ncm_group");
 
@@ -60,7 +61,9 @@ public class TestGroups {
         "SELECT id FROM " + table + " WHERE name = ? AND is_default", UUID.class, name);
   }
 
+  /** Also the Group Types that Users typed. */
   public void deleteAll() {
     TABLES.forEach(table -> jdbcTemplate.update("DELETE FROM " + table));
+    jdbcTemplate.update("DELETE FROM group_type WHERE NOT is_default");
   }
 }

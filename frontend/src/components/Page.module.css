@@ -1,14 +1,30 @@
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   max-width: var(--size-page);
   margin: 0 auto;
   padding: var(--space-3) var(--space-3) var(--space-4);
 }
 
+.wide {
+  max-width: var(--size-page-wide);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
 .title {
   margin: 0;
   font-size: var(--font-size-title);
   line-height: var(--line-height-heading);
+}
+
+.centered {
   text-align: center;
 }

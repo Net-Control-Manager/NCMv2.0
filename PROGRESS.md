@@ -1700,3 +1700,169 @@
 - Not checked: Linux and random orders after these fixes. CI runs the tests on Linux.
 - ⚠️ Owner (for review): a POI can't hold a number with more than 100 digits. This limit is mine, like the others for POIs, until M.A6 is designed.
 - Reused: `runAtOnce`, `TestLogin.runWithCode`, `AccountSessions.startImpersonation`, Jackson.
+
+## 2027-01-01 03:01 — T0 (sprint A3.2)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.2_2027-01-01` from `develop` (4ae2fd2), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.2. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 03:08 — T1 (sprint A3.2)
+- Result: done (AC1). Green: `npm run build`, `npm run lint`, 455 frontend tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed. The backend didn't change.
+- What changed: "My Account" stands beside "Log out", also in the phone menu, and "My Groups" among the pages. Both are there for logged-in Users only.
+- "My Groups" still says "coming later" and can't be opened, because its page comes with T5 (`docs/UI.md` §1). T5 turns it into a `SiteLink` to `/groups` in `SiteMenu.tsx`.
+- "My Account" now looks like a button, so the header no longer marks it while the account page is open. The link of Admins, "Admin portal", stays among the pages.
+- Existing test changed: in `AC1_theHeaderFits` a User's pages no longer include "My Account", because the spec moves it.
+- Looked at in screenshots: a User's header at 1280 and 320 pixels. Measured for all four kinds of visitors from 320 to 1280 pixels: one row from 1232 pixels on, and nothing sticks out.
+- Reused: `ButtonLink`, `ComingLater`, `SiteLink`.
+
+## 2027-01-01 03:18 — T2 (sprint A3.2)
+- Result: done (AC2, AC3, AC5, AC6 and AC13 on the server). Green: the backend's `clean verify`, 1670 backend tests (3 of them skipped), 455 frontend tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed.
+- What changed: `GET` and `POST /api/v1/groups`, `GET /api/v1/group-types` and `GET /api/v1/bands`.
+- For the next agent:
+  - `createGroup` gets `groupType` as a name, chosen or typed. `frequencies` is required, but may be empty. Each one has `bandId`, `frequency` and optionally `backupFrequency`. At most 50.
+  - The answer is the Group with its frequencies, each with `bandId` and `bandName`.
+  - Errors: `BAND_UNKNOWN` (422), and 400 with `fieldErrors`. Limits: name 100, type 50, callsign 20, website 500, description 2,000, frequency 50.
+  - Group Types and Bands come as `id`, `name`, `isDefault`, the User's own ones first.
+  - Reusable on the server: `DefaultOrCustomEntryRepository.findActiveByName`, `DefaultOrCustomEntryMapper`, and for requests `@RequiredLine`, `@PlainText` and `@ValidWebAddress`.
+- Proved, and restored: without the rule for simultaneous saves of a Group Type, without the condition for deleted Groups, with every Band allowed, and with the name in the log, exactly the four tests for these failed.
+- Existing tests changed: none of their checks. `TestGroups.deleteAll` also deletes typed Group Types.
+- ⚠️ Owner (for review):
+  1. A Group can have at most 50 frequencies. This limit is mine.
+  2. Nothing limits how many Groups or Group Types one User creates, except that nginx slows down many requests from one address (T3). Recommended: leave it until someone misuses it, because an Admin can suspend that User.
+- Reused: the split into `GroupService` and `GroupRecordService`, `AdminActionService.recordIfImpersonated`, `Texts`.
+
+## 2027-01-01 03:38 — T3 (sprint A3.2)
+- Result: done (AC7, AC8 on the server, and `hasLogo` for AC2). Green: the backend's `clean verify`, 1731 backend tests (3 of them skipped), 455 frontend tests, `npm run e2e` 40 passed, `npm run e2e:setup` 19 passed.
+- What changed: `PUT` and `GET /api/v1/groups/{groupId}/logo`, `GroupLogoImages`, and two rules in nginx.
+- How a file is checked: only a manager's file is read at all, and at most 5 MB of it. It must start like a PNG or JPG. Its size is read before anything is decoded: at most 25 megapixels, and at most 25,000 pixels on one side, because one very long row needs much memory too. Large pictures are decoded in steps, one file at a time. What is stored is always a picture that NCM drew itself.
+- A JPG with more than 50 passes over the picture is refused, because thousands of them fit into a small file and would keep the server busy for minutes. Photos have about ten.
+- Photos from a phone are turned upright. Phones store them on their side with a note, which the stored logo no longer has.
+- nginx: 5 MB only for the address of a logo, 1 MB everywhere else as before. Creating Groups, uploading logos and inviting managers: 60 requests per minute and internet address, and 20 at once. Reading isn't limited.
+- For the next agent:
+  - The body of the upload is the file itself, as `application/octet-stream`. The generated client is `changeGroupLogo`. The answer is 204.
+  - Errors (422): `LOGO_TOO_LARGE`, `LOGO_TOO_MANY_PIXELS`, `LOGO_UNREADABLE`, each with a text that can be shown. For a file of more than 5 MB nginx answers 413 with HTML and no `code`, so the dialog should check `file.size` first. nginx also answers 429 with HTML.
+  - Show a logo with `<img src="/api/v1/groups/{id}/logo">`, only if `hasLogo` is true. A `blob:` address is blocked by the security rules of the site, so the dialog can't preview the chosen file without changing them.
+  - Loading the same address again after a change shows the old picture until the page is drawn anew. This matters in A3.3.
+- Checked in the image that runs on the server, with 256 MB of memory for Java: photos with 25 megapixels take about 0.1 to 1.2 seconds.
+- Proved, and restored: with the access check after reading, without the rule for simultaneous uploads, without the lock on the Group, and with each of the four limits broken, 10 of the 61 test runs failed.
+- No existing test changed.
+- After a change to `docker/nginx/ncm.conf.template`, `EmailFrame.test.tsx` can fail on a developer's computer with "Denied ID". The cause is the cache of Vitest and not the code: delete `frontend/node_modules/.vitest-cache`. CI and `./mvnw verify` install everything anew and aren't affected.
+- ⚠️ Owner (for review): the limits of 25,000 pixels on one side, of 50 passes in a JPG, and of 60 requests per minute are mine. They should never affect a real logo.
+- Reused: `GroupAccessService.requireManager`, the limits of `/login` in nginx.
+
+## 2027-01-01 03:59 — T4 (sprint A3.2)
+- Result: done (AC9, AC10 and AC12, and AC11 on the server). Green: `./mvnw clean verify` as one command, 1764 backend tests (3 of them skipped) and 455 frontend tests, `npm run e2e` 40 passed, `npm run e2e:setup` 19 passed. The local stack is rebuilt and has V40.
+- What changed: migration V40 with the invitations and two email templates, `GroupInvitationController`, `GroupInvitationService` (who may, limits, emails), `GroupManagerRecordService` (the stored managers and invitations) and a nightly cleanup at 03:35.
+- For the next agent (T5 to T7):
+  - `inviteGroupManager`: `POST /api/v1/groups/{groupId}/manager-invitations` with either `callsign` or `email`. Answer 204 for both. A callsign makes a manager at once, an address only gets an invitation. Call it once per entry, after the Group exists.
+  - Errors: `CALLSIGN_NOT_CLAIMED` (422, the text suggests the email address), `ALREADY_MANAGER` (409), `TOO_MANY_INVITATIONS` (422), 400 with `fieldErrors`, 404 if the User doesn't manage the Group. nginx answers 429 with HTML and no `code`.
+  - After an email address, the page must always say the same, such as "An invitation is on its way". It must not say that the address has an account, or that this User already manages the Group.
+  - `getGroupInvitations`: `GET /api/v1/account/group-invitations` with `id`, `groupName`, `groupCallsign` and `expiresAt`. `acceptGroupInvitation`: `POST …/{id}/accept`. `declineGroupInvitation`: `DELETE …/{id}`. Both answer 204, or 404 if the invitation was used, has ended or belongs to someone else. After accepting, load the Groups again too.
+  - Both emails link to `/groups`, which doesn't exist before T5. Someone who isn't logged in must come back to it after the login.
+  - T2 and T3 above have the rest: creating, types, Bands and the logo.
+- For A3.3 (managers of a Group):
+  - `GroupRepository.lockActiveGroup` is the lock for every change of the managers. Use it for "the last manager can't be removed" too.
+  - An open invitation stays valid if the manager who sent it is removed, or if the invited person was a manager and is removed. Recommended: removing a manager also deletes the open invitations to that person's address.
+  - `GroupResponse` has no `version` and no `hasLogo` yet.
+- Looked at: both emails as they arrived in the stand-in for SMTP2Go, rendered as a picture, and the whole way in the real stack with a throwaway browser test, which is deleted again: create a Group, upload a logo, add by callsign, invite, sign up with the invited address, accept. No address, callsign or Group name was in the logs.
+- Proved, and restored: with six rules broken at once (the lock, the check of the manager, the invited address, end date and deleted Group in the list, accepting twice, giving back a refused count), 10 of 27 tests failed, among them the test of each rule. One of the 10 failed for another reason: it counted an email of the test before it. Each test now waits for its emails.
+- Existing tests changed, because the spec adds to what they list: `EmailLimitServiceIntegrationTest` has the three new limits, and tries 25 times instead of 12, because one limit is 20. `GroupTablesIntegrationTest` also checks the two links of the new table. `TestGroups.deleteAll` also empties it.
+- Not checked: real emails, Linux, random orders, Firefox, Safari.
+- ⚠️ Owner (for review):
+  1. The emails don't have the name of the Group. Users choose that name freely, and could otherwise have NCM send any text, such as a false warning, to any address. Recommended: keep it. The name is on My Groups after the login.
+  2. Managers added by callsign count toward the 20 per User too, and one User gets at most 3 such emails per hour. These emails have their own count, because a shared one would show which address belongs to which callsign.
+  3. Adding by callsign tells whether a User has claimed a callsign. The spec wants this. Only managers of a Group can ask, but everyone can create a Group. nginx allows 60 such requests per minute and internet address.
+  4. A User whose callsign is added becomes a manager without being asked (spec §5.2). They can leave only once A3.3 is built.
+- Reused: `EmailLimitService`, `BackgroundEmailService`, `AccountEmailService`, `EmailAddresses.normalize`, `Callsigns.normalize`, `GroupAccessService.requireManager`.
+
+## 2027-01-01 04:19 — T5 (sprint A3.2)
+- Result: done (AC2 without its button, AC11). Green: `npm run build`, `npm run lint`, 470 frontend tests, `npm run e2e` 40 passed, `npm run e2e:setup` 19 passed. The backend didn't change.
+- What changed: the page `/groups` with a card per Group and the open invitations. "My Groups" in the header is now a link.
+- "Create New Group +" comes with its dialog in T6. "Manage Group" says "coming later" until A3.3 builds that page; then `GroupCard.tsx` gets the link.
+- Someone who opens a page that needs a login, such as `/groups` from an email, gets there after the login, also with 2FA. Before, everyone got to the home page. After a logout the next login still starts at the home page, so nobody gets to the last person's page. The page is remembered in the browser's history entry and not in the address.
+- The loaded Groups are forgotten when the User's login ends, like the account.
+- Accepting, or declining after a question, moves the focus to the message, because the button is gone then.
+- Existing tests changed:
+  - `AC1_theHeaderFits` and `A32_AC1_aUserHasMyGroups…`: "My Groups" is a link now (AC1, AC2).
+  - `AC14_aNewPasswordEndsTheLoginsInOtherBrowsers` (e2e): the login that started at `/account` now ends at `/account` and not at the home page, because AC11 needs the way back after a login. What the test checks about the password is the same.
+- Looked at: screenshots with and without Groups and invitations at 1280, 375 and 320 pixels, in Day and Night mode. Long names made the cards too narrow, so they are wider now.
+- ⚠️ Owner (for review): the way back after a login works for all User pages and not only for My Groups. Recommended: keep it, because one rule is simpler and it is what people expect.
+- Reused: `SectionBox`, `StatusMessage`, `ProblemMessage`, `Dialog`, `ComingLater`, `Icon`, `WithSession`. `Page` can now have buttons beside its title and use more width.
+
+## 2027-01-01 04:28 — T6 (sprint A3.2)
+- Result: done (AC3 to AC6 and AC8 in the browser, the button of AC2, and the dialog's part of AC7, AC9, AC10 and AC12). Green: `npm run build`, `npm run lint`, 507 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 20 passed. The backend didn't change.
+- What changed: `CreateGroupDialog`, opened on My Groups by "Create New Group +" or `/groups?create-group`.
+- If something fails:
+  - The Group is created first, then its logo and managers are sent. What fails is shown with its reason in a second step of the dialog, where it can be corrected and tried again. That step has no form for the Group any more, so it can't be created twice.
+  - If the connection breaks while the Group is created, NCM may have created it though the answer never came. Each try therefore first looks for a new Group with the same name and callsign, and uses it. Without this, trying again could make a second Group.
+  - The dialog asks before typed information is lost: for its "×", Escape, the Back button and links. For closing the tab the browser asks. While the Group is being created, the dialog stays open.
+- For the next agents:
+  - `CreateGroupDialog` has `isOpen`, `onCreated(group)` and `onClose`. `onCreated` comes as soon as the Group exists, and the dialog may then still say what failed. So close it only in `onClose`. The caller gets `id`, `name` and `callsign`, which are also known if the answer got lost. Render it outside any form.
+  - Pieces for A3.3 and A3.4: `FrequencyRows` and `FieldRows` (any rows of fields), `SuggestionField`, `SelectField`, `GroupCallsignField`, `LogoField`, `ManagerField`, `LeaveQuestion`, and the hooks `useAddGroupManager`, `useChangeGroupLogo`, `useBands`, `useCloseQuestion`. The rules are in `lib/groupRules.ts`.
+  - `LeaveQuestion` is the part of `LeaveEditorDialog` that A3.4 wanted to move to `components/`. `useStayOnPage` now takes a function, so a page can leave right after it saved.
+- Proved, and restored: with ten rules broken one after the other (also those of T5), the test of each failed. One of them, that Escape does nothing while the Group is created, first wasn't noticed; its test checks it now.
+- Existing tests changed: none.
+- Looked at: screenshots of the empty, wrong, filled and finished dialog, the question and the page afterwards, at 1280, 375 and 320 pixels in Day and Night mode. The second step was too wide and is narrower now.
+- New browser tests: `e2e/groups.spec.ts` with made-up answers, and `e2e/empty-stack/groups.spec.ts` with the real NCM and the stand-in for emails: create a Group with a logo, add a claimed and an unclaimed callsign, invite an address, sign up with it, log in from `/groups`, accept. The check of the logs also looks for its Group name, callsigns and addresses.
+- ⚠️ Owner (for review):
+  1. If a logo fails, the file must be chosen again, because a browser doesn't let a page fill in a file.
+  2. If the login ends while someone fills in the dialog, what they typed is lost. Recommended: leave it. Users are logged in for long, and keeping the text would mean storing it in the browser.
+- Reused: `Dialog`, `Form`, `Field`, `TextField`, `TextAreaField`, `Select`, `useSchemaForm`, `useDialogAddress`, `useStayOnPage`, `problemText`.
+
+## 2027-01-01 05:02 — T7 (sprint A3.2)
+- Result: done. AC1 to AC13 each have a named test. Green: `./mvnw clean verify` as one command, 1764 backend tests (3 of them skipped) and 507 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 20 passed. The local stack is rebuilt.
+- Where the tests are:
+  - AC1: `SiteHeader.test.tsx`. AC2: `GroupServiceIntegrationTest`, `GroupLogoServiceIntegrationTest`, `GroupsPage.test.tsx`, `routes.test.tsx`, `queryClient.test.ts`, `groups.spec.ts`.
+  - AC3: `GroupServiceIntegrationTest`, `CreateGroupDialog.test.tsx`, `groups.spec.ts`. AC4: `CreateGroupDialog.test.tsx`.
+  - AC5, AC6: `GroupServiceIntegrationTest`, `CreateGroupDialog.test.tsx`; AC6 also `callsigns.test.ts`.
+  - AC7: `GroupLogoImagesTest`, `GroupLogoServiceIntegrationTest`, `CreateGroupDialog.test.tsx`, `smoke.spec.ts`. AC8: `GroupLogoServiceIntegrationTest`, `CreateGroupDialog.test.tsx`.
+  - AC9, AC10, AC12: `GroupInvitationServiceIntegrationTest`, `CreateGroupDialog.test.tsx`; AC9 and AC10 also `empty-stack/groups.spec.ts`.
+  - AC11: `GroupInvitationServiceIntegrationTest`, `GroupInvitationTaskTest`, `GroupsPage.test.tsx`, `routes.test.tsx`, `empty-stack/groups.spec.ts`. AC13: `GroupServiceIntegrationTest`.
+- The first full run failed in `routes.test.tsx`, at "/nets/sample shows the page…". The test waits one second, and after a fresh installation compiling this page for the first time took longer. The pages are now loaded once before these tests. Their checks and the second they wait are unchanged.
+- Linux: `./mvnw verify` passed in a Linux container (UTC, clean clone) on `c164272` with that change, with the same numbers, and the API client was up to date. Random orders 31, 62 and 93 of the backend tests passed.
+- Documents: `docs/UI.md` lists the new shared parts, the spec's §6 has the decisions of T5 and T6, and the statuses say "Built, review open".
+- Looked at: My Groups with and without Groups, and the dialog empty, with errors, filled in, with its question and its second step, at 1280, 375 and 320 pixels in Day and Night mode. The only browser errors were the refused requests (422) that the test data asked for.
+- Not checked: Firefox, Safari, a real phone with a real photo, real emails, a screen reader.
+- ⚠️ Owner (for review): the points of T2 to T6 above. Nothing blocks A3.3.
+- Reused: the Linux recipe of sprint A3.1.
+
+## 2027-01-01 05:12 — T8 (sprint A3.2)
+- Result: done. Review only, no code changed. `REVIEW.md` has 6 findings: 1 high, 1 medium, 4 low.
+- The high one must be fixed before the merge: uploads of logos wait for each other without an end, so one User can block all of NCM with small files. Proved with the real Tomcat.
+- The others: changes after a lost answer are dropped without a word; a refused manager counts toward the limits; 20 managers and a logo can go over nginx's limit; invisible characters pass as plain text; three rules of the dialog have no test.
+- Checked: 21 rules broken on purpose in a copy of the repository, hostile pictures, spellings of addresses at nginx, the way back after the login. The copy is deleted.
+- `./mvnw verify` wasn't run, because only documents changed.
+- ⚠️ Owner: nothing new. The changed e2e test of T5 is justified by AC11.
+
+## 2027-01-01 05:59 — T9 (sprint A3.2)
+- Result: done, and with it the sprint. All 6 findings in `REVIEW.md` are fixed, none was rejected. Green: `./mvnw clean verify` as one command, 1794 backend tests (3 of them skipped) and 512 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 21 passed. The API client didn't change.
+- What changed (each outcome, and the measurements of finding 1, are beside its finding):
+  - Logos (1): at most 5 uploads are in NCM at once, and the others are told that NCM is busy. One file can take about 2.4 seconds at most. nginx has a limit of its own for logos. With 300 hostile uploads at once, NCM answered nobody before; now other requests take 1 second at most.
+  - Dialog (1, 2, 6): a logo that failed stays chosen; after a lost answer it says that later changes aren't saved; three missing tests.
+  - Managers (3, 4): a refused one no longer counts, and 20 at once fit into nginx's limit. Texts (5): invisible ones and those that turn their direction around are refused.
+- Found while fixing: a video or second picture behind a phone's photo counted as passes, so such photos could be refused. NCM now counts the passes as Java's decoder finds them. Compared with the decoder on 1.2 million damaged files: never too few.
+- Proved, and restored: 10 rules on the server, 5 in the dialog and the limit of nginx, each broken on purpose. Each was noticed by its test.
+- Existing tests changed:
+  - `AC7_aJpegThatTakesVeryLongToDecodeIsRefused` put its passes behind the end of the picture, where no decoder looks. It now has 51 real ones, and 50 are allowed.
+  - `AC9_theSameCallsignTwiceAtOnceIsAddedOnce` also checks the count. Some setup in the tests of invitations and logos is now shared. No check was removed.
+- Not checked: real phone photos, Firefox, Safari, a screen reader, Linux and random orders after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review):
+  1. The new limits are mine: 5 uploads with 3 seconds of waiting, 12 passes at 25 megapixels, and 10 logos per minute and address. Recommended: keep them.
+  2. Someone with several internet addresses can still keep the logo queue full. Others then see "busy" for logos only. Recommended: leave it. nginx's gap with IPv6 (Postponed fix 1) applies here too.
+  3. "Busy" is answered as a refused business rule (422), like a full limit of invitations, because ARCHITECTURE §5.2 has no code for it. 503 would fit better. Recommended: add 503 "busy, try again" to §5.2 and §5.6 when a second feature needs it.
+  4. Login and other pages still say "NCM could not be reached" if nginx's limit stops them. Recommended: give them the same answer as Groups now have.
+- Reused: `BusinessRuleException`, `EmailLimitService.send`, `ErrorMessage`, `readProblem`, `atOnce` of the invitation tests.
+
+## 2027-01-01 06:40 — CI fix (sprint A3.2)
+- Result: done. `npm run e2e:setup` no longer starts while Linux is still setting up Docker's network. Only test code changed, so `./mvnw verify` and `npm run e2e` weren't run.
+- Cause: each new container gives the computer a network interface, and Linux checks its address for 1 to 2 seconds. When that ends, Chromium sees a changed network and aborts every open request (`ERR_NETWORK_CHANGED`). The tests started about one second after the last container.
+- Evidence, with Chromium on Linux:
+  - The abort comes in the same moment as the end of the check.
+  - Aborting the login this way gives the failure of CI run 53135407154: no setup page within 5 seconds. The page says "NCM could not be reached. Try again in a moment.", and trying again works. Run 53103924391 names the error itself.
+  - Starting half a second after a new container, 8 of 8 runs had aborted requests. With the new wait, 0 of 8.
+  - A slow first login isn't the cause: with half a CPU, the setup page came after 1.3 seconds.
+- What changed: `startEmptyStack` waits until Linux has checked all addresses, and fails after 15 seconds with the names of the interfaces. If a test fails, the log now lists the requests to NCM that failed, with method, path and result only. No check, time limit or workflow changed.
+- Green: lint, `tsc -b`, `npm run e2e:setup` three times in a row, and once with one CPU for the backend, 21 passed each.
+- Not checked: the whole `e2e:setup` on Linux. On Windows the wait does nothing, because Docker's network is in a virtual machine. CI will show it.
+- ⚠️ Owner (for review): found on the way, older than this sprint, and not the cause. If a login works but NCM then can't be reached for about 7 seconds, the login form stays without any message. Logging in again helps. Recommended: show "NCM could not be reached" there, as a small task of its own, also for the step with the code.
+- Reused: `startEmptyStack`, `compose`.

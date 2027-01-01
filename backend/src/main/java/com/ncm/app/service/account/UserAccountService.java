@@ -90,6 +90,18 @@ public class UserAccountService {
         .map(user -> new AccountName(AccountKind.USER, user.getId()));
   }
 
+  /**
+   * The User who has claimed the Station with this callsign. Leaves out the same Users.
+   *
+   * @param callsign as {@code Callsigns.normalize} writes it
+   */
+  @Transactional(readOnly = true)
+  public Optional<AccountName> findActiveUserWithCallsign(String callsign) {
+    return userAccountRepository
+        .findActiveByCallsign(callsign)
+        .map(user -> new AccountName(AccountKind.USER, user.getId()));
+  }
+
   @Transactional(readOnly = true)
   public AccountResponse getAccount(AccountName account) {
     return userAccountMapper.toResponse(findUser(account));

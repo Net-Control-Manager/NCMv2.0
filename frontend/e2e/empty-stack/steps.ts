@@ -61,8 +61,13 @@ export async function enterCode(page: Page, label: string, code: string, buttonN
   await page.getByRole('button', { name: buttonName }).click();
 }
 
-export async function expectLoggedInAtHome(page: Page) {
-  await expect(page).toHaveURL('/');
+export function expectLoggedInAtHome(page: Page) {
+  return expectLoggedInAt(page, '/');
+}
+
+/** Someone who opened a page that needs a login gets there after it (spec A3.2 AC11). */
+export async function expectLoggedInAt(page: Page, path: string) {
+  await expect(page).toHaveURL(path);
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Log in' })).toBeHidden();
   await rememberCookies(page);

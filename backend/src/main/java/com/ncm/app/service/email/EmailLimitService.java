@@ -30,6 +30,8 @@ public class EmailLimitService {
    * again doesn't make the wait longer.
    *
    * <p>Call it whether or not the address has an account, or the limit would show which have one.
+   *
+   * @param address or the ID of an account, for a kind that counts per account
    */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public Optional<CountedEmail> countEmail(LimitedEmail kind, String address) {
@@ -41,15 +43,24 @@ public class EmailLimitService {
     return isAllowed ? Optional.of(new CountedEmail(key, now)) : Optional.empty();
   }
 
-  /** Runs {@code email}. If it fails it no longer counts, so the person can ask again (AC20). */
+  /**
+   * Runs {@code email}, or a step that must succeed before it. If it fails the email no longer
+   * counts, so the person can ask again (AC20).
+   */
   @Transactional(propagation = Propagation.NEVER)
   public void send(CountedEmail counted, Runnable email) {
     try {
       email.run();
     } catch (RuntimeException exception) {
-      emailLimitRepository.removeEmail(counted.limitKey(), counted.countedAt());
+      takeBack(counted);
       throw exception;
     }
+  }
+
+  /** For an email that isn't sent after all. */
+  @Transactional
+  public void takeBack(CountedEmail counted) {
+    emailLimitRepository.removeEmail(counted.limitKey(), counted.countedAt());
   }
 
   /** Emails that no longer count aren't kept. */

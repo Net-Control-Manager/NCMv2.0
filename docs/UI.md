@@ -84,7 +84,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Page in the admin portal | `AdminLayout` (route) and `AdminPage` (title, content) | `app/AdminLayout.tsx`, `components/AdminPage.tsx` |
 | Entry in the admin menu | `ADMIN_MENU_SECTIONS` | `app/adminMenuSections.ts` |
 | Page that needs a login | `ProtectedRoute` | `app/ProtectedRoute.tsx` |
-| Small page with a title | `Page` | `components/Page.tsx` |
+| Page with a title, and buttons beside it if needed (`actions`, `isWide`) | `Page` | `components/Page.tsx` |
 | Who the visitor is | `useSession`, `WithSession` | `hooks/useSession.ts`, `components/WithSession.tsx` |
 | **Parts of a page** | | |
 | Box with a centered title, for forms | `Panel` | `components/Panel.tsx` |
@@ -98,13 +98,19 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Address of a dialog | `useDialogAddress`, with its name in `DIALOG_NAMES` | `hooks/useDialogAddress.ts`, `hooks/dialogNames.ts` |
 | Ask before an action | `SensitiveActionButton`, `SensitiveActionDialog` | `components/SensitiveActionButton.tsx`, `components/SensitiveActionDialog.tsx` |
 | Action that needs a recent login | `useSensitiveAction` with `RecentLoginDialog` | `hooks/useSensitiveAction.ts`, `components/RecentLoginDialog.tsx` |
+| Ask before a dialog closes and loses typed text | `LeaveQuestion` with `useCloseQuestion` | `components/LeaveQuestion.tsx`, `hooks/useCloseQuestion.ts` |
+| Create a Group, on any page | `CreateGroupDialog` | `components/CreateGroupDialog.tsx` |
 | **Forms** | | |
 | Form with rules and error messages | `useSchemaForm` and `Form` | `hooks/useSchemaForm.ts`, `components/Form.tsx` |
 | Shared rules for fields | such as `passwordRule` | `lib/formRules.ts` |
 | Fields | `TextField`, `TextAreaField`, `CheckboxField` | `components/TextField.tsx`, `components/TextAreaField.tsx`, `components/CheckboxField.tsx` |
 | Fields with a fixed meaning | `CallsignField`, `EmailField`, `NewPasswordFields`, `CurrentPasswordField` | `components/CallsignField.tsx`, `components/EmailField.tsx`, `components/NewPasswordFields.tsx`, `components/CurrentPasswordField.tsx` |
-| List to choose from | `Select` | `components/Select.tsx` |
-| Warn before unsaved work is lost | `useStayOnPage` | `hooks/useStayOnPage.ts` |
+| List to choose from | `Select`; in a form `SelectField` | `components/Select.tsx`, `components/SelectField.tsx` |
+| Known entries or any other text | `SuggestionField` | `components/SuggestionField.tsx` |
+| Any number of equal rows | `FieldRows` | `components/FieldRows.tsx` |
+| Parts of a Group | `GroupCallsignField`, `LogoField`, `FrequencyRows`, `ManagerRows`, `ManagerField` | `components/GroupCallsignField.tsx`, `components/LogoField.tsx`, `components/FrequencyRows.tsx`, `components/ManagerRows.tsx`, `components/ManagerField.tsx` |
+| Rules for the fields of a Group | such as `newGroupSchema` | `lib/groupRules.ts` |
+| Warn before unsaved work on a page is lost | `useStayOnPage`, also with `LeaveQuestion` | `hooks/useStayOnPage.ts` |
 | **Buttons and icons** | | |
 | Button | `Button` | `components/Button.tsx` |
 | Link that looks like a button | `ButtonLink` | `components/ButtonLink.tsx` |
@@ -131,6 +137,8 @@ Sections, their links and their addresses exist only in the Net Console so far: 
 
 ## 9. Hints
 - Import small pictures with `?no-inline`, as in `app/Logo.tsx`. Otherwise Vite puts them into the code, and the browser blocks them.
+- NCM's security rules block a preview of a file that someone chose (`blob:`). Show a picture only from its address at NCM, after the upload.
+- A page that needs a login sends visitors back to it after the login. `ProtectedRoute` does this.
 - A hidden section must not do work that only counts when it is seen. Hide with the `hidden` attribute, so the keyboard and screen readers don't reach it either.
 - A page that opens from an emailed link reads its secret with `useLinkToken`, and its address must be in `LINK_PAGES` of `lib/linkToken.ts`. NCM then takes the secret out of the address before anything else can copy it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.

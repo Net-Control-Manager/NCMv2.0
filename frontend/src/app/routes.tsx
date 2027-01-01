@@ -106,6 +106,12 @@ export const routes: RouteObject[] = [
         element: <ProtectedRoute account="USER" />,
         children: [
           {
+            path: '/groups',
+            lazy: async () => ({
+              Component: (await import('../features/groups/components/GroupsPage')).GroupsPage,
+            }),
+          },
+          {
             path: '/account',
             lazy: async () => ({
               Component: (await import('../features/account/components/AccountPage')).AccountPage,

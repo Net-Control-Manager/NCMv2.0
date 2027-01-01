@@ -32,7 +32,8 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 
 /**
  * Spring Security for the whole API (spec A2.1). Services decide who may do what, with method
- * security. The URL rules here are a second line of defense for the Admin and account paths.
+ * security. The URL rules here are a second line of defense for the paths of Admins, accounts and
+ * Groups.
  *
  * <p>Any other path is let through on purpose: an unknown one must give 404, not 401. A build test
  * makes sure that every endpoint is protected in its service or is on the list of public ones.
@@ -45,6 +46,7 @@ class SecurityConfiguration {
   private static final String ADMIN_PATHS = "/api/v1/admin/**";
   private static final String ADMIN_SETUP_PATHS = "/api/v1/admin-setup/**";
   private static final String ACCOUNT_PATHS = "/api/v1/account/**";
+  private static final String GROUP_PATHS = "/api/v1/groups/**";
   static final String LOGOUT_PATH = "/api/v1/logout";
 
   @Bean
@@ -100,7 +102,7 @@ class SecurityConfiguration {
         .access(LoginRules.accountWithFactor(AccountKind.ADMIN, LoginFactor.CODE.required()))
         .requestMatchers(ADMIN_SETUP_PATHS)
         .access(LoginRules.account(AccountKind.ADMIN))
-        .requestMatchers(ACCOUNT_PATHS)
+        .requestMatchers(ACCOUNT_PATHS, GROUP_PATHS)
         .access(
             AuthorizationManagers.anyOf(
                 LoginRules.account(AccountKind.USER), LoginRules.impersonation()))

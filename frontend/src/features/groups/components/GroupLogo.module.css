@@ -1,0 +1,20 @@
+.logo,
+.placeholder {
+  flex: none;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  border: var(--size-border) solid var(--color-band-border);
+  border-radius: var(--radius-control);
+}
+
+.logo {
+  background: var(--color-logo-background);
+  object-fit: contain;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--color-band);
+  color: var(--color-text-muted);
+}
