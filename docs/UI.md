@@ -115,6 +115,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | List to choose from | `Select`; in a form `SelectField` | `components/Select.tsx`, `components/SelectField.tsx` |
 | Known entries or any other text | `SuggestionField` | `components/SuggestionField.tsx` |
 | Any number of equal rows | `FieldRows` | `components/FieldRows.tsx` |
+| A list whose order changes by mouse, touch and keyboard | dnd-kit, as in `CallsignOrder` and `CallsignRow` | `features/groups/components/CallsignOrder.tsx`, `features/groups/components/CallsignRow.tsx` |
 | Parts of a Group | `GroupInformationFields`, `GroupCallsignField`, `LogoField`, `FrequencyRows`, `FrequencyFields`, `ManagerRows`, `ManagerField` | `components/GroupInformationFields.tsx`, `components/GroupCallsignField.tsx`, `components/LogoField.tsx`, `components/FrequencyRows.tsx`, `components/FrequencyFields.tsx`, `components/ManagerRows.tsx`, `components/ManagerField.tsx` |
 | Rules for the fields of a Group | such as `newGroupSchema` | `lib/groupRules.ts` |
 | Warn before unsaved work on a page is lost | `useStayOnPage`, also with `LeaveQuestion` | `hooks/useStayOnPage.ts` |
@@ -156,6 +157,9 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - While a form is being saved, its fields are read-only, so nobody types something that is lost when the answer comes. `Field`, `CheckboxField`, `LogoField` and `FieldRows` do this for every form. A new kind of field (an editor, a list to sort) must do the same while `formState.isSubmitting`, and so must each button that changes what is being saved. Never use `disabled` for it, because that takes the focus away.
 - Don't call `form.reset` while a form is being saved, such as when its data is loaded again. It makes the fields writable too early.
 - Take a text that a page gets in its history entry (`location.state`) out of there as soon as it is shown, as `GoneGroupMessage` does. Otherwise it comes back with the Back button, also for the next person who logs in in the same tab.
+- A dialog with a form can stand inside the form of its page: `Form` keeps the two apart. If the page has unsaved work, put it in an `UnsavedWorkGuard`. Otherwise Back would lose that work while the dialog is open, because the router asks only one question at a time.
+- While something is dragged, Escape must not close the dialog around it. `useKeepDialogOpen` does this.
+- Third-party code in the built pages needs its license text in `public/licenses.txt`. Packages that write a `<style>` element don't work with NCM's security rules; setting `style` on an element does.
 - If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.
 

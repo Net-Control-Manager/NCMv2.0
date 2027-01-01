@@ -15,9 +15,11 @@ interface UnsavedWorkGuardProps {
  */
 export function UnsavedWorkGuard({ isSamePage, children }: UnsavedWorkGuardProps) {
   const unsavedParts = useRef(new Set<string>());
-  const blocker = useStayOnPage(
-    (nextPath) => unsavedParts.current.size > 0 && !(nextPath && isSamePage(nextPath)),
+  const wouldBeLost = useCallback(
+    (nextPath?: string) => unsavedParts.current.size > 0 && !(nextPath && isSamePage(nextPath)),
+    [isSamePage],
   );
+  const blocker = useStayOnPage(wouldBeLost);
 
   const mark = useCallback((id: string, isUnsaved: boolean) => {
     if (isUnsaved) unsavedParts.current.add(id);
@@ -26,7 +28,10 @@ export function UnsavedWorkGuard({ isSamePage, children }: UnsavedWorkGuardProps
   const forgetAll = useCallback(() => {
     unsavedParts.current.clear();
   }, []);
-  const unsavedWork = useMemo(() => ({ mark, forgetAll }), [mark, forgetAll]);
+  const unsavedWork = useMemo(
+    () => ({ mark, wouldBeLost, forgetAll }),
+    [mark, wouldBeLost, forgetAll],
+  );
 
   return (
     <UnsavedWorkContext value={unsavedWork}>

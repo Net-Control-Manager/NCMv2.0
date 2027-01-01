@@ -8,7 +8,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
 - [x] **T1.** Roll call endpoints (AC7 to AC9).
 - [x] **T2.** Template endpoints with net types and bands (AC3, AC4, AC8, AC9).
-- [ ] **T3.** `RollCallDialog` with dnd-kit (AC7).
+- [x] **T3.** `RollCallDialog` with dnd-kit (AC7).
 - [ ] **T4.** Section with both tables (AC1, AC8).
 - [ ] **T5.** Editor with `ChipsField` and frequency rows (AC2 to AC6), reusing `useStayOnPage` and `LeaveEditorDialog`, which moves to `components/`.
 - [ ] **T6.** Final check: a test per criterion, screenshots, documents, statuses
@@ -37,7 +37,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 8. Read `docs/UI.md` (A2B.1). Every later agent follows it.
 9. In the admin table of Stations at 1280 pixels, the three buttons of a row stand in three lines, because the new font is wider (A2B.1). Recommended: leave it, or make the side menu narrower later.
 10. `/nets/sample` is open to everyone who knows the address, also on a public server, until M.A4 replaces it (A2B.1). It holds only made-up data.
-11. The license texts of React, Leaflet, Radix and the other libraries are missing in the built pages (A2B.1). Recommended: add them to `/licenses.txt` before NCM goes public.
+11. The license texts of React, Leaflet, Radix and the other libraries are missing in the built pages (A2B.1). Only that of dnd-kit is there (A3.4). Recommended: add them to `/licenses.txt` before NCM goes public.
 12. `/licenses.txt` is named only in the code of each page (A2B.1). Recommended: a small "Licenses" link at the bottom of the home page.
 13. If the page of an emailed link can't be loaded, "Load again" then says "This link doesn't work", though the link still works from the email (A2B.1). Recommended: keep it, because the secret stays out of the browser's history, and give that page a clearer text later.
 14. If someone opens a second emailed link in the same tab while "could not be loaded" is shown, its secret stays in that tab's history (A2B.1). Recommended: leave it, because it is rare and the secret stays in that browser.

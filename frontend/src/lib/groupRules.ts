@@ -13,7 +13,7 @@ const textRule = (maxCharacters: number) =>
     .trim()
     .max(maxCharacters, `Use at most ${maxCharacters.toLocaleString('en-US')} characters.`);
 
-const requiredTextRule = (maxCharacters: number, missingMessage: string) =>
+export const requiredTextRule = (maxCharacters: number, missingMessage: string) =>
   textRule(maxCharacters).min(1, missingMessage);
 
 const logoRule = z

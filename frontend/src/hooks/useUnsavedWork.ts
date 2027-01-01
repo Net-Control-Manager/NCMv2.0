@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useId } from 'react';
 /** Who on the page has something unsaved. `UnsavedWorkGuard` provides it. */
 export interface UnsavedWork {
   mark: (id: string, isUnsaved: boolean) => void;
+  /** Whether going to this path would lose something. */
+  wouldBeLost: (nextPath?: string) => boolean;
   /** So that the page can be left without a question, such as after the Group is deleted. */
   forgetAll: () => void;
 }

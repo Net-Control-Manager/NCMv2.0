@@ -35,7 +35,11 @@ export function Form<Values extends FieldValues>({
           .filter(Boolean)
           .join(' ')}
         noValidate
-        onSubmit={(event) => void submit(event)}
+        onSubmit={(event) => {
+          // In a dialog, React would otherwise also send the form of the page around it.
+          event.stopPropagation();
+          void submit(event);
+        }}
       >
         {children}
         {errors.root && (

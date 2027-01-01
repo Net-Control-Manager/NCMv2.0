@@ -1,0 +1,31 @@
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto var(--space-4) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+/* Above the others, which make room for it. */
+.moving {
+  z-index: 1;
+  background: var(--color-band);
+  box-shadow: var(--shadow-dialog);
+}
+
+/* Otherwise a finger would scroll the list and not move the callsign. */
+.handle {
+  touch-action: none;
+}
+
+.place {
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.callsign {
+  overflow-wrap: anywhere;
+}

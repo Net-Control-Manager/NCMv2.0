@@ -2061,3 +2061,31 @@
 - Seen once: `A33_AC2_theInformationCannotBeChangedWhileItIsSaved` failed while Docker was building at the same time, and passed in the runs after it. Right after saving, the page can show the old name for a moment until the loaded Group is drawn. This is older than this sprint, and nothing wrong is saved. If it happens again, the test should wait for the name.
 - ⚠️ Owner (for review): limits that the spec doesn't name: 50 Net Templates for one Group, 50 Bands and 50 frequencies in each, and 200 Bands and 200 Net Types of one User's own.
 - Reused: `BandRepository.findActiveForGroup`, now also with the Bands of Net Templates, `GroupVersions`, `LongLists`, `WaitingRequests`. What `GroupTypeService` did for a typed name is now `findOrAddByName`, shared by Group Types, Net Types and Bands.
+
+## 2027-01-01 10:54 — T3 (sprint A3.4)
+- Result: done (AC5, and AC9 for Roll Calls in the dialog). Green: `./mvnw clean verify` as one command, 1931 backend tests (3 of them skipped) and 606 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed: `RollCallDialog` in `features/groups`, for creating and editing a Roll Call. No page opens it before T4, so no end-to-end test uses it yet.
+- **dnd-kit**, the only new package of this sprint: `@dnd-kit/core` 6.3.1 (December 5, 2024) and `@dnd-kit/sortable` 10.0.0 (December 4, 2024), both exact. They bring `@dnd-kit/utilities` 3.2.2 (2023) and `@dnd-kit/accessibility` 3.1.1 (2024). MIT, no install scripts. `npm audit` has nothing about them, only the two moderate problems of build tools that were known before. Their license text is in `/licenses.txt`.
+- The Content-Security-Policy is unchanged. I built a temporary page with the dialog, served it with NCM's real nginx headers and used it in Chromium: nothing was blocked. dnd-kit sets styles only through `element.style`, which the policy allows.
+- Tried there, with pictures in Day and Night at 1280, 375 and 320 pixels: dragging with the mouse and with touch events, the keyboard way, Escape while moving, the focus afterwards, saving, scrolling while dragging. Nothing stuck out at the side.
+- With 200 callsigns: removing takes 79 ms, adding 14 ms, and dragging stays at 60 pictures a second. With a processor four times slower: 267 ms, 92 ms, and mostly 60 pictures a second with one pause of 333 ms.
+- Found on the way, in shared code:
+  - A form in a dialog also sent the form of the page around it. `Form` stops that now.
+  - The router asks only one question at a time. With a dialog open, Back could have left a page with unsaved work without asking. `useCloseQuestion` now closes only the dialog then.
+  - `/licenses.txt` has no character set in its header, so the "é" in a name could look broken. The file now starts with a mark (BOM) that tells browsers.
+- For the next agent (T4, T5):
+  - Props: `groupId`, `isOpen`, `rollCall` (leave it out to create one), `onSaved(rollCall)`, `onClose`. It can stand inside the form of the editor.
+  - When `onSaved` is called, the new Roll Call is already in the loaded list, so the editor can choose it at once.
+  - `useRollCalls` exists. `useNetTemplates` doesn't yet. After deleting a Roll Call, load the Net Templates again.
+  - In the section, give creating an address such as `?new-roll-call` in `DIALOG_NAMES`. Editing has none, because an ID must not be in the address.
+  - Put the editor page in an `UnsavedWorkGuard`, or Back loses its work while the dialog is open.
+  - New rules are in `docs/UI.md` §8 and §9.
+- Proved, and restored: 16 parts were taken out one by one. Tests noticed 15. The last one (Enter in "Add a callsign" must not also save) got a check, and the tests notice it now too.
+- Existing tests changed, no check removed: the test of `/licenses.txt` in `smoke.spec.ts` has a new name and also looks for dnd-kit's text. The stand-in for `ResizeObserver` in `vitest.setup.ts` has `unobserve`, which dnd-kit calls.
+- Not checked: a real screen reader, a real phone, Firefox, Safari, Linux, random test orders.
+- ⚠️ Owner (for review):
+  1. Pasting a whole list of callsigns isn't in the spec, so it's left out. Each callsign is added by itself. Recommended: a later task, because a list of 50 takes long to type.
+  2. I chose version 6 of dnd-kit, whose last release is from 2024. Its successor `@dnd-kit/react` is still a 0.x version and needs more packages. Recommended: look again when it reaches 1.0.
+  3. If someone presses the arrow keys very fast (every 30 ms) while moving a callsign, some presses are skipped. At four a second none were. The place that is read out is always the real one.
+  4. If an error shows below "Add a callsign", the "Add" button moves down a little. Recommended: leave it.
+- Reused: `Dialog`, `Form`, `TextField`, `LeaveQuestion`, `StatusMessage`, `useCloseQuestion`, `useGroupChange`, `explainConflict`, the text rule of the Group forms.

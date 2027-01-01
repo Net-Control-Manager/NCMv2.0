@@ -12,8 +12,7 @@ interface CreateGroupDialogProps {
 }
 
 /**
- * Creates a Group with all its information, on any page (spec A3.2 AC4). Render it outside any
- * form: React would also send that form when this dialog's form is sent.
+ * Creates a Group with all its information, on any page (spec A3.2 AC4).
  */
 export function CreateGroupDialog({ isOpen, ...dialogProps }: CreateGroupDialogProps) {
   return isOpen && <NewGroupDialog {...dialogProps} />;
