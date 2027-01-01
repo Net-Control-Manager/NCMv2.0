@@ -1614,3 +1614,13 @@
 - Looked at in screenshots, with a made-up User: the dialog at 1280 pixels in Day mode, and at 375 and 320 in Night mode.
 - ⚠️ Owner (for review): please claim your own Station again with the new text. Only that shows whether the text was the problem.
 - Reused: `Dialog`, `TextField`, the tests of `StationsPanel`.
+
+## 2027-01-01 01:15 — T2 (sprint A3.1)
+- Result: done (AC8). Green: the backend's `verify`, 1476 backend tests (3 of them skipped). The frontend didn't change since T1.
+- The suspected fault was real: PostgreSQL ended one of the two with "deadlock detected". The new test `ClaimDuringUpdateIntegrationTest` holds the sign-in that both want to delete, so both transactions really overlap.
+- What changed: `StationRecordService` locks a Station before it changes it or ends its sign-ins, like a claim. An earlier holder of a callsign is older, so it is locked before the new one: the rule "the oldest first, accounts after Stations" is kept.
+- Also fixed, because AC8 asks for it: a changed license that was copied at the moment of a claim failed with a version conflict, if the claim moved the User's details to the same Station. The update now waits for the claim.
+- Proved: on the old code, 3 of the 4 new tests failed, two with a deadlock and one with the version conflict. The fourth, where the claim comes first, passed before too.
+- If the Station ends first, the claim is refused with "This Station has just ended. Please try again." (409), as before.
+- No existing test changed. The follow-up is removed from TASKS.md.
+- Reused: `TestStations.awaitWaitingLocks`, `StationRepository.lockStation`.

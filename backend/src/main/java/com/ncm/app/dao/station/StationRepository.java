@@ -22,6 +22,15 @@ public interface StationRepository extends JpaRepository<Station, Long> {
       """)
   Optional<Station> findActiveByCallsign(@Param("callsign") String callsign);
 
+  /** Like {@link #findActiveByCallsign}, and locks it like {@link #lockActiveStation}. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query(
+      """
+      SELECT station FROM Station station
+      WHERE station.callsign = :callsign AND NOT station.isDeactivated
+      """)
+  Optional<Station> lockActiveByCallsign(@Param("callsign") String callsign);
+
   /** Whoever else locks this Station waits until this transaction ends. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT station FROM Station station WHERE station.id = :id AND NOT station.isDeactivated")
