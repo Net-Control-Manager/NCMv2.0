@@ -1714,3 +1714,19 @@
 - Existing test changed: in `AC1_theHeaderFits` a User's pages no longer include "My Account", because the spec moves it.
 - Looked at in screenshots: a User's header at 1280 and 320 pixels. Measured for all four kinds of visitors from 320 to 1280 pixels: one row from 1232 pixels on, and nothing sticks out.
 - Reused: `ButtonLink`, `ComingLater`, `SiteLink`.
+
+## 2027-01-01 03:18 — T2 (sprint A3.2)
+- Result: done (AC2, AC3, AC5, AC6 and AC13 on the server). Green: the backend's `clean verify`, 1670 backend tests (3 of them skipped), 455 frontend tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed.
+- What changed: `GET` and `POST /api/v1/groups`, `GET /api/v1/group-types` and `GET /api/v1/bands`.
+- For the next agent:
+  - `createGroup` gets `groupType` as a name, chosen or typed. `frequencies` is required, but may be empty. Each one has `bandId`, `frequency` and optionally `backupFrequency`. At most 50.
+  - The answer is the Group with its frequencies, each with `bandId` and `bandName`.
+  - Errors: `BAND_UNKNOWN` (422), and 400 with `fieldErrors`. Limits: name 100, type 50, callsign 20, website 500, description 2,000, frequency 50.
+  - Group Types and Bands come as `id`, `name`, `isDefault`, the User's own ones first.
+  - Reusable on the server: `DefaultOrCustomEntryRepository.findActiveByName`, `DefaultOrCustomEntryMapper`, and for requests `@RequiredLine`, `@PlainText` and `@ValidWebAddress`.
+- Proved, and restored: without the rule for simultaneous saves of a Group Type, without the condition for deleted Groups, with every Band allowed, and with the name in the log, exactly the four tests for these failed.
+- Existing tests changed: none of their checks. `TestGroups.deleteAll` also deletes typed Group Types.
+- ⚠️ Owner (for review):
+  1. A Group can have at most 50 frequencies. This limit is mine.
+  2. Nothing limits how many Groups or Group Types one User creates, except that nginx slows down many requests from one address (T3). Recommended: leave it until someone misuses it, because an Admin can suspend that User.
+- Reused: the split into `GroupService` and `GroupRecordService`, `AdminActionService.recordIfImpersonated`, `Texts`.

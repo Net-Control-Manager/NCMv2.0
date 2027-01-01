@@ -48,4 +48,10 @@ public class Group {
     this.callsign = callsign;
     this.dateAdded = Instant.now();
   }
+
+  /** Null removes the website or the description. */
+  public void describe(String website, String description) {
+    this.website = website;
+    this.description = description;
+  }
 }

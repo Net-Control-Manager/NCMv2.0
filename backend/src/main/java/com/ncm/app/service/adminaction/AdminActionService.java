@@ -43,6 +43,10 @@ public class AdminActionService {
     recordIfImpersonated(change.getLabel() + ": " + stationId);
   }
 
+  public void recordIfImpersonated(ImpersonatedChange change, UUID groupId) {
+    recordIfImpersonated(change.getLabel() + ": " + groupId);
+  }
+
   private void recordIfImpersonated(String detail) {
     if (AccountSessions.currentImpersonation().isPresent()) {
       String userId = AccountSessions.requireCurrentAccount().id().toString();

@@ -150,6 +150,39 @@ export type PasswordResetResponse = {
     account: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
 };
 
+export type CreateGroupRequest = {
+    name?: string;
+    groupType?: string;
+    callsign?: string;
+    website?: string;
+    description?: string;
+    frequencies: Array<GroupFrequencyRequest>;
+};
+
+export type GroupFrequencyRequest = {
+    bandId: string;
+    frequency?: string;
+    backupFrequency?: string;
+};
+
+export type GroupFrequencyResponse = {
+    id: string;
+    bandId: string;
+    bandName: string;
+    frequency: string;
+    backupFrequency?: string;
+};
+
+export type GroupResponse = {
+    id: string;
+    name: string;
+    groupType: string;
+    callsign: string;
+    website?: string;
+    description?: string;
+    frequencies: Array<GroupFrequencyResponse>;
+};
+
 export type ClaimedStationResponse = {
     id: number;
     callsign: string;
@@ -414,6 +447,18 @@ export type SessionResponse = {
     areEmailCodesBlocked: boolean;
     stationCallsign?: string;
     impersonation?: ImpersonationResponse;
+};
+
+export type GroupSummaryResponse = {
+    id: string;
+    name: string;
+    callsign: string;
+};
+
+export type DefaultOrCustomEntryResponse = {
+    id: string;
+    name: string;
+    isDefault: boolean;
 };
 
 export type SystemLogResponse = {
@@ -954,6 +999,38 @@ export type StopImpersonationResponses = {
 };
 
 export type StopImpersonationResponse = StopImpersonationResponses[keyof StopImpersonationResponses];
+
+export type GetGroupsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/groups';
+};
+
+export type GetGroupsResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupSummaryResponse>;
+};
+
+export type GetGroupsResponse = GetGroupsResponses[keyof GetGroupsResponses];
+
+export type CreateGroupData = {
+    body: CreateGroupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/groups';
+};
+
+export type CreateGroupResponses = {
+    /**
+     * Created
+     */
+    201: GroupResponse;
+};
+
+export type CreateGroupResponse = CreateGroupResponses[keyof CreateGroupResponses];
 
 export type UnsuspendUserData = {
     body?: never;
@@ -1705,6 +1782,38 @@ export type GetSessionResponses = {
 };
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type GetGroupTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/group-types';
+};
+
+export type GetGroupTypesResponses = {
+    /**
+     * OK
+     */
+    200: Array<DefaultOrCustomEntryResponse>;
+};
+
+export type GetGroupTypesResponse = GetGroupTypesResponses[keyof GetGroupTypesResponses];
+
+export type GetBandsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/bands';
+};
+
+export type GetBandsResponses = {
+    /**
+     * OK
+     */
+    200: Array<DefaultOrCustomEntryResponse>;
+};
+
+export type GetBandsResponse = GetBandsResponses[keyof GetBandsResponses];
 
 export type GetSystemLogLineData = {
     body?: never;

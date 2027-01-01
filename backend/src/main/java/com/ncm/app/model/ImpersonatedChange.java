@@ -15,7 +15,8 @@ public enum ImpersonatedChange {
   STATION_CLAIMED("Station claimed"),
   STATION_RELEASED("Station released"),
   STATION_CHOSEN("Station chosen"),
-  STATION_DETAILS("Station details");
+  STATION_DETAILS("Station details"),
+  GROUP_CREATED("Group created");
 
   private final String label;
 }

@@ -7,7 +7,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
 - [x] **T1.** Header and account link *(AC1)*
-- [ ] **T2.** Create and list Groups with types, bands and frequencies, log *(AC2, AC3, AC5, AC13)*
+- [x] **T2.** Create and list Groups with types, bands and frequencies, log *(AC2, AC3, AC5, AC13)*
 - [ ] **T3.** Logo: `GroupLogoImages` with `ImageIO`, which reads the size first and decodes with subsampling; nginx `client_max_body_size 5m` only for this path *(AC7)*
 - [ ] **T4.** Managers by callsign, invitations, two email templates, limits, cleanup of expired invitations *(AC9 to AC12)*
 - [ ] **T5.** `/groups` page with cards and invitations *(AC2, AC11)*
