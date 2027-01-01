@@ -1,17 +1,17 @@
-# TASKS — Sprint A3.2_2027-01-01: Create a Group
+# TASKS — Sprint A3.3_2027-01-01: Edit a Group
 
-**Spec:** `docs/specs/M.A3/A3.2-flow-create-group.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.2_2027-01-01`
-Do tasks in order. One task = one commit, prefixed with `A3.2:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages.
+**Spec:** `docs/specs/M.A3/A3.3-flow-edit-group.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.3_2027-01-01`
+Do tasks in order. One task = one commit, prefixed with `A3.3:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
 No new dependency.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [x] **T1.** Header and account link *(AC1)*
-- [x] **T2.** Create and list Groups with types, bands and frequencies, log *(AC2, AC3, AC5, AC13)*
-- [x] **T3.** Logo: `GroupLogoImages` with `ImageIO`, which reads the size first and decodes with subsampling; nginx `client_max_body_size 5m` only for this path *(AC7)*
-- [x] **T4.** Managers by callsign, invitations, two email templates, limits, cleanup of expired invitations *(AC9 to AC12)*
-- [x] **T5.** `/groups` page with cards and invitations *(AC2, AC11)*
-- [x] **T6.** `CreateGroupDialog` with `onCreated(group)`, `SuggestionField`, frequency rows *(AC3 to AC6, AC8)*
+- [x] **T1.** Endpoints for information and logo (AC2, AC6, AC8).
+- [x] **T2.** Endpoints for frequencies (AC3).
+- [x] **T3.** Endpoints for managers and deletion, with its email (AC4, AC5, AC7).
+- [x] **T4.** Frame of the page; move the shared part of `NetSections` and `useNetSection` to `components/` and `hooks/`, as UI.md §8 asks (AC1). Add to `docs/UI.md` §5: a section may have a path of its own if the spec gives one.
+- [x] **T5.** Information with frequencies edited in the row (AC2, AC3, AC6).
+- [x] **T6.** Managers and deletion (AC4, AC5, AC7).
 - [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
 - [x] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [x] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
@@ -36,13 +36,12 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 6. Findings 3 and 9 of `REVIEW.md` (A2B.1): one sentence in ARCHITECTURE §9.2 about addresses of dialogs and sections, and whether the header's hand-built menu is accepted. The details are in PROGRESS.md, T12 of sprint A2B.1.
 7. Look at the home page, `/nets/sample` and the admin portal in Night mode (A2B.1). No design exists for Night mode, so Claude chose the colors.
 8. Read `docs/UI.md` (A2B.1). Every later agent follows it.
-9. An address that doesn't exist says "This page could not be loaded. NCM may have been updated.", which is misleading (A2B.1). Recommended: a text of its own, such as "This page doesn't exist", with a link to the home page.
-10. In the admin table of Stations at 1280 pixels, the three buttons of a row stand in three lines, because the new font is wider (A2B.1). Recommended: leave it, or make the side menu narrower later.
-11. `/nets/sample` is open to everyone who knows the address, also on a public server, until M.A4 replaces it (A2B.1). It holds only made-up data.
-12. The license texts of React, Leaflet, Radix and the other libraries are missing in the built pages (A2B.1). Recommended: add them to `/licenses.txt` before NCM goes public.
-13. `/licenses.txt` is named only in the code of each page (A2B.1). Recommended: a small "Licenses" link at the bottom of the home page.
-14. If the page of an emailed link can't be loaded, "Load again" then says "This link doesn't work", though the link still works from the email (A2B.1). Recommended: keep it, because the secret stays out of the browser's history, and give that page a clearer text later.
-15. If someone opens a second emailed link in the same tab while "could not be loaded" is shown, its secret stays in that tab's history (A2B.1). Recommended: leave it, because it is rare and the secret stays in that browser.
+9. In the admin table of Stations at 1280 pixels, the three buttons of a row stand in three lines, because the new font is wider (A2B.1). Recommended: leave it, or make the side menu narrower later.
+10. `/nets/sample` is open to everyone who knows the address, also on a public server, until M.A4 replaces it (A2B.1). It holds only made-up data.
+11. The license texts of React, Leaflet, Radix and the other libraries are missing in the built pages (A2B.1). Recommended: add them to `/licenses.txt` before NCM goes public.
+12. `/licenses.txt` is named only in the code of each page (A2B.1). Recommended: a small "Licenses" link at the bottom of the home page.
+13. If the page of an emailed link can't be loaded, "Load again" then says "This link doesn't work", though the link still works from the email (A2B.1). Recommended: keep it, because the secret stays out of the browser's history, and give that page a clearer text later.
+14. If someone opens a second emailed link in the same tab while "could not be loaded" is shown, its secret stays in that tab's history (A2B.1). Recommended: leave it, because it is rare and the secret stays in that browser.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

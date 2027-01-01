@@ -92,6 +92,11 @@ public class UserAccount {
     return Stream.of(hamStationId, gmrsStationId).filter(Objects::nonNull).toList();
   }
 
+  /** The one that the User acts as first: the ham Station until they switch (spec A2.5 AC10). */
+  public List<Long> getStationIdsByChoice() {
+    return isGmrsStationChosen ? getStationIds().reversed() : getStationIds();
+  }
+
   public boolean hasStation(LicenseType type) {
     return (type == LicenseType.GMRS ? gmrsStationId : hamStationId) != null;
   }

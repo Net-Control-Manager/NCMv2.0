@@ -49,9 +49,19 @@ public class Group {
     this.dateAdded = Instant.now();
   }
 
+  public void changeInformation(String name, UUID groupTypeId, String callsign) {
+    this.name = name;
+    this.groupTypeId = groupTypeId;
+    this.callsign = callsign;
+  }
+
   /** Null removes the website or the description. */
   public void describe(String website, String description) {
     this.website = website;
     this.description = description;
+  }
+
+  public void markDeleted() {
+    this.isDeleted = true;
   }
 }

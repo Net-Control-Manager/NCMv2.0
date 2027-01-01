@@ -1,5 +1,6 @@
 import { type RouteObject } from 'react-router';
 import { LoadingPage } from '../components/LoadingPage';
+import { NotFoundPage } from '../components/NotFoundPage';
 import { HomePage } from '../features/home/components/HomePage';
 import { AppLayout } from './AppLayout';
 import { PageError } from './PageError';
@@ -11,7 +12,7 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     hydrateFallbackElement: <LoadingPage />,
-    // Also for an address that doesn't exist. It replaces the layout, so it needs the header itself.
+    // It replaces the layout, so it needs the header itself.
     errorElement: (
       <>
         <SiteHeader />
@@ -112,6 +113,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            // One route, so changing the section keeps the page.
+            path: '/groups/:groupId/:section?',
+            lazy: async () => ({
+              Component: (await import('../features/groups/components/GroupPage')).GroupPage,
+            }),
+          },
+          {
             path: '/account',
             lazy: async () => ({
               Component: (await import('../features/account/components/AccountPage')).AccountPage,
@@ -119,6 +127,7 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
   {

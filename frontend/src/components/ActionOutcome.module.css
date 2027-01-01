@@ -1,0 +1,4 @@
+/* It gets the focus only so that the keyboard goes on from here. */
+.outcome:focus {
+  outline: none;
+}

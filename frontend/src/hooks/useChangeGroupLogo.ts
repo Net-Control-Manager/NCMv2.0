@@ -1,18 +1,19 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { changeGroupLogo } from '../api';
-import { GROUPS_QUERY_KEY } from './useGroups';
+import { useGroupChange } from './useGroupChange';
 
 interface NewLogo {
   groupId: string;
   logo: File;
+  /** Of the logo that the page shows. Nothing if the Group has none. */
+  version?: string;
 }
 
 export function useChangeGroupLogo() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ groupId, logo }: NewLogo) => changeGroupLogo({ path: { groupId }, body: logo }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: GROUPS_QUERY_KEY });
-    },
-  });
+  return useGroupChange(({ groupId, logo, version }: NewLogo) =>
+    changeGroupLogo({
+      path: { groupId },
+      query: version ? { version } : undefined,
+      body: logo,
+    }),
+  );
 }

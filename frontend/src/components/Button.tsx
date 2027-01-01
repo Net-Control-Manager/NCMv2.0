@@ -9,22 +9,28 @@ interface ButtonProps extends Omit<ComponentProps<'button'>, 'className'> {
    * dialog that the action opens can give the focus back.
    */
   isBusy?: boolean;
+  /** Looks and acts like `disabled`, but keeps the focus, such as "up" for the first row. */
+  isUnavailable?: boolean;
 }
 
 export function Button({
   variant = 'primary',
   type = 'button',
   isBusy = false,
+  isUnavailable = false,
   onClick,
   ...buttonProps
 }: ButtonProps) {
-  const className = [styles.button, styles[variant]].join(' ');
+  const isInactive = isBusy || isUnavailable;
+  const className = [styles.button, styles[variant], isBusy && styles.busy]
+    .filter(Boolean)
+    .join(' ');
   return (
     <button
       type={type}
       className={className}
-      aria-disabled={isBusy || undefined}
-      onClick={isBusy ? undefined : onClick}
+      aria-disabled={isInactive || undefined}
+      onClick={isInactive ? undefined : onClick}
       {...buttonProps}
     />
   );

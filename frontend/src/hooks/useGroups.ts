@@ -11,3 +11,6 @@ export function useGroups() {
     queryFn: async ({ signal }) => (await getGroups({ signal })).data,
   });
 }
+
+/** The start of every key for one Group: its details and its managers. */
+export const groupQueryKey = (groupId: string) => [...GROUPS_QUERY_KEY, 'group', groupId];

@@ -1,7 +1,5 @@
 import type { GroupInvitationResponse } from '../../../api';
-import { Button } from '../../../components/Button';
-import { ButtonRow } from '../../../components/ButtonRow';
-import { Dialog } from '../../../components/Dialog';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
 
 interface DeclineInvitationDialogProps {
   /** Undefined while the dialog is closed. */
@@ -17,25 +15,15 @@ export function DeclineInvitationDialog({
 }: DeclineInvitationDialogProps) {
   if (!invitation) return null;
   return (
-    <Dialog
+    <ConfirmDialog
       title="Decline this invitation?"
       description={`To manage ${invitation.groupName} later, you need a new invitation.`}
+      confirmLabel="Decline"
       isOpen
       onClose={onClose}
-    >
-      <ButtonRow>
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button
-          variant="danger"
-          onClick={() => {
-            onConfirm(invitation);
-          }}
-        >
-          Decline
-        </Button>
-      </ButtonRow>
-    </Dialog>
+      onConfirm={() => {
+        onConfirm(invitation);
+      }}
+    />
   );
 }

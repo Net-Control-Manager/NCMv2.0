@@ -1,4 +1,4 @@
-import { useFormContext } from 'react-hook-form';
+import { useController } from 'react-hook-form';
 import styles from './CheckboxField.module.css';
 
 interface CheckboxFieldProps {
@@ -8,13 +8,27 @@ interface CheckboxFieldProps {
 }
 
 export function CheckboxField({ name, label }: CheckboxFieldProps) {
-  const { register, getFieldState, formState } = useFormContext();
-  const { error } = getFieldState(name, formState);
+  const {
+    field: { value, onChange, ...field },
+    fieldState: { error },
+    formState: { isSubmitting },
+  } = useController<Record<string, boolean>>({ name });
 
   return (
     <div className={styles.field}>
       <label className={styles.label}>
-        <input {...register(name)} type="checkbox" className={styles.box} aria-invalid={!!error} />
+        <input
+          {...field}
+          type="checkbox"
+          checked={value}
+          className={styles.box}
+          aria-invalid={!!error}
+          aria-readonly={isSubmitting}
+          onChange={(event) => {
+            // As in `Field`: nothing changes while the form is being saved.
+            if (!isSubmitting) onChange(event);
+          }}
+        />
         {label}
       </label>
       {error && (

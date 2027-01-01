@@ -12,11 +12,18 @@ interface SelectFieldProps {
 
 /** A `Select` in a form. */
 export function SelectField({ name, label, options }: SelectFieldProps) {
-  const { register } = useFormContext();
+  const { register, getValues } = useFormContext<Record<string, string>>();
 
   return (
     <Field name={name} label={label}>
-      {(fieldProps) => <Select {...register(name)} {...fieldProps} options={options} />}
+      {({ readOnly, ...fieldProps }) => (
+        <Select
+          {...register(name)}
+          {...fieldProps}
+          options={options}
+          lockedValue={readOnly ? getValues(name) : undefined}
+        />
+      )}
     </Field>
   );
 }

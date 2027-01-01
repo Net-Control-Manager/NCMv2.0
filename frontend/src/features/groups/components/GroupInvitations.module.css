@@ -1,7 +1,3 @@
-.outcome:focus {
-  outline: none;
-}
-
 .invitations {
   display: grid;
   gap: var(--space-3);

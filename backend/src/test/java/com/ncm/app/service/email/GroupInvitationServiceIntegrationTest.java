@@ -2,6 +2,7 @@ package com.ncm.app.service.email;
 
 import static com.ncm.CsrfToken.csrfToken;
 import static com.ncm.TestAdminActions.by;
+import static com.ncm.WaitingRequests.statusOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
@@ -26,6 +27,7 @@ import com.ncm.TestGroups;
 import com.ncm.TestLogin;
 import com.ncm.TestStations;
 import com.ncm.TestUsers;
+import com.ncm.WaitingRequests;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.model.license.LicenseType;
 import com.ncm.app.service.account.UserAccountService;
@@ -36,10 +38,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +57,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * How a Group gets further managers (spec A3.2 AC9 to AC12). In this package because {@link
@@ -83,7 +82,7 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
   private final TestEmailKeys testEmailKeys;
   private final TestAdminActions testAdminActions;
   private final JdbcTemplate jdbcTemplate;
-  private final TransactionTemplate transactionTemplate;
+  private final WaitingRequests waitingRequests;
   private final ThreadPoolTaskExecutor applicationTaskExecutor;
 
   @MockitoBean private Smtp2GoClient smtp2GoClient;
@@ -105,7 +104,7 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
       TestEmailKeys testEmailKeys,
       TestAdminActions testAdminActions,
       JdbcTemplate jdbcTemplate,
-      TransactionTemplate transactionTemplate,
+      WaitingRequests waitingRequests,
       ThreadPoolTaskExecutor applicationTaskExecutor) {
     this.mockMvc = mockMvc;
     this.groupManagerRecordService = groupManagerRecordService;
@@ -118,7 +117,7 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
     this.testEmailKeys = testEmailKeys;
     this.testAdminActions = testAdminActions;
     this.jdbcTemplate = jdbcTemplate;
-    this.transactionTemplate = transactionTemplate;
+    this.waitingRequests = waitingRequests;
     this.applicationTaskExecutor = applicationTaskExecutor;
   }
 
@@ -205,7 +204,8 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
     jdbcTemplate.update("DELETE FROM email_limit");
     addUserWithStation("W1ABC", LicenseType.AMATEUR);
 
-    List<Integer> answers = atOnce(() -> inviteCallsign("W1ABC"), () -> inviteCallsign("W1ABC"));
+    List<Integer> answers =
+        waitingRequests.sendAtOnce(() -> inviteCallsign("W1ABC"), () -> inviteCallsign("W1ABC"));
 
     assertThat(answers).containsExactlyInAnyOrder(204, 409);
     assertThat(managers()).hasSize(2);
@@ -219,7 +219,7 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
     addUserWithStation("W1ABC", LicenseType.AMATEUR);
 
     List<Integer> answers =
-        whileWaitingForTheGroup(
+        waitingRequests.sendDuring(
             () -> testGroups.markDeleted(groupId),
             () -> inviteCallsign("W1ABC"),
             () -> inviteEmail(invited));
@@ -397,7 +397,8 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
     inviteEmail(invited);
     String id = invitationId();
 
-    List<Integer> answers = atOnce(() -> accept(cookie, id), () -> accept(cookie, id));
+    List<Integer> answers =
+        waitingRequests.sendAtOnce(() -> accept(cookie, id), () -> accept(cookie, id));
 
     assertThat(answers).containsExactlyInAnyOrder(204, 404);
     assertThat(managers()).hasSize(2);
@@ -554,43 +555,9 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
             "Invitation to a Group declined: " + groupId);
   }
 
-  private interface Request {
-
-    ResultActions send() throws Exception;
-  }
-
-  /** Both are in the middle of their work when the Group is unlocked. Returns both answers. */
-  private List<Integer> atOnce(Request first, Request second) {
-    return whileWaitingForTheGroup(() -> {}, first, second);
-  }
-
-  /** {@code change} is made while both are in the middle of their work. */
-  private List<Integer> whileWaitingForTheGroup(Runnable change, Request first, Request second) {
-    List<CompletableFuture<Integer>> started =
-        transactionTemplate.execute(transaction -> {
-          jdbcTemplate.queryForList("SELECT id FROM ncm_group FOR UPDATE");
-          List<CompletableFuture<Integer>> requests =
-              Stream.of(first, second)
-                  .map(request -> CompletableFuture.supplyAsync(() -> statusOf(request)))
-                  .toList();
-          testStations.awaitWaitingLocks(2);
-          change.run();
-          return requests;
-        });
-    return started.stream().map(CompletableFuture::join).toList();
-  }
-
   private int countedEmails() {
     return jdbcTemplate.queryForObject(
         "SELECT coalesce(sum(cardinality(sent_at)), 0) FROM email_limit", Integer.class);
-  }
-
-  private static int statusOf(Request request) {
-    try {
-      return request.send().andReturn().getResponse().getStatus();
-    } catch (Exception exception) {
-      throw new IllegalStateException(exception);
-    }
   }
 
   private boolean isInvited(String address) {

@@ -7,15 +7,17 @@ interface ButtonLinkProps {
   to: string;
   variant?: 'primary' | 'secondary';
   onClick?: () => void;
+  /** If several links on a page have the same text. */
+  'aria-label'?: string;
   children: ReactNode;
 }
 
 /** A link to another page that looks like a `Button`. */
-export function ButtonLink({ to, variant = 'primary', onClick, children }: ButtonLinkProps) {
+export function ButtonLink({ to, variant = 'primary', children, ...linkProps }: ButtonLinkProps) {
   return (
     <Link
       to={to}
-      onClick={onClick}
+      {...linkProps}
       className={[buttonStyles.button, buttonStyles[variant], styles.link].join(' ')}
     >
       {children}

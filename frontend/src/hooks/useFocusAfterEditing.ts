@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Gives the focus to the first button of a table row when its editing ends, because the field or
- * button that had it is gone. Attach the ref to the row.
+ * Gives the focus to the first button of a table row, or another element, when its editing ends, because the field or
+ * button that had it is gone. Attach the ref to that element.
  */
-export function useFocusAfterEditing(isEdited: boolean) {
-  const rowRef = useRef<HTMLTableRowElement>(null);
+export function useFocusAfterEditing<Row extends HTMLElement = HTMLTableRowElement>(
+  isEdited: boolean,
+) {
+  const rowRef = useRef<Row>(null);
   const wasEdited = useRef(false);
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CreateGroupRequest, InviteManagerRequest } from '../api';
+import type { CreateGroupRequest, GroupFrequencyRequest, InviteManagerRequest } from '../api';
 
 /** The limits of the backend (spec A3.2 §5, §6). */
 export const MAX_FREQUENCIES = 50;
@@ -30,17 +30,35 @@ export const logoSchema = z.object({ logo: logoRule });
 /** A row that someone added and left empty counts as no row. */
 const isFilledIn = (row: Record<string, string>) => Object.values(row).some((text) => text.trim());
 
+const BAND_MISSING = 'Choose a Band.';
+const FREQUENCY_MISSING = 'Enter a frequency.';
+
 const frequencyRowSchema = z
   .object({ bandId: z.string(), frequency: textRule(50), backupFrequency: textRule(50) })
   .superRefine((row, context) => {
     if (!isFilledIn(row)) return;
     if (!row.bandId) {
-      context.addIssue({ code: 'custom', path: ['bandId'], message: 'Choose a Band.' });
+      context.addIssue({ code: 'custom', path: ['bandId'], message: BAND_MISSING });
     }
     if (!row.frequency) {
-      context.addIssue({ code: 'custom', path: ['frequency'], message: 'Enter a frequency.' });
+      context.addIssue({ code: 'custom', path: ['frequency'], message: FREQUENCY_MISSING });
     }
   });
+
+/** One frequency that is saved on its own. */
+export const frequencySchema = z.object({
+  bandId: z.string().min(1, BAND_MISSING),
+  frequency: requiredTextRule(50, FREQUENCY_MISSING),
+  backupFrequency: textRule(50),
+});
+
+export type FrequencyFieldValues = z.infer<typeof frequencySchema>;
+
+export const EMPTY_FREQUENCY: FrequencyFieldValues = {
+  bandId: '',
+  frequency: '',
+  backupFrequency: '',
+};
 
 const isEmailAddress = (contact: string) => contact.includes('@');
 
@@ -53,7 +71,7 @@ export const managerSchema = z.object({
   contact: contactRule.refine(Boolean, 'Enter a callsign or an email address.'),
 });
 
-export const newGroupSchema = z.object({
+const groupInformationFields = {
   name: requiredTextRule(100, 'Enter the name of the Group.'),
   groupType: requiredTextRule(50, 'Choose or type what kind of Group it is.'),
   callsign: requiredTextRule(20, 'Enter the callsign of the Group.'),
@@ -62,6 +80,15 @@ export const newGroupSchema = z.object({
     'Enter the whole address, such as https://example.org.',
   ),
   description: textRule(2000),
+};
+
+/** The version is the one that the typed information is based on. */
+export const groupInformationSchema = z.object({ ...groupInformationFields, version: z.number() });
+
+export type GroupInformation = z.infer<typeof groupInformationSchema>;
+
+export const newGroupSchema = z.object({
+  ...groupInformationFields,
   logo: logoRule.optional(),
   managers: z.array(z.object({ contact: contactRule })),
   frequencies: z.array(frequencyRowSchema),
@@ -80,6 +107,13 @@ export const EMPTY_GROUP: NewGroup = {
   frequencies: [],
 };
 
+export function toFrequencyRequest({
+  backupFrequency,
+  ...row
+}: FrequencyFieldValues): GroupFrequencyRequest {
+  return { ...row, backupFrequency: backupFrequency || undefined };
+}
+
 /** What creates the Group. Its logo and managers are sent after it exists. */
 export function toCreateGroupRequest(group: NewGroup): CreateGroupRequest {
   return {
@@ -88,10 +122,7 @@ export function toCreateGroupRequest(group: NewGroup): CreateGroupRequest {
     callsign: group.callsign,
     website: group.website || undefined,
     description: group.description || undefined,
-    frequencies: group.frequencies.filter(isFilledIn).map(({ backupFrequency, ...row }) => ({
-      ...row,
-      backupFrequency: backupFrequency || undefined,
-    })),
+    frequencies: group.frequencies.filter(isFilledIn).map(toFrequencyRequest),
   };
 }
 

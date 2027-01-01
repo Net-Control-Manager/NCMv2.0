@@ -14,7 +14,7 @@
 }
 
 /* While its own action runs. */
-.button[aria-disabled='true'] {
+.button.busy {
   cursor: progress;
 }
 

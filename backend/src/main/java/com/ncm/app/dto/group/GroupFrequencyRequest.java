@@ -9,7 +9,7 @@ import java.util.UUID;
 /**
  * A frequency that a Group often uses, in the words of whoever enters it (spec A3.1 §3.1).
  *
- * @param bandId of a Band that the User can choose
+ * @param bandId of a Band that the User can choose, or that the Group already uses
  * @param backupFrequency optional
  */
 public record GroupFrequencyRequest(

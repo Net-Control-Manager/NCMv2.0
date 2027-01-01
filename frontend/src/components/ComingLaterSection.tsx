@@ -1,5 +1,5 @@
-import { ComingLater } from '../../../components/ComingLater';
-import { SectionBox } from '../../../components/SectionBox';
+import { ComingLater } from './ComingLater';
+import { SectionBox } from './SectionBox';
 
 interface ComingLaterSectionProps {
   title: string;

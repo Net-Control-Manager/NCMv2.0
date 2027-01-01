@@ -70,6 +70,8 @@ class StationImportServiceIntegrationTest extends IntegrationTest {
 
   @BeforeEach
   void setKeys() throws Exception {
+    // Another test class may have left some about the same callsigns.
+    testSystemErrors.deleteAll();
     testGeocoding.setKeys();
     testGeocoding.everythingIsFound();
   }

@@ -47,9 +47,11 @@ Every dialog and section that needs no input from the visitor to open has an add
 | Section | `#name` | `/nets/sample#timeline` |
 | Dialog | `?name` | `/nets/sample?announce` |
 | Both | `?name#name` | `/nets/sample?announce#timeline` |
+| Section with a path of its own, only if the spec gives one | `/name` | `/groups/{id}/managers` |
 
 - **After `?` stand only names, never values.** nginx logs that part of the address. An email address, a callsign, a search text or a token must not be there.
 - Dialogs use `?` and not `#`, because a page can then have an open section and an open dialog. Also, pages that open from an emailed link have their secret after `#`, and the sign-in popup can open there too.
+- Sections with paths of their own are one route, such as `/groups/:groupId/:section?`. Otherwise changing the section would load the page again. A name that doesn't exist shows `NotFoundPage`.
 - Closing a dialog keeps the section. The Back button closes a dialog and goes back to the section before.
 - If an address names several dialogs, only the first opens.
 - The search, filters, sorting and page of a table are never in the address (decision 0004).
@@ -86,10 +88,14 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Page that needs a login | `ProtectedRoute` | `app/ProtectedRoute.tsx` |
 | Page with a title, and buttons beside it if needed (`actions`, `isWide`) | `Page` | `components/Page.tsx` |
 | Who the visitor is | `useSession`, `WithSession` | `hooks/useSession.ts`, `components/WithSession.tsx` |
+| Address that doesn't exist, or something the visitor may not know about | `NotFoundPage` | `components/NotFoundPage.tsx` |
 | **Parts of a page** | | |
 | Box with a centered title, for forms | `Panel` | `components/Panel.tsx` |
 | Box with its title in a band, for sections | `SectionBox` | `components/SectionBox.tsx` |
-| Something that doesn't exist yet | `ComingLater` | `components/ComingLater.tsx` |
+| Links to the sections of a page | `SectionLinks` | `components/SectionLinks.tsx` |
+| Show a section that was just chosen, also on a phone | `useScrollToSection` | `hooks/useScrollToSection.ts` |
+| Row of large entries with icons | `BarActions` with `BarAction` | `components/BarActions.tsx`, `components/BarAction.tsx` |
+| Something that doesn't exist yet | `ComingLater`; for a whole section `ComingLaterSection` | `components/ComingLater.tsx`, `components/ComingLaterSection.tsx` |
 | Date and time | `DateTime` (`net` and `netTime`: 24 hours) | `components/DateTime.tsx` |
 | Long text with line breaks | `LongText` | `components/LongText.tsx` |
 | HTML of an email | `EmailFrame`, never anything else | `components/EmailFrame.tsx` |
@@ -98,6 +104,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Address of a dialog | `useDialogAddress`, with its name in `DIALOG_NAMES` | `hooks/useDialogAddress.ts`, `hooks/dialogNames.ts` |
 | Ask before an action | `SensitiveActionButton`, `SensitiveActionDialog` | `components/SensitiveActionButton.tsx`, `components/SensitiveActionDialog.tsx` |
 | Action that needs a recent login | `useSensitiveAction` with `RecentLoginDialog` | `hooks/useSensitiveAction.ts`, `components/RecentLoginDialog.tsx` |
+| Only ask, and do it after the dialog is closed | `ConfirmDialog` | `components/ConfirmDialog.tsx` |
 | Ask before a dialog closes and loses typed text | `LeaveQuestion` with `useCloseQuestion` | `components/LeaveQuestion.tsx`, `hooks/useCloseQuestion.ts` |
 | Create a Group, on any page | `CreateGroupDialog` | `components/CreateGroupDialog.tsx` |
 | **Forms** | | |
@@ -108,9 +115,12 @@ Search here before you build something. All paths are below `frontend/src/`.
 | List to choose from | `Select`; in a form `SelectField` | `components/Select.tsx`, `components/SelectField.tsx` |
 | Known entries or any other text | `SuggestionField` | `components/SuggestionField.tsx` |
 | Any number of equal rows | `FieldRows` | `components/FieldRows.tsx` |
-| Parts of a Group | `GroupCallsignField`, `LogoField`, `FrequencyRows`, `ManagerRows`, `ManagerField` | `components/GroupCallsignField.tsx`, `components/LogoField.tsx`, `components/FrequencyRows.tsx`, `components/ManagerRows.tsx`, `components/ManagerField.tsx` |
+| Parts of a Group | `GroupInformationFields`, `GroupCallsignField`, `LogoField`, `FrequencyRows`, `FrequencyFields`, `ManagerRows`, `ManagerField` | `components/GroupInformationFields.tsx`, `components/GroupCallsignField.tsx`, `components/LogoField.tsx`, `components/FrequencyRows.tsx`, `components/FrequencyFields.tsx`, `components/ManagerRows.tsx`, `components/ManagerField.tsx` |
 | Rules for the fields of a Group | such as `newGroupSchema` | `lib/groupRules.ts` |
 | Warn before unsaved work on a page is lost | `useStayOnPage`, also with `LeaveQuestion` | `hooks/useStayOnPage.ts` |
+| The same for a page with several forms or sections | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
+| Change a Group, then load it again | `useGroupChange` | `hooks/useGroupChange.ts` |
+| Explain that someone else changed it first (409) | `isConflict`, `explainConflict` | `lib/problem.ts` |
 | **Buttons and icons** | | |
 | Button | `Button` | `components/Button.tsx` |
 | Link that looks like a button | `ButtonLink` | `components/ButtonLink.tsx` |
@@ -121,6 +131,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | How things are, or "saved" | `StatusMessage` | `components/StatusMessage.tsx` |
 | Error | `ErrorMessage`; in a panel or dialog `PanelError` | `components/ErrorMessage.tsx`, `components/PanelError.tsx` |
 | Why a request failed | `ProblemMessage` | `components/ProblemMessage.tsx` |
+| What became of an action whose button is gone, with the focus | `ActionOutcome` | `components/ActionOutcome.tsx` |
 | **Tables** | | |
 | Short, complete list | `CompleteListTable` | `components/CompleteListTable.tsx` |
 | Long list | `ListTable` with `useTableState`, `TableSearch`, `TableFilter` | `components/ListTable.tsx`, `hooks/useTableState.ts`, `components/TableSearch.tsx`, `components/TableFilter.tsx` |
@@ -133,7 +144,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Render, fill in, click | `renderWithQueryClient`, `fill`, `press` | `testing/renderWithQueryClient.tsx`, `testing/form.ts` |
 | Answers of the API | `answer`, `visitorIs`, `pageOf` | `testing/mockedApi.ts`, `testing/pages.ts` |
 
-Sections, their links and their addresses exist only in the Net Console so far: `features/net-console/components/NetSections.tsx` and `features/net-console/hooks/useNetSection.ts`. When a second page needs them, move the shared part to `components/` and `hooks/`.
+Two pages have sections. Follow `features/net-console/components/NetSections.tsx` for addresses with `#`, and `features/groups/components/GroupPage.tsx` for paths.
 
 ## 9. Hints
 - Import small pictures with `?no-inline`, as in `app/Logo.tsx`. Otherwise Vite puts them into the code, and the browser blocks them.
@@ -141,6 +152,11 @@ Sections, their links and their addresses exist only in the Net Console so far: 
 - A page that needs a login sends visitors back to it after the login. `ProtectedRoute` does this.
 - A hidden section must not do work that only counts when it is seen. Hide with the `hidden` attribute, so the keyboard and screen readers don't reach it either.
 - A page that opens from an emailed link reads its secret with `useLinkToken`, and its address must be in `LINK_PAGES` of `lib/linkToken.ts`. NCM then takes the secret out of the address before anything else can copy it.
+- If someone else saved first (409), load what is saved now, keep what was typed, and say what saving again would replace. Send the version that the typing is based on, never just the newest one, or the change of the other person is lost without a word. This counts for a chosen file and for a question such as "Remove the logo?" too: remember the version when the file is chosen or the question opens, because the page may load a newer one meanwhile.
+- While a form is being saved, its fields are read-only, so nobody types something that is lost when the answer comes. `Field`, `CheckboxField`, `LogoField` and `FieldRows` do this for every form. A new kind of field (an editor, a list to sort) must do the same while `formState.isSubmitting`, and so must each button that changes what is being saved. Never use `disabled` for it, because that takes the focus away.
+- Don't call `form.reset` while a form is being saved, such as when its data is loaded again. It makes the fields writable too early.
+- Take a text that a page gets in its history entry (`location.state`) out of there as soon as it is shown, as `GoneGroupMessage` does. Otherwise it comes back with the Back button, also for the next person who logs in in the same tab.
+- If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.
 
 ## 10. Checklist for a new page

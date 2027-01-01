@@ -1866,3 +1866,156 @@
 - Not checked: the whole `e2e:setup` on Linux. On Windows the wait does nothing, because Docker's network is in a virtual machine. CI will show it.
 - ⚠️ Owner (for review): found on the way, older than this sprint, and not the cause. If a login works but NCM then can't be reached for about 7 seconds, the login form stays without any message. Logging in again helps. Recommended: show "NCM could not be reached" there, as a small task of its own, also for the step with the code.
 - Reused: `startEmptyStack`, `compose`.
+
+## 2027-01-01 06:55 — T0 (sprint A3.3)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.3_2027-01-01` from `develop` (46bee68), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.3. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 07:12 — T1 (sprint A3.3)
+- Result: done (AC2, AC6 and AC8 on the server, for the information and the logo). Green: the backend's `clean verify`, 1815 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 512 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 21 passed. The local stack is rebuilt and has V41.
+- What changed: `GET` and `PUT /api/v1/groups/{groupId}`, `DELETE …/logo`, versions for changes, migration V41 with a version for logos, and the limit of nginx for everything below a Group.
+- For the next agents:
+  - `getGroup` answers the Group with `version`, `logoVersion` (missing without a logo) and its frequencies.
+  - `changeGroupInformation` takes `name`, `groupType` (a name, chosen or typed), `callsign`, `website`, `description` and `version`. An empty website or description is removed. It answers the changed Group.
+  - `changeGroupLogo` and `removeGroupLogo` take `version` as a query parameter: the `logoVersion` that the page showed. Leave it out if the Group had no logo. Both answer 204, so load the Group and the list again.
+  - Show a logo with `/api/v1/groups/{id}/logo?version={logoVersion}`, as `GroupLogo.tsx` does.
+  - A conflict is 409 with the code `CONFLICT`.
+  - On the server, every change of a Group by a User starts with `GroupAccessService.lockAsManager`, inside its transaction. `GroupVersions.requireUnchanged` compares versions.
+- Proved, and restored: without the version check of the information or the logo, without the second check of the manager after the lock, without the access check of `getGroup`, with the old version in the answer, and with a copied Group Type, 10 of 30 tests failed, among them the test of each rule.
+- `GroupEndpointAccessIntegrationTest` finds every endpoint below `/groups/{groupId}` itself and checks AC8 for it, also for later ones.
+- Existing tests changed:
+  - `AC7_severalFirstUploadsAtOnceAllSucceed` is now `AC7_A33_AC6_ofSeveralFirstUploadsAtOnceOneSucceeds`: AC6 says that none may overwrite another. The other logo tests send the version.
+  - `AC2_theListSaysWhichGroupsHaveALogo`, `GroupsPage.test.tsx` and the made-up Groups of other tests: `hasLogo` became `logoVersion`. Otherwise My Groups would go on showing a replaced logo.
+  - `GroupInvitationServiceIntegrationTest` uses `WaitingRequests`, which has its helper for requests at the same time. Its checks are the same.
+- Reused: `requireManager`, `lockActiveGroup`, `ConflictException`, the checks of `CreateGroupRequest`.
+
+## 2027-01-01 07:24 — T2 (sprint A3.3)
+- Result: done (AC3 and its part of AC6 and AC8 on the server). Green: the backend's `clean verify`, 1830 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 512 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 21 passed. The local stack is rebuilt.
+- What changed: `GroupFrequencyController` with four endpoints below `/api/v1/groups/{groupId}/frequencies`. `GroupFrequencyService` is now what Users do, and `GroupFrequencyRecordService` is its old part without the check of the caller.
+- For the next agents:
+  - `addGroupFrequency` (`POST`) takes `bandId`, `frequency` and optionally `backupFrequency`, and answers 201 with the saved one.
+  - `changeGroupFrequency` (`PUT …/{frequencyId}`) takes the same and `version`, and answers the saved one with its new version.
+  - `removeGroupFrequency` (`DELETE …/{frequencyId}?version=`) answers 204.
+  - `reorderGroupFrequencies` (`PUT …/order`) takes `frequencies`: all of them in the new order, each with `id` and `version`. It answers the whole list. The moved ones have a new version, so use this answer for the next change. Send one request when the order is final, not one per step: nginx allows 60 changes per minute and address.
+  - Errors: 409 `CONFLICT`, 422 `BAND_UNKNOWN` and `TOO_MANY_FREQUENCIES`, 400 with `fieldErrors`, and 404 both for the Group and for a frequency that someone else removed. Load the Group again after a 404: if that works, only the frequency is gone.
+  - `getBands` has only the User's own and the default Bands. Add the Bands of the Group's frequencies (`bandId`, `bandName`) to the choice, or a row with the Band of another manager shows nothing.
+- Proved, and restored: with nine rules broken on purpose, 10 of 16 tests failed, among them the tests of eight rules. That a custom Band of another Group is refused first wasn't noticed; its test checks it now.
+- Existing tests changed: none. Two made-up bodies were added to `GroupEndpointAccessIntegrationTest`'s list.
+- ⚠️ Owner (for review): if an answer gets lost while a frequency is added, trying again adds it twice. Recommended: leave it, because the manager sees both and can remove one.
+- Reused: `lockAsManager`, `GroupVersions`, `WaitingRequests`, `BandFrequency`.
+
+## 2027-01-01 07:41 — T3 (sprint A3.3)
+- Result: done (AC4, AC5, AC7 and AC8 on the server). Green: `./mvnw clean verify` as one command, 1855 backend tests (3 of them skipped) and 512 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 21 passed. The local stack is rebuilt and has V42.
+- What changed: `GroupManagerController`, `GroupManagerService`, `GroupDeletionService`, the email `group-deleted-notice`, its limit, and migration V42. `GroupInvitationService` now also checks after the lock that the inviting User still manages the Group.
+- For the next agent (T4 to T7), together with the notes of T1 and T2:
+  - `getGroupManagers`: `id`, `isYou`, and either `callsign`, `firstName` and `lastName` or `email`. The names can be missing, also with a callsign. The first manager comes first.
+  - `removeGroupManager` (`DELETE …/managers/{managerId}`, 204) also works for leaving, with the own `id`. Errors: 422 `LAST_MANAGER`, and 404 if that manager or the own access is gone. After leaving, go to `/groups` and load the list again.
+  - `getManagerInvitations`: `id`, `email`, `expiresAt`. `withdrawManagerInvitation` (`DELETE …/manager-invitations/{invitationId}`, 204, or 404 if it is gone). Adding is `inviteGroupManager` of A3.2.
+  - After removing someone, the page should suggest a look at the open invitations: those that the removed manager sent to others still work.
+  - `deleteGroup` (`DELETE /api/v1/groups/{groupId}`, 204). Errors: 403 `RECENT_PASSWORD_REQUIRED` or `RECENT_CODE_REQUIRED`, which `useRecentLogin` handles, 403 `IMPERSONATION_REFUSED`, and 404.
+  - Every endpoint of the Group answers 404 `NOT_FOUND` to anyone who doesn't manage it. An `id` in the address that isn't a UUID is answered with 400 and not 404, so the page must show "not found" for that too.
+  - Values that are empty come as `null`, also `logoVersion`, `website` and `backupFrequency`, though the generated types say that they are missing.
+- For A3.4 and A3.5: start every change with `GroupAccessService.lockAsManager` inside its transaction, and every read with `requireManager`. `GroupEndpointAccessIntegrationTest` then needs only a right body for each new endpoint that takes one. nginx limits everything below `/api/v1/groups/` already.
+- For A3.7: `GroupRecordService`, `GroupFrequencyRecordService` and `GroupManagerRecordService` don't check the caller and can be used by Admins. They expect a User where a custom Group Type, a Band or "added by" belongs to someone. `markDeleted` keeps everything but the invitations.
+- Proved, and restored: with 19 rules broken on purpose in two rounds, 14 and 9 of 25 tests failed, among them the tests of each rule.
+- Existing tests changed: `AC25_theLimitsAreTheApprovedOnes` has the new limit, because AC7 adds an email.
+- Not checked: how the new email looks, real emails, Linux, random orders. T7 should do the last two.
+- ⚠️ Owner (for review):
+  1. The invitation of someone who was removed stops working, but stays in the list for up to 7 days. Recommended: keep it. Deleting it would show the managers that person's email address, which §5.3 hides from them.
+  2. Someone who is removed from a Group isn't told by email, because the spec has an email only for a deletion. Recommended: leave it for now.
+  3. Invitations that a removed manager sent to others still work, and the other managers can withdraw them. Recommended: keep it, because most of them are wanted.
+  4. The email about a deletion doesn't say which Group it was. Recommended: keep it, as decided in A3.2. My Groups shows which ones are left.
+  5. Suspended managers don't get that email, and the limit of 10 per hour is mine.
+- Reused: `lockActiveGroup`, `userWithRecentLogin`, `BackgroundEmailService`, `EmailLimitService`, `WaitingRequests`.
+
+## 2027-01-01 07:54 — T4 (sprint A3.3)
+- Result: done (AC1, and AC8 in the browser). Green: `npm run build`, `npm run lint`, 533 frontend tests, `npm run e2e` 44 passed, `npm run e2e:setup` 21 passed. The backend didn't change.
+- What changed: the page `/groups/{id}` with five sections, each with its own path. They say "coming later" until T5 and T6 and the later sprints fill them. "Manage Group" on My Groups is now a link.
+- New page "This page doesn't exist", with a link home. It is shown for a Group that the User doesn't manage, an ID or section that doesn't exist, and every unknown address of NCM. This settles point 9 of "Needs owner" as recommended there, so it is removed from `TASKS.md`.
+- Moved from the Net Console to `components/` and `hooks/`: `BarAction` (was `NetAction`), `BarActions`, `ComingLaterSection`, `SectionLinks`, `useScrollToSection`. How a section stands in the address stays in each feature, because one page uses `#` and the other paths.
+- For A3.4 and A3.5: put the section into `GroupSections.tsx` in place of its "coming later", and load its data with a key that starts with `groupQueryKey(groupId)`. A page of its own, such as the template editor, gets its own route beside `/groups/:groupId/:section?`.
+- Existing tests changed:
+  - `A2B1_AC1_anAddressThatDoesNotExistHasTheNcmHeaderToo` expects the new page and not "could not be loaded".
+  - `A32_AC2_eachGroupIsACardWithLogoNameAndCallsign` expects the link "Manage Group" and not "coming later", because this sprint builds the page.
+- Reused: `Page`, `LoadingPage`, `ProblemMessage`, `ButtonLink`, `SectionBox`.
+- Looked at: My Groups, the new page and a section at 1280, 375 and 320 pixels in Day and Night mode.
+
+## 2027-01-01 08:13 — T5 (sprint A3.3)
+- Result: done (AC2, AC3 and AC6 in the browser, and the question before leaving). Green: `npm run build`, `npm run lint`, 557 frontend tests, `npm run e2e` 47 passed, `npm run e2e:setup` 21 passed. The backend didn't change.
+- What changed: the section "Group Information" with the information, the logo and the frequencies. Each part is saved on its own.
+- If another manager saved first (AC6), nothing typed is lost:
+  - Information: fields that this manager didn't touch take over what is saved now. For the others the page lists the saved value, and "Save again" replaces it. "Discard my changes" takes all saved values.
+  - Frequency: its row says what is saved now. If someone removed it, saving adds it again. A chosen order stays and can be saved again.
+- Frequencies: one row is edited at a time, and "Remove" asks in the row, because AC3 wants no dialog. The order changes with "Up" and "Down", also by keyboard, and is sent once.
+- Changing the section keeps what was typed, so NCM doesn't ask then. It asks when someone leaves the page with something unsaved, by a link, Back or by closing the tab. `UnsavedWorkGuard` does this once for all sections.
+- For A3.4 and A3.5: call `useUnsavedWork(isDirty)` in each form on the page of a Group. A dialog with `useCloseQuestion` replaces the page's question while it is open, because the router knows only one.
+- New shared parts are in `docs/UI.md` §8, and two hints in §9.
+- Found by the tests: `keepDirtyValues` of React Hook Form says that nothing is unsaved any more, so typed text would have been lost after a conflict. NCM merges the fields itself. And "Remove" first turned into "Yes, remove it" with the focus on it, so a second Enter would have removed the row.
+- Proved, and restored: with nine rules broken one after the other, the tests of eight failed. The ninth, giving the focus back after a row moves, turned out not to be needed and is gone. A test in Chromium checks it.
+- Existing tests changed: none.
+- Looked at: the section with an open row, errors, the question, the new order, a conflict and the question before leaving, at 1280, 375 and 320 pixels in Day and Night mode.
+- Reused: `Form`, `SuggestionField`, `SelectField`, `LogoField`, `LeaveQuestion`, `useStayOnPage`, `useFocusAfterEditing`, `useChangeGroupLogo`, the rules of `groupRules.ts`.
+
+## 2027-01-01 08:22 — T6 (sprint A3.3)
+- Result: done (AC4, AC5, AC7 and AC8 in the browser). Green: `npm run build`, `npm run lint`, 573 frontend tests, `npm run e2e` 48 passed, `npm run e2e:setup` 22 passed. The backend didn't change.
+- What changed: the section "Group Managers" with the managers, adding one, and the open invitations. "Delete this Group" stands at the end of "Group Information".
+- After removing someone, the page suggests looking at the open invitations, if there are any. Who leaves or deletes a Group gets to My Groups, which says so. That text is in the browser's history entry and not in the address.
+- The only manager can't press "Leave this Group" and reads why. If the other managers are suspended, only NCM knows that and refuses it, and the page shows NCM's text.
+- While an Admin acts as the User, "Delete this Group" can't be pressed and says why. NCM refuses it too (T3).
+- Errors about a row stand above the list and not in a dialog, because the row may be gone by then.
+- New browser test with the real NCM, in `e2e/empty-stack/groups.spec.ts`: a logo, frequencies, two managers, withdrawing, removing, leaving, a conflict, and deleting with the email. The only made-up answer is the one that asks for the password, because a real one needs 10 minutes of waiting. The check of the logs also looks for the new names, addresses and the website.
+- Proved, and restored: with seven rules broken one after the other, the test of each failed.
+- Existing tests changed: none. `GroupsPage.test.tsx` has one more.
+- Looked at: the section, its questions, deleting, and an Admin who acts as the User, at 1280, 375 and 320 pixels in Day and Night mode, and the email about the deletion as it arrived in the stand-in, as a picture and as text.
+- Reused: `SensitiveActionDialog`, `useSensitiveAction`, `ManagerField`, `useAddGroupManager`, `managerSchema`, `SectionBox`, `DateTime`.
+
+## 2027-01-01 09:03 — T7 (sprint A3.3)
+- Result: done. AC1 to AC8 each have a named test. Green: `./mvnw clean verify` as one command, 1855 backend tests (3 of them skipped) and 573 frontend tests, `npm run e2e` 48 passed, `npm run e2e:setup` 22 passed. The local stack is rebuilt.
+- Where the tests are (names in the frontend start with `A33_`):
+  - AC1: `GroupPage.test.tsx`, `GroupInformation.test.tsx` (unsaved changes), `GroupManagers.test.tsx`, `groups.spec.ts`.
+  - AC2: `GroupInformationIntegrationTest`, `GroupLogoServiceIntegrationTest`, `GroupInformation.test.tsx`, `empty-stack/groups.spec.ts`.
+  - AC3: `GroupFrequencyServiceIntegrationTest`, `GroupInformation.test.tsx`, both `groups.spec.ts`.
+  - AC4, AC5: `GroupManagerServiceIntegrationTest`, `GroupManagers.test.tsx`, `empty-stack/groups.spec.ts`; AC4 also `groups.spec.ts`, AC5 also `GroupsPage.test.tsx`.
+  - AC6: `GroupInformationIntegrationTest`, `GroupLogoServiceIntegrationTest`, `GroupFrequencyServiceIntegrationTest`, `GroupInformation.test.tsx`, `empty-stack/groups.spec.ts`.
+  - AC7: `GroupDeletionServiceIntegrationTest`, `GroupManagers.test.tsx`, `GroupsPage.test.tsx`, `empty-stack/groups.spec.ts`.
+  - AC8: `GroupEndpointAccessIntegrationTest` (every endpoint), `GroupInformationIntegrationTest`, `GroupFrequencyServiceIntegrationTest`, `GroupLogoServiceIntegrationTest`, `GroupPage.test.tsx`, `GroupManagers.test.tsx`, `empty-stack/groups.spec.ts`.
+- Linux: `./mvnw verify` passed in a Linux container (UTC, clean clone) on `6c76603`, with the same numbers, and the API client was up to date. After it, only documents, the order of imports in three files and the two test classes below changed; the full run above covers those.
+- Random orders of the backend tests: 62 and 93 passed. 31 failed in `WeeklyUpdateIntegrationTest` (AC20_AC22): it also found a system error about W1TST that an earlier test class had left. This weakness is older than this sprint. It passes now that the class starts clean.
+- Existing tests changed: `WeeklyUpdateIntegrationTest` and `StationImportServiceIntegrationTest` now delete leftover system errors before each test, not only after it. No check in them changed.
+- Documents: `docs/UI.md` §5, §8 and §9 (in T4 and T5), the spec's §6, and the statuses say "Built, review open".
+- Looked at: all sections, questions and messages of the page, My Groups and "This page doesn't exist" at 1280, 375 and 320 pixels in Day and Night mode. The only browser errors were the refused request (409) that the made-up data asked for.
+- Not checked: Firefox, Safari, a real phone, a screen reader, real emails.
+- ⚠️ Owner (for review), besides the points of T2 and T3. Nothing blocks A3.4.
+  1. Changing the section doesn't ask about unsaved changes, because nothing is lost: they are still there when one comes back. NCM asks only before someone leaves the page. Recommended: keep it.
+  2. "Delete this Group" stands at the end of "Group Information", because the spec names no place. Recommended: keep it.
+  3. Only one frequency can be edited at a time, and "Change the order" is a step of its own. Recommended: keep it, because nothing typed can then get lost. Moving rows by mouse could come with dnd-kit in A3.4.
+  4. "This page doesn't exist" is also what someone sees who was removed from a Group while its page was open. What they had typed is gone then. Recommended: keep it, because AC8 wants no hint that the Group still exists.
+  5. The name of a left or deleted Group stays in this browser's history entry for the message on My Groups. It is not in the address and never sent. Recommended: keep it.
+- Reused: the Linux recipe of sprint A3.1.
+
+## 2027-01-01 09:19 — T8 (sprint A3.3)
+- Result: done. Findings only, no code changed. `REVIEW.md` has 3 findings: 2 medium, 1 low, all in the pages. All 8 criteria are implemented and tested.
+- Findings: a logo of another manager can be replaced or removed without a word; what someone types while a form is being saved is lost; the message about a left or deleted Group comes back later, also for the next person in the same tab.
+- Checked in a separate clone: 12 rules broken on the server, each noticed by a test; five requests at once without a deadlock; temporary tests of the pages. On the local stack: the limits and headers of nginx.
+- Not run: `./mvnw verify` and the browser tests, because only documents changed.
+- ⚠️ Owner: nothing to decide. Finding 3 disagrees with point 5 of T7 (the name of the Group in the history entry) and recommends showing the message only once.
+
+## 2027-01-01 09:43 — T9 (sprint A3.3)
+- Result: done, and with it the sprint. All 3 findings in `REVIEW.md` are fixed, none was rejected. Green: `./mvnw clean verify` as one command, 1855 backend tests (3 of them skipped) and 585 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed (details are beside each finding):
+  - Logo (1): replacing or removing it counts only for the logo that the manager saw when choosing the file or opening the question. Removing a frequency had the same mistake and is fixed too.
+  - Forms (2): while a form is being saved, its fields are read-only and keep the focus. This is in the shared fields, so it covers every form of NCM, also the older ones.
+  - My Groups (3): "… is deleted" and "You no longer manage …" are shown once and taken out of the browser's history.
+- Found by playing finding 3 through with two Users in one tab: before the fix, the second User really read the name of the first User's Group. This is now a step of the browser test.
+- For A3.4 and A3.5: three rules in `docs/UI.md` §9. A new kind of field, such as the text editor or a list to sort, must be read-only while `formState.isSubmitting`. A question or a chosen file keeps the version that it is about.
+- Proved, and restored: 18 parts of the fixes were taken out one by one, and a test failed each time. The two-User step also failed without the fix.
+- Existing tests changed, no check removed:
+  - The long test in `empty-stack/groups.spec.ts` has one more step and 180 instead of 150 seconds, because two more logins wait for the login limit.
+  - Setup code in `GroupInformation.test.tsx` and `GroupsPage.test.tsx` is now shared.
+- Not checked: Firefox, Safari, a real phone, a screen reader, whether password managers still offer to save a password (the field is read-only for the moment of the login), Linux and random orders after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review):
+  1. Older than this sprint: who presses "Save" with the button itself loses the focus there, because the button is `disabled` while saving. Some older forms put it back into a field. Recommended: a small task that uses `isBusy` of `Button` in `Form`. I left it, because a test of A3.2 expects a disabled button.
+  2. Read-only fields look the same as before while saving. Only the button turns paler. Recommended: keep it, because a change of color would flicker at each save.
+  3. Point 5 of T7 (the name of the Group in the history entry) is settled by fix 3.
+- Reused: `Field`, `isUnavailable` of `Button`, `groupQuery`, `isConflict`, `waitForLoginLimit`, `logIn`.

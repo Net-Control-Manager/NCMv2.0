@@ -1,21 +1,34 @@
 package com.ncm.app.service.group;
 
+import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.group.GroupManagerInvitationRepository;
 import com.ncm.app.dao.group.GroupManagerRepository;
 import com.ncm.app.dao.group.GroupRepository;
+import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.group.GroupInvitationResponse;
+import com.ncm.app.dto.group.GroupManagerResponse;
+import com.ncm.app.dto.group.ManagerInvitationResponse;
+import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ConflictException;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.ImpersonatedChange;
+import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.model.group.GroupManager;
 import com.ncm.app.model.group.GroupManagerInvitation;
+import com.ncm.app.model.group.ListedGroupManager;
+import com.ncm.app.model.station.Station;
+import com.ncm.app.service.account.UserAccountService;
 import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.util.EmailAddresses;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,8 +48,40 @@ public class GroupManagerRecordService {
   private final GroupRepository groupRepository;
   private final GroupManagerRepository groupManagerRepository;
   private final GroupManagerInvitationRepository groupManagerInvitationRepository;
+  private final StationRepository stationRepository;
+  private final UserAccountService userAccountService;
   private final GroupMapper groupMapper;
   private final AdminActionService adminActionService;
+
+  /** A3.3 §5.3. Deleted accounts are left out, and suspended ones look like the others. */
+  @Transactional(readOnly = true)
+  List<GroupManagerResponse> findManagers(UUID groupId, AccountName asking) {
+    List<ListedGroupManager> managers = groupManagerRepository.findListed(groupId);
+    Map<Long, Station> stations =
+        stationRepository
+            .findAllById(
+                managers.stream()
+                    .flatMap(listed -> listed.user().getStationIds().stream())
+                    .toList())
+            .stream()
+            .filter(station -> !station.isDeactivated())
+            .collect(Collectors.toMap(Station::getId, Function.identity()));
+    return managers.stream().map(listed -> toResponse(listed, stations, asking)).toList();
+  }
+
+  private GroupManagerResponse toResponse(
+      ListedGroupManager listed, Map<Long, Station> stations, AccountName asking) {
+    UserAccount user = listed.user();
+    Station station =
+        user.getStationIdsByChoice().stream()
+            .map(stations::get)
+            .filter(Objects::nonNull)
+            .findFirst()
+            .orElse(null);
+    String email = station == null ? user.getEmail() : null;
+    return groupMapper.toManager(
+        listed.manager(), station, email, user.getId().equals(asking.id()));
+  }
 
   @Transactional(readOnly = true)
   void requireNotManager(UUID groupId, AccountName user) {
@@ -54,6 +99,37 @@ public class GroupManagerRecordService {
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_ADDED, groupId);
   }
 
+  /**
+   * A3.3 AC5: never the last one who can manage the Group. Nobody comes back with an older
+   * invitation, so the one to their address ends too.
+   */
+  @Transactional
+  void removeManager(UUID groupId, UUID managerId) {
+    lockGroup(groupId);
+    GroupManager manager =
+        groupManagerRepository
+            .findByIdAndGroupId(managerId, groupId)
+            .orElseThrow(
+                () -> new NotFoundException("This User doesn't manage the Group any more."));
+    requireAnotherActiveManager(groupId, manager.getUserId());
+    groupManagerRepository.delete(manager);
+    groupManagerInvitationRepository.endInvitation(
+        groupId,
+        userAccountService.getEmail(new AccountName(AccountKind.USER, manager.getUserId())));
+    adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_REMOVED, groupId);
+  }
+
+  private void requireAnotherActiveManager(UUID groupId, UUID userId) {
+    boolean hasAnother =
+        groupManagerRepository.findActiveUserIds(groupId).stream()
+            .anyMatch(active -> !active.equals(userId));
+    if (!hasAnother) {
+      throw new BusinessRuleException(
+          "LAST_MANAGER",
+          "A Group needs at least one manager who can log in. Add another manager first.");
+    }
+  }
+
   /** A3.2 AC10: does the same whether or not the address has an account. */
   @Transactional
   void saveInvitation(UUID groupId, String email, AccountName invitedBy) {
@@ -64,6 +140,26 @@ public class GroupManagerRecordService {
         invitedBy.id(),
         Instant.now().plus(INVITATION_LIFETIME));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_INVITED, groupId);
+  }
+
+  /** A3.3 AC4. Says nothing about one that was ended, see {@link GroupManagerInvitation}. */
+  @Transactional(readOnly = true)
+  List<ManagerInvitationResponse> findInvitationsOfGroup(UUID groupId) {
+    return groupManagerInvitationRepository
+        .findByGroupIdAndExpiresAtAfterOrderByEmail(groupId, Instant.now())
+        .stream()
+        .map(groupMapper::toManagerInvitation)
+        .toList();
+  }
+
+  /** A3.3 AC4. */
+  @Transactional
+  void withdrawInvitation(UUID groupId, UUID invitationId) {
+    lockGroup(groupId);
+    if (groupManagerInvitationRepository.deleteOfGroup(groupId, invitationId) == 0) {
+      throw invitationNotFound();
+    }
+    adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_INVITATION_WITHDRAWN, groupId);
   }
 
   @Transactional(readOnly = true)
@@ -105,7 +201,7 @@ public class GroupManagerRecordService {
             .findOpen(invitationId, email, Instant.now())
             .orElseThrow(GroupManagerRecordService::invitationNotFound);
     lockGroup(invitation.getGroupId());
-    if (groupManagerInvitationRepository.deleteInvitation(invitationId) == 0) {
+    if (groupManagerInvitationRepository.useInvitation(invitationId) == 0) {
       throw invitationNotFound();
     }
     return invitation;

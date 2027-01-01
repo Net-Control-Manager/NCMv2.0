@@ -5,6 +5,7 @@ import { Page } from '../../../components/Page';
 import { StatusMessage } from '../../../components/StatusMessage';
 import type { CreatedGroup } from '../../../hooks/useCreateGroup';
 import { useDialogAddress } from '../../../hooks/useDialogAddress';
+import { GoneGroupMessage } from './GoneGroupMessage';
 import { GroupInvitations } from './GroupInvitations';
 import { GroupList } from './GroupList';
 
@@ -12,6 +13,7 @@ import { GroupList } from './GroupList';
 export function GroupsPage() {
   const { isOpen, open, close } = useDialogAddress('create-group');
   const [created, setCreated] = useState<CreatedGroup>();
+  const [hasAnswered, setHasAnswered] = useState(false);
 
   return (
     <Page
@@ -31,7 +33,13 @@ export function GroupsPage() {
       <div>
         {/* Once the dialog is closed, because screen readers ignore the page behind it. */}
         <StatusMessage>{!isOpen && created && `${created.name} is created.`}</StatusMessage>
-        <GroupInvitations />
+        {/* Not beside newer news: someone may manage the same Group again. */}
+        {!created && !hasAnswered && <GoneGroupMessage />}
+        <GroupInvitations
+          onAnswer={() => {
+            setHasAnswered(true);
+          }}
+        />
       </div>
       <GroupList />
       <CreateGroupDialog isOpen={isOpen} onCreated={setCreated} onClose={close} />

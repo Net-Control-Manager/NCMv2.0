@@ -17,9 +17,14 @@ public enum ImpersonatedChange {
   STATION_CHOSEN("Station chosen"),
   STATION_DETAILS("Station details"),
   GROUP_CREATED("Group created"),
+  GROUP_INFORMATION_CHANGED("Group's information changed"),
+  GROUP_FREQUENCIES_CHANGED("Group's frequencies changed"),
   GROUP_LOGO_CHANGED("Group's logo changed"),
+  GROUP_LOGO_REMOVED("Group's logo removed"),
   GROUP_MANAGER_ADDED("Manager of a Group added"),
   GROUP_MANAGER_INVITED("Manager of a Group invited"),
+  GROUP_MANAGER_REMOVED("Manager of a Group removed"),
+  GROUP_INVITATION_WITHDRAWN("Invitation to a Group withdrawn"),
   GROUP_INVITATION_ACCEPTED("Invitation to a Group accepted"),
   GROUP_INVITATION_DECLINED("Invitation to a Group declined");
 

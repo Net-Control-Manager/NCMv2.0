@@ -2,6 +2,7 @@ package com.ncm.app.service.email;
 
 import com.ncm.app.exception.ExceptionSummary;
 import com.ncm.app.service.systemstatus.SystemErrorRecorder;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.task.AsyncTaskExecutor;
@@ -30,6 +31,15 @@ public class BackgroundEmailService {
   @Transactional(propagation = Propagation.NEVER)
   public void sendInBackground(Runnable email) {
     applicationTaskExecutor.execute(() -> sendOrLogFailure(email));
+  }
+
+  /**
+   * Like {@link #sendInBackground}, one after the other, so that many emails don't hold up those of
+   * other requests. One that fails doesn't stop the next one.
+   */
+  @Transactional(propagation = Propagation.NEVER)
+  public void sendAllInBackground(List<Runnable> emails) {
+    applicationTaskExecutor.execute(() -> emails.forEach(this::sendOrLogFailure));
   }
 
   /** Without the exception's message, which can hold an email address. */

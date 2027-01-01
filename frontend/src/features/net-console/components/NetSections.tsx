@@ -1,6 +1,6 @@
 import { useNetSection } from '../hooks/useNetSection';
-import { useScrollToSection } from '../hooks/useScrollToSection';
-import { ComingLaterSection } from './ComingLaterSection';
+import { useScrollToSection } from '../../../hooks/useScrollToSection';
+import { ComingLaterSection } from '../../../components/ComingLaterSection';
 import { StationsSection } from './StationsSection';
 import { TimelineSection } from './TimelineSection';
 
