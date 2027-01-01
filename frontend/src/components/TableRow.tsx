@@ -37,6 +37,7 @@ export function TableRow<Item extends object, Values extends FieldValues>({
             key={cell.id}
             label={isCard ? !isMissing && meta?.cardLabel : (header as string)}
             cardPlace={isCard ? meta?.cardPlace : undefined}
+            isMissing={isMissing}
             isWide={meta?.isWide}
           >
             <FlexRender cell={cell} />

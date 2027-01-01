@@ -198,6 +198,12 @@ export const SAMPLE_TIMELINE: NetTimelineEntry[] = [
   },
   {
     id: 7,
+    enteredAt: '2025-11-02T14:01:12-06:00',
+    actorCallsign: 'N0CCC',
+    remarks: 'Announcement sent',
+  },
+  {
+    id: 8,
     enteredAt: '2025-11-02T14:05:47-06:00',
     actorCallsign: 'N0CCC',
     stationCallsign: 'N0GGG',

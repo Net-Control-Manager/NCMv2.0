@@ -82,7 +82,7 @@
     order: 6;
   }
 
-  .secondLine ~ .secondLine::before {
+  .secondLine:not(.missing) ~ .secondLine:not(.missing)::before {
     content: '·' / '';
   }
 

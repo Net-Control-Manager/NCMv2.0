@@ -8,12 +8,16 @@ interface TableCellProps {
   isWide?: boolean;
   /** Only in a row that is a card on a phone. */
   cardPlace?: ColumnMeta['cardPlace'];
+  /** There is no value, so a card shows no dot for it. */
+  isMissing?: boolean;
   children: ReactNode;
 }
 
-export function TableCell({ label, isWide, cardPlace, children }: TableCellProps) {
+export function TableCell({ label, isWide, cardPlace, isMissing, children }: TableCellProps) {
   const cellStyles = cardPlace
-    ? [styles.cell, styles.onCard, styles[cardPlace]].join(' ')
+    ? [styles.cell, styles.onCard, styles[cardPlace], isMissing && styles.missing]
+        .filter(Boolean)
+        .join(' ')
     : styles.cell;
 
   return (

@@ -81,6 +81,32 @@ test('A2B1_AC8_onAPhoneAChosenSectionComesIntoView', async ({ page }) => {
   await expect(title).toBeInViewport();
 });
 
+test('A2B1_AC8_onAPhoneTheBannerOfAnAdminDoesNotHideTheChosenSection', async ({ page }) => {
+  await page.route('**/api/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        visitor: 'USER',
+        owedStep: 'NONE',
+        secondStepMethods: [],
+        areEmailCodesBlocked: false,
+        impersonation: { userEmail: 'user@example.com', secondsLeft: 1_800 },
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 375, height: 640 });
+  await page.goto(PAGE);
+  const banner = page.getByRole('region', { name: 'Acting as a User' });
+  await expect(banner).toBeVisible();
+
+  await sectionLink(page, 'Timeline').click();
+
+  const title = page.getByRole('heading', { name: 'Net Timeline' });
+  await expect(title).toBeInViewport();
+  const { y: bannerTop = NaN, height = NaN } = (await banner.boundingBox()) ?? {};
+  expect(bannerTop).toBe(0);
+  expect((await title.boundingBox())?.y).toBeGreaterThanOrEqual(height);
+});
+
 test('A2B1_AC10_sortingByKeyboardAsksTheServerNothing', async ({ page }) => {
   await page.goto(PAGE);
   await expect(page.getByRole('timer')).toContainText('UTC');
@@ -126,6 +152,21 @@ test('A2B1_AC11_onAPhoneAStationIsACardOfThreeLines', async ({ page }) => {
   await expect(stations.getByRole('row').nth(1)).toContainText('Alex');
 });
 
+test('A2B1_AC11_aMissingStationLeavesNoDotOnACardOfTheTimeline', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(`${PAGE}#timeline`);
+  /** What stands in front of the Station on the card of this entry. */
+  const dotOf = (remarks: string) =>
+    page
+      .getByRole('row', { name: remarks })
+      .getByRole('cell')
+      .nth(2)
+      .evaluate((cell) => getComputedStyle(cell, '::before').content);
+
+  expect(await dotOf('Checked out')).toContain('·');
+  expect(await dotOf('Announcement sent')).toBe('none');
+});
+
 test('A2B1_AC11_aLongNameOnACardStartsANewLineAtTheLeft', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(PAGE);
@@ -155,6 +196,33 @@ test('A2B1_AC11_everyStationWithANameOfNormalLengthHasThreeLinesOnASmallPhone', 
   // Three lines of 24 pixels, and the space around them. A fourth line would need 96.
   expect(heights).toHaveLength(9);
   expect(Math.max(...heights)).toBeLessThan(96);
+});
+
+test('A2B1_AC13_placeholdersHaveTheColorOfMutedText', async ({ page }) => {
+  await page.goto(PAGE);
+  for (const theme of ['day', 'night']) {
+    await page.evaluate((mode) => {
+      document.documentElement.setAttribute('data-theme', mode);
+    }, theme);
+    const { shown, muted } = await page.getByPlaceholder('Callsign').evaluate((field) => {
+      const example = document.createElement('span');
+      example.style.color = 'var(--color-text-muted)';
+      document.body.append(example);
+      const colors = {
+        shown: getComputedStyle(field, '::placeholder').color,
+        muted: getComputedStyle(example).color,
+      };
+      example.remove();
+      return colors;
+    });
+    expect(shown, theme).toBe(muted);
+  }
+});
+
+test('A2B1_AC7_aControlThatCannotBeUsedDoesNotLookBusy', async ({ page }) => {
+  await page.goto(PAGE);
+
+  await expect(page.getByRole('button', { name: 'Check In' })).toHaveCSS('cursor', 'default');
 });
 
 const DIALOGS = [
