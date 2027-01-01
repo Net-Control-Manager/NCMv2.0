@@ -182,6 +182,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: '/admin/groups',
+            lazy: async () => ({
+              Component: (await import('../features/groups/components/AdminGroupsPage'))
+                .AdminGroupsPage,
+            }),
+          },
+          {
             path: '/admin/logs/system',
             lazy: async () => ({
               Component: (await import('../features/system-log/components/SystemLogPage'))

@@ -18,7 +18,7 @@ export const ADMIN_MENU_SECTIONS: AdminMenuSection[] = [
     entries: [
       { label: 'Users', path: '/admin/users' },
       { label: 'Stations', path: '/admin/stations' },
-      { label: 'Groups' },
+      { label: 'Groups', path: '/admin/groups' },
       { label: 'System POIs' },
     ],
   },

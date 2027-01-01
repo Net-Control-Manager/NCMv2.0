@@ -2353,3 +2353,10 @@
   4. A removed entry can't be brought back in the portal. Adding its name again makes a new entry, and Groups that used the old one keep the old one. Recommended: leave it.
 - For T7: `docs/ROADMAP.md` and the follow-up "Groups needs its page in the admin portal" are unchanged until the pages exist. The spec's §6 has the decisions of T1 to T3.
 - Reused: `DefaultOrCustomEntryRepository`, `GroupVersions`, the lock pattern of A3.4, `useNetChoices`, `FrequencyEditor`.
+
+## 2027-01-01 17:18 — T4 (sprint A3.7)
+- Result: done (AC1, AC7). Green: `npm run build`, `npm run lint`, 716 frontend tests, `npm run e2e` (63 passed), `npm run e2e:setup` (24 passed). The stack is rebuilt, its volumes are kept. The backend didn't change, so its tests weren't run again.
+- What changed: the page `/admin/groups` with search, three filters, sorting and paging by the server, and "Groups" in the menu opens it. Names become links in T5, when the page of a Group exists.
+- Looked at: 1280 pixels in Day mode and 320 in Night mode. "Managers" was broken into two lines at 320, because its filter had long texts. They are shorter now. That change came after the browser tests, which don't read these texts.
+- Existing tests changed: `AdminLayout.test.tsx` expects "Groups" as a link (AC7).
+- Reused: `ListTable`, `useTableState`, `TableSearch`, `TableFilter`, the pattern of the Users page.
