@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { expectToFitAPhone } from '../fitsAPhone';
 import type { Inbox } from './inbox';
 import {
@@ -14,6 +14,7 @@ import {
   waitForLoginLimit,
 } from './steps';
 import { readSecret, totpCode } from './totpCode';
+import { test } from './test';
 
 test.beforeEach(waitForLoginLimit);
 

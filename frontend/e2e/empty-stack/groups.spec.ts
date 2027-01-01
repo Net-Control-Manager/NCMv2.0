@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { collectBrowserErrors } from '../browserErrors';
 import { type Inbox } from './inbox';
 import { rememberPrivate } from './privateValues';
@@ -13,6 +13,7 @@ import {
   signUp,
   waitForLoginLimit,
 } from './steps';
+import { test } from './test';
 
 // The log check then looks for them.
 const GROUP_NAME = rememberPrivate('Madeup Valley Radio Club');

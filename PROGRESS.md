@@ -1852,3 +1852,17 @@
   3. "Busy" is answered as a refused business rule (422), like a full limit of invitations, because ARCHITECTURE §5.2 has no code for it. 503 would fit better. Recommended: add 503 "busy, try again" to §5.2 and §5.6 when a second feature needs it.
   4. Login and other pages still say "NCM could not be reached" if nginx's limit stops them. Recommended: give them the same answer as Groups now have.
 - Reused: `BusinessRuleException`, `EmailLimitService.send`, `ErrorMessage`, `readProblem`, `atOnce` of the invitation tests.
+
+## 2027-01-01 06:40 — CI fix (sprint A3.2)
+- Result: done. `npm run e2e:setup` no longer starts while Linux is still setting up Docker's network. Only test code changed, so `./mvnw verify` and `npm run e2e` weren't run.
+- Cause: each new container gives the computer a network interface, and Linux checks its address for 1 to 2 seconds. When that ends, Chromium sees a changed network and aborts every open request (`ERR_NETWORK_CHANGED`). The tests started about one second after the last container.
+- Evidence, with Chromium on Linux:
+  - The abort comes in the same moment as the end of the check.
+  - Aborting the login this way gives the failure of CI run 53135407154: no setup page within 5 seconds. The page says "NCM could not be reached. Try again in a moment.", and trying again works. Run 53103924391 names the error itself.
+  - Starting half a second after a new container, 8 of 8 runs had aborted requests. With the new wait, 0 of 8.
+  - A slow first login isn't the cause: with half a CPU, the setup page came after 1.3 seconds.
+- What changed: `startEmptyStack` waits until Linux has checked all addresses, and fails after 15 seconds with the names of the interfaces. If a test fails, the log now lists the requests to NCM that failed, with method, path and result only. No check, time limit or workflow changed.
+- Green: lint, `tsc -b`, `npm run e2e:setup` three times in a row, and once with one CPU for the backend, 21 passed each.
+- Not checked: the whole `e2e:setup` on Linux. On Windows the wait does nothing, because Docker's network is in a virtual machine. CI will show it.
+- ⚠️ Owner (for review): found on the way, older than this sprint, and not the cause. If a login works but NCM then can't be reached for about 7 seconds, the login form stays without any message. Logging in again helps. Recommended: show "NCM could not be reached" there, as a small task of its own, also for the step with the code.
+- Reused: `startEmptyStack`, `compose`.
