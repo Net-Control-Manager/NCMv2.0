@@ -8,11 +8,15 @@ import com.ncm.app.dto.email.BulkEmailResult;
 import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailDetails;
 import com.ncm.app.dto.email.RenderedTemplate;
+import com.ncm.app.dto.systemstatus.SystemErrorKind;
+import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ExternalServiceException;
 import com.ncm.app.service.externalservicekey.ExternalServiceKeyService;
+import com.ncm.app.service.systemstatus.SystemErrorRecorder;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,13 +41,16 @@ public class EmailService {
   private final EmailLogService emailLogService;
   private final EmailLogMapper emailLogMapper;
   private final Smtp2GoClient smtp2GoClient;
+  private final SystemErrorRecorder systemErrorRecorder;
 
   /**
    * Sends a plain-text or HTML email and returns its email log ID (A1.3 AC12, AC14). The log keeps
    * the whole body, so a code or link that gives access must be sent with a template instead.
    */
   public UUID sendEmailBasic(EmailDetails details, EmailBody body) {
-    return sendOrThrow(OutgoingEmail.basic(senderOrDefault(details.from()), details, body));
+    return recordRefusal(
+        null,
+        () -> sendOrThrow(OutgoingEmail.basic(senderOrDefault(details.from()), details, body)));
   }
 
   /**
@@ -51,9 +58,13 @@ public class EmailService {
    * and links that give access as {@link SecretValue}, so the log hides them (AC18).
    */
   public UUID sendEmailTemplate(EmailDetails details, String templateKey, Map<String, ?> values) {
-    RenderedTemplate rendered = emailTemplateService.renderTemplate(templateKey, values);
-    return sendOrThrow(
-        OutgoingEmail.ofTemplate(senderOrDefault(details.from()), details, rendered, templateKey));
+    return recordRefusal(
+        templateKey,
+        () -> {
+          RenderedTemplate rendered = emailTemplateService.renderTemplate(templateKey, values);
+          String sender = senderOrDefault(details.from());
+          return sendOrThrow(OutgoingEmail.ofTemplate(sender, details, rendered, templateKey));
+        });
   }
 
   /**
@@ -62,6 +73,10 @@ public class EmailService {
    * refused before anything is sent.
    */
   public BulkEmailResult sendBulkEmailTemplate(BulkEmailRequest request) {
+    return recordRefusal(request.templateKey(), () -> sendBulk(request));
+  }
+
+  private BulkEmailResult sendBulk(BulkEmailRequest request) {
     UUID batchId = UUID.randomUUID();
     String sender = senderOrDefault(request.from());
     List<OutgoingEmail> emails =
@@ -95,6 +110,21 @@ public class EmailService {
         .inBatch(batchId);
   }
 
+  /** Such as a missing key. Nobody may notice, because the visitor only learns that it failed. */
+  private <T> T recordRefusal(String templateKey, Supplier<T> sending) {
+    try {
+      return sending.get();
+    } catch (BusinessRuleException exception) {
+      recordFailure(templateKey, "NCM couldn't send it: " + exception.getCode());
+      throw exception;
+    }
+  }
+
+  private void recordFailure(String templateKey, String detail) {
+    String subject = templateKey == null ? "Email without a template" : templateKey;
+    systemErrorRecorder.recordError(SystemErrorKind.EMAIL_FAILED, subject, detail);
+  }
+
   private String senderOrDefault(String from) {
     if (from != null) {
       return from;
@@ -124,6 +154,7 @@ public class EmailService {
       return new Delivery(emailLogId, true);
     } catch (EmailRefusedException exception) {
       emailLogService.markFailed(emailLogId, exception.getReason());
+      recordFailure(email.templateKey(), "SMTP2Go didn't accept it. Email log ID: " + emailLogId);
       return new Delivery(emailLogId, false);
     }
   }

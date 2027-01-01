@@ -51,7 +51,14 @@ public class AccountEmailService {
 
   /** Says which account it is for, because a User and an Admin may have the same address. */
   public void sendPasswordResetLink(AccountName account, String email) {
-    SecretValue link = oneUseLinkService.createLink(LinkPurpose.PASSWORD_RESET, account.toString());
+    sendPasswordResetLink(
+        account,
+        email,
+        oneUseLinkService.createLink(LinkPurpose.PASSWORD_RESET, account.toString()));
+  }
+
+  /** For a link that was made together with its record. */
+  public void sendPasswordResetLink(AccountName account, String email, SecretValue link) {
     String accountKind = account.kind() == AccountKind.ADMIN ? "Admin" : "User";
     send(email, "password-reset", Map.of("accountKind", accountKind, LINK, link));
   }
@@ -84,6 +91,21 @@ public class AccountEmailService {
   /** AC16. */
   public void sendAccountDeletedNotice(String email) {
     send(email, "account-deleted-notice", Map.of());
+  }
+
+  /** Spec A2.7 AC7. */
+  public void sendAuthenticatorAppRemovedNotice(String email) {
+    send(email, "authenticator-app-removed-notice", loginPage());
+  }
+
+  /** Spec A2.7 AC9. */
+  public void sendImpersonationNotice(String email) {
+    send(email, "impersonation-notice", Map.of());
+  }
+
+  /** Spec A2.7 AC8. */
+  public void sendStationReleasedNotice(String email, String callsign) {
+    send(email, "station-released-notice", Map.of("callsign", callsign));
   }
 
   public void sendAdminInvitation(AccountName invited, String email) {

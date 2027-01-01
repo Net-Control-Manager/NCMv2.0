@@ -1,11 +1,14 @@
 package com.ncm.app.dao;
 
 import com.ncm.app.config.ConfigDatabase;
+import com.ncm.app.model.AdminActionFilter;
+import com.ncm.app.model.RecordedAdminAction;
 import com.ncm.app.model.StoredExternalServiceKey;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -31,6 +34,12 @@ public class ExternalServiceKeyRepository {
 
   private static final String SELECT_KEYS =
       "SELECT key_name, nonce, ciphertext, updated_at FROM external_service_key";
+
+  private static final String MATCHING_CHANGES =
+      """
+       FROM external_service_key_change
+      WHERE admin_id = ANY(:adminIds) OR 'EXTERNAL_SERVICE_KEY_CHANGED' = ANY(:kinds)
+      """;
 
   private final JdbcClient jdbcClient;
 
@@ -60,5 +69,34 @@ public class ExternalServiceKeyRepository {
 
   public List<StoredExternalServiceKey> findAllKeys() {
     return jdbcClient.sql(SELECT_KEYS).query(StoredExternalServiceKey.class).list();
+  }
+
+  /** The record of who changed which key (spec A2.7 AC24). */
+  public List<RecordedAdminAction> findChanges(
+      AdminActionFilter filter, Sort.Direction direction, long limit) {
+    String columns =
+        """
+        SELECT 'key-' || id AS id, 'EXTERNAL_SERVICE_KEY_CHANGED' AS kind, admin_id,
+          key_name AS subject_id, NULL AS detail, changed_at AS happened_at
+        """;
+    String order =
+        "ORDER BY changed_at %1$s, external_service_key_change.id %1$s LIMIT :limit"
+            .formatted(direction);
+    return jdbcClient
+        .sql(columns + MATCHING_CHANGES + order)
+        .param("adminIds", filter.adminIdArray())
+        .param("kinds", filter.kindArray())
+        .param("limit", limit)
+        .query(RecordedAdminAction.class)
+        .list();
+  }
+
+  public long countChanges(AdminActionFilter filter) {
+    return jdbcClient
+        .sql("SELECT count(*)" + MATCHING_CHANGES)
+        .param("adminIds", filter.adminIdArray())
+        .param("kinds", filter.kindArray())
+        .query(Long.class)
+        .single();
   }
 }

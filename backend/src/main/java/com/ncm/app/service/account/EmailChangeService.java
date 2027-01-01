@@ -45,10 +45,11 @@ public class EmailChangeService {
   }
 
   /**
-   * Only for the User who asked, logged in. Otherwise a stranger who gets the link because of a
-   * typing mistake could take over the account with it.
+   * Only for the User who asked, logged in, and never for an Admin who acts as them (A2.7 AC11).
+   * Otherwise a stranger who gets the link because of a typing mistake could take over the account
+   * with it.
    */
-  @PreAuthorize("@accessRules.user()")
+  @PreAuthorize("@accessRules.userInPerson()")
   public void confirmChange(ConfirmEmailChangeRequest request) {
     userAccountService.changeEmailFromLink(
         AccountSessions.requireCurrentAccount(), request.token());

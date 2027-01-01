@@ -6,6 +6,7 @@ import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dao.AdminActionRepository;
 import com.ncm.app.model.AdminAction;
 import com.ncm.app.model.AdminActionKind;
+import com.ncm.app.model.ImpersonatedChange;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,12 +27,40 @@ public class AdminActionService {
   private final AdminActionRepository adminActionRepository;
 
   /** Records an action by the logged-in Admin. */
-  public void recordAction(AdminActionKind kind, UUID subjectId) {
+  public void recordAction(AdminActionKind kind, String subjectId) {
+    recordAction(kind, subjectId, null);
+  }
+
+  /**
+   * Call it in every change that a User can make. Records the change if it is really made by an
+   * Admin who acts as the User (spec A2.7 AC12).
+   */
+  public void recordIfImpersonated(ImpersonatedChange change) {
+    recordIfImpersonated(change.getLabel());
+  }
+
+  public void recordIfImpersonated(ImpersonatedChange change, long stationId) {
+    recordIfImpersonated(change.getLabel() + ": " + stationId);
+  }
+
+  private void recordIfImpersonated(String detail) {
+    if (AccountSessions.currentImpersonation().isPresent()) {
+      String userId = AccountSessions.requireCurrentAccount().id().toString();
+      recordAction(AdminActionKind.USER_CHANGED_WHILE_IMPERSONATED, userId, detail);
+    }
+  }
+
+  /**
+   * Records an action by the logged-in Admin, also while acting as a User.
+   *
+   * @param detail what the kind and the subject don't say. Only IDs and fixed texts
+   */
+  public void recordAction(AdminActionKind kind, String subjectId, String detail) {
     AccountName admin =
-        AccountSessions.currentAccount()
+        AccountSessions.accountInPerson()
             .filter(account -> account.kind() == AccountKind.ADMIN)
             .orElseThrow(() -> new IllegalStateException("No Admin is logged in: " + kind));
-    add(kind, admin.id(), subjectId);
+    add(kind, admin.id(), subjectId, detail);
   }
 
   /**
@@ -40,15 +69,15 @@ public class AdminActionService {
    * nothing to do with it.
    */
   public void recordOwnAction(AdminActionKind kind, AccountName admin) {
-    add(kind, admin.id(), admin.id());
+    add(kind, admin.id(), admin.id().toString(), null);
   }
 
   /** The only action without an Admin: NCM does it when it starts (AC1). */
   public void recordFirstAdmin(UUID firstAdminId) {
-    add(AdminActionKind.FIRST_ADMIN_CREATED, null, firstAdminId);
+    add(AdminActionKind.FIRST_ADMIN_CREATED, null, firstAdminId.toString(), null);
   }
 
-  private void add(AdminActionKind kind, UUID adminId, UUID subjectId) {
-    adminActionRepository.add(new AdminAction(kind, adminId, subjectId, Instant.now()));
+  private void add(AdminActionKind kind, UUID adminId, String subjectId, String detail) {
+    adminActionRepository.add(new AdminAction(kind, adminId, subjectId, detail, Instant.now()));
   }
 }

@@ -3,6 +3,7 @@ package com.ncm.app.service.email;
 import com.ncm.app.dao.account.AdminAccountRepository;
 import com.ncm.app.dto.email.EmailDetails;
 import com.ncm.app.exception.ExceptionSummary;
+import com.ncm.app.service.systemstatus.SystemErrorRecorder;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ public class AdminNoticeService {
 
   private final AdminAccountRepository adminAccountRepository;
   private final EmailService emailService;
+  private final SystemErrorRecorder systemErrorRecorder;
 
   /**
    * One email for each Admin, so nobody sees another's address. A failed email is only logged.
@@ -50,6 +52,7 @@ public class AdminNoticeService {
           "The email {} to an Admin failed: {}",
           templateKey,
           ExceptionSummary.withoutMessages(exception));
+      systemErrorRecorder.recordIfUnexpected(exception);
       return false;
     }
   }

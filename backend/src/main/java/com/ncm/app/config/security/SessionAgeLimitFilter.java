@@ -36,6 +36,6 @@ class SessionAgeLimitFilter extends OncePerRequestFilter {
   }
 
   private static Optional<Duration> loggedInAgeLimit() {
-    return AccountSessions.currentAccount().map(account -> account.kind().getAgeLimit());
+    return AccountSessions.accountInPerson().map(account -> account.kind().getAgeLimit());
   }
 }

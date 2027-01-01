@@ -23,6 +23,18 @@ test('A21_AC21_theLogsHoldNoPasswordCodeTokenEmailAddressOrPhoneNumber', () => {
   expect(values.filter((value) => isIn(logs, value))).toEqual([]);
 });
 
+/** Every Admin can read these tables. The subject of the other errors is a callsign, on purpose. */
+test('A27_AC21_theSystemLogAndTheErrorsHoldNoneOfTheseEither', () => {
+  const lines = runSql(`
+    SELECT source, text FROM ncm.system_log;
+    SELECT detail FROM ncm.system_error;
+    SELECT subject FROM ncm.system_error WHERE kind IN ('EMAIL_FAILED', 'UNEXPECTED_ERROR');`);
+
+  expect(lines).toContain('Created the first Admin');
+  expect(lines).toContain('made-up-template');
+  expect(readPrivateValues().filter((value) => isIn(lines, value))).toEqual([]);
+});
+
 test('A21_AC21_aDatabaseErrorDoesNotQuoteTheRow', () => {
   const email = `${randomUUID()}@example.com`;
   const addUser = `INSERT INTO ncm.user_account (id, email, password_hash)

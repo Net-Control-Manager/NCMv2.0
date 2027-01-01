@@ -1,5 +1,6 @@
 package com.ncm.app.config;
 
+import java.util.Map;
 import java.util.stream.Stream;
 import org.flywaydb.core.Flyway;
 
@@ -41,6 +42,8 @@ public final class DatabaseMigration {
   private static Flyway flyway(
       Database database, String url, String migratorPassword, String... extraLocations) {
     return Flyway.configure()
+        // Errors must not quote stored values, because they are logged (see application.yml).
+        .jdbcProperties(Map.of("logServerErrorDetail", "false"))
         .dataSource(url, database.migrator(), migratorPassword)
         .defaultSchema(database.schema())
         .locations(withExtra(database.migrations(), extraLocations))

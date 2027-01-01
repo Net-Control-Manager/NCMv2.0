@@ -14,6 +14,7 @@ import com.ncm.TestGeocoding;
 import com.ncm.TestLicenseFile;
 import com.ncm.TestLicenses;
 import com.ncm.TestStations;
+import com.ncm.TestSystemErrors;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.model.station.Station;
@@ -43,6 +44,7 @@ class WeeklyUpdateIntegrationTest extends IntegrationTest {
   private final TestLicenses testLicenses;
   private final TestStations testStations;
   private final TestGeocoding testGeocoding;
+  private final TestSystemErrors testSystemErrors;
 
   @MockitoBean private AdminNoticeService adminNoticeService;
 
@@ -53,13 +55,15 @@ class WeeklyUpdateIntegrationTest extends IntegrationTest {
       StationRepository stationRepository,
       TestLicenses testLicenses,
       TestStations testStations,
-      TestGeocoding testGeocoding) {
+      TestGeocoding testGeocoding,
+      TestSystemErrors testSystemErrors) {
     this.licenseImportService = licenseImportService;
     this.stationImportService = stationImportService;
     this.stationRepository = stationRepository;
     this.testLicenses = testLicenses;
     this.testStations = testStations;
     this.testGeocoding = testGeocoding;
+    this.testSystemErrors = testSystemErrors;
   }
 
   @BeforeEach
@@ -73,6 +77,7 @@ class WeeklyUpdateIntegrationTest extends IntegrationTest {
 
   @AfterEach
   void deleteEverything() {
+    testSystemErrors.deleteAll();
     FccStandIn.reset();
     testLicenses.awaitImportEnd();
     testGeocoding.reset();
@@ -104,6 +109,11 @@ class WeeklyUpdateIntegrationTest extends IntegrationTest {
 
     assertThat(station().getCity()).isEqualTo("Testville");
     verify(adminNoticeService).sendToAdmins(eq("station-updates-failed"), any(Map.class));
+    // Spec A2.7 AC22.
+    assertThat(testSystemErrors.about("W1TST"))
+        .singleElement()
+        .asString()
+        .startsWith("STATION_UPDATE_FAILED: The address");
     assertNoPersonalData(log);
   }
 

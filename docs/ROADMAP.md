@@ -2,8 +2,8 @@
 
 ## Current Focus
 **Milestone:** M.A2 - Users, Stations, & Auth
-**Feature:** A2.3 and A2.4, in one development cycle (build order in `TASKS.md`)
-**Spec:** `docs/specs/M.A2/A2.3-fcc-license-data-import.md`, `docs/specs/M.A2/A2.4-fcc-station-sync.md`
+**Feature:** A2.5, A2.6 and A2.7 are done (2026-12-31). The next sprint is not planned yet
+**Spec:** `docs/specs/M.A2/A2.5-user-station-claim.md`, `docs/specs/M.A2/A2.6-user-station-management.md`, `docs/specs/M.A2/A2.7-admin-portal.md`
 **Sprint Tasks:** `TASKS.md`
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
@@ -22,9 +22,9 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 | A2.2 | User Accounts           | done |       |
 | A2.3 | FCC License Data Import | in progress | Built and reviewed; the owner's checks are open (TASKS.md) |
 | A2.4 | FCC / Station Sync      | in progress | Built and reviewed; the owner's checks are open (TASKS.md) |
-| A2.5 | User Station Claim      | planned |       |
-| A2.6 | User Station Management | planned |       |
-| A2.7 | Admin Portal Build-Out  | planned |       |
+| A2.5 | User Station Claim      | done | Not fully tested: no claim with a real FCC license has succeeded yet (TASKS.md, Follow-ups) |
+| A2.6 | User Station Management | done | Through the API only; its page comes with the UI milestone |
+| A2.7 | Admin Portal Build-Out  | done |       |
 
 ## M.A3 - Groups
 | Code | Feature                                  | Status  | Notes                                 |

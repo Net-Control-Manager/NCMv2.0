@@ -5,6 +5,7 @@ import static com.ncm.TestAdminActions.by;
 import static com.ncm.app.service.email.LinkTokens.tokenIn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
@@ -33,6 +34,7 @@ import com.ncm.app.service.account.OneUseLinkService;
 import com.ncm.app.service.login.TotpService;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -59,6 +61,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class AdminManagementServiceIntegrationTest extends IntegrationTest {
 
   private static final String ADMINS = "/api/v1/admin/admins";
+  private static final String SEARCH = ADMINS + "/search";
   private static final String INVITATIONS = ADMINS + "/invitations";
   private static final String CONFIRM_EMAIL = ADMINS + "/email-change/confirm";
   private static final String SETUP = "/api/v1/admin-setup";
@@ -116,7 +119,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   /** Other tests, and the start of the test app itself, add Admins too. */
   @BeforeEach
   void logInAsTheOnlyAdmin() throws Exception {
-    jdbcTemplate.update("UPDATE admin_account SET is_deleted = true");
+    jdbcTemplate.update("UPDATE admin_account SET is_owner = false, is_deleted = true");
     testEmailKeys.set();
     when(smtp2GoClient.send(any(), any())).thenReturn("smtp2go-1");
     admin = testAdmins.add(email, PASSWORD);
@@ -128,12 +131,53 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   void AC6_anAdminSeesAllAdminsAndWhoHasNotCompletedTheSetup() throws Exception {
     invite(otherEmail).andExpect(status().isAccepted());
 
-    mockMvc
-        .perform(get(ADMINS).cookie(cookie))
+    listAdmins(cookie)
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(2))
-        .andExpect(jsonPath("$[?(@.email == '%s')].isSetupComplete", email).value(true))
-        .andExpect(jsonPath("$[?(@.email == '%s')].isSetupComplete", otherEmail).value(false));
+        .andExpect(jsonPath("$.content.length()").value(2))
+        .andExpect(jsonPath("$.content[?(@.email == '%s')].isSetupComplete", email).value(true))
+        .andExpect(
+            jsonPath("$.content[?(@.email == '%s')].isSetupComplete", otherEmail).value(false));
+  }
+
+  @Test
+  void A27_AC2_adminsAreFoundByAPartOfTheAddressOrTheNameIgnoringCase() throws Exception {
+    AccountName other = addAdmin(otherEmail);
+    change(other, DETAILS).andExpect(status().isOk());
+
+    assertFound(search("", " OTHER-" + email), otherEmail);
+    assertFound(search("", "grace HOP"), otherEmail);
+    assertFound(search("", "nobody"));
+    assertFound(search("", "%"));
+    assertFound(search("?sort=email", email), email, otherEmail);
+  }
+
+  @Test
+  void A27_AC2_adminsAreFilteredByTheirSetup() throws Exception {
+    addInvitedAdmin();
+
+    assertFound(send(post(SEARCH), "{\"text\": \"\", \"isSetupComplete\": true}", cookie), email);
+    assertFound(
+        send(post(SEARCH), "{\"text\": \"\", \"isSetupComplete\": false}", cookie), otherEmail);
+  }
+
+  @Test
+  void A27_AC2_theServerSortsAndPagesTheAdmins() throws Exception {
+    AccountName other = addAdmin(otherEmail);
+    change(admin, DETAILS);
+    change(other, DETAILS.replace("Hopper", "Adams").replace("Grace", "Zoe"));
+
+    assertFound(search("?sort=lastName,asc", ""), otherEmail, email);
+    assertFound(search("?sort=lastName,desc", ""), email, otherEmail);
+    assertFound(search("?sort=firstName,asc", ""), email, otherEmail);
+    assertFound(search("?sort=lastName,asc&size=1&page=1", ""), email)
+        .andExpect(jsonPath("$.page.totalElements").value(2));
+  }
+
+  /** The order of the hashes would tell something about them. */
+  @Test
+  void A27_AC2_onlyFieldsOnTheListCanSortTheAdmins() throws Exception {
+    assertRefused(search("?sort=passwordHash", ""), "SORT_UNKNOWN");
+    assertRefused(search("?sort=password_hash", ""), "SORT_UNKNOWN");
   }
 
   @Test
@@ -145,10 +189,10 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
     accepted.andExpect(status().isNoContent());
     Cookie invited = sessionCookie(accepted);
     assertSession(invited, "ADMIN", "ADMIN_SETUP");
-    mockMvc.perform(get(ADMINS).cookie(invited)).andExpect(status().isForbidden());
+    listAdmins(invited).andExpect(status().isForbidden());
     ResultActions completed = completeSetup(invited, startSetup(invited, false));
     completed.andExpect(status().isOk()).andExpect(jsonPath("$.codes.length()").value(10));
-    mockMvc.perform(get(ADMINS).cookie(sessionCookie(completed))).andExpect(status().isOk());
+    listAdmins(sessionCookie(completed)).andExpect(status().isOk());
     assertSession(sessionCookie(logIn(otherEmail, NEW_PASSWORD)), "ADMIN", "SECOND_FACTOR");
   }
 
@@ -345,7 +389,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
         .andExpect(jsonPath("$.code").value("PASSWORD_WRONG"));
     assertThat(storedLinks(other)).isZero();
     assertThat(adminAccountService.findAdminWithCompletedSetup(otherEmail)).isEmpty();
-    mockMvc.perform(get(ADMINS).cookie(cookie)).andExpect(jsonPath("$.length()").value(1));
+    listAdmins(cookie).andExpect(jsonPath("$.content.length()").value(1));
     remove(other).andExpect(status().isNotFound());
     change(other, DETAILS).andExpect(status().isNotFound());
     assertThat(accountsWith(otherEmail)).isEqualTo(1);
@@ -358,7 +402,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
     removeAsAdmin(other);
     Cookie left = testLogin.signInWithCode(other);
 
-    mockMvc.perform(get(ADMINS).cookie(left)).andExpect(status().isForbidden());
+    listAdmins(left).andExpect(status().isForbidden());
     invite("new-" + email, left).andExpect(status().isForbidden());
   }
 
@@ -399,7 +443,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
     AccountName invited = addInvitedAdmin();
 
     assertRefused(remove(admin), "LAST_ACTIVE_ADMIN");
-    mockMvc.perform(get(ADMINS).cookie(cookie)).andExpect(status().isOk());
+    listAdmins(cookie).andExpect(status().isOk());
 
     remove(invited).andExpect(status().isNoContent());
     addAdmin("another-" + email);
@@ -489,7 +533,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   void AC17_everyChangeNeedsACodeFromTheLast10Minutes() throws Exception {
     Cookie old = testLogin.signInWithOldCode(admin, Duration.ofMinutes(11));
 
-    mockMvc.perform(get(ADMINS).cookie(old)).andExpect(status().isOk());
+    listAdmins(old).andExpect(status().isOk());
     assertRecentCodeNeeded(send(post(INVITATIONS), emailJson("email", otherEmail), old));
     assertRecentCodeNeeded(send(put(ADMINS + "/" + admin.id()), DETAILS, old));
     assertRecentCodeNeeded(
@@ -505,8 +549,8 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   void AC7_guestsAndUsersCanDoNothingWithAdmins() throws Exception {
     Cookie user = testLogin.signInWithCode(testUsers.add(otherEmail, PASSWORD));
 
-    mockMvc.perform(get(ADMINS)).andExpect(status().isUnauthorized());
-    mockMvc.perform(get(ADMINS).cookie(user)).andExpect(status().isForbidden());
+    listAdmins().andExpect(status().isUnauthorized());
+    listAdmins(user).andExpect(status().isForbidden());
     invite(otherEmail, user).andExpect(status().isForbidden());
     send(delete(ADMINS + "/" + admin.id()), "", user).andExpect(status().isForbidden());
   }
@@ -518,6 +562,7 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
     requestEmailChange(admin, "new-" + email);
     confirmEmail(lastTokenTo("new-" + email), cookie);
     change(admin, DETAILS);
+    search("", email);
 
     assertThat(log.getAll()).doesNotContain(email).doesNotContain("Hopper", "555 123");
   }
@@ -545,6 +590,21 @@ class AdminManagementServiceIntegrationTest extends IntegrationTest {
   private void turnOnTotp(AccountName account, String address) {
     String secret = totpService.startSetup(account, address).secret();
     totpService.confirmSetup(account, new AuthenticatorApp(secret).code());
+  }
+
+  private ResultActions listAdmins(Cookie... as) throws Exception {
+    return send(post(SEARCH), "{\"text\": \"\"}", as);
+  }
+
+  private ResultActions search(String query, String text) throws Exception {
+    return send(post(SEARCH + query), emailJson("text", text), cookie);
+  }
+
+  private static ResultActions assertFound(ResultActions response, String... emails)
+      throws Exception {
+    return response
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[*].email", equalTo(List.of(emails))));
   }
 
   private ResultActions invite(String address) throws Exception {

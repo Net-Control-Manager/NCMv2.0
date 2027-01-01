@@ -1,5 +1,6 @@
 package com.ncm.app.model.account;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -29,6 +30,13 @@ public class AdminAccount {
   /** Optional. */
   private String phoneNumber;
 
+  /**
+   * Nobody else can change an owner, and nobody can remove one (spec A2.7 AC28). Never updated from
+   * here, so only a command in the database adds an owner.
+   */
+  @Column(updatable = false)
+  private boolean isOwner;
+
   private boolean isDeleted;
 
   /** An object, not a number, so that Spring Data sees a new account by its missing version. */
@@ -45,6 +53,13 @@ public class AdminAccount {
     this.id = UUID.randomUUID();
     this.email = email;
     this.passwordHash = passwordHash;
+  }
+
+  /** The first Admin is the owner. */
+  public static AdminAccount firstAdmin(String email, String passwordHash) {
+    AdminAccount firstAdmin = new AdminAccount(email, passwordHash);
+    firstAdmin.isOwner = true;
+    return firstAdmin;
   }
 
   /** To one that the Admin chose. */

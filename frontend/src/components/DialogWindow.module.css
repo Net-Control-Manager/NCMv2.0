@@ -23,6 +23,10 @@
   box-shadow: var(--shadow-dialog);
 }
 
+.wide {
+  max-width: var(--size-dialog-wide);
+}
+
 .title {
   margin: 0;
   padding: 0 var(--space-4);

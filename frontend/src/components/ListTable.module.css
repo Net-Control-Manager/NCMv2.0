@@ -1,0 +1,43 @@
+.list {
+  display: grid;
+  gap: var(--space-3);
+  container-type: inline-size;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.table {
+  width: 100%;
+  border: var(--size-border) solid var(--color-field-border);
+  border-spacing: 0;
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.actionsHeader {
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+}
+
+/* No room for columns: each row becomes a block, and the headers a line of sort buttons. */
+@container (width < 54rem) {
+  .table,
+  .head,
+  .body {
+    display: block;
+  }
+
+  .headRow {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .actionsHeader {
+    display: none;
+  }
+}

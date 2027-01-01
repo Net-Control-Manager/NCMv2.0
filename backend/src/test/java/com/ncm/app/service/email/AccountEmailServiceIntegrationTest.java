@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.ncm.IntegrationTest;
 import com.ncm.TestEmailKeys;
+import com.ncm.TestEmailLog;
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dto.SecretValue;
@@ -52,7 +53,7 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
   private final AccountEmailService service;
   private final OneUseLinkService oneUseLinkService;
   private final UserAccountService userAccountService;
-  private final EmailLogService emailLogService;
+  private final TestEmailLog testEmailLog;
   private final TestEmailKeys testEmailKeys;
   private final TransactionTemplate transactionTemplate;
   private final JdbcTemplate jdbcTemplate;
@@ -64,14 +65,14 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
       AccountEmailService service,
       OneUseLinkService oneUseLinkService,
       UserAccountService userAccountService,
-      EmailLogService emailLogService,
+      TestEmailLog testEmailLog,
       TestEmailKeys testEmailKeys,
       TransactionTemplate transactionTemplate,
       JdbcTemplate jdbcTemplate) {
     this.service = service;
     this.oneUseLinkService = oneUseLinkService;
     this.userAccountService = userAccountService;
-    this.emailLogService = emailLogService;
+    this.testEmailLog = testEmailLog;
     this.testEmailKeys = testEmailKeys;
     this.transactionTemplate = transactionTemplate;
     this.jdbcTemplate = jdbcTemplate;
@@ -251,12 +252,12 @@ class AccountEmailServiceIntegrationTest extends IntegrationTest {
 
   private EmailLogResponse loggedEmail() {
     List<EmailLogSummaryResponse> logs =
-        emailLogService
+        testEmailLog
             .searchEmailLogs(
-                new EmailLogSearchCriteria(email, null, null, null, null, null),
+                new EmailLogSearchCriteria(email, null, null, null, null, null, null),
                 PageRequest.of(0, 10))
             .getContent();
     assertThat(logs).hasSize(1);
-    return emailLogService.getEmailLog(logs.getFirst().id());
+    return testEmailLog.getEmailLog(logs.getFirst().id());
   }
 }

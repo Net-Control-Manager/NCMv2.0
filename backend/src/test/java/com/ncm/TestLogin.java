@@ -72,7 +72,7 @@ public class TestLogin {
 
   /** Like {@link #signInWithCode}, but the code was entered this long ago. */
   public Cookie signInWithOldCode(AccountName account, Duration age) throws Exception {
-    return responseToSignInWithCode(account, () -> ageFactor("CODE", age))
+    return responseToSignInWithCode(account, () -> ageAuthority("FACTOR_CODE", age))
         .getCookie(SESSION_COOKIE);
   }
 
@@ -81,7 +81,24 @@ public class TestLogin {
     return responseTo(
             () -> {
               accountSessions.signIn(account);
-              ageFactor("PASSWORD", age);
+              ageAuthority("FACTOR_PASSWORD", age);
+            })
+        .getCookie(SESSION_COOKIE);
+  }
+
+  /**
+   * An Admin who has acted as this User for some time.
+   *
+   * @param codeAge how long ago the Admin entered their code
+   */
+  public Cookie impersonate(AccountName admin, AccountName user, Duration codeAge, Duration time)
+      throws Exception {
+    return responseToSignInWithCode(
+            admin,
+            () -> {
+              ageAuthority("FACTOR_CODE", codeAge);
+              accountSessions.startImpersonation(user);
+              ageAuthority("IMPERSONATION_START", time);
             })
         .getCookie(SESSION_COOKIE);
   }
@@ -96,10 +113,10 @@ public class TestLogin {
   }
 
   /** The stored session holds this same context object, and is saved at the end of the request. */
-  private static void ageFactor(String name, Duration age) {
+  private static void ageAuthority(String name, Duration age) {
     SecurityContext context = SecurityContextHolder.getContext();
     GrantedAuthority oldFactor =
-        FactorGrantedAuthority.withFactor(name).issuedAt(Instant.now().minus(age)).build();
+        FactorGrantedAuthority.withAuthority(name).issuedAt(Instant.now().minus(age)).build();
     context.setAuthentication(
         context.getAuthentication().toBuilder()
             .authorities(authorities -> {

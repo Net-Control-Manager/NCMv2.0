@@ -5,19 +5,27 @@ import com.ncm.app.dao.email.EmailTemplateRepository;
 import com.ncm.app.dto.email.EmailBody;
 import com.ncm.app.dto.email.EmailLayoutResponse;
 import com.ncm.app.dto.email.EmailTemplateResponse;
+import com.ncm.app.dto.email.EmailTemplateSearchRequest;
+import com.ncm.app.dto.email.EmailTemplateSummaryResponse;
 import com.ncm.app.dto.email.RenderedTemplate;
 import com.ncm.app.dto.email.UpdateEmailLayoutRequest;
 import com.ncm.app.dto.email.UpdateEmailTemplateRequest;
 import com.ncm.app.exception.ConflictException;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.model.email.EmailLayout;
 import com.ncm.app.model.email.EmailTemplate;
+import com.ncm.app.service.SortRules;
+import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.service.email.EmailTemplateRenderer.LayoutText;
 import com.ncm.app.service.email.EmailTemplateRenderer.TemplateText;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class EmailTemplateService {
 
+  private static final Set<String> SORT_FIELDS = Set.of("templateKey", "updatedAt");
+  private static final String LAYOUT_SUBJECT = "layout";
   private static final String CHANGED_FIRST =
       "Someone else changed this first. Reload and try again.";
 
@@ -36,34 +46,43 @@ public class EmailTemplateService {
   private final EmailLayoutRepository emailLayoutRepository;
   private final EmailTemplateRenderer emailTemplateRenderer;
   private final EmailTemplateMapper emailTemplateMapper;
+  private final AdminActionService adminActionService;
 
+  @PreAuthorize("@accessRules.admin()")
   @Transactional(readOnly = true)
-  public List<EmailTemplateResponse> listTemplates() {
-    return emailTemplateRepository.findAllByOrderByTemplateKey().stream()
-        .map(emailTemplateMapper::toResponse)
-        .toList();
+  public Page<EmailTemplateSummaryResponse> searchTemplates(
+      EmailTemplateSearchRequest request, Pageable pageable) {
+    return emailTemplateRepository
+        .search(request.text(), SortRules.sortedPage(pageable, SORT_FIELDS, "id"))
+        .map(emailTemplateMapper::toSummary);
   }
 
+  @PreAuthorize("@accessRules.admin()")
   @Transactional(readOnly = true)
   public EmailTemplateResponse getTemplate(String templateKey) {
     return emailTemplateMapper.toResponse(requireTemplate(templateKey));
   }
 
-  /** Saves an Admin's edit if it parses and nobody changed the template since (A1.3 AC8). */
+  /**
+   * Saves an Admin's edit if NCM can send the result and nobody changed the template since (A1.3
+   * AC8, A2.7 AC26).
+   */
+  @PreAuthorize("@accessRules.adminWithRecentCode()")
   @Transactional
   public EmailTemplateResponse updateTemplate(
       String templateKey, UpdateEmailTemplateRequest request) {
     EmailTemplate template = requireTemplate(templateKey);
     requireUnchangedSince(template.getVersion(), request.version());
-    emailTemplateRenderer.requireValidSyntax(
-        request.subjectTemplate(), request.htmlTemplate(), request.textTemplate());
+    renderDraft(template, request);
     template.setSubjectTemplate(request.subjectTemplate());
     template.setHtmlTemplate(request.htmlTemplate());
     template.setTextTemplate(request.textTemplate());
     template.setUpdatedAt(Instant.now());
+    adminActionService.recordAction(AdminActionKind.EMAIL_TEMPLATE_CHANGED, templateKey);
     return emailTemplateMapper.toResponse(emailTemplateRepository.saveAndFlush(template));
   }
 
+  @PreAuthorize("@accessRules.admin()")
   @Transactional(readOnly = true)
   public EmailLayoutResponse getLayout() {
     return emailTemplateMapper.toResponse(requireLayout());
@@ -72,15 +91,16 @@ public class EmailTemplateService {
   /**
    * Saves an Admin's edit of the layout if it works and nobody changed it since (A1.3 AC8, AC9).
    */
+  @PreAuthorize("@accessRules.adminWithRecentCode()")
   @Transactional
   public EmailLayoutResponse updateLayout(UpdateEmailLayoutRequest request) {
     EmailLayout layout = requireLayout();
     requireUnchangedSince(layout.getVersion(), request.version());
-    emailTemplateRenderer.requireUsableLayout(
-        new LayoutText(request.htmlLayout(), request.textLayout()));
+    renderLayoutDraft(request);
     layout.setHtmlLayout(request.htmlLayout());
     layout.setTextLayout(request.textLayout());
     layout.setUpdatedAt(Instant.now());
+    adminActionService.recordAction(AdminActionKind.EMAIL_LAYOUT_CHANGED, LAYOUT_SUBJECT);
     return emailTemplateMapper.toResponse(emailLayoutRepository.saveAndFlush(layout));
   }
 
@@ -100,13 +120,36 @@ public class EmailTemplateService {
         emailTemplateRenderer.renderForLog(text, layout, values));
   }
 
-  /** Renders an unsaved edit, for the admin portal's side-by-side preview (A1.3 AC8). */
+  /**
+   * Renders an unsaved edit with sample values, for the admin portal's side-by-side preview (A1.3
+   * AC8). Refuses what couldn't be saved, so an Admin sees a mistake while typing.
+   */
+  @PreAuthorize("@accessRules.admin()")
   @Transactional(readOnly = true)
-  public EmailBody previewTemplateDraft(
-      UpdateEmailTemplateRequest draft, Map<String, ?> sampleValues) {
+  public EmailBody previewTemplateDraft(String templateKey, UpdateEmailTemplateRequest draft) {
+    return renderDraft(requireTemplate(templateKey), draft);
+  }
+
+  /** The same for the layout, around a made-up email. */
+  @PreAuthorize("@accessRules.admin()")
+  public EmailBody previewLayoutDraft(UpdateEmailLayoutRequest draft) {
+    return renderLayoutDraft(draft);
+  }
+
+  private EmailBody renderDraft(EmailTemplate template, UpdateEmailTemplateRequest draft) {
     TemplateText text =
         new TemplateText(draft.subjectTemplate(), draft.htmlTemplate(), draft.textTemplate());
-    return emailTemplateRenderer.render(text, layoutText(), sampleValues);
+    emailTemplateRenderer.requireValidSyntax(text.subject(), text.html(), text.text());
+    EmailTemplateRules.requireAllowedTags(
+        text, template.getSampleValues(), template.getRequiredValues());
+    return emailTemplateRenderer.render(text, layoutText(), template.getSampleValues());
+  }
+
+  private EmailBody renderLayoutDraft(UpdateEmailLayoutRequest draft) {
+    LayoutText layout = new LayoutText(draft.htmlLayout(), draft.textLayout());
+    emailTemplateRenderer.requireValidSyntax(layout.html(), layout.text());
+    EmailTemplateRules.requireAllowedTags(layout);
+    return emailTemplateRenderer.renderSampleEmail(layout);
   }
 
   private LayoutText layoutText() {

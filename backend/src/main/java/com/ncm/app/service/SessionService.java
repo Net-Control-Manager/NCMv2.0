@@ -2,12 +2,16 @@ package com.ncm.app.service;
 
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.config.security.AccountSessions;
+import com.ncm.app.dto.ImpersonationResponse;
 import com.ncm.app.dto.LoginStep;
 import com.ncm.app.dto.SecondStepMethod;
 import com.ncm.app.dto.SessionResponse;
 import com.ncm.app.dto.VisitorType;
+import com.ncm.app.dto.station.CurrentStation;
+import com.ncm.app.service.account.ImpersonationService;
 import com.ncm.app.service.login.AccessRules;
 import com.ncm.app.service.login.TwoFactorService;
+import com.ncm.app.service.station.CurrentStationService;
 import com.ncm.app.service.station.StationTokenService;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +26,8 @@ public class SessionService {
   private final AccessRules accessRules;
   private final TwoFactorService twoFactorService;
   private final StationTokenService stationTokenService;
+  private final CurrentStationService currentStationService;
+  private final ImpersonationService impersonationService;
 
   /**
    * Tells the frontend who the visitor is and which login step they still owe (spec A2.1 AC20). The
@@ -29,14 +35,19 @@ public class SessionService {
    * cookie (spec A2.2 AC22).
    */
   public SessionResponse getCurrentSession() {
+    Optional<ImpersonationResponse> impersonation = impersonationService.findCurrent();
     accountSessions.renewCookie();
+    stationTokenService.renewSignIn();
+    Optional<CurrentStation> station = currentStationService.findCurrentStation();
     VisitorType visitorWithoutAccount =
-        stationTokenService.renewSignIn().isPresent() ? VisitorType.STATION : VisitorType.GUEST;
+        station.isPresent() ? VisitorType.STATION : VisitorType.GUEST;
     return new SessionResponse(
         currentAccountKind().orElse(visitorWithoutAccount),
         owedStep(),
         secondStepMethods(),
-        areEmailCodesBlocked());
+        areEmailCodesBlocked(),
+        station.map(CurrentStation::callsign).orElse(null),
+        impersonation.orElse(null));
   }
 
   private LoginStep owedStep() {

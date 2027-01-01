@@ -12,10 +12,17 @@ export function useSession() {
     queryKey: SESSION_QUERY_KEY,
     queryFn: async ({ signal }) => (await getSession({ signal })).data,
     staleTime: Infinity,
+    // An Admin who acts as a User may have stopped in another tab (spec A2.7 AC10).
+    refetchOnWindowFocus: ({ state }) => (state.data?.impersonation ? 'always' : false),
   });
 }
 
 /** Whether this is a User who doesn't owe a login step. */
 export function isLoggedInUser(session: SessionResponse | undefined) {
   return session?.visitor === 'USER' && session.owedStep === 'NONE';
+}
+
+/** Whether this is an Admin who doesn't owe a login step. */
+export function isLoggedInAdmin(session: SessionResponse | undefined) {
+  return session?.visitor === 'ADMIN' && session.owedStep === 'NONE';
 }

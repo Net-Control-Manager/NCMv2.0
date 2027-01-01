@@ -17,9 +17,10 @@ export function readLogs() {
   return run(['logs', '--no-color'], 'pipe');
 }
 
-/** Runs SQL as the database's administrator. An error in the SQL is only logged. */
+/** Runs SQL as the database's administrator, and returns the rows. An error is only logged. */
 export function runSql(sql: string) {
-  run(['exec', '--no-TTY', 'postgres', 'psql', '-U', 'postgres', 'ncm'], 'pipe', sql);
+  const psql = ['psql', '-U', 'postgres', '--tuples-only', '--no-align', 'ncm'];
+  return run(['exec', '--no-TTY', 'postgres', ...psql], 'pipe', sql);
 }
 
 function run(command: string[], stdio: StdioOptions, input?: string) {

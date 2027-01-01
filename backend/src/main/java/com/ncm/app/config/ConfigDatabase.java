@@ -26,6 +26,8 @@ public final class ConfigDatabase implements AutoCloseable {
     config.setPassword(appPassword);
     config.setSchema(SCHEMA);
     config.setMaximumPoolSize(MAXIMUM_CONNECTIONS);
+    // Errors must not quote stored values, because they are logged (see application.yml).
+    config.addDataSourceProperty("logServerErrorDetail", "false");
     this.dataSource = new HikariDataSource(config);
     this.jdbcClient = JdbcClient.create(dataSource);
   }

@@ -5,14 +5,15 @@ import { useLogOut } from '../hooks/useLogOut';
 
 /**
  * Ends the login of a User or an Admin. Signing out a station is something else.
- * Not shown during an Admin's setup, because leaving it could lose the new recovery codes.
+ * Not shown during an Admin's setup, because leaving it could lose the new recovery codes. An Admin
+ * who acts as a User stops that first.
  */
 export function LogOutButton() {
   const { data: session } = useSession();
   const { mutate: logOut, isPending, isError } = useLogOut();
 
   const hasLogin = session?.visitor === 'USER' || session?.visitor === 'ADMIN';
-  if (!hasLogin || session.owedStep === 'ADMIN_SETUP') return null;
+  if (!hasLogin || session.owedStep === 'ADMIN_SETUP' || session.impersonation) return null;
   return (
     <>
       {isError && <ErrorMessage>You are still logged in. Try again.</ErrorMessage>}

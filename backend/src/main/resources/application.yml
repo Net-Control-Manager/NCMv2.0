@@ -8,6 +8,11 @@ spring:
     url: ${NCM_DB_URL}
     username: ncm_app
     password: ${NCM_APP_PASSWORD}
+    hikari:
+      data-source-properties:
+        # PostgreSQL's errors quote refused rows, with addresses and phone numbers, and Hibernate
+        # logs them. Also set in ConfigDatabase and DatabaseMigration.
+        logServerErrorDetail: "false"
   flyway:
     # The running app never migrates: the migrate step runs DatabaseMigration (decision 0002).
     enabled: false
@@ -86,6 +91,13 @@ ncm:
     base-url: https://data.fcc.gov/download/pub/uls/complete
     # Whether a starting backend imports them in the background if it has no licenses yet.
     imports-when-empty: ${NCM_FCC_IMPORT_WHEN_EMPTY:true}
+  stations:
+    # After this many new Stations within 24 hours, further ones are created without an address
+    # lookup (spec A2.5 AC16). The weekly update finds their location.
+    lookups-per-day: ${NCM_STATION_LOOKUPS_PER_DAY:1000}
+  map:
+    # Where the browser gets the images of maps (spec A2.7 AC17). nginx allows only this address.
+    tile-server: ${NCM_MAP_TILE_SERVER:https://tile.openstreetmap.org}
   # Finds addresses and cross streets (spec A2.4 §3.3). Its key is an External Service Key.
   tomtom:
     base-url: https://api.tomtom.com

@@ -1,10 +1,17 @@
 import { ButtonLink } from '../components/ButtonLink';
-import { isLoggedInUser, useSession } from '../hooks/useSession';
+import { isLoggedInAdmin, isLoggedInUser, useSession } from '../hooks/useSession';
 
-/** Only Users have an account page. */
+/** To the User's account page, or to the admin portal. */
 export function AccountLink() {
   const { data: session } = useSession();
 
+  if (isLoggedInAdmin(session)) {
+    return (
+      <ButtonLink to="/admin" variant="secondary">
+        Admin portal
+      </ButtonLink>
+    );
+  }
   if (!isLoggedInUser(session)) return null;
   return (
     <ButtonLink to="/account" variant="secondary">

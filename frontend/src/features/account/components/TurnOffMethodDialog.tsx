@@ -1,5 +1,5 @@
 import { useTurnOffTwoFactor } from '../hooks/useTurnOffTwoFactor';
-import { SensitiveActionDialog } from './SensitiveActionDialog';
+import { SensitiveActionDialog } from '../../../components/SensitiveActionDialog';
 
 const TEXTS = {
   TOTP: {

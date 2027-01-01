@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { type AccountResponse, changePreferences, getAccount } from '../../api';
-import { answer, visitorIs } from '../../testing/mockedApi';
+import { adminActsAs, answer, visitorIs } from '../../testing/mockedApi';
 import { renderWithQueryClient } from '../../testing/renderWithQueryClient';
 import { applyTheme, readFirstTheme, readSavedTheme } from '../../lib/theme';
 import { ThemeToggle } from './ThemeToggle';
@@ -153,6 +153,18 @@ test('AC18_aUserWhoNeverChoseKeepsTheThemeOfTheBrowser', async () => {
   userHas(null);
 
   await openToggle();
+
+  await expectTheme('night');
+  expect(changePreferences).not.toHaveBeenCalled();
+});
+
+test('A27_AC12_anAdminWhoActsAsAUserKeepsTheirThemeAndLeavesTheUsers', async () => {
+  userHas(true);
+  adminActsAs('user@example.com');
+  await openToggle();
+  await expectTheme('day');
+
+  fireEvent.click(nightSwitch());
 
   await expectTheme('night');
   expect(changePreferences).not.toHaveBeenCalled();

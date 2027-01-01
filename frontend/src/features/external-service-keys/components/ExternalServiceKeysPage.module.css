@@ -1,0 +1,5 @@
+.keys {
+  border: var(--size-border) solid var(--color-field-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}

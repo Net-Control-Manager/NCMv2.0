@@ -3,9 +3,11 @@ package com.ncm.app.service.station;
 import com.ncm.app.dao.license.LicenseRepository;
 import com.ncm.app.dao.license.StationLicenseRepository;
 import com.ncm.app.dao.station.StationRepository;
+import com.ncm.app.dto.systemstatus.SystemErrorKind;
 import com.ncm.app.exception.ExceptionSummary;
 import com.ncm.app.model.license.LicenseType;
 import com.ncm.app.service.email.AdminNoticeService;
+import com.ncm.app.service.systemstatus.SystemErrorRecorder;
 import java.util.Map;
 import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class StationSyncService {
   private final StationRecordService stationRecordService;
   private final StationUpdateService stationUpdateService;
   private final StationNoticeService stationNoticeService;
+  private final SystemErrorRecorder systemErrorRecorder;
 
   /** Never throws, so that a problem here doesn't look like a problem of the import before it. */
   public void syncStations() {
@@ -35,7 +38,12 @@ public class StationSyncService {
       syncOrLogFailure(type, failures);
     }
     log.info("Update of the Stations done: {} failed", failures.size());
+    failures.forEach(this::recordFailure);
     tellAdmins(failures);
+  }
+
+  private void recordFailure(String subject, String reason) {
+    systemErrorRecorder.recordError(SystemErrorKind.STATION_UPDATE_FAILED, subject, reason);
   }
 
   private void tellAdmins(Map<String, String> failures) {
@@ -44,6 +52,7 @@ public class StationSyncService {
     } catch (RuntimeException exception) {
       log.error(
           "The email about the Stations failed: {}", ExceptionSummary.withoutMessages(exception));
+      systemErrorRecorder.recordIfUnexpected(exception);
     }
   }
 
@@ -55,6 +64,8 @@ public class StationSyncService {
           "The update of {} Stations stopped: {}",
           type.getLabel(),
           ExceptionSummary.withoutMessages(exception));
+      recordFailure(
+          type.getLabel() + " Stations", "The update stopped. NCM's log has the details.");
     }
   }
 

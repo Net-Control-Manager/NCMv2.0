@@ -11,6 +11,8 @@ import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -55,6 +57,7 @@ public abstract class IntegrationTest {
               MountableFile.forHostPath(REPOSITORY_ROOT.resolve("docker/postgres/init")),
               "/docker-entrypoint-initdb.d");
 
+  private static final String OLDER_DATABASE = "older_ncm";
   private static final String TEST_MIGRATIONS = "classpath:db/testmigration";
   private static final String CONFIG_TEST_MIGRATIONS = "classpath:db/config-testmigration";
 
@@ -76,6 +79,39 @@ public abstract class IntegrationTest {
   protected static Flyway configFlyway() {
     return DatabaseMigration.configFlyway(
         configDatabaseUrl(), CONFIG_MIGRATOR_PASSWORD, CONFIG_TEST_MIGRATIONS);
+  }
+
+  /**
+   * The {@code migrate} step for a second, empty database, up to this version. For tests of what a
+   * migration does with older data: NCM's own database already has all migrations.
+   */
+  protected static Flyway olderDatabaseFlyway(String version) {
+    Flyway flyway = DatabaseMigration.ncmFlyway(databaseUrl(OLDER_DATABASE), MIGRATOR_PASSWORD);
+    return Flyway.configure()
+        .configuration(flyway.getConfiguration())
+        .target(version)
+        .cleanDisabled(false)
+        .load();
+  }
+
+  /** What the init script does for {@code ncm}. The app itself never uses this database. */
+  protected static void createOlderDatabase() {
+    asSuperuser("ncm").execute("CREATE DATABASE " + OLDER_DATABASE);
+    JdbcTemplate superuser = asSuperuser(OLDER_DATABASE);
+    superuser.execute("CREATE EXTENSION postgis");
+    superuser.execute("CREATE SCHEMA ncm AUTHORIZATION ncm_migrator");
+    superuser.execute(
+        "ALTER ROLE ncm_migrator IN DATABASE " + OLDER_DATABASE + " SET search_path = ncm, public");
+  }
+
+  protected static void dropOlderDatabase() {
+    asSuperuser("ncm").execute("DROP DATABASE " + OLDER_DATABASE + " WITH (FORCE)");
+  }
+
+  private static JdbcTemplate asSuperuser(String database) {
+    return new JdbcTemplate(
+        new DriverManagerDataSource(
+            databaseUrl(database), POSTGRES.getUsername(), POSTGRES.getPassword()));
   }
 
   @DynamicPropertySource

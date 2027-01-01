@@ -3,6 +3,7 @@ package com.ncm.app.service.geocoding;
 import com.ncm.app.dto.ExternalServiceKeyName;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.location.CrossStreets;
+import com.ncm.app.dto.location.GeocodingFailureReason;
 import com.ncm.app.dto.location.GeocodingResult;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.location.LocationForm;
@@ -98,6 +99,16 @@ public class GeocodingService {
     }
     return complete(
         new LocationDto(point, null, null, null, null, null, null, null), new Attempts(input));
+  }
+
+  /** Whether what3words can be asked. A key that is set but can't be read counts as set. */
+  public boolean hasWhat3WordsKey() {
+    try {
+      what3WordsKey();
+      return true;
+    } catch (LookupFailedException exception) {
+      return exception.getReason() != GeocodingFailureReason.KEY_MISSING;
+    }
   }
 
   private GeocodingResult convert(String input, LocationForm form, Supplier<LocationDto> lookup) {

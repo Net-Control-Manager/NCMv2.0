@@ -9,6 +9,15 @@ map "$request_method $uri" $login_limit_key {
     default $binary_remote_addr;
 }
 limit_req_zone $login_limit_key zone=login:1m rate=30r/m;
+# Signing in with a callsign needs no password, so the limit only stops someone from trying or taking
+# many callsigns. It is higher, because an emergency operations centre may have many people behind
+# one address (spec A2.5 AC16). Claiming a Station has the same limit, but reading one's own Stations,
+# on the same path, isn't limited.
+map "$request_method $uri" $station_limit_key {
+    "GET /api/v1/account/stations" "";
+    default $binary_remote_addr;
+}
+limit_req_zone $station_limit_key zone=station_sign_in:1m rate=60r/m;
 limit_req_status 429;
 
 server {
@@ -30,7 +39,8 @@ server {
 
     # Locations that add their own headers keep these too.
     add_header_inherit merge;
-    add_header Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    # Images may also come from the map's server (spec A2.7 AC17).
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' ${NCM_MAP_TILE_SERVER}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy same-origin always;
     # Empty in development, and nginx then leaves the header out.
@@ -59,6 +69,11 @@ server {
         proxy_pass $backend;
     }
 
+    location ~ ^/api/v1/(station/(temporary-)?sign-in(/|$)|account/stations$) {
+        limit_req zone=station_sign_in burst=40 nodelay;
+        proxy_pass $backend;
+    }
+
     # Used from A2.
     # location /ws {
     #     proxy_pass $backend;
@@ -76,6 +91,19 @@ server {
     }
 
     location = /index.html {
+        add_header Cache-Control "no-store";
+    }
+
+    # The frame that shows emails in the admin portal, as if their content were hostile (spec A2.7
+    # AC27). Its rules replace the ones above: nothing is loaded, only the page's own script runs
+    # (allowed by its hash, which a frontend test compares), and it counts as another website. The
+    # email inside it inherits them.
+    location = /email-frame.html {
+        add_header_inherit off;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'sha256-0fT4Um2r4GwE3LZTVcBJd4LmgyzbYNZW7p7ReSusqBI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Strict-Transport-Security "${NCM_HSTS}" always;
         add_header Cache-Control "no-store";
     }
 

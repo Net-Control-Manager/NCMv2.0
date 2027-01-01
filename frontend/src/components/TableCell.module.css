@@ -1,0 +1,38 @@
+.cell {
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--size-border) solid var(--color-field-border);
+  vertical-align: middle;
+}
+
+.label {
+  display: none;
+}
+
+/* Only what is longer than this breaks inside a word, such as a long email address. */
+.content {
+  max-width: var(--size-table-cell);
+  overflow-wrap: break-word;
+}
+
+.wideContent {
+  overflow-wrap: anywhere;
+}
+
+@container (width < 54rem) {
+  .cell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-1) var(--space-3);
+    border-top: 0;
+  }
+
+  .content {
+    max-width: none;
+  }
+
+  .label {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+}

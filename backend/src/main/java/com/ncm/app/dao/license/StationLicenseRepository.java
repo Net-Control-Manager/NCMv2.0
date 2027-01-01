@@ -1,6 +1,7 @@
 package com.ncm.app.dao.license;
 
 import com.ncm.app.model.license.License;
+import com.ncm.app.model.license.LicenseAddress;
 import com.ncm.app.model.license.LicenseType;
 import java.util.List;
 import java.util.Optional;
@@ -17,7 +18,7 @@ public class StationLicenseRepository {
       """
       SELECT '%s' AS type, license.fcc_id, license.callsign, license.entity_name,
         license.first_name, license.last_name, license.street, license.city, license.state,
-        license.zip, license.is_damaged
+        license.zip, license.frn, license.is_damaged
       FROM %s license
       """;
 
@@ -29,6 +30,17 @@ public class StationLicenseRepository {
         .sql(selectLicenses(type) + "WHERE license.callsign = ?")
         .param(callsign)
         .query(License.class)
+        .optional();
+  }
+
+  /** Not of a damaged license. */
+  public Optional<LicenseAddress> findAddress(LicenseType type, String callsign) {
+    return jdbcClient
+        .sql(
+            "SELECT fcc_id, street, po_box FROM %s WHERE callsign = ? AND NOT is_damaged"
+                .formatted(LicenseRepository.table(type)))
+        .param(callsign)
+        .query(LicenseAddress.class)
         .optional();
   }
 
@@ -55,9 +67,13 @@ public class StationLicenseRepository {
     return findLicensesOfStations(type, "NOT station.is_deactivated");
   }
 
-  /** The licenses whose Station was deactivated earlier, without damaged ones (AC18, AC19). */
+  /**
+   * The licenses whose Station was deactivated earlier, without damaged ones (AC18, AC19). A
+   * Station that was replaced stays deactivated (spec A2.6 AC3).
+   */
   public List<License> findLicensesOfDeactivatedStations(LicenseType type) {
-    return findLicensesOfStations(type, "station.is_deactivated");
+    return findLicensesOfStations(
+        type, "station.is_deactivated AND station.replaced_by_station_id IS NULL");
   }
 
   /**
@@ -80,6 +96,59 @@ public class StationLicenseRepository {
         .param(type.name())
         .query(Long.class)
         .list();
+  }
+
+  /**
+   * The Station that this license replaces: it has the license's previous callsign and the same
+   * licensee (spec A2.6 AC1). If the licensee had that callsign more than once, the latest one.
+   */
+  public Optional<Long> findIdOfReplacedStation(long fccId) {
+    return jdbcClient
+        .sql(
+            """
+            SELECT station.id
+            FROM amateur_license license
+              JOIN station ON station.callsign = license.previous_callsign
+                AND station.frn = license.frn AND station.license_type = 'AMATEUR'
+            WHERE license.fcc_id = ? AND station.id < license.fcc_id
+            ORDER BY station.id DESC LIMIT 1
+            """)
+        .param(fccId)
+        .query(Long.class)
+        .optional();
+  }
+
+  /**
+   * The callsign that whoever had this one last has now, if their Station was replaced (spec A2.6
+   * AC3). Empty if someone else has an active license with it, or if the new license has ended.
+   */
+  public Optional<String> findReplacingCallsign(String callsign) {
+    return jdbcClient
+        .sql(
+            """
+            WITH RECURSIVE last_holder AS (
+              SELECT max(id) AS id FROM station WHERE callsign = :callsign
+            ), successor AS (
+              SELECT station.id, station.replaced_by_station_id
+              FROM station JOIN last_holder USING (id)
+              WHERE station.replaced_by_station_id IS NOT NULL
+                AND NOT EXISTS (
+                  SELECT 1 FROM amateur_license license
+                  WHERE license.callsign = :callsign AND license.fcc_id <> station.id)
+                AND NOT EXISTS (
+                  SELECT 1 FROM unreadable_license license
+                  WHERE license.callsign = :callsign AND license.fcc_id <> station.id)
+              UNION ALL
+              SELECT station.id, station.replaced_by_station_id
+              FROM station JOIN successor ON station.id = successor.replaced_by_station_id
+            )
+            SELECT license.callsign
+            FROM successor JOIN amateur_license license ON license.fcc_id = successor.id
+            WHERE successor.replaced_by_station_id IS NULL
+            """)
+        .param("callsign", callsign)
+        .query(String.class)
+        .optional();
   }
 
   private List<License> findLicensesOfStations(LicenseType type, String condition) {

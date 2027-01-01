@@ -33,7 +33,7 @@ class UserControllerTest {
   private static final String USERS = "/api/v1/admin/users/";
   private static final UUID ID = UUID.randomUUID();
   private static final UserResponse USER =
-      new UserResponse(ID, "user@example.com", null, true, false);
+      new UserResponse(ID, "user@example.com", null, true, false, false, false, List.of());
 
   private final MockMvc mockMvc;
 
@@ -46,10 +46,10 @@ class UserControllerTest {
 
   @Test
   void AC7_answersASearchWithAPage() throws Exception {
-    when(userManagementService.searchUsers(eq(new UserSearchRequest("user")), any()))
+    when(userManagementService.searchUsers(eq(new UserSearchRequest("user", null)), any()))
         .thenReturn(new PageImpl<>(List.of(USER)));
 
-    search("{\"email\": \"user\"}")
+    search("{\"text\": \"user\"}")
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content[0].id").value(ID.toString()))
         .andExpect(jsonPath("$.page.totalElements").value(1));
@@ -59,7 +59,7 @@ class UserControllerTest {
   void AC7_aSearchWithoutTextIsRefusedNamingTheField() throws Exception {
     search("{}")
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("text"));
     verifyNoInteractions(userManagementService);
   }
 

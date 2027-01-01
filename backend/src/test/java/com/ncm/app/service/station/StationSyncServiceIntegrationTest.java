@@ -139,6 +139,30 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void AC17_withoutAWhat3WordsKeyAStationWithCoordinatesIsNotLookedUpAgain() {
+    jdbcTemplate.update("UPDATE station SET what3words = null");
+    testGeocoding.removeWhat3WordsKey();
+    testLicenses.save(named("Alex"));
+
+    assertThat(requestsDuringSync()).isEmpty();
+
+    assertThat(station().getFirstName()).isEqualTo("Alex");
+  }
+
+  @Test
+  void AC17_withoutAWhat3WordsKeyANewAddressAndAMissingLocationAreStillLookedUp() {
+    createWithoutLocation(gmrs(6, "WRAA001"));
+    jdbcTemplate.update("UPDATE station SET what3words = null");
+    testGeocoding.removeWhat3WordsKey();
+    testLicenses.save(withStreet("1 New Street"));
+
+    stationSyncService.syncStations();
+
+    assertThat(station().getAddressHash()).isEqualTo(withStreet("1 New Street").addressHash());
+    assertThat(station(6).hasLocation()).isTrue();
+  }
+
+  @Test
   void AC17_aNameIsCopiedAlsoIfTheLocationIsStillMissing() {
     License license = gmrs(6, "WRAA001");
     createWithoutLocation(license);
@@ -162,6 +186,8 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC18_aStationWithoutAnActiveLicenseIsDeactivatedAndSignedOut() {
+    testLicenses.save(amateur(6, "W1TSU"));
+    stationImportService.importStation("W1TSU");
     testStations.signIn("W1TST");
     testStations.signIn("W1TSU");
     testLicenses.delete(LICENSE);
@@ -310,6 +336,29 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void AC20_aNewAddressWithoutACountyIsSavedWithAnEmptyCounty() {
+    testLicenses.save(named(withStreet("1 New Street"), "Alex"));
+    testGeocoding.everythingIsFoundWithoutACounty();
+
+    stationSyncService.syncStations();
+
+    assertThat(station())
+        .extracting("firstName", "county", "what3words")
+        .containsExactly("Alex", null, "filled.count.soap");
+    assertThat(station().hasLocation()).isTrue();
+  }
+
+  @Test
+  void AC20_anUnchangedAddressKeepsItsCounty() {
+    jdbcTemplate.update("UPDATE station SET what3words = null");
+    testGeocoding.everythingIsFoundWithoutACounty();
+
+    stationSyncService.syncStations();
+
+    assertThat(station().getCounty()).isEqualTo("Jackson");
+  }
+
+  @Test
   void AC20_aMissingCrossStreetAloneDoesNotCount() {
     testLicenses.save(named(withStreet("1 New Street"), "Alex"));
     GeocodingStandIn.reply(TestGeocoding.NEAREST_CROSS_STREET, 500, "{}");
@@ -428,6 +477,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
         license.city(),
         license.state(),
         license.zip(),
+        license.frn(),
         false);
   }
 
@@ -437,6 +487,7 @@ class StationSyncServiceIntegrationTest extends IntegrationTest {
         license.type(),
         license.fccId(),
         license.callsign(),
+        null,
         null,
         null,
         null,

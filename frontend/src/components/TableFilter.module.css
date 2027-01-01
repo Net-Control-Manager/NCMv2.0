@@ -1,0 +1,15 @@
+.filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.select {
+  min-height: var(--size-control);
+  padding: var(--space-2);
+  border: var(--size-border) solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}

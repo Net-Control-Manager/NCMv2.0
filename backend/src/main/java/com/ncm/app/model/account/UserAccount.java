@@ -1,10 +1,14 @@
 package com.ncm.app.model.account;
 
+import com.ncm.app.model.license.LicenseType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.Getter;
 
 /** A User's login account (spec A2.2 §3.1). Never has Admin rights. */
@@ -38,6 +42,9 @@ public class UserAccount {
 
   /** The User's own GMRS Station. Null until the User claims it. */
   private Long gmrsStationId;
+
+  /** Whether the User switched from their ham to their GMRS Station (spec A2.5 AC10). */
+  private boolean isGmrsStationChosen;
 
   @Version private long version;
 
@@ -78,6 +85,37 @@ public class UserAccount {
 
   public void stopRequiringApp() {
     this.mustUseApp = false;
+  }
+
+  /** The ham one first. */
+  public List<Long> getStationIds() {
+    return Stream.of(hamStationId, gmrsStationId).filter(Objects::nonNull).toList();
+  }
+
+  public boolean hasStation(LicenseType type) {
+    return (type == LicenseType.GMRS ? gmrsStationId : hamStationId) != null;
+  }
+
+  /** Expects a Station of this type that nobody has claimed. */
+  public void claimStation(LicenseType type, long stationId) {
+    if (type == LicenseType.GMRS) {
+      this.gmrsStationId = stationId;
+    } else {
+      this.hamStationId = stationId;
+    }
+  }
+
+  public void releaseStation(long stationId) {
+    if (Objects.equals(gmrsStationId, stationId)) {
+      this.gmrsStationId = null;
+      this.isGmrsStationChosen = false;
+    } else {
+      this.hamStationId = null;
+    }
+  }
+
+  public void chooseStation(LicenseType type) {
+    this.isGmrsStationChosen = type == LicenseType.GMRS;
   }
 
   public void markDeleted() {
