@@ -27,6 +27,7 @@
     <springdoc.version>3.3.0</springdoc.version>
     <java-otp.version>1.0.0</java-otp.version>
     <libphonenumber.version>9.0.46</libphonenumber.version>
+    <jsoup.version>1.24.1</jsoup.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 
@@ -81,6 +82,12 @@
       <groupId>com.googlecode.libphonenumber</groupId>
       <artifactId>libphonenumber</artifactId>
       <version>${libphonenumber.version}</version>
+    </dependency>
+    <!-- Cleans the rich text of Preambles and Closings (spec A3.5; owner approved 2026-12-31). -->
+    <dependency>
+      <groupId>org.jsoup</groupId>
+      <artifactId>jsoup</artifactId>
+      <version>${jsoup.version}</version>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>

@@ -30,6 +30,11 @@ public final class PlainTextValidator {
         && !HARMFUL_IN_LINE.matcher(text.strip()).find();
   }
 
+  /** What is left without the characters that {@link #isText} refuses. */
+  public static String withoutHarmful(String text) {
+    return HARMFUL_IN_TEXT.matcher(text).replaceAll("");
+  }
+
   /** Any number of lines, also an empty text. */
   public static boolean isText(String text) {
     return text != null && !HARMFUL_IN_TEXT.matcher(text).find();

@@ -46,6 +46,19 @@ export type RollCallResponse = {
     version: number;
 };
 
+export type GroupTextRequest = {
+    name?: string;
+    text: string;
+};
+
+export type GroupTextResponse = {
+    id: string;
+    name: string;
+    text: string;
+    dateAdded: string;
+    version: number;
+};
+
 export type ChosenOrTypedRequest = {
     id?: string;
     name?: string;
@@ -740,6 +753,48 @@ export type ChangeRollCallResponses = {
 
 export type ChangeRollCallResponse = ChangeRollCallResponses[keyof ChangeRollCallResponses];
 
+export type DeletePreambleData = {
+    body?: never;
+    path: {
+        groupId: string;
+        textId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/preambles/{textId}';
+};
+
+export type DeletePreambleResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeletePreambleResponse = DeletePreambleResponses[keyof DeletePreambleResponses];
+
+export type ChangePreambleData = {
+    body: GroupTextRequest;
+    path: {
+        groupId: string;
+        textId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/preambles/{textId}';
+};
+
+export type ChangePreambleResponses = {
+    /**
+     * OK
+     */
+    200: GroupTextResponse;
+};
+
+export type ChangePreambleResponse = ChangePreambleResponses[keyof ChangePreambleResponses];
+
 export type DeleteNetTemplateData = {
     body?: never;
     path: {
@@ -897,6 +952,48 @@ export type ReorderGroupFrequenciesResponses = {
 };
 
 export type ReorderGroupFrequenciesResponse = ReorderGroupFrequenciesResponses[keyof ReorderGroupFrequenciesResponses];
+
+export type DeleteClosingData = {
+    body?: never;
+    path: {
+        groupId: string;
+        textId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/closings/{textId}';
+};
+
+export type DeleteClosingResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteClosingResponse = DeleteClosingResponses[keyof DeleteClosingResponses];
+
+export type ChangeClosingData = {
+    body: GroupTextRequest;
+    path: {
+        groupId: string;
+        textId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/closings/{textId}';
+};
+
+export type ChangeClosingResponses = {
+    /**
+     * OK
+     */
+    200: GroupTextResponse;
+};
+
+export type ChangeClosingResponse = ChangeClosingResponses[keyof ChangeClosingResponses];
 
 export type EnterPreviousCallsignData = {
     body: EnterPreviousCallsignRequest;
@@ -1432,6 +1529,42 @@ export type CreateRollCallResponses = {
 
 export type CreateRollCallResponse = CreateRollCallResponses[keyof CreateRollCallResponses];
 
+export type GetPreamblesData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/preambles';
+};
+
+export type GetPreamblesResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupTextResponse>;
+};
+
+export type GetPreamblesResponse = GetPreamblesResponses[keyof GetPreamblesResponses];
+
+export type CreatePreambleData = {
+    body: GroupTextRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/preambles';
+};
+
+export type CreatePreambleResponses = {
+    /**
+     * Created
+     */
+    201: GroupTextResponse;
+};
+
+export type CreatePreambleResponse = CreatePreambleResponses[keyof CreatePreambleResponses];
+
 export type GetNetTemplatesData = {
     body?: never;
     path: {
@@ -1521,6 +1654,42 @@ export type AddGroupFrequencyResponses = {
 };
 
 export type AddGroupFrequencyResponse = AddGroupFrequencyResponses[keyof AddGroupFrequencyResponses];
+
+export type GetClosingsData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/closings';
+};
+
+export type GetClosingsResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupTextResponse>;
+};
+
+export type GetClosingsResponse = GetClosingsResponses[keyof GetClosingsResponses];
+
+export type CreateClosingData = {
+    body: GroupTextRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/closings';
+};
+
+export type CreateClosingResponses = {
+    /**
+     * Created
+     */
+    201: GroupTextResponse;
+};
+
+export type CreateClosingResponse = CreateClosingResponses[keyof CreateClosingResponses];
 
 export type UnsuspendUserData = {
     body?: never;

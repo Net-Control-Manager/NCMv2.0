@@ -2180,3 +2180,21 @@
 - Result: done. Setup only.
 - What changed: branch `sprint/A3.5_2027-01-01` from `develop` (65935ec), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.5. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
 - No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 14:06 — T1 (sprint A3.5)
+- Result: done (AC4 and AC6 on the server). Green: the backend's `clean verify`, 2000 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 683 frontend tests, `npm run e2e` 56 passed, `npm run e2e:setup` 23 passed. The frontend checks ran together with those of T2. The local stack is rebuilt. No migration was needed: the tables are from A3.1.
+- What changed: `PreambleController` and `ClosingController` with four endpoints each, below `/api/v1/groups/{groupId}/preambles` and `/closings`. `GroupTextService` (who may), `GroupTextRecordService` (what is stored, for A3.7 too) and `RichTexts` (the cleaning).
+- **jsoup** 1.24.1 (November 3, 2026), exact. MIT. It brings no other package. Maven Central's checksum matches, and the OSV database has no advisory for it. It stays on the server, so `/licenses.txt` doesn't need it.
+- For the next agents:
+  - `getPreambles` and `getClosings`: all of them, by name, each with `id`, `name`, `text` (HTML), `dateAdded` and `version`.
+  - `createPreamble` (`POST`, 201), `changePreamble` (`PUT …/{textId}?version=`) and `deletePreamble` (`DELETE …/{textId}?version=`, 204), and the same for Closings. They take `name` and `text`.
+  - Errors: 400 with `fieldErrors`, 404 for the Group or an entry that is gone, 409 `CONFLICT`, 422 `TOO_MANY_TEXTS`, `TEXT_TOO_LONG` and `TEXT_EMPTY`.
+- **What is stored:** only `p`, `br`, `strong`, `em`, `u`, `h3`, `h4`, `ul`, `ol` and `li`, without any attribute. Of scripts, styles and pictures nothing stays, of other elements only their text.
+- **Hostile texts:** a text is refused before anything reads it if it has more than 20,000 characters, and again if it is longer after cleaning. The cleaning is repeated until the result doesn't change any more, because elements that may not stand inside each other are put right only when the text is read again. 200,000 made-up texts needed at most one repetition that still changed something. Hidden characters are removed also if they are written as a number, such as `&#1;`. More than 100 elements inside each other become flat.
+- **Time:** I measured 31 kinds of hostile text of the full length. The slowest took about 12 ms on this computer with all repetitions, and most less than 5 ms. So cleaning is cheaper than a login, and nginx already limits the changes from one address.
+- Proved, and restored: 15 parts were broken one by one, and the tests of each failed.
+- Existing tests changed: none of their checks. `GroupEndpointAccessIntegrationTest` has the bodies of the new endpoints.
+- ⚠️ Owner (for review):
+  1. A Group can have 25 Preambles and 25 Closings. The spec names no limit. It is lower than the 50 of A3.4, because the list is loaded with all texts.
+  2. A text without anything to read in it is refused.
+- Reused: `GroupAccessService.lockAsManager`, `GroupVersions`, `GroupEntryRepository`, `PlainTextValidator`, `WaitingRequests`.

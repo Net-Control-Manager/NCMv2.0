@@ -6,7 +6,7 @@ Only new dependencies: jsoup in T1, Tiptap in T2.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [ ] **T1.** Endpoints for both, with jsoup's `Safelist` (AC4, AC6).
+- [x] **T1.** Endpoints for both, with jsoup's `Safelist` (AC4, AC6).
 - [ ] **T2.** `RichTextField` and `RichText` with Tiptap and `injectCSS: false`; its styles in a `.module.css` (AC3, AC5).
 - [ ] **T3.** Section and dialogs (AC1, AC2).
 - [ ] **T4.** Final check: a test per criterion, screenshots, documents, statuses

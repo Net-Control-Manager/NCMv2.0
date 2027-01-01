@@ -24,4 +24,9 @@ public abstract class GroupText extends GroupEntry {
     this.addedByUserId = addedByUserId;
     this.dateAdded = Instant.now();
   }
+
+  public void change(String name, String text) {
+    rename(name);
+    this.text = text;
+  }
 }
