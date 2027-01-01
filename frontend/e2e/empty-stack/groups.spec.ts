@@ -128,19 +128,30 @@ test('A33_AC2_AC3_AC4_AC5_AC6_AC7_AC8_aGroupIsChangedByTwoManagersAndDeleted', a
   page,
   browser,
 }) => {
-  // Two people sign up, and each waits for the login limit.
-  test.setTimeout(150_000);
+  // Two people sign up and two log in, and each waits for the login limit.
+  test.setTimeout(180_000);
   const errors = collectBrowserErrors(page);
   const newPage = async () => (await browser.newContext(test.info().project.use)).newPage();
+  const ownerInbox = newInbox();
   const otherInbox = newInbox();
   const password = newPassword();
+  const otherPassword = newPassword();
   const name = rememberPrivate('Madeup Hills SKYWARN');
   const otherName = rememberPrivate('Madeup Hills Weather Watch');
   const website = rememberPrivate('https://madeup-hills.example.org');
   const managers = page.getByRole('list', { name: 'Group Managers' });
-  await signUpWithout2fa(page, newInbox(), password);
+  await signUpWithout2fa(page, ownerInbox, password);
   const other = await newPage();
-  await signUpWithout2fa(other, otherInbox);
+  await signUpWithout2fa(other, otherInbox, otherPassword);
+
+  /** On the home page of someone who is logged in, in the same tab. */
+  async function changeUser(tab: Page, inbox: Inbox, newUsersPassword: string) {
+    await waitForLoginLimit();
+    await tab.getByRole('button', { name: 'Log out' }).click();
+    await tab.getByRole('link', { name: 'Log in' }).click();
+    await logIn(tab, inbox.address, newUsersPassword);
+    await expectLoggedInAtHome(tab);
+  }
 
   async function inviteAndAccept() {
     await page.getByLabel('Callsign or email address').fill(otherInbox.address);
@@ -239,6 +250,27 @@ test('A33_AC2_AC3_AC4_AC5_AC6_AC7_AC8_aGroupIsChangedByTwoManagersAndDeleted', a
       await other.goto(groupPage + section);
       await expect(other.getByRole('heading', { name: "This page doesn't exist" })).toBeVisible();
     }
+  });
+
+  await test.step('the next User in the same tab does not read which Group it was', async () => {
+    await other.goto('/groups');
+    await inviteAndAccept();
+    await other.getByRole('link', { name: `Manage Group: ${name}` }).click();
+    await other.getByRole('link', { name: 'Group Managers' }).click();
+    await other.getByRole('button', { name: 'Leave this Group' }).click();
+    await other.getByRole('button', { name: 'Leave Group' }).click();
+    await expect(other.getByText(`You no longer manage ${name}.`)).toBeVisible();
+    await other.getByRole('link', { name: 'NCM' }).first().click();
+    await changeUser(other, ownerInbox, password);
+
+    await other.goBack();
+    await other.goBack();
+    await expect(other).toHaveURL('/groups');
+    await expect(other.getByRole('link', { name: `Manage Group: ${name}` })).toBeVisible();
+    await expect(other.getByText(/You no longer manage/)).toBeHidden();
+
+    await other.goto('/');
+    await changeUser(other, otherInbox, otherPassword);
   });
 
   await test.step('two managers who save at the same time do not overwrite each other', async () => {

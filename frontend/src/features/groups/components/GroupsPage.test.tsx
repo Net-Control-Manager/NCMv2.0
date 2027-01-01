@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import {
@@ -32,10 +32,17 @@ beforeEach(() => {
 });
 
 function openPage(state?: GoneGroupState) {
-  const router = createMemoryRouter([{ path: '/groups', element: <GroupsPage /> }], {
-    initialEntries: [{ pathname: '/groups', state }],
-  });
+  const router = createMemoryRouter(
+    [
+      { path: '/groups', element: <GroupsPage /> },
+      { path: '/', element: <h1>Home</h1> },
+    ],
+    {
+      initialEntries: [{ pathname: '/groups', state }],
+    },
+  );
   renderWithQueryClient(<RouterProvider router={router} />);
+  return router;
 }
 
 test('A32_AC2_eachGroupIsACardWithLogoNameAndCallsign', async () => {
@@ -73,6 +80,31 @@ test('A33_AC5_AC7_myGroupsSaysWhichGroupIsGoneAndPutsTheFocusThere', async () =>
 
   const message = await screen.findByText('Example SKYWARN is deleted.');
   expect(message.parentElement).toHaveFocus();
+});
+
+test('A33_AC5_AC7_myGroupsSaysOnlyOnceWhichGroupIsGone', async () => {
+  const router = openPage({ goneGroup: 'Example SKYWARN is deleted.' });
+  await screen.findByText('Example SKYWARN is deleted.');
+  expect(router.state.location).toMatchObject({ pathname: '/groups', state: null });
+
+  await act(() => router.navigate('/'));
+  await act(() => router.navigate(-1));
+
+  expect(await screen.findByText('Example Radio Club')).toBeInTheDocument();
+  expect(screen.queryByText(/is deleted/)).not.toBeInTheDocument();
+});
+
+test('A33_AC5_whoManagesAGroupAgainDoesNotReadThatItIsGone', async () => {
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([INVITATION]));
+  vi.mocked(acceptGroupInvitation).mockResolvedValue(answer(undefined));
+  openPage({ goneGroup: 'You no longer manage Example SKYWARN.' });
+  await screen.findByText(/You are invited to manage/);
+  expect(screen.getByText(/You no longer manage/)).toBeInTheDocument();
+
+  press('Accept: Example SKYWARN');
+
+  expect(await screen.findByText('You now manage Example SKYWARN.')).toBeInTheDocument();
+  expect(screen.queryByText(/You no longer manage/)).not.toBeInTheDocument();
 });
 
 test('A32_AC11_withoutInvitationsThePageDoesNotMentionThem', async () => {
