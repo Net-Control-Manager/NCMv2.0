@@ -9,6 +9,7 @@ import com.ncm.TestGroups;
 import com.ncm.TestLogin;
 import com.ncm.TestUsers;
 import com.ncm.app.config.security.AccountName;
+import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.service.account.UserAccountService;
 import java.util.UUID;
@@ -28,6 +29,7 @@ class GroupAccessServiceIntegrationTest extends IntegrationTest {
   private final TestUsers testUsers;
   private final TestAdmins testAdmins;
   private final TestLogin testLogin;
+  private final AccountSessions accountSessions;
   private AccountName manager;
   private UUID groupId;
 
@@ -38,13 +40,15 @@ class GroupAccessServiceIntegrationTest extends IntegrationTest {
       TestGroups testGroups,
       TestUsers testUsers,
       TestAdmins testAdmins,
-      TestLogin testLogin) {
+      TestLogin testLogin,
+      AccountSessions accountSessions) {
     this.groupAccessService = groupAccessService;
     this.userAccountService = userAccountService;
     this.testGroups = testGroups;
     this.testUsers = testUsers;
     this.testAdmins = testAdmins;
     this.testLogin = testLogin;
+    this.accountSessions = accountSessions;
   }
 
   @BeforeEach
@@ -105,13 +109,38 @@ class GroupAccessServiceIntegrationTest extends IntegrationTest {
   /** So their answer says nothing about the Group either. */
   @Test
   void AC5_adminsAndGuestsAreRefusedWhetherOrNotTheGroupExists() {
-    AccountName admin = testAdmins.add(UUID.randomUUID() + "@example.com", "password-for-tests");
+    AccountName admin = addAdmin();
 
     for (UUID id : new UUID[] {groupId, UUID.randomUUID()}) {
       assertRefused(admin, id);
       assertThatThrownBy(() -> groupAccessService.requireManager(id))
           .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
+  }
+
+  /** Spec A2.7 AC10: they see what that User sees, and nothing else. */
+  @Test
+  void AC5_anAdminWhoActsAsAUserHasTheRightsOfThatUser() {
+    AccountName admin = addAdmin();
+
+    assertThatCode(requireManagerActingAs(admin, manager)).doesNotThrowAnyException();
+    assertThatThrownBy(requireManagerActingAs(admin, addUser()))
+        .isInstanceOf(NotFoundException.class)
+        .hasMessage("This Group doesn't exist.");
+  }
+
+  private ThrowingCallable requireManagerActingAs(AccountName admin, AccountName user) {
+    return () ->
+        testLogin.runWithCode(
+            admin,
+            () -> {
+              accountSessions.startImpersonation(user);
+              groupAccessService.requireManager(groupId);
+            });
+  }
+
+  private AccountName addAdmin() {
+    return testAdmins.add(UUID.randomUUID() + "@example.com", "password-for-tests");
   }
 
   private AccountName addUser() {
