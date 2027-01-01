@@ -1,10 +1,14 @@
 package com.ncm.app.service.group;
 
+import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dao.group.GroupListRepository;
+import com.ncm.app.dto.group.ChangeGroupNamesRequest;
 import com.ncm.app.dto.group.GroupResponse;
 import com.ncm.app.dto.group.GroupSearchRequest;
 import com.ncm.app.dto.group.ListedGroupResponse;
+import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.service.SortRules;
+import com.ncm.app.service.adminaction.AdminActionService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,6 +36,7 @@ public class GroupManagementService {
   private final GroupListRepository groupListRepository;
   private final GroupRecordService groupRecordService;
   private final GroupMapper groupMapper;
+  private final AdminActionService adminActionService;
 
   /** AC1: also finds deleted Groups. */
   @PreAuthorize("@accessRules.admin()")
@@ -55,5 +60,25 @@ public class GroupManagementService {
   @PreAuthorize("@accessRules.admin()")
   public GroupResponse getGroup(UUID groupId) {
     return groupRecordService.getActiveOrDeletedGroup(groupId);
+  }
+
+  /** AC2. */
+  @PreAuthorize("@accessRules.adminWithRecentCode()")
+  @Transactional
+  public GroupResponse changeNames(UUID groupId, ChangeGroupNamesRequest request) {
+    GroupResponse changed =
+        groupRecordService.changeNames(groupId, AccountSessions.requireCurrentAccount(), request);
+    adminActionService.recordAction(AdminActionKind.GROUP_INFORMATION_CHANGED, groupId.toString());
+    return changed;
+  }
+
+  /** AC4: changes and records nothing if it isn't deleted any more. */
+  @PreAuthorize("@accessRules.adminWithRecentCode()")
+  @Transactional
+  public GroupResponse restoreGroup(UUID groupId) {
+    if (groupRecordService.restoreGroup(groupId)) {
+      adminActionService.recordAction(AdminActionKind.GROUP_RESTORED, groupId.toString());
+    }
+    return groupRecordService.getGroup(groupId);
   }
 }

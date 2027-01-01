@@ -15,6 +15,7 @@ import com.ncm.app.util.Callsigns;
 import com.ncm.app.util.Texts;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class GroupInvitationService {
 
   private final GroupAccessService groupAccessService;
   private final GroupManagerService groupManagerService;
+  private final ManagerManagementService managerManagementService;
   private final GroupManagerRecordService groupManagerRecordService;
   private final UserAccountService userAccountService;
   private final AccountEmailService accountEmailService;
@@ -38,12 +40,33 @@ public class GroupInvitationService {
   @PreAuthorize("@accessRules.user()")
   public void inviteManager(UUID groupId, InviteManagerRequest request) {
     groupAccessService.requireManager(groupId);
-    AccountName inviter = AccountSessions.requireCurrentAccount();
+    addOrInvite(
+        groupId,
+        request,
+        new Steps(
+            user -> groupManagerService.addManager(groupId, user),
+            email -> groupManagerService.saveInvitation(groupId, email),
+            email -> accountEmailService.sendGroupManagerNotice(email)));
+  }
+
+  /** A3.7 AC2: the same, with the same limits for each Admin as for each User. */
+  @PreAuthorize("@accessRules.adminWithRecentCode()")
+  public void inviteManagerAsAdmin(UUID groupId, InviteManagerRequest request) {
+    addOrInvite(
+        groupId,
+        request,
+        new Steps(
+            user -> managerManagementService.addManager(groupId, user),
+            email -> managerManagementService.saveInvitation(groupId, email),
+            email -> accountEmailService.sendGroupManagerNoticeByAdmin(email)));
+  }
+
+  private void addOrInvite(UUID groupId, InviteManagerRequest request, Steps steps) {
     String callsign = Texts.stripToNull(request.callsign());
     if (callsign == null) {
-      inviteByEmail(groupId, inviter, request.email());
+      inviteByEmail(request.email(), steps);
     } else {
-      addByCallsign(groupId, inviter, Callsigns.normalize(callsign));
+      addByCallsign(groupId, Callsigns.normalize(callsign), steps);
     }
   }
 
@@ -71,9 +94,9 @@ public class GroupInvitationService {
    * AC10: never looks up whether the address has an account, so neither the answer nor its timing
    * can tell.
    */
-  private void inviteByEmail(UUID groupId, AccountName inviter, String email) {
-    Counted counted = countWithinLimits(inviter, LimitedEmail.GROUP_INVITATION, email);
-    runCounted(counted, () -> groupManagerService.saveInvitation(groupId, email));
+  private void inviteByEmail(String email, Steps steps) {
+    Counted counted = countWithinLimits(LimitedEmail.GROUP_INVITATION, email);
+    runCounted(counted, () -> steps.saveInvitation().accept(email));
     sendInBackground(counted, () -> accountEmailService.sendGroupInvitation(email));
   }
 
@@ -81,22 +104,21 @@ public class GroupInvitationService {
    * AC9. The email is counted for the User and not for their address. Otherwise a full limit would
    * show that an address and a callsign belong together.
    */
-  private void addByCallsign(UUID groupId, AccountName inviter, String callsign) {
+  private void addByCallsign(UUID groupId, String callsign, Steps steps) {
     AccountName manager =
         userAccountService
             .findActiveUserWithCallsign(callsign)
             .orElseThrow(GroupInvitationService::callsignNotClaimed);
     groupManagerRecordService.requireNotManager(groupId, manager);
-    Counted counted =
-        countWithinLimits(inviter, LimitedEmail.GROUP_MANAGER_NOTICE, manager.id().toString());
-    runCounted(counted, () -> groupManagerService.addManager(groupId, manager));
+    Counted counted = countWithinLimits(LimitedEmail.GROUP_MANAGER_NOTICE, manager.id().toString());
+    runCounted(counted, () -> steps.addManager().accept(manager));
     sendInBackground(
-        counted,
-        () -> accountEmailService.sendGroupManagerNotice(userAccountService.getEmail(manager)));
+        counted, () -> steps.sendNotice().accept(userAccountService.getEmail(manager)));
   }
 
   /** AC12. Refused invitations don't count, and the answer doesn't say which limit it was. */
-  private Counted countWithinLimits(AccountName inviter, LimitedEmail kind, String receiver) {
+  private Counted countWithinLimits(LimitedEmail kind, String receiver) {
+    AccountName inviter = AccountSessions.requireCurrentAccount();
     CountedEmail byInviter =
         emailLimitService
             .countEmail(LimitedEmail.GROUP_INVITATIONS_BY_USER, inviter.id().toString())
@@ -132,6 +154,12 @@ public class GroupInvitationService {
     return new BusinessRuleException(
         "TOO_MANY_INVITATIONS", "Too many invitations were sent. Try again in an hour.");
   }
+
+  /** What differs between a manager and an Admin who adds someone. */
+  private record Steps(
+      Consumer<AccountName> addManager,
+      Consumer<String> saveInvitation,
+      Consumer<String> sendNotice) {}
 
   /** One invitation counts twice: for who sends it and for who gets it. */
   private record Counted(CountedEmail byInviter, CountedEmail toReceiver) {}

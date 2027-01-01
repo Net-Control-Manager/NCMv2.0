@@ -38,7 +38,9 @@ beforeEach(() => {
     ]),
   );
   vi.mocked(getBands).mockResolvedValue(answer([{ id: '2m', name: '2 m', isDefault: true }]));
-  vi.mocked(createGroup).mockResolvedValue(answer({ ...CLUB, frequencies: [], version: 0 }));
+  vi.mocked(createGroup).mockResolvedValue(
+    answer({ ...CLUB, frequencies: [], version: 0, isDeleted: false }),
+  );
   vi.mocked(changeGroupLogo).mockResolvedValue(answer(undefined));
   vi.mocked(inviteGroupManager).mockResolvedValue(answer(undefined));
 });

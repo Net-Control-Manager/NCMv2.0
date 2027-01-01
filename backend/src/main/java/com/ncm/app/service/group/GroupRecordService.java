@@ -7,6 +7,7 @@ import com.ncm.app.dao.group.GroupManagerInvitationRepository;
 import com.ncm.app.dao.group.GroupManagerRepository;
 import com.ncm.app.dao.group.GroupRepository;
 import com.ncm.app.dto.group.ChangeGroupInformationRequest;
+import com.ncm.app.dto.group.ChangeGroupNamesRequest;
 import com.ncm.app.dto.group.CreateGroupRequest;
 import com.ncm.app.dto.group.GroupFrequencyResponse;
 import com.ncm.app.dto.group.GroupResponse;
@@ -28,6 +29,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** The stored Groups. Doesn't check who is calling: the services that use it do. */
@@ -96,13 +98,42 @@ public class GroupRecordService {
   GroupResponse changeInformation(
       UUID groupId, AccountName user, ChangeGroupInformationRequest request) {
     Group group = lockGroup(groupId);
-    GroupVersions.requireUnchanged(group.getVersion(), request.version());
-    GroupType type =
-        groupTypeService.changeGroupType(user, group.getGroupTypeId(), request.groupType().strip());
-    group.changeInformation(request.name().strip(), type.getId(), request.callsign().strip());
+    GroupType type = changeNames(group, user, request.names());
     group.describe(Texts.stripToNull(request.website()), Texts.stripToNull(request.description()));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_INFORMATION_CHANGED, groupId);
     return toResponse(groupRepository.saveAndFlush(group), type);
+  }
+
+  /** A3.7 AC2, AC3: leaves the website and the description as they are. */
+  @Transactional
+  GroupResponse changeNames(UUID groupId, AccountName admin, ChangeGroupNamesRequest request) {
+    Group group = lockGroup(groupId);
+    GroupType type = changeNames(group, admin, request);
+    return toResponse(groupRepository.saveAndFlush(group), type);
+  }
+
+  private GroupType changeNames(Group group, AccountName editor, ChangeGroupNamesRequest request) {
+    GroupVersions.requireUnchanged(group.getVersion(), request.version());
+    GroupType type =
+        groupTypeService.changeGroupType(
+            editor, group.getGroupTypeId(), request.groupType().strip());
+    group.changeInformation(request.name().strip(), type.getId(), request.callsign().strip());
+    return type;
+  }
+
+  /**
+   * A3.7 AC4: with everything that it had but its invitations. Returns whether it was deleted,
+   * because another Admin may have restored it meanwhile.
+   */
+  @Transactional
+  boolean restoreGroup(UUID groupId) {
+    Group group =
+        groupRepository
+            .lockActiveOrDeletedGroup(groupId)
+            .orElseThrow(GroupAccessService::groupNotFound);
+    boolean wasDeleted = group.isDeleted();
+    group.restore();
+    return wasDeleted;
   }
 
   /**
@@ -158,7 +189,9 @@ public class GroupRecordService {
         .orElseThrow(() -> new NotFoundException("This Group has no logo."));
   }
 
-  private Group lockGroup(UUID groupId) {
+  /** All other changes of this Group wait until the transaction ends. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  Group lockGroup(UUID groupId) {
     return groupRepository.lockActiveGroup(groupId).orElseThrow(GroupAccessService::groupNotFound);
   }
 

@@ -114,16 +114,16 @@ public class GroupManagerRecordService {
   void addManager(UUID groupId, AccountName user, AccountName addedBy) {
     lockGroup(groupId);
     requireNotManager(groupId, user);
-    groupManagerRepository.save(new GroupManager(groupId, user.id(), addedBy.id()));
+    groupManagerRepository.save(new GroupManager(groupId, user.id(), userIdOf(addedBy)));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_ADDED, groupId);
   }
 
   /**
    * A3.3 AC5: never the last one who can manage the Group. Nobody comes back with an older
-   * invitation, so the one to their address ends too.
+   * invitation, so the one to their address ends too. Returns who it was.
    */
   @Transactional
-  void removeManager(UUID groupId, UUID managerId) {
+  AccountName removeManager(UUID groupId, UUID managerId) {
     lockGroup(groupId);
     GroupManager manager =
         groupManagerRepository
@@ -132,10 +132,10 @@ public class GroupManagerRecordService {
                 () -> new NotFoundException("This User doesn't manage the Group any more."));
     requireAnotherActiveManager(groupId, manager.getUserId());
     groupManagerRepository.delete(manager);
-    groupManagerInvitationRepository.endInvitation(
-        groupId,
-        userAccountService.getEmail(new AccountName(AccountKind.USER, manager.getUserId())));
+    AccountName removed = new AccountName(AccountKind.USER, manager.getUserId());
+    groupManagerInvitationRepository.endInvitation(groupId, userAccountService.getEmail(removed));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_REMOVED, groupId);
+    return removed;
   }
 
   private void requireAnotherActiveManager(UUID groupId, UUID userId) {
@@ -156,7 +156,7 @@ public class GroupManagerRecordService {
     groupManagerInvitationRepository.saveInvitation(
         groupId,
         EmailAddresses.normalize(email),
-        invitedBy.id(),
+        userIdOf(invitedBy),
         Instant.now().plus(INVITATION_LIFETIME));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_INVITED, groupId);
   }
@@ -224,6 +224,11 @@ public class GroupManagerRecordService {
       throw invitationNotFound();
     }
     return invitation;
+  }
+
+  /** Null for an Admin. The record of Admin actions then says who it was. */
+  private static UUID userIdOf(AccountName account) {
+    return account.kind() == AccountKind.USER ? account.id() : null;
   }
 
   private void lockGroup(UUID groupId) {

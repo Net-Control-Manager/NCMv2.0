@@ -250,6 +250,7 @@ class GroupManagementServiceIntegrationTest extends IntegrationTest {
   @Test
   void AC1_withThousandsOfGroupsTheListIsQuick() throws Exception {
     addManyGroups();
+    countRowsForPlanning();
     namesFor("warm up");
 
     for (String body :

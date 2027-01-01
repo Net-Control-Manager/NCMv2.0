@@ -1,5 +1,6 @@
 package com.ncm.app.controller;
 
+import com.ncm.app.dto.group.ChangeGroupNamesRequest;
 import com.ncm.app.dto.group.GroupResponse;
 import com.ncm.app.dto.group.GroupSearchRequest;
 import com.ncm.app.dto.group.ListedGroupResponse;
@@ -14,6 +15,7 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,5 +45,17 @@ class AdminGroupController {
   @GetMapping("/{groupId}")
   GroupResponse getGroupAsAdmin(@PathVariable UUID groupId) {
     return groupManagementService.getGroup(groupId);
+  }
+
+  /** Only what an Admin may change. Nothing else of the information can be sent (AC3). */
+  @PutMapping("/{groupId}/names")
+  GroupResponse changeGroupNames(
+      @PathVariable UUID groupId, @Valid @RequestBody ChangeGroupNamesRequest request) {
+    return groupManagementService.changeNames(groupId, request);
+  }
+
+  @PostMapping("/{groupId}/restore")
+  GroupResponse restoreGroup(@PathVariable UUID groupId) {
+    return groupManagementService.restoreGroup(groupId);
   }
 }

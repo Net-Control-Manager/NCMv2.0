@@ -64,4 +64,8 @@ public class Group {
   public void markDeleted() {
     this.isDeleted = true;
   }
+
+  public void restore() {
+    this.isDeleted = false;
+  }
 }

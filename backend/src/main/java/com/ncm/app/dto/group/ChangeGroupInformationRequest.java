@@ -23,6 +23,11 @@ public record ChangeGroupInformationRequest(
     @PlainText @Size(max = 2000) String description,
     @NotNull Long version) {
 
+  /** The part that Admins can change too. */
+  public ChangeGroupNamesRequest names() {
+    return new ChangeGroupNamesRequest(name, groupType, callsign, version);
+  }
+
   /** Masked, because it holds a callsign and free text. */
   @Override
   public String toString() {

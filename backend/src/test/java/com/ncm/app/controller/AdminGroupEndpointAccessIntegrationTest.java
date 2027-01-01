@@ -12,6 +12,7 @@ import com.ncm.TestStations;
 import com.ncm.TestUsers;
 import com.ncm.app.config.security.AccountName;
 import jakarta.servlet.http.Cookie;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -37,7 +38,19 @@ class AdminGroupEndpointAccessIntegrationTest extends IntegrationTest {
   private static final String SEARCH = "POST " + GROUPS + "/search";
 
   private static final Map<String, String> JSON_BODIES =
-      Map.ofEntries(Map.entry(SEARCH, "{\"text\": \"\"}"));
+      Map.ofEntries(
+          Map.entry(SEARCH, "{\"text\": \"\"}"),
+          Map.entry(
+              "PUT " + GROUP + "/names",
+              "{\"name\": \"A\", \"groupType\": \"Club\", \"callsign\": \"W1TST\", \"version\": 0}"),
+          Map.entry("POST " + GROUP + "/manager-invitations", "{\"email\": \"a@example.com\"}"),
+          Map.entry(
+              "POST " + GROUP + "/frequencies",
+              "{\"bandId\": \"%s\", \"frequency\": \"146.520\"}".formatted(ID)),
+          Map.entry(
+              "PUT " + GROUP + "/frequencies/{frequencyId}",
+              "{\"bandId\": \"%s\", \"frequency\": \"146.520\", \"version\": 0}".formatted(ID)),
+          Map.entry("PUT " + GROUP + "/frequencies/order", "{\"frequencies\": []}"));
 
   private final MockMvc mockMvc;
   private final RequestMappingHandlerMapping requestMappingHandlerMapping;
@@ -96,9 +109,34 @@ class AdminGroupEndpointAccessIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void AC6_everyChangeNeedsARecentCode() throws Exception {
+    Cookie withOldCode = testLogin.signInWithOldCode(addAdmin(), Duration.ofMinutes(11));
+
+    for (String endpoint : endpoints()) {
+      String answer = answerTo(endpoint, withOldCode).getContentAsString();
+      if (endpoint.startsWith("GET ") || endpoint.equals(SEARCH)) {
+        assertThat(answer).as(endpoint).doesNotContain("RECENT_CODE_REQUIRED");
+      } else {
+        assertThat(answer).as(endpoint).contains("RECENT_CODE_REQUIRED");
+      }
+    }
+  }
+
+  /** Website, description, logo, texts, Net Templates, Roll Calls, and deleting the Group. */
+  @Test
   void AC3_whatAnAdminMustNotChangeHasNoEndpoint() {
     assertThat(endpoints().stream().filter(endpoint -> !endpoint.startsWith("GET ")))
-        .containsExactlyInAnyOrder(SEARCH);
+        .containsExactlyInAnyOrder(
+            SEARCH,
+            "PUT " + GROUP + "/names",
+            "POST " + GROUP + "/restore",
+            "POST " + GROUP + "/frequencies",
+            "PUT " + GROUP + "/frequencies/order",
+            "PUT " + GROUP + "/frequencies/{frequencyId}",
+            "DELETE " + GROUP + "/frequencies/{frequencyId}",
+            "POST " + GROUP + "/manager-invitations",
+            "DELETE " + GROUP + "/manager-invitations/{invitationId}",
+            "DELETE " + GROUP + "/managers/{managerId}");
   }
 
   @Test

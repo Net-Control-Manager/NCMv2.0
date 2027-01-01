@@ -134,6 +134,13 @@ export type TypeStationLocationRequest = {
     version: number;
 };
 
+export type ChangeGroupNamesRequest = {
+    name?: string;
+    groupType?: string;
+    callsign?: string;
+    version: number;
+};
+
 export type UpdateExternalServiceKeyRequest = {
     value: string;
 };
@@ -1099,6 +1106,82 @@ export type TypeStationLocationResponses = {
 
 export type TypeStationLocationResponse = TypeStationLocationResponses[keyof TypeStationLocationResponses];
 
+export type ChangeGroupNamesData = {
+    body: ChangeGroupNamesRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/names';
+};
+
+export type ChangeGroupNamesResponses = {
+    /**
+     * OK
+     */
+    200: GroupResponse;
+};
+
+export type ChangeGroupNamesResponse = ChangeGroupNamesResponses[keyof ChangeGroupNamesResponses];
+
+export type RemoveGroupFrequencyAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+        frequencyId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/admin/groups/{groupId}/frequencies/{frequencyId}';
+};
+
+export type RemoveGroupFrequencyAsAdminResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveGroupFrequencyAsAdminResponse = RemoveGroupFrequencyAsAdminResponses[keyof RemoveGroupFrequencyAsAdminResponses];
+
+export type ChangeGroupFrequencyAsAdminData = {
+    body: ChangeGroupFrequencyRequest;
+    path: {
+        groupId: string;
+        frequencyId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/frequencies/{frequencyId}';
+};
+
+export type ChangeGroupFrequencyAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: GroupFrequencyResponse;
+};
+
+export type ChangeGroupFrequencyAsAdminResponse = ChangeGroupFrequencyAsAdminResponses[keyof ChangeGroupFrequencyAsAdminResponses];
+
+export type ReorderGroupFrequenciesAsAdminData = {
+    body: ReorderGroupFrequenciesRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/frequencies/order';
+};
+
+export type ReorderGroupFrequenciesAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupFrequencyResponse>;
+};
+
+export type ReorderGroupFrequenciesAsAdminResponse = ReorderGroupFrequenciesAsAdminResponses[keyof ReorderGroupFrequenciesAsAdminResponses];
+
 export type UpdateKeyData = {
     body: UpdateExternalServiceKeyRequest;
     path: {
@@ -2026,6 +2109,78 @@ export type SearchStationTokensResponses = {
 
 export type SearchStationTokensResponse = SearchStationTokensResponses[keyof SearchStationTokensResponses];
 
+export type RestoreGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/restore';
+};
+
+export type RestoreGroupResponses = {
+    /**
+     * OK
+     */
+    200: GroupResponse;
+};
+
+export type RestoreGroupResponse = RestoreGroupResponses[keyof RestoreGroupResponses];
+
+export type GetManagerInvitationsAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/manager-invitations';
+};
+
+export type GetManagerInvitationsAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: Array<ManagerInvitationResponse>;
+};
+
+export type GetManagerInvitationsAsAdminResponse = GetManagerInvitationsAsAdminResponses[keyof GetManagerInvitationsAsAdminResponses];
+
+export type InviteGroupManagerAsAdminData = {
+    body: InviteManagerRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/manager-invitations';
+};
+
+export type InviteGroupManagerAsAdminResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type InviteGroupManagerAsAdminResponse = InviteGroupManagerAsAdminResponses[keyof InviteGroupManagerAsAdminResponses];
+
+export type AddGroupFrequencyAsAdminData = {
+    body: GroupFrequencyRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/frequencies';
+};
+
+export type AddGroupFrequencyAsAdminResponses = {
+    /**
+     * Created
+     */
+    201: GroupFrequencyResponse;
+};
+
+export type AddGroupFrequencyAsAdminResponse = AddGroupFrequencyAsAdminResponses[keyof AddGroupFrequencyAsAdminResponses];
+
 export type SearchGroupsData = {
     body: GroupSearchRequest;
     path?: never;
@@ -2713,24 +2868,6 @@ export type GetGroupManagersAsAdminResponses = {
 
 export type GetGroupManagersAsAdminResponse = GetGroupManagersAsAdminResponses[keyof GetGroupManagersAsAdminResponses];
 
-export type GetManagerInvitationsAsAdminData = {
-    body?: never;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/groups/{groupId}/manager-invitations';
-};
-
-export type GetManagerInvitationsAsAdminResponses = {
-    /**
-     * OK
-     */
-    200: Array<ManagerInvitationResponse>;
-};
-
-export type GetManagerInvitationsAsAdminResponse = GetManagerInvitationsAsAdminResponses[keyof GetManagerInvitationsAsAdminResponses];
-
 export type GetGroupLogoAsAdminData = {
     body?: never;
     path: {
@@ -2971,6 +3108,44 @@ export type RevokeStationTokenResponses = {
 };
 
 export type RevokeStationTokenResponse = RevokeStationTokenResponses[keyof RevokeStationTokenResponses];
+
+export type RemoveGroupManagerAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+        managerId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/managers/{managerId}';
+};
+
+export type RemoveGroupManagerAsAdminResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveGroupManagerAsAdminResponse = RemoveGroupManagerAsAdminResponses[keyof RemoveGroupManagerAsAdminResponses];
+
+export type WithdrawManagerInvitationAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+        invitationId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/manager-invitations/{invitationId}';
+};
+
+export type WithdrawManagerInvitationAsAdminResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type WithdrawManagerInvitationAsAdminResponse = WithdrawManagerInvitationAsAdminResponses[keyof WithdrawManagerInvitationAsAdminResponses];
 
 export type DeclineGroupInvitationData = {
     body?: never;

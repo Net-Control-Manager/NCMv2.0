@@ -2305,3 +2305,26 @@
 - Existing tests changed: `AdminActionRecordTest` has the new search on its two lists of searches. The made-up Group of the frontend tests has `isDeleted`.
 - ⚠️ Owner (for review): Admins always see the email address of a manager, also if that manager has a Station. Managers see only one of the two. Recommended: keep it, because Admins search by address and see it in the list of Users anyway.
 - Reused: `SortRules`, the pattern of `StationListRepository`, `GroupTextRecordService`, `NetTemplateRecordService`, `RollCallRecordService`.
+
+## 2027-01-01 16:42 — T2 (sprint A3.7)
+- Result: done (AC2, AC4 and AC6 on the server). Green: the backend's `clean verify`, 2041 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 709 frontend tests. `npm run e2e` and `npm run e2e:setup` run after T3.
+- What changed: nine endpoints for changes below `/api/v1/admin/groups/{groupId}`, seven new kinds of Admin actions, and migration V43 with one email template. `GroupInvitationService` now also serves Admins. The record services of A3.3 do the work, so versions, the lock and the limits are the same as for managers.
+- For the next agent (T5). Every change needs a recent code (403 `RECENT_CODE_REQUIRED`):
+  - `changeGroupNames` (`PUT /names`) takes `name`, `groupType`, `callsign` and `version`, and answers the changed Group. Website and description can't be sent; if someone sends them anyway, they are ignored. 422 `GROUP_TYPE_UNKNOWN` if the type is neither the present one nor a default one. So the field should offer the default ones (`getDefaultEntries` of T3) and the present one, and not free text.
+  - `restoreGroup` (`POST /restore`) answers the Group. No error if another Admin restored it first.
+  - `addGroupFrequencyAsAdmin`, `changeGroupFrequencyAsAdmin`, `reorderGroupFrequenciesAsAdmin`, `removeGroupFrequencyAsAdmin`: paths below `/frequencies`, bodies, answers and errors are those of A3.3. Bands to offer: the default ones and those that the Group uses.
+  - `inviteGroupManagerAsAdmin` (`POST /manager-invitations`), `withdrawManagerInvitationAsAdmin`, `removeGroupManagerAsAdmin`: as in A3.2 and A3.3, also the errors `CALLSIGN_NOT_CLAIMED`, `ALREADY_MANAGER`, `TOO_MANY_INVITATIONS` and `LAST_MANAGER`.
+  - A deleted Group answers 404 to every change but `restoreGroup`. The page should show only "Restore" then. After a 404, load the Group again: another manager may have deleted it.
+  - There is no endpoint to delete a Group or to change anything else, and `AC3_whatAnAdminMustNotChangeHasNoEndpoint` lists the allowed changes.
+- Two at once: two Admins, or an Admin and a manager, can't remove the last two managers. Two Admins who restore a Group at once record it once. Deleting a User account doesn't lock the Group, as before (spec A3.1 §5.4), and the two can't wait for each other, because neither needs a lock that the other holds.
+- Found on the way: the test with 5,000 Groups took 23 seconds in one full run. PostgreSQL still planned for an almost empty table, because all rows had been added a moment before. The test now updates these statistics first. In real use PostgreSQL does that by itself about a minute after many rows were added.
+- Proved, and restored: 13 parts were broken in two rounds (recent code, lock of the Group, versions, last manager, the type of an Admin, "added by", the record and its detail, the right email, the lock for restoring, the description). The tests of 12 failed. The last one was an extra save without effect, which is removed.
+- Existing tests changed: `IntegrationTest` can update the statistics. `CreateGroupDialog.test.tsx` has `isDeleted` in a made-up Group. No check was changed.
+- ⚠️ Owner (for review):
+  1. Nobody is told by email when an Admin restores a Group or removes a manager, because the spec names no such email. Recommended: leave it for now. The Group simply appears on My Groups again.
+  2. An Admin can only choose a default Group Type, because a typed one belongs to the User who typed it. An Admin who needs another one can add it to the default ones (T3). Recommended: keep it.
+  3. A manager whom an Admin adds by callsign gets an email of its own: "An NCM Admin added you …". The one of A3.2 says that a manager did it. Recommended: keep it.
+  4. The limits of invitations (20 per hour for each sender, 3 for each receiver) hold for each Admin too. Recommended: keep it.
+  5. The record says which User was added or removed, by ID. For an invitation by email it only says that there was one, because the address mustn't be there.
+  6. An Admin sees the open invitations as the managers do. One of someone who was removed stays in the list for up to 7 days though it doesn't work any more (A3.3).
+- Reused: `GroupRecordService`, `GroupFrequencyRecordService`, `GroupManagerRecordService`, `EmailLimitService`, `BackgroundEmailService`, `WaitingRequests`, `TestAdminActions`.

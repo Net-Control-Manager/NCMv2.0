@@ -20,6 +20,11 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
   @Query("SELECT grp FROM NcmGroup grp WHERE grp.id = :id AND NOT grp.isDeleted")
   Optional<Group> lockActiveGroup(@Param("id") UUID id);
 
+  /** Like {@link #lockActiveGroup}, also for a deleted one. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT grp FROM NcmGroup grp WHERE grp.id = :id")
+  Optional<Group> lockActiveOrDeletedGroup(@Param("id") UUID id);
+
   /** Sorted by name. */
   @Query(
       """

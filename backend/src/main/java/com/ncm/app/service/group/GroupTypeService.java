@@ -1,9 +1,11 @@
 package com.ncm.app.service.group;
 
+import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dao.group.GroupTypeRepository;
 import com.ncm.app.dto.DefaultOrCustomEntryResponse;
+import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.model.group.GroupType;
 import com.ncm.app.service.DefaultOrCustomEntryMapper;
 import java.util.List;
@@ -41,12 +43,29 @@ public class GroupTypeService {
 
   /**
    * Like {@link #findOrAddGroupType}, for a Group that has a type. An unchanged name keeps it, also
-   * if it is the custom one of another manager or can't be chosen any more.
+   * if it is the custom one of another manager or can't be chosen any more. An Admin can otherwise
+   * only choose a default one, because a typed one belongs to the User who typed it (spec A3.7 §6).
    */
   @Transactional(propagation = Propagation.MANDATORY)
-  GroupType changeGroupType(AccountName user, UUID currentId, String name) {
+  GroupType changeGroupType(AccountName editor, UUID currentId, String name) {
     GroupType current = getGroupType(currentId);
-    return current.getName().equalsIgnoreCase(name) ? current : findOrAddGroupType(user, name);
+    if (current.getName().equalsIgnoreCase(name)) {
+      return current;
+    }
+    return editor.kind() == AccountKind.ADMIN
+        ? findDefaultGroupType(editor, name)
+        : findOrAddGroupType(editor, name);
+  }
+
+  /** No entry belongs to an Admin, so only default ones are found. */
+  private GroupType findDefaultGroupType(AccountName admin, String name) {
+    return groupTypeRepository
+        .findActiveByName(admin.id(), name)
+        .orElseThrow(() ->
+            new BusinessRuleException(
+                "GROUP_TYPE_UNKNOWN",
+                "This isn't a default Group Type. Choose one from the list, or add it to the"
+                    + " default ones first."));
   }
 
   /** The type of a Group. Also a deleted one, which stays where it is used. */
