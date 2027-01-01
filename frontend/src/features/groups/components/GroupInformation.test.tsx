@@ -168,6 +168,27 @@ test('A33_AC2_theInformationCannotBeChangedWhileItIsSaved', async () => {
   expect(valueOf('Group name')).toBe('First');
 });
 
+test('A33_AC2_afterSavingTheOldInformationDoesNotComeBackForAMoment', async () => {
+  vi.mocked(changeGroupInformation).mockResolvedValue(
+    answer(madeUpGroup({ name: 'First', version: 4 })),
+  );
+  openGroupPage(PAGE);
+  await fill('Group name', 'First');
+  savedIs({ name: 'First', version: 4 });
+  const shownNames = vi.spyOn(
+    screen.getByLabelText<HTMLInputElement>('Group name'),
+    'value',
+    'set',
+  );
+
+  press(/Save information/);
+
+  await screen.findByText('The information is saved.');
+  await act(() => new Promise((resolve) => setTimeout(resolve)));
+  expect(shownNames).toHaveBeenCalledWith('First');
+  expect(shownNames).not.toHaveBeenCalledWith('Example Radio Club');
+});
+
 test('A33_AC2_unchangedInformationStaysReadOnlyUntilItIsSavedToo', async () => {
   const loaded = Promise.withResolvers<ReturnType<typeof answer<GroupResponse>>>();
   const changed = answer(madeUpGroup({ version: 4 }));

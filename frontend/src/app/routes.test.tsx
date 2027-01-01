@@ -48,6 +48,7 @@ const PUBLIC_PAGES = [
   ['/account', 'Log in'],
   ['/groups', 'Log in'],
   ['/groups/0b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11/managers', 'Log in'],
+  ['/groups/0b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11/templates/new', 'Log in'],
   ['/account/confirm-email#a-token', 'Change your email address'],
   ['/nowhere', "This page doesn't exist"],
   ['/admin/nowhere', "This page doesn't exist"],

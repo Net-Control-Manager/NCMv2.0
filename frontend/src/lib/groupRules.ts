@@ -7,7 +7,7 @@ export const MAX_NEW_MANAGERS = 20;
 const MAX_LOGO_MEGABYTES = 5;
 const LOGO_TYPES = ['image/jpeg', 'image/png'];
 
-const textRule = (maxCharacters: number) =>
+export const textRule = (maxCharacters: number) =>
   z
     .string()
     .trim()
@@ -30,8 +30,8 @@ export const logoSchema = z.object({ logo: logoRule });
 /** A row that someone added and left empty counts as no row. */
 const isFilledIn = (row: Record<string, string>) => Object.values(row).some((text) => text.trim());
 
-const BAND_MISSING = 'Choose a Band.';
-const FREQUENCY_MISSING = 'Enter a frequency.';
+export const BAND_MISSING = 'Choose a Band.';
+export const FREQUENCY_MISSING = 'Enter a frequency.';
 
 const frequencyRowSchema = z
   .object({ bandId: z.string(), frequency: textRule(50), backupFrequency: textRule(50) })

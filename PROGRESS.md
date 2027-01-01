@@ -2099,3 +2099,21 @@
 - Existing tests changed: in `GroupManagers.test.tsx` and `GroupsPage.test.tsx` only the new name of the text in the history entry. `e2e/groups.spec.ts` has more made-up answers.
 - Looked at: both tables, empty, with a question and after deleting, at 1280, 375 and 320 pixels in Day and Night mode.
 - Reused: `SectionBox`, `GroupPart`, `CompleteListTable`, `ConfirmDialog`, `ActionOutcome`, `useGroupChange`, `explainConflict`, `RollCallDialog`, `useDialogAddress`.
+
+## 2027-01-01 11:46 — T5 (sprint A3.4)
+- Result: done (AC2 to AC6, and AC9 in the browser). Green: the backend's `verify`, 1931 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 655 frontend tests, `npm run e2e` 54 passed, `npm run e2e:setup` 23 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed: the page `/groups/{id}/templates/new` and `/groups/{id}/templates/{templateId}`, one editor for both. After saving it goes back to the list.
+- Typed rows (AC5): removing a Band takes its row away only if it has neither a frequency nor a backup. Empty rows aren't saved, and "Primary frequency" stands at the first row that has something in it.
+- If another manager saved first, the editor works like the Group information of A3.3: that logic is now in `useVersionedForm` and `ConflictNotice`, and both use it. New for both: the page also names what the other manager changed and the page took over, such as a Roll Call that was deleted.
+- If someone deletes the Net Template or the chosen Roll Call while the editor is open, nothing typed is lost, and the page says what happened.
+- **The test that failed once** (`A33_AC2_theInformationCannotBeChangedWhileItIsSaved`): the page was wrong, not the test. After saving, the form reset itself to the Group that the page still had, and showed the old name for a moment until the new one was drawn. It now ignores a version that is older than the saved one. The test is unchanged. A new one, `A33_AC2_afterSavingTheOldInformationDoesNotComeBackForAMoment`, failed three times out of three without the fix.
+- Found on the way, in shared code:
+  - A list (`SelectField`) showed nothing if its value came before the text for it, as for a new Roll Call.
+  - A list with a long entry was wider than a phone. This also affected the frequencies of a Group.
+- `LeaveEditorDialog` of the email editor wasn't moved: its shared part is `LeaveQuestion` since A3.3, and the editor uses `UnsavedWorkGuard`.
+- Browser test with the real NCM in `e2e/empty-stack/groups.spec.ts`: the order of a Roll Call by mouse and by keyboard, a Net Template with a new Band and a new Roll Call, a Roll Call that is deleted while the editor is open, and a deleted Net Template. The check of the logs also looks for the new names and callsigns.
+- Proved, and restored: 20 parts were broken one by one. The tests of 19 failed. For the last one, a typed Band in other capitals, a check was added, and it fails now too.
+- Existing tests changed: none of their checks. `routes.test.tsx` has one more address.
+- Looked at: the editor empty, filled in, with errors, after a conflict, the question before leaving and the Roll Call dialog in it, at 1280, 375 and 320 pixels in Day and Night mode.
+- Not checked: choosing a Band from the browser's own list of suggestions by hand. Tests only imitate what the browser sends then. Enter and "Add" work in any case.
+- Reused: `FieldRows`, `FrequencyFields`, `SuggestionField`, `SelectField`, `UnsavedWorkGuard`, `RollCallDialog`, `useDialogAddress`, `useGroupChange`, `BandsProblem`, `SectionBox`, `ArrivalMessage`, the text rules of the Group forms.

@@ -1,9 +1,5 @@
-import { Button } from '../../../components/Button';
-import { ButtonRow } from '../../../components/ButtonRow';
-import { LoadingPage } from '../../../components/LoadingPage';
 import { NotFoundPage } from '../../../components/NotFoundPage';
 import { Page } from '../../../components/Page';
-import { ProblemMessage } from '../../../components/ProblemMessage';
 import { SectionLinks } from '../../../components/SectionLinks';
 import { UnsavedWorkGuard } from '../../../components/UnsavedWorkGuard';
 import { readProblem } from '../../../lib/problem';
@@ -15,6 +11,7 @@ import {
 } from '../groupSections';
 import { useGroup } from '../hooks/useGroup';
 import { GroupSections } from './GroupSections';
+import { NotLoadedPage } from './NotLoadedPage';
 
 interface LoadedGroupPageProps {
   groupId: string;
@@ -41,13 +38,5 @@ export function LoadedGroupPage({ groupId, section }: LoadedGroupPageProps) {
       </Page>
     );
   }
-  if (!error) return <LoadingPage />;
-  return (
-    <Page title="NCM">
-      <ProblemMessage error={error} />
-      <ButtonRow>
-        <Button onClick={() => void refetch()}>Try again</Button>
-      </ButtonRow>
-    </Page>
-  );
+  return <NotLoadedPage error={error} onTryAgain={() => void refetch()} />;
 }

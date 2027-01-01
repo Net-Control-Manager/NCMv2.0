@@ -14,7 +14,7 @@ interface FieldRowsProps {
   emptyRow: Record<string, string>;
   maxRows: number;
   /** The fields of one row. Their names start with the name of the row. */
-  children: (rowName: string) => ReactNode;
+  children: (rowName: string, index: number) => ReactNode;
 }
 
 /** A part of a form with any number of equal rows, such as the frequencies of a Group. */
@@ -46,7 +46,7 @@ export function FieldRows({
         const label = `${rowLabel} ${(index + 1).toString()}`;
         return (
           <div key={id} role="group" aria-label={label} className={styles.row}>
-            <div className={styles.fields}>{children(`${name}.${index.toString()}`)}</div>
+            <div className={styles.fields}>{children(`${name}.${index.toString()}`, index)}</div>
             <Button
               variant="secondary"
               isUnavailable={isSubmitting}

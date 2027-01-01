@@ -287,3 +287,83 @@ test('A34_AC1_theNetTemplatesAndRollCallsFitAPhoneInDayAndNightModeWithoutErrors
   await expect(page.getByRole('region', { name: 'Net Templates' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('A34_AC2_AC5_theEditorFitsAPhoneInDayAndNightModeWithoutErrors', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}/templates`);
+  await page.getByRole('link', { name: LONG_NAME, exact: true }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates/${NET_TEMPLATE_ID}`);
+  await expect(page.getByLabel('Primary frequency')).toHaveValue('146.520 MHz');
+  const band = page.getByLabel('Net Bands (optional)');
+  await band.fill('A Band with a name that is almost too long for it');
+  await band.press('Enter');
+  await band.fill('not added');
+  await page.getByLabel('Default net name').fill('{time}');
+  await page.getByRole('button', { name: 'Save Net Template' }).click();
+  await expect(page.getByText(/^Press “Add”/)).toBeVisible();
+
+  await expectToFitAPhone(page);
+
+  expect(errors).toEqual([]);
+});
+
+test('A34_AC3_aVariableIsInsertedAtTheCursorAlsoByKeyboard', async ({ page }) => {
+  await page.goto(`/groups/${GROUP_ID}/templates/${NET_TEMPLATE_ID}`);
+  const field = page.getByLabel('Default net name');
+  // Nobody was in the field yet, so it goes to the end.
+  await page.getByRole('button', { name: 'Net date' }).click();
+  await expect(field).toHaveValue('{group}{date}');
+  await expect(field).toBeFocused();
+
+  await page.keyboard.press('Home');
+  await page.keyboard.type('Our ');
+  await page.getByRole('button', { name: 'Net Type' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type(' of ');
+
+  await expect(field).toHaveValue('Our {type} of {group}{date}');
+});
+
+test('A34_AC4_AC5_bandsAreChosenAndRemovedByKeyboard', async ({ page }) => {
+  await page.goto(`/groups/${GROUP_ID}/templates/new`);
+  const band = page.getByLabel('Net Bands (optional)');
+  await band.focus();
+  await page.keyboard.type('2 M');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Own');
+  await page.keyboard.press('Enter');
+  await expect(band).toBeFocused();
+  await expect(page.getByRole('group', { name: /^Frequency \d$/ })).toHaveCount(2);
+
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Remove Own' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Remove 2 m' })).toBeFocused();
+  await page.keyboard.press('Space');
+
+  await expect(band).toBeFocused();
+  await expect(page.getByRole('group', { name: /^Frequency \d$/ })).toHaveCount(0);
+});
+
+test('A34_AC2_AC6_backClosesTheRollCallAndThenAsksBeforeTheEditorIsLost', async ({ page }) => {
+  await page.goto(`/groups/${GROUP_ID}/templates`);
+  await page.getByRole('link', { name: 'Create New Net Template' }).click();
+  const name = page.getByLabel('Net Template name');
+  await name.fill('Typed');
+  const button = page.getByRole('button', { name: 'Create New Roll Call' });
+  await button.click();
+  await expect(page.getByRole('dialog', { name: 'Create a Roll Call' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(name).toHaveValue('Typed');
+
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Leave without saving?' });
+  await question.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(name).toHaveValue('Typed');
+  await page.goBack();
+  await question.getByRole('button', { name: 'Leave without saving' }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates`);
+});

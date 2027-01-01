@@ -1,5 +1,9 @@
 .field {
   display: grid;
+
+  /* Otherwise a list with a long entry would be wider than a phone. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-1);
 }
 

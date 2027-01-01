@@ -327,6 +327,146 @@ test('A33_AC2_AC3_AC4_AC5_AC6_AC7_AC8_aGroupIsChangedByTwoManagersAndDeleted', a
   expect(errors.filter((error) => !/409|403/.test(error))).toEqual([]);
 });
 
+test('A34_AC1_AC2_AC4_AC5_AC6_AC7_AC8_AC9_aNetTemplateWithARollCall', async ({ page }) => {
+  // Signing up waits for the login limit.
+  test.setTimeout(120_000);
+  const errors = collectBrowserErrors(page);
+  const netTemplate = rememberPrivate('Madeup Monday Net');
+  const rollCall = rememberPrivate('Madeup Officers');
+  const ownBand = rememberPrivate('Madeup hill repeater');
+  const callsigns = ['W8AAA', 'W8BBB', 'W8CCC'].map(rememberPrivate) as [string, string, string];
+  const [first, second, third] = callsigns;
+  const dialog = page.getByRole('dialog');
+  const order = dialog.getByRole('button', { name: /^Move / });
+  const handle = (callsign: string) =>
+    dialog.getByRole('button', { name: new RegExp(`^Move ${callsign},`) });
+
+  async function expectOrder(...expected: string[]) {
+    await expect(order).toHaveCount(expected.length);
+    for (const [index, callsign] of expected.entries()) {
+      await expect(order.nth(index)).toHaveAccessibleName(
+        `Move ${callsign}, place ${(index + 1).toString()}`,
+      );
+    }
+  }
+
+  await signUpWithout2fa(page, newInbox());
+  await page.goto('/groups?create-group');
+  await page.getByLabel('Group name').fill(rememberPrivate('Madeup Net Club'));
+  await page.getByLabel('Callsign', { exact: true }).fill(GROUP_CALLSIGN);
+  await page.getByLabel('Group Type').fill('Club');
+  await page.getByRole('button', { name: 'Create Group' }).click();
+  await page.getByRole('link', { name: /^Manage Group/ }).click();
+  await page.getByRole('link', { name: 'Net Templates' }).click();
+
+  await test.step('a Roll Call gets its order by mouse and by keyboard', async () => {
+    await page.getByRole('button', { name: 'Create New Roll Call' }).click();
+    await dialog.getByLabel('Roll Call name').fill(rollCall);
+    for (const callsign of callsigns) {
+      await dialog.getByLabel('Add a callsign').fill(callsign.toLowerCase());
+      await page.keyboard.press('Enter');
+    }
+    await expectOrder(first, second, third);
+
+    await handle(third).hover();
+    await page.mouse.down();
+    await handle(first).hover();
+    await handle(first).hover();
+    await page.mouse.up();
+    await expectOrder(third, first, second);
+
+    await handle(third).press('Space');
+    await expect(page.getByText(`${third} is picked up`)).toBeAttached();
+    // dnd-kit listens for the arrow keys a moment after the callsign is picked up.
+    await expect(async () => {
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByText(`${third} is now over place 2 of 3.`)).toBeAttached({
+        timeout: 1_000,
+      });
+    }).toPass();
+    await page.keyboard.press('Space');
+    await expectOrder(first, third, second);
+
+    await dialog.getByRole('button', { name: 'Create Roll Call' }).click();
+    await expect(page.getByText(`The Roll Call “${rollCall}” is saved.`)).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: rollCall, exact: true }).click();
+    await expectOrder(first, third, second);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
+  await test.step('a Net Template is created with a new Band and a new Roll Call', async () => {
+    await page.getByRole('link', { name: 'Create New Net Template' }).click();
+    await page.getByLabel('Net Template name').fill(netTemplate);
+    await page.getByLabel('Net Type').fill('weekly');
+    await page.getByRole('button', { name: 'Group name {group}' }).click();
+    for (const band of ['2M', ownBand]) {
+      await page.getByLabel('Net Bands (optional)').fill(band);
+      await page.keyboard.press('Enter');
+    }
+    await page.getByLabel('Primary frequency').fill('146.520 MHz');
+    await page.getByRole('button', { name: 'Create New Roll Call' }).click();
+    await dialog.getByLabel('Roll Call name').fill(`${rollCall} 2`);
+    await dialog.getByRole('button', { name: 'Create Roll Call' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByLabel('Roll Call (optional)').locator(':checked')).toHaveText(
+      `${rollCall} 2`,
+    );
+    await page.getByRole('button', { name: 'Create Net Template' }).click();
+
+    await expect(page.getByText(`The Net Template “${netTemplate}” is saved.`)).toBeVisible();
+    const cells = page.getByRole('table', { name: 'Net Templates' }).getByRole('cell');
+    await expect(cells.nth(1)).toContainText('Weekly');
+    await expect(cells.nth(2)).toContainText(`2m, ${ownBand}`);
+    await expect(cells.nth(3)).toContainText('146.520 MHz (2m)');
+    await expect(cells.nth(4)).toContainText(`${rollCall} 2`);
+  });
+
+  await test.step('a Roll Call that is deleted meanwhile does not come back', async () => {
+    await page.getByRole('link', { name: netTemplate, exact: true }).click();
+    await page.getByLabel('Net Bands (optional)').fill('40m');
+    await page.keyboard.press('Enter');
+    await page.getByLabel('Frequency', { exact: true }).fill('7.2 MHz');
+    const other = await page.context().newPage();
+    await other.goto(page.url().replace(/\/[\w-]+$/, ''));
+    await other.getByRole('button', { name: `Delete ${rollCall} 2` }).click();
+    await expect(other.getByRole('dialog')).toContainText(`These use it now: “${netTemplate}”.`);
+    await other.getByRole('button', { name: 'Delete Roll Call' }).click();
+    await expect(other.getByText(`“${rollCall} 2” is deleted.`)).toBeVisible();
+    await other.close();
+
+    await page.getByRole('button', { name: 'Save Net Template' }).click();
+    await expect(page.getByText(/Another manager changed this Net Template first/)).toBeVisible();
+    await expect(page.getByText('already shown here: Roll Call.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove 40m' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save Net Template' }).click();
+
+    await expect(page.getByText(`The Net Template “${netTemplate}” is saved.`)).toBeVisible();
+    await page.reload();
+    const cells = page.getByRole('table', { name: 'Net Templates' }).getByRole('cell');
+    await expect(cells.nth(2)).toContainText(`2m, ${ownBand}, 40m`);
+    await expect(cells.nth(4)).toContainText('None');
+  });
+
+  await test.step('a deleted Net Template is not found any more', async () => {
+    await page.getByRole('link', { name: netTemplate, exact: true }).click();
+    await expect(page.getByLabel('Net Template name')).toHaveValue(netTemplate);
+    await expect(page.getByLabel('Primary frequency')).toHaveValue('146.520 MHz');
+    const address = page.url();
+    await page.getByRole('link', { name: 'Back to Net Templates' }).click();
+    await page.getByRole('button', { name: `Delete ${netTemplate}` }).click();
+    await page.getByRole('button', { name: 'Delete Net Template' }).click();
+    await expect(page.getByText(`“${netTemplate}” is deleted.`)).toBeVisible();
+
+    await page.goto(address);
+    await expect(page.getByRole('heading', { name: "This page doesn't exist" })).toBeVisible();
+  });
+
+  // The browser itself reports the conflict (409). Nothing else may be wrong.
+  expect(errors.filter((error) => !error.includes('409'))).toEqual([]);
+});
+
 /** The last test of this file, because the requests of the one above count too. */
 test('A32_AC3_AC7_changesAndLogosAreLimitedPerAddressAndThePageCanSayWhy', async ({ request }) => {
   const group = '/api/v1/groups/00000000-0000-0000-0000-000000000000';
