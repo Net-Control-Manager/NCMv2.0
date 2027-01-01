@@ -16,6 +16,10 @@ class ResizeObserverOfJsdom {
 }
 vi.stubGlobal('ResizeObserver', ResizeObserverOfJsdom);
 
+// The editor for rich text asks where a part of its text stands.
+Range.prototype.getClientRects = () => document.createElement('div').getClientRects();
+Range.prototype.getBoundingClientRect = () => new DOMRect();
+
 afterEach(cleanup);
 
 // With two blockers, the router asks only one of them, so typed text can get lost (docs/UI.md §9).

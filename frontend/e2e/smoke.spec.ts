@@ -186,7 +186,7 @@ test('A2B1_AC6_noHistoryEntryHoldsTheSecretOfALinkAfterALoadingError', async ({ 
   expect((await addresses()).join()).not.toContain('made-up');
 });
 
-test('A2B1_licensesOfTheIconsTheFontAndDndKitAreDelivered', async ({ page, request }) => {
+test('A2B1_licensesOfTheIconsTheFontDndKitAndTiptapAreDelivered', async ({ page, request }) => {
   await page.goto('/login');
   const address = await page.locator('link[rel="license"]').getAttribute('href');
 
@@ -199,6 +199,8 @@ test('A2B1_licensesOfTheIconsTheFontAndDndKitAreDelivered', async ({ page, reque
   expect(text).toContain('Copyright 2025 Fonticons, Inc.');
   expect(text).toContain('Copyright 2025 The Zalando Sans Project Authors');
   expect(text).toContain('SIL OPEN FONT LICENSE Version 1.1');
+  expect(text).toContain('Copyright (c) 2025, Tiptap GmbH');
+  expect(text).toContain('Copyright (C) 2015-2017 by Marijn Haverbeke');
   // The mark at the start of the file tells browsers how its letters are written.
   await page.goto(address ?? '');
   await expect(page.getByText('Copyright (c) 2021, Claudéric Demers')).toBeVisible();

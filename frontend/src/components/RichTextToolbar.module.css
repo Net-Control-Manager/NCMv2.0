@@ -1,0 +1,39 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-block-end: var(--size-border) solid var(--color-field-border);
+  border-start-start-radius: var(--radius-control);
+  border-start-end-radius: var(--radius-control);
+  background: var(--color-band);
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-control);
+  min-height: var(--size-control);
+  padding: var(--space-1) var(--space-2);
+  border: var(--size-border) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tool:hover:not([aria-disabled='true']) {
+  border-color: var(--color-field-border);
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--color-button);
+  color: var(--color-button-text);
+}
+
+.tool[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.65;
+}

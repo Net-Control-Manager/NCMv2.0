@@ -100,6 +100,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Something that doesn't exist yet | `ComingLater`; for a whole section `ComingLaterSection` | `components/ComingLater.tsx`, `components/ComingLaterSection.tsx` |
 | Date and time | `DateTime` (`net` and `netTime`: 24 hours) | `components/DateTime.tsx` |
 | Long text with line breaks | `LongText` | `components/LongText.tsx` |
+| Text with bold, italic, headings and lists, as NCM stored it | `RichText`, never raw HTML | `components/RichText.tsx` |
 | HTML of an email | `EmailFrame`, never anything else | `components/EmailFrame.tsx` |
 | **Dialogs** | | |
 | Dialog | `Dialog` (`warningIcon` for serious steps) | `components/Dialog.tsx` |
@@ -113,6 +114,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Form with rules and error messages | `useSchemaForm` and `Form` | `hooks/useSchemaForm.ts`, `components/Form.tsx` |
 | Shared rules for fields | such as `passwordRule` | `lib/formRules.ts` |
 | Fields | `TextField`, `TextAreaField`, `CheckboxField` | `components/TextField.tsx`, `components/TextAreaField.tsx`, `components/CheckboxField.tsx` |
+| Text with bold, italic, underlined words, headings and lists | `RichTextField`, with `richTextRule` in the schema | `components/RichTextField.tsx`, `lib/richText.ts` |
 | Fields with a fixed meaning | `CallsignField`, `EmailField`, `NewPasswordFields`, `CurrentPasswordField` | `components/CallsignField.tsx`, `components/EmailField.tsx`, `components/NewPasswordFields.tsx`, `components/CurrentPasswordField.tsx` |
 | List to choose from | `Select`; in a form `SelectField` | `components/Select.tsx`, `components/SelectField.tsx` |
 | Known entries or any other text | `SuggestionField` | `components/SuggestionField.tsx` |
@@ -172,6 +174,8 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - If a page goes somewhere else after NCM's answer, check first that it is still open, as `NetTemplateEditor` does. Otherwise whoever left meanwhile is brought back.
 - While something is dragged, Escape must not close the dialog around it. `useKeepDialogOpen` does this.
 - Third-party code in the built pages needs its license text in `public/licenses.txt`. Packages that write a `<style>` element don't work with NCM's security rules; setting `style` on an element does.
+- `RichTextField` and `RichText` load the code of the editor (Tiptap) themselves, when they are on the page. Don't import `components/richTextParts.ts` or Tiptap anywhere else, or it comes with pages that don't need it. Turn on other formatting only in `components/richTextExtensions.ts` **and** in `RichTexts` of the backend, which removes what it doesn't know.
+- `RichTextField` reads its value only when it opens. After a `form.reset` it needs a new `key`.
 - If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.
 

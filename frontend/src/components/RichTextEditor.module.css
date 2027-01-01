@@ -1,0 +1,28 @@
+.editor {
+  min-width: 0;
+  border: var(--size-border) solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.invalid {
+  border-color: var(--color-danger);
+}
+
+/* The buttons stay in sight while a long text scrolls. */
+.scroll {
+  max-height: var(--size-scroll-list);
+  overflow-y: auto;
+}
+
+.text {
+  min-height: var(--size-editor);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+}
+
+/* Inside, because the box around it would cut it off. */
+.text:focus-visible {
+  outline-offset: calc(-1 * var(--size-outline));
+}

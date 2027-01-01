@@ -18,6 +18,7 @@ const PAIRS: [string, string, number][] = [
   ['danger', 'surface', TEXT],
   ['button-text', 'button', TEXT],
   ['button-text', 'button-hover', TEXT],
+  ['button', 'band', SHAPE],
   ['button-danger-text', 'button-danger', TEXT],
   ['button-danger-text', 'button-danger-hover', TEXT],
   ['focus', 'background', SHAPE],

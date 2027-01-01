@@ -2198,3 +2198,15 @@
   1. A Group can have 25 Preambles and 25 Closings. The spec names no limit. It is lower than the 50 of A3.4, because the list is loaded with all texts.
   2. A text without anything to read in it is refused.
 - Reused: `GroupAccessService.lockAsManager`, `GroupVersions`, `GroupEntryRepository`, `PlainTextValidator`, `WaitingRequests`.
+
+## 2027-01-01 14:06 — T2 (sprint A3.5)
+- Result: done (AC3, AC5). Green together with T1, see there. No page uses the editor before T3.
+- What changed: `RichTextField` (the editor in a form) and `RichText` (shows a stored text, read-only). Both are in `docs/UI.md` §8.
+- **Tiptap** 3.35.3 (December 18, 2026), exact and the same for all 13 packages: `core`, `pm`, `react`, `extensions` (undo) and one extension for each kind of formatting. The starter kit isn't used, because it brings links, code and quotes. MIT, no install scripts, and neither `npm audit` nor OSV knows a problem of a new package. 3.35.4 was one day old.
+- It brings 20 more packages: two optional Tiptap menus that NCM doesn't use and that aren't in the built pages, `fast-equals`, a types package, and ProseMirror with its helpers. The newest versions of three ProseMirror packages were only 5 days old, so the lock file has the ones before: `view` 1.45.0, `transform` 1.13.1 and `changeset` 2.5.0, all of December 22.
+- Their license texts are in `/licenses.txt`.
+- **Size:** the editor is a file of its own, 368 kB, or 113 kB as it is sent (compressed). The browser loads it only when a dialog with an editor opens or a text is shown.
+- **Security rules (AC5):** the Content-Security-Policy is unchanged. Tiptap adds no style element (`injectCSS: false`); its styles are in `.module.css` files. A text is never put into the page as HTML. Even if something harmful were stored, `RichText` would show only the allowed formatting.
+- The look of headings and lists needs class names in the editor. They are taken out before a text is sent, and they don't count as characters.
+- Existing tests changed, no check removed: the test of `/licenses.txt` in `smoke.spec.ts` has a new name and also looks for Tiptap. `vitest.setup.ts` has stand-ins for two sizes that jsdom doesn't know. `Field` gives its label an ID.
+- Reused: `Field`, `StatusMessage`, `PanelError`, `Icon`, `HiddenText`.
