@@ -1643,3 +1643,11 @@
   1. Limits that the spec doesn't name: Group name 100 characters, callsign 20, website 500, description 2,000, frequency 50, name of a type or band 50. Recommended: keep them; a later migration can raise them, but hardly lower them.
   2. A suspended manager doesn't count as an active one. So a Group whose only manager is suspended needs an Admin, like one whose manager deleted their account. I chose it because a suspended User can't do anything in NCM.
 - Reused: `AccessRules.user`, `AccountSessions`, `NotFoundException`, `TestUsers`, `TestAdmins`, `TestLogin`.
+
+## 2027-01-01 01:30 — T5 (sprint A3.1)
+- Result: done (AC3 and AC4 for Preambles, Closings, Roll Calls and Net Templates). Green: the backend's `verify`, 1526 backend tests (3 of them skipped). The frontend didn't change.
+- What changed: migration V38, the four entities with their shared classes, and their repositories.
+- Proved, and restored: without the conditions for the Group and for deleted entries, with the order checked at once instead of at the end of a transaction, and without the Group in the link to a Roll Call, 11 of the 14 test runs failed.
+- No existing test changed. Nothing calls these classes outside tests yet: A3.4 and A3.5 are the first.
+- ⚠️ Owner (for review): more limits that the spec doesn't name: names of Preambles, Closings, Roll Calls and Net Templates 100 characters, default net name 200, callsign 20. The 20,000 characters of a text (A3.5) include its formatting.
+- Reused: `BandFrequency` from T4, the link over two columns as in V20, `TestGroups`.

@@ -18,7 +18,18 @@ public class TestGroups {
 
   /** Those that refer to others come first. */
   private static final List<String> TABLES =
-      List.of("group_frequency", "group_logo", "group_manager", "ncm_group");
+      List.of(
+          "net_template_frequency",
+          "net_template_band",
+          "net_template",
+          "roll_call_callsign",
+          "roll_call",
+          "group_closing",
+          "group_preamble",
+          "group_frequency",
+          "group_logo",
+          "group_manager",
+          "ncm_group");
 
   private final GroupRepository groupRepository;
   private final GroupManagerRepository groupManagerRepository;
