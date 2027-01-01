@@ -453,6 +453,7 @@ export type GroupSummaryResponse = {
     id: string;
     name: string;
     callsign: string;
+    hasLogo: boolean;
 };
 
 export type DefaultOrCustomEntryResponse = {
@@ -533,6 +534,42 @@ export type DashboardResponse = {
     amateurFileDate?: string;
     gmrsFileDate?: string;
 };
+
+export type GetGroupLogoData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/logo';
+};
+
+export type GetGroupLogoResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type GetGroupLogoResponse = GetGroupLogoResponses[keyof GetGroupLogoResponses];
+
+export type ChangeGroupLogoData = {
+    body: Blob | File;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/logo';
+};
+
+export type ChangeGroupLogoResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ChangeGroupLogoResponse = ChangeGroupLogoResponses[keyof ChangeGroupLogoResponses];
 
 export type EnterPreviousCallsignData = {
     body: EnterPreviousCallsignRequest;

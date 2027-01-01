@@ -13,7 +13,7 @@ import org.mapstruct.MappingConstants;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 interface GroupMapper {
 
-  GroupSummaryResponse toSummary(Group group);
+  GroupSummaryResponse toSummary(Group group, boolean hasLogo);
 
   GroupResponse toResponse(Group group, String groupType, List<GroupFrequencyResponse> frequencies);
 

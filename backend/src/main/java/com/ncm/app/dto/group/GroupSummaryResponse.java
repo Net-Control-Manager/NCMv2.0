@@ -7,4 +7,5 @@ import java.util.UUID;
 public record GroupSummaryResponse(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,
-    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String callsign) {}
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String callsign,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean hasLogo) {}

@@ -25,7 +25,11 @@ public class GroupAccessService {
   public void requireManager(UUID groupId) {
     if (!groupManagerRepository.isActiveManager(
         groupId, AccountSessions.requireCurrentAccount().id())) {
-      throw new NotFoundException("This Group doesn't exist.");
+      throw groupNotFound();
     }
+  }
+
+  static NotFoundException groupNotFound() {
+    return new NotFoundException("This Group doesn't exist.");
   }
 }

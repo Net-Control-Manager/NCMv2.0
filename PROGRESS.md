@@ -1730,3 +1730,22 @@
   1. A Group can have at most 50 frequencies. This limit is mine.
   2. Nothing limits how many Groups or Group Types one User creates, except that nginx slows down many requests from one address (T3). Recommended: leave it until someone misuses it, because an Admin can suspend that User.
 - Reused: the split into `GroupService` and `GroupRecordService`, `AdminActionService.recordIfImpersonated`, `Texts`.
+
+## 2027-01-01 03:38 — T3 (sprint A3.2)
+- Result: done (AC7, AC8 on the server, and `hasLogo` for AC2). Green: the backend's `clean verify`, 1731 backend tests (3 of them skipped), 455 frontend tests, `npm run e2e` 40 passed, `npm run e2e:setup` 19 passed.
+- What changed: `PUT` and `GET /api/v1/groups/{groupId}/logo`, `GroupLogoImages`, and two rules in nginx.
+- How a file is checked: only a manager's file is read at all, and at most 5 MB of it. It must start like a PNG or JPG. Its size is read before anything is decoded: at most 25 megapixels, and at most 25,000 pixels on one side, because one very long row needs much memory too. Large pictures are decoded in steps, one file at a time. What is stored is always a picture that NCM drew itself.
+- A JPG with more than 50 passes over the picture is refused, because thousands of them fit into a small file and would keep the server busy for minutes. Photos have about ten.
+- Photos from a phone are turned upright. Phones store them on their side with a note, which the stored logo no longer has.
+- nginx: 5 MB only for the address of a logo, 1 MB everywhere else as before. Creating Groups, uploading logos and inviting managers: 60 requests per minute and internet address, and 20 at once. Reading isn't limited.
+- For the next agent:
+  - The body of the upload is the file itself, as `application/octet-stream`. The generated client is `changeGroupLogo`. The answer is 204.
+  - Errors (422): `LOGO_TOO_LARGE`, `LOGO_TOO_MANY_PIXELS`, `LOGO_UNREADABLE`, each with a text that can be shown. For a file of more than 5 MB nginx answers 413 with HTML and no `code`, so the dialog should check `file.size` first. nginx also answers 429 with HTML.
+  - Show a logo with `<img src="/api/v1/groups/{id}/logo">`, only if `hasLogo` is true. A `blob:` address is blocked by the security rules of the site, so the dialog can't preview the chosen file without changing them.
+  - Loading the same address again after a change shows the old picture until the page is drawn anew. This matters in A3.3.
+- Checked in the image that runs on the server, with 256 MB of memory for Java: photos with 25 megapixels take about 0.1 to 1.2 seconds.
+- Proved, and restored: with the access check after reading, without the rule for simultaneous uploads, without the lock on the Group, and with each of the four limits broken, 10 of the 61 test runs failed.
+- No existing test changed.
+- After a change to `docker/nginx/ncm.conf.template`, `EmailFrame.test.tsx` can fail on a developer's computer with "Denied ID". The cause is the cache of Vitest and not the code: delete `frontend/node_modules/.vitest-cache`. CI and `./mvnw verify` install everything anew and aren't affected.
+- ⚠️ Owner (for review): the limits of 25,000 pixels on one side, of 50 passes in a JPG, and of 60 requests per minute are mine. They should never affect a real logo.
+- Reused: `GroupAccessService.requireManager`, the limits of `/login` in nginx.

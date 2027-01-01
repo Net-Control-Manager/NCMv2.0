@@ -221,3 +221,17 @@ test('loads without browser errors', async ({ page }) => {
 
   expect(errors).toEqual([]);
 });
+
+/** Nobody is logged in, so what nginx lets through is refused by NCM itself (403). */
+test('A32_AC7_onlyTheAddressOfALogoTakesFilesOfUpTo5Megabytes', async ({ request }) => {
+  const statusOf = async (path: string, megabytes: number) => {
+    const answer = await request.put(path, { data: Buffer.alloc(megabytes * 1024 * 1024) });
+    return answer.status();
+  };
+  const group = '/api/v1/groups/00000000-0000-0000-0000-000000000000';
+
+  expect(await statusOf(`${group}/logo`, 5)).toBe(403);
+  expect(await statusOf(`${group}/logo`, 6)).toBe(413);
+  expect(await statusOf(group, 2)).toBe(413);
+  expect(await statusOf('/api/v1/account', 2)).toBe(413);
+});
