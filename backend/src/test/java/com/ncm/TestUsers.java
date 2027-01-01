@@ -27,4 +27,8 @@ public class TestUsers {
   public void delete(AccountName user) {
     jdbcTemplate.update("UPDATE user_account SET is_deleted = true WHERE id = ?", user.id());
   }
+
+  public void restore(AccountName user) {
+    jdbcTemplate.update("UPDATE user_account SET is_deleted = false WHERE id = ?", user.id());
+  }
 }

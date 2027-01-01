@@ -1631,3 +1631,15 @@
 - The database itself refuses a default entry with an owner, a custom one without, and the same name twice for one owner, ignoring capitals.
 - No existing test changed.
 - Reused: the way of `station_active_callsign_idx`, where only active rows must be unique.
+
+## 2027-01-01 01:25 — T4 (sprint A3.1)
+- Result: done (AC3 for a Group's frequencies, AC4 for Groups, AC5). Green: the backend's `verify`, 1512 backend tests (3 of them skipped). The frontend didn't change.
+- What changed: migration V37 with Groups, logos, managers and frequencies, their entities and repositories, and `GroupAccessService` with the access check.
+- Proved, and restored: without the access rule, and without the conditions for deleted Groups and blocked accounts, 7 tests failed. With the order turned around, the test for the order failed.
+- Deleting a User account (A2.2) works unchanged: the account keeps its row, so no link breaks. The Group stays, and the manager has no rights while the account is deleted.
+- Nothing calls the access check, the logo table or the repositories outside tests yet. A3.2 is the first to use them. `group_logo` has no entity yet, because no criterion of A3.1 needs it.
+- No existing test changed. `TestUsers` can restore an account.
+- ⚠️ Owner (for review):
+  1. Limits that the spec doesn't name: Group name 100 characters, callsign 20, website 500, description 2,000, frequency 50, name of a type or band 50. Recommended: keep them; a later migration can raise them, but hardly lower them.
+  2. A suspended manager doesn't count as an active one. So a Group whose only manager is suspended needs an Admin, like one whose manager deleted their account. I chose it because a suspended User can't do anything in NCM.
+- Reused: `AccessRules.user`, `AccountSessions`, `NotFoundException`, `TestUsers`, `TestAdmins`, `TestLogin`.
