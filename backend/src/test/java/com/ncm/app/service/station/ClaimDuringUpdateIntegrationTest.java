@@ -31,6 +31,7 @@ class ClaimDuringUpdateIntegrationTest extends IntegrationTest {
 
   private static final long OLD = 5;
   private static final long NEW = 7;
+  private static final long NEWEST = 9;
 
   private final StationRecordService stationRecordService;
   private final ClaimRecordService claimRecordService;
@@ -123,21 +124,78 @@ class ClaimDuringUpdateIntegrationTest extends IntegrationTest {
   /** Both change the new Station itself: the claim moves the User's details to it. */
   @Test
   void AC8_aChangedLicenseIsCopiedAlthoughAClaimChangesTheStationToo() {
-    testStations.claim(user, OLD);
-    jdbcTemplate.update("UPDATE station SET credentials = 'EMT' WHERE id = ?", OLD);
-    testLicenses.save(amateur(NEW, "W1NEW"), "W1OLD");
+    assertCopiedDuringClaim(() -> stationRecordService.updateDetails(amateur(NEW, "W1NEW")));
+  }
+
+  /** The same for a changed address. */
+  @Test
+  void AC8_aChangedAddressIsCopiedAlthoughAClaimChangesTheStationToo() {
+    assertCopiedDuringClaim(() ->
+        stationRecordService.updateDetailsAndLocation(amateur(NEW, "W1NEW"), LocationDto.UNKNOWN));
+  }
+
+  /** The Station lost its callsign to another one, which the update activates. */
+  @Test
+  void AC8_anEarlierHolderThatEndsDuringItsClaimRefusesTheClaimWithoutADatabaseError() {
     testStations.signIn("W1NEW");
-    jdbcTemplate.update("UPDATE station SET city = 'Oldville' WHERE id = ?", NEW);
+    addEndedStation(NEWEST);
+
+    Overlap overlap =
+        runAtOnce(
+            () -> stationRecordService.findOrActivateStation(amateur(NEWEST, "W1NEW")),
+            () -> claimRecordService.linkStation(user, NEW));
+
+    assertThatCode(overlap.first()::join).doesNotThrowAnyException();
+    assertThatThrownBy(overlap.second()::join).hasCauseInstanceOf(ConflictException.class);
+    assertThat(isClaimed(NEW)).isFalse();
+    assertHasCallsignOfEarlierHolder();
+  }
+
+  /** The claim changes the earlier holder, because it moves the User's details to it. */
+  @Test
+  void AC8_anEarlierHolderThatIsClaimedJustBeforeItEndsStaysClaimed() {
+    prepareClaimThatMovesDetails();
+    addEndedStation(NEWEST);
 
     Overlap overlap =
         runAtOnce(
             () -> claimRecordService.linkStation(user, NEW),
-            () -> stationRecordService.updateDetails(amateur(NEW, "W1NEW")));
+            () -> stationRecordService.findOrActivateStation(amateur(NEWEST, "W1NEW")));
+
+    assertBothSucceed(overlap);
+    assertThat(isClaimed(NEW)).isTrue();
+    assertHasCallsignOfEarlierHolder();
+  }
+
+  private void assertCopiedDuringClaim(Runnable update) {
+    prepareClaimThatMovesDetails();
+    jdbcTemplate.update("UPDATE station SET city = 'Oldville' WHERE id = ?", NEW);
+
+    Overlap overlap = runAtOnce(() -> claimRecordService.linkStation(user, NEW), update);
 
     assertBothSucceed(overlap);
     assertThat(jdbcTemplate.queryForMap("SELECT city, credentials FROM station WHERE id = ?", NEW))
         .containsEntry("city", "Lee's Summit")
         .containsEntry("credentials", "EMT");
+  }
+
+  /** A claim of the new Station then also changes that Station. */
+  private void prepareClaimThatMovesDetails() {
+    testStations.claim(user, OLD);
+    jdbcTemplate.update("UPDATE station SET credentials = 'EMT' WHERE id = ?", OLD);
+    testLicenses.save(amateur(NEW, "W1NEW"), "W1OLD");
+    testStations.signIn("W1NEW");
+  }
+
+  private void addEndedStation(long id) {
+    addStation(amateur(id, "W1END"));
+    jdbcTemplate.update("UPDATE station SET is_deactivated = true WHERE id = ?", id);
+  }
+
+  private void assertHasCallsignOfEarlierHolder() {
+    assertThat(isDeactivated(NEW)).isTrue();
+    assertThat(testStations.stationId("W1NEW")).isEqualTo(NEWEST);
+    assertThat(testStations.callsignsWithTokens()).isEmpty();
   }
 
   private record Overlap(CompletableFuture<Void> first, CompletableFuture<Void> second) {}
