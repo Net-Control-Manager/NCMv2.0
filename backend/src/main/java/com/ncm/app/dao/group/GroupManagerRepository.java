@@ -8,6 +8,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface GroupManagerRepository extends JpaRepository<GroupManager, UUID> {
 
+  /** Also for an account or a Group that is blocked or deleted now. */
+  boolean existsByGroupIdAndUserId(UUID groupId, UUID userId);
+
   /**
    * Whether this User manages this Group now. Never for a deleted Group, or a suspended or deleted
    * User.

@@ -17,7 +17,11 @@ public enum ImpersonatedChange {
   STATION_CHOSEN("Station chosen"),
   STATION_DETAILS("Station details"),
   GROUP_CREATED("Group created"),
-  GROUP_LOGO_CHANGED("Group's logo changed");
+  GROUP_LOGO_CHANGED("Group's logo changed"),
+  GROUP_MANAGER_ADDED("Manager of a Group added"),
+  GROUP_MANAGER_INVITED("Manager of a Group invited"),
+  GROUP_INVITATION_ACCEPTED("Invitation to a Group accepted"),
+  GROUP_INVITATION_DECLINED("Invitation to a Group declined");
 
   private final String label;
 }

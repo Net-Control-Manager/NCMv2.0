@@ -30,6 +30,7 @@ public class TestGroups {
           "group_preamble",
           "group_frequency",
           "group_logo",
+          "group_manager_invitation",
           "group_manager",
           "ncm_group");
 

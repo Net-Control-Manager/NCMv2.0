@@ -24,6 +24,16 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
       """)
   Optional<UserAccount> findActiveByEmail(@Param("email") String email);
 
+  /** Like {@link #findActiveByEmail}, by the callsign of the User's ham or GMRS Station. */
+  @Query(
+      """
+      SELECT user FROM UserAccount user
+      JOIN Station station ON station.id = user.hamStationId OR station.id = user.gmrsStationId
+      WHERE station.callsign = :callsign AND NOT station.isDeactivated
+        AND NOT user.isSuspended AND NOT user.isDeleted
+      """)
+  Optional<UserAccount> findActiveByCallsign(@Param("callsign") String callsign);
+
   boolean existsByIdAndUsesEmailCodesTrue(UUID id);
 
   boolean existsByIdAndMustUseAppTrue(UUID id);

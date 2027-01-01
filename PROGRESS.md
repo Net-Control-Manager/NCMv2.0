@@ -1749,3 +1749,28 @@
 - After a change to `docker/nginx/ncm.conf.template`, `EmailFrame.test.tsx` can fail on a developer's computer with "Denied ID". The cause is the cache of Vitest and not the code: delete `frontend/node_modules/.vitest-cache`. CI and `./mvnw verify` install everything anew and aren't affected.
 - ⚠️ Owner (for review): the limits of 25,000 pixels on one side, of 50 passes in a JPG, and of 60 requests per minute are mine. They should never affect a real logo.
 - Reused: `GroupAccessService.requireManager`, the limits of `/login` in nginx.
+
+## 2027-01-01 03:59 — T4 (sprint A3.2)
+- Result: done (AC9, AC10 and AC12, and AC11 on the server). Green: `./mvnw clean verify` as one command, 1764 backend tests (3 of them skipped) and 455 frontend tests, `npm run e2e` 40 passed, `npm run e2e:setup` 19 passed. The local stack is rebuilt and has V40.
+- What changed: migration V40 with the invitations and two email templates, `GroupInvitationController`, `GroupInvitationService` (who may, limits, emails), `GroupManagerRecordService` (the stored managers and invitations) and a nightly cleanup at 03:35.
+- For the next agent (T5 to T7):
+  - `inviteGroupManager`: `POST /api/v1/groups/{groupId}/manager-invitations` with either `callsign` or `email`. Answer 204 for both. A callsign makes a manager at once, an address only gets an invitation. Call it once per entry, after the Group exists.
+  - Errors: `CALLSIGN_NOT_CLAIMED` (422, the text suggests the email address), `ALREADY_MANAGER` (409), `TOO_MANY_INVITATIONS` (422), 400 with `fieldErrors`, 404 if the User doesn't manage the Group. nginx answers 429 with HTML and no `code`.
+  - After an email address, the page must always say the same, such as "An invitation is on its way". It must not say that the address has an account, or that this User already manages the Group.
+  - `getGroupInvitations`: `GET /api/v1/account/group-invitations` with `id`, `groupName`, `groupCallsign` and `expiresAt`. `acceptGroupInvitation`: `POST …/{id}/accept`. `declineGroupInvitation`: `DELETE …/{id}`. Both answer 204, or 404 if the invitation was used, has ended or belongs to someone else. After accepting, load the Groups again too.
+  - Both emails link to `/groups`, which doesn't exist before T5. Someone who isn't logged in must come back to it after the login.
+  - T2 and T3 above have the rest: creating, types, Bands and the logo.
+- For A3.3 (managers of a Group):
+  - `GroupRepository.lockActiveGroup` is the lock for every change of the managers. Use it for "the last manager can't be removed" too.
+  - An open invitation stays valid if the manager who sent it is removed, or if the invited person was a manager and is removed. Recommended: removing a manager also deletes the open invitations to that person's address.
+  - `GroupResponse` has no `version` and no `hasLogo` yet.
+- Looked at: both emails as they arrived in the stand-in for SMTP2Go, rendered as a picture, and the whole way in the real stack with a throwaway browser test, which is deleted again: create a Group, upload a logo, add by callsign, invite, sign up with the invited address, accept. No address, callsign or Group name was in the logs.
+- Proved, and restored: with six rules broken at once (the lock, the check of the manager, the invited address, end date and deleted Group in the list, accepting twice, giving back a refused count), 10 of 27 tests failed, among them the test of each rule. One of the 10 failed for another reason: it counted an email of the test before it. Each test now waits for its emails.
+- Existing tests changed, because the spec adds to what they list: `EmailLimitServiceIntegrationTest` has the three new limits, and tries 25 times instead of 12, because one limit is 20. `GroupTablesIntegrationTest` also checks the two links of the new table. `TestGroups.deleteAll` also empties it.
+- Not checked: real emails, Linux, random orders, Firefox, Safari.
+- ⚠️ Owner (for review):
+  1. The emails don't have the name of the Group. Users choose that name freely, and could otherwise have NCM send any text, such as a false warning, to any address. Recommended: keep it. The name is on My Groups after the login.
+  2. Managers added by callsign count toward the 20 per User too, and one User gets at most 3 such emails per hour. These emails have their own count, because a shared one would show which address belongs to which callsign.
+  3. Adding by callsign tells whether a User has claimed a callsign. The spec wants this. Only managers of a Group can ask, but everyone can create a Group. nginx allows 60 such requests per minute and internet address.
+  4. A User whose callsign is added becomes a manager without being asked (spec §5.2). They can leave only once A3.3 is built.
+- Reused: `EmailLimitService`, `BackgroundEmailService`, `AccountEmailService`, `EmailAddresses.normalize`, `Callsigns.normalize`, `GroupAccessService.requireManager`.

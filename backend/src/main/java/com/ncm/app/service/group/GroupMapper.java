@@ -1,10 +1,12 @@
 package com.ncm.app.service.group;
 
 import com.ncm.app.dto.group.GroupFrequencyResponse;
+import com.ncm.app.dto.group.GroupInvitationResponse;
 import com.ncm.app.dto.group.GroupResponse;
 import com.ncm.app.dto.group.GroupSummaryResponse;
 import com.ncm.app.model.group.Group;
 import com.ncm.app.model.group.GroupFrequency;
+import com.ncm.app.model.group.ListedGroupInvitation;
 import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -14,6 +16,8 @@ import org.mapstruct.MappingConstants;
 interface GroupMapper {
 
   GroupSummaryResponse toSummary(Group group, boolean hasLogo);
+
+  GroupInvitationResponse toInvitation(ListedGroupInvitation invitation);
 
   GroupResponse toResponse(Group group, String groupType, List<GroupFrequencyResponse> frequencies);
 
