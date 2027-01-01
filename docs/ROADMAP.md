@@ -2,7 +2,7 @@
 
 ## Current Focus
 **Milestone:** M.A3 - Groups
-**Feature:** A3.5 is in progress. A3.1 to A3.4 are done.
+**Feature:** A3.7 is next. A3.1 to A3.5 are done.
 **Spec:** the sprints and their order are in `docs/specs/M.A3/A3-sprint-plan.md`
 **Sprint Tasks:** `TASKS.md`, set up at the start of each sprint
 
@@ -40,7 +40,7 @@ Sprint plan: `docs/specs/M.A3/A3-sprint-plan.md`
 | A3.2 | Flow: Create a Group                     | done | Built, reviewed and review fixes done. "Manage Group" gets its link with A3.3 |
 | A3.3 | Flow: Edit a Group                       | done | Built, reviewed and review fixes done |
 | A3.4 | Flow: Create/Edit Net Template           | done | Built, reviewed and review fixes done |
-| A3.5 | Flow: Create/Edit Group Preamble/Closing | in progress | Built, review open                    |
+| A3.5 | Flow: Create/Edit Group Preamble/Closing | done | Built, reviewed and review fixes done |
 | A3.6 | Group POI Backend                        | planned | Tables and validation in A3.1, the rest in M.A6 |
 | A3.7 | Admin: Group Management                  | specced |                                       |
 

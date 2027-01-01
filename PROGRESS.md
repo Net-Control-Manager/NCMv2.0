@@ -2264,3 +2264,22 @@
 - For T6: what was tried and found right, and what wasn't checked, is at the end of `REVIEW.md`. The suggested fixes weren't tried in the editor.
 - `./mvnw verify` wasn't run for this commit, because it changes documents only.
 - ⚠️ Owner: nothing new.
+
+## 2027-01-01 15:56 — T6 (sprint A3.5)
+- Result: done, and with it the sprint. All 6 findings in `REVIEW.md` were confirmed and are fixed, none was rejected. Green on `431a8f7`, and after it only documents changed: `./mvnw clean verify` as one command, 2005 backend tests (3 of them skipped) and 709 frontend tests, `npm run e2e` 62 passed, `npm run e2e:setup` 24 passed. The API client didn't change, and there is no migration. The local stack is rebuilt once and keeps its data.
+- What changed (details are beside each finding):
+  - Pasting (1, 3, 4): `DOMParser` reads pasted HTML before the editor does, instead of patterns on its text. Without a text on the clipboard, such as for a screenshot, nothing is pasted. At most 200,000 characters can be pasted or dropped at once. The Content-Security-Policy is unchanged, and the browser reports nothing.
+  - Broken texts sent directly to the API (2): 422 `TEXT_NOT_READABLE` instead of an error 500.
+  - A click on the label "Text" gives the editor the focus (5).
+  - Tests that wait for late code (6): seven test files load it before they start, also `AdminLayout.test.tsx`.
+- Proved, and restored: each fix was taken out, and its tests failed. For 6, all late code was made 1.5 seconds slower: 11 tests in 7 files failed before the fix, and none after it.
+- Tried in Chromium under NCM's security rules, and not kept as tests: HTML with 23 outside addresses (no request, no report), and 16 kinds of long texts to find the limit.
+- The first `verify` failed, because a path that I had added to `docs/UI.md` was wrong. An existing test found it.
+- Existing tests changed, no check removed:
+  - `AdminLayout`, `LogOutButton`, `useLinkToken`, `RichText`, `RichTextField`, `GroupTextsSection` and `StationsPage` load the late code first. `routes.test.tsx` shares its `loadPages` with them (`testing/loadPages.ts`).
+  - `RichTextsTest`: the random test shares its parts with a new one. Its made-up texts are the same.
+- Not checked: Firefox, Safari, a real phone, a screen reader, real copies from Word or Google Docs (only HTML like theirs), and Linux and random orders of the backend tests after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review). Nothing blocks the merge.
+  1. The limit of 200,000 characters for pasting counts what the other program adds, such as styles, or pictures that are written into the HTML. So a normal text with such a picture can be refused. The message then suggests pasting a smaller part or pasting without formatting. Recommended: keep the limit, and try it once with a long Word document. A higher limit lets a text made on purpose stop the page for longer.
+  2. Within the limit, such a text can still stop the page for about 5 seconds, because the browser itself is slow with it. Nothing typed is lost. Recommended: accept it.
+- Reused: `BusinessRuleException`, `StatusMessage`, `loadPages` from `routes.test.tsx`, `collectBrowserErrors`, `paste`.
