@@ -1808,3 +1808,20 @@
   1. If a logo fails, the file must be chosen again, because a browser doesn't let a page fill in a file.
   2. If the login ends while someone fills in the dialog, what they typed is lost. Recommended: leave it. Users are logged in for long, and keeping the text would mean storing it in the browser.
 - Reused: `Dialog`, `Form`, `Field`, `TextField`, `TextAreaField`, `Select`, `useSchemaForm`, `useDialogAddress`, `useStayOnPage`, `problemText`.
+
+## 2027-01-01 05:02 — T7 (sprint A3.2)
+- Result: done. AC1 to AC13 each have a named test. Green: `./mvnw clean verify` as one command, 1764 backend tests (3 of them skipped) and 507 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 20 passed. The local stack is rebuilt.
+- Where the tests are:
+  - AC1: `SiteHeader.test.tsx`. AC2: `GroupServiceIntegrationTest`, `GroupLogoServiceIntegrationTest`, `GroupsPage.test.tsx`, `routes.test.tsx`, `queryClient.test.ts`, `groups.spec.ts`.
+  - AC3: `GroupServiceIntegrationTest`, `CreateGroupDialog.test.tsx`, `groups.spec.ts`. AC4: `CreateGroupDialog.test.tsx`.
+  - AC5, AC6: `GroupServiceIntegrationTest`, `CreateGroupDialog.test.tsx`; AC6 also `callsigns.test.ts`.
+  - AC7: `GroupLogoImagesTest`, `GroupLogoServiceIntegrationTest`, `CreateGroupDialog.test.tsx`, `smoke.spec.ts`. AC8: `GroupLogoServiceIntegrationTest`, `CreateGroupDialog.test.tsx`.
+  - AC9, AC10, AC12: `GroupInvitationServiceIntegrationTest`, `CreateGroupDialog.test.tsx`; AC9 and AC10 also `empty-stack/groups.spec.ts`.
+  - AC11: `GroupInvitationServiceIntegrationTest`, `GroupInvitationTaskTest`, `GroupsPage.test.tsx`, `routes.test.tsx`, `empty-stack/groups.spec.ts`. AC13: `GroupServiceIntegrationTest`.
+- The first full run failed in `routes.test.tsx`, at "/nets/sample shows the page…". The test waits one second, and after a fresh installation compiling this page for the first time took longer. The pages are now loaded once before these tests. Their checks and the second they wait are unchanged.
+- Linux: `./mvnw verify` passed in a Linux container (UTC, clean clone) on `c164272` with that change, with the same numbers, and the API client was up to date. Random orders 31, 62 and 93 of the backend tests passed.
+- Documents: `docs/UI.md` lists the new shared parts, the spec's §6 has the decisions of T5 and T6, and the statuses say "Built, review open".
+- Looked at: My Groups with and without Groups, and the dialog empty, with errors, filled in, with its question and its second step, at 1280, 375 and 320 pixels in Day and Night mode. The only browser errors were the refused requests (422) that the test data asked for.
+- Not checked: Firefox, Safari, a real phone with a real photo, real emails, a screen reader.
+- ⚠️ Owner (for review): the points of T2 to T6 above. Nothing blocks A3.3.
+- Reused: the Linux recipe of sprint A3.1.

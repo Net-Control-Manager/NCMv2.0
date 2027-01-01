@@ -12,7 +12,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T4.** Managers by callsign, invitations, two email templates, limits, cleanup of expired invitations *(AC9 to AC12)*
 - [x] **T5.** `/groups` page with cards and invitations *(AC2, AC11)*
 - [x] **T6.** `CreateGroupDialog` with `onCreated(group)`, `SuggestionField`, frequency rows *(AC3 to AC6, AC8)*
-- [ ] **T7.** Final check: a test per criterion, screenshots, documents, statuses
+- [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
 - [ ] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
-import { expect, test, vi } from 'vitest';
+import { beforeAll, expect, test, vi } from 'vitest';
 import {
   enterSecondFactor,
   getAccount,
@@ -15,6 +15,18 @@ import { renderWithQueryClient } from '../testing/renderWithQueryClient';
 import { routes } from './routes';
 
 vi.mock('../api');
+
+/** Loads every page once. The first time, each is compiled, which can take longer than a test waits. */
+async function loadPages(pages: RouteObject[]): Promise<void> {
+  await Promise.all(
+    pages.map(async ({ lazy, children = [] }) => {
+      if (typeof lazy === 'function') await lazy();
+      await loadPages(children);
+    }),
+  );
+}
+
+beforeAll(() => loadPages(routes));
 
 function open(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });

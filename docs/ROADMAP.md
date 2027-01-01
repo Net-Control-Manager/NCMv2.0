@@ -37,7 +37,7 @@ Sprint plan: `docs/specs/M.A3/A3-sprint-plan.md`
 | Code | Feature                                  | Status  | Notes                                 |
 |------|------------------------------------------|---------|---------------------------------------|
 | A3.1 | Groups Backend                           | done | Built, reviewed and review fixes done. Tables and access check only: the endpoints come with A3.2 |
-| A3.2 | Flow: Create a Group                     | in progress |                                       |
+| A3.2 | Flow: Create a Group                     | in progress | Built, review open. "Manage Group" gets its link with A3.3 |
 | A3.3 | Flow: Edit a Group                       | specced |                                       |
 | A3.4 | Flow: Create/Edit Net Template           | specced |                                       |
 | A3.5 | Flow: Create/Edit Group Preamble/Closing | specced |                                       |
