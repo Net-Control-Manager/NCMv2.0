@@ -1774,3 +1774,17 @@
   3. Adding by callsign tells whether a User has claimed a callsign. The spec wants this. Only managers of a Group can ask, but everyone can create a Group. nginx allows 60 such requests per minute and internet address.
   4. A User whose callsign is added becomes a manager without being asked (spec §5.2). They can leave only once A3.3 is built.
 - Reused: `EmailLimitService`, `BackgroundEmailService`, `AccountEmailService`, `EmailAddresses.normalize`, `Callsigns.normalize`, `GroupAccessService.requireManager`.
+
+## 2027-01-01 04:19 — T5 (sprint A3.2)
+- Result: done (AC2 without its button, AC11). Green: `npm run build`, `npm run lint`, 470 frontend tests, `npm run e2e` 40 passed, `npm run e2e:setup` 19 passed. The backend didn't change.
+- What changed: the page `/groups` with a card per Group and the open invitations. "My Groups" in the header is now a link.
+- "Create New Group +" comes with its dialog in T6. "Manage Group" says "coming later" until A3.3 builds that page; then `GroupCard.tsx` gets the link.
+- Someone who opens a page that needs a login, such as `/groups` from an email, gets there after the login, also with 2FA. Before, everyone got to the home page. After a logout the next login still starts at the home page, so nobody gets to the last person's page. The page is remembered in the browser's history entry and not in the address.
+- The loaded Groups are forgotten when the User's login ends, like the account.
+- Accepting, or declining after a question, moves the focus to the message, because the button is gone then.
+- Existing tests changed:
+  - `AC1_theHeaderFits` and `A32_AC1_aUserHasMyGroups…`: "My Groups" is a link now (AC1, AC2).
+  - `AC14_aNewPasswordEndsTheLoginsInOtherBrowsers` (e2e): the login that started at `/account` now ends at `/account` and not at the home page, because AC11 needs the way back after a login. What the test checks about the password is the same.
+- Looked at: screenshots with and without Groups and invitations at 1280, 375 and 320 pixels, in Day and Night mode. Long names made the cards too narrow, so they are wider now.
+- ⚠️ Owner (for review): the way back after a login works for all User pages and not only for My Groups. Recommended: keep it, because one rule is simpler and it is what people expect.
+- Reused: `SectionBox`, `StatusMessage`, `ProblemMessage`, `Dialog`, `ComingLater`, `Icon`, `WithSession`. `Page` can now have buttons beside its title and use more width.

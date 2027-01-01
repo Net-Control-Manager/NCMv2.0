@@ -1,0 +1,136 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { beforeEach, expect, test, vi } from 'vitest';
+import {
+  acceptGroupInvitation,
+  declineGroupInvitation,
+  getGroupInvitations,
+  getGroups,
+} from '../../../api';
+import { press } from '../../../testing/form';
+import { answer, visitorIs } from '../../../testing/mockedApi';
+import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
+import { GroupsPage } from './GroupsPage';
+
+vi.mock('../../../api');
+
+const CLUB = { id: 'club', name: 'Example Radio Club', callsign: 'W1TST', hasLogo: true };
+const SKYWARN = { id: 'skywarn', name: 'Example SKYWARN', callsign: 'N0AAA', hasLogo: false };
+const INVITATION = {
+  id: 'invitation',
+  groupName: 'Example SKYWARN',
+  groupCallsign: 'N0AAA',
+  expiresAt: '2027-01-08T12:00:00Z',
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  visitorIs('USER');
+  vi.mocked(getGroups).mockResolvedValue(answer([CLUB]));
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
+});
+
+function openPage() {
+  const router = createMemoryRouter([{ path: '/groups', element: <GroupsPage /> }], {
+    initialEntries: ['/groups'],
+  });
+  renderWithQueryClient(<RouterProvider router={router} />);
+}
+
+test('A32_AC2_eachGroupIsACardWithLogoNameAndCallsign', async () => {
+  vi.mocked(getGroups).mockResolvedValue(answer([CLUB, SKYWARN]));
+  openPage();
+
+  const list = await screen.findByRole('list', { name: 'Groups that you manage' });
+  const [club, skywarn] = within(list).getAllByRole('listitem');
+  expect(club).toHaveTextContent('Example Radio ClubW1TST');
+  expect(club?.querySelector('img')).toHaveAttribute('src', '/api/v1/groups/club/logo');
+  expect(skywarn).toHaveTextContent('Example SKYWARNN0AAA');
+  expect(skywarn?.querySelector('img')).toBeNull();
+  // The page of one Group comes with A3.3.
+  expect(club).toHaveTextContent('Manage Group coming later');
+});
+
+test('A32_AC2_someoneWithoutAGroupReadsWhatToDo', async () => {
+  vi.mocked(getGroups).mockResolvedValue(answer([]));
+  openPage();
+
+  expect(await screen.findByText(/You don't manage a Group yet/)).toBeInTheDocument();
+});
+
+test('A32_AC2_anErrorIsShownInsteadOfTheGroups', async () => {
+  vi.mocked(getGroups).mockRejectedValue(new Error('offline'));
+  openPage();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
+});
+
+test('A32_AC11_withoutInvitationsThePageDoesNotMentionThem', async () => {
+  openPage();
+  await screen.findByText('Example Radio Club');
+
+  expect(screen.queryByText('Invitations')).not.toBeInTheDocument();
+});
+
+test('A32_AC11_acceptingAnInvitationAddsTheGroupAndMovesTheFocusToTheMessage', async () => {
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([INVITATION]));
+  const accepted = Promise.withResolvers<ReturnType<typeof answer<undefined>>>();
+  vi.mocked(acceptGroupInvitation).mockReturnValue(accepted.promise);
+  openPage();
+  await screen.findByText(/You are invited to manage/);
+  await screen.findByText('Example Radio Club');
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
+  vi.mocked(getGroups).mockResolvedValue(answer([CLUB, SKYWARN]));
+
+  press('Accept: Example SKYWARN');
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: /^Accept/ })).toHaveAttribute('aria-disabled');
+  });
+  press('Accept: Example SKYWARN');
+  accepted.resolve(answer(undefined));
+
+  const message = await screen.findByText('You now manage Example SKYWARN.');
+  expect(acceptGroupInvitation).toHaveBeenCalledExactlyOnceWith({ path: { id: 'invitation' } });
+  expect(await screen.findByRole('heading', { name: 'Example SKYWARN' })).toBeInTheDocument();
+  expect(screen.queryByText('Invitations')).not.toBeInTheDocument();
+  await waitFor(() => {
+    expect(message.parentElement).toHaveFocus();
+  });
+});
+
+test('A32_AC11_decliningAsksFirst', async () => {
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([INVITATION]));
+  vi.mocked(declineGroupInvitation).mockResolvedValue(answer(undefined));
+  openPage();
+  await screen.findByText(/You are invited to manage/);
+
+  press('Decline: Example SKYWARN');
+  press('Cancel');
+  expect(declineGroupInvitation).not.toHaveBeenCalled();
+
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
+  press('Decline: Example SKYWARN');
+  press('Decline');
+
+  expect(await screen.findByText(/You declined the invitation/)).toBeInTheDocument();
+  expect(declineGroupInvitation).toHaveBeenCalledExactlyOnceWith({ path: { id: 'invitation' } });
+  expect(screen.queryByText('Invitations')).not.toBeInTheDocument();
+});
+
+test('A32_AC11_anInvitationThatHasEndedGoesAndThePageSaysWhy', async () => {
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([INVITATION]));
+  vi.mocked(acceptGroupInvitation).mockRejectedValue({
+    code: 'NOT_FOUND',
+    detail: "This invitation doesn't exist any more.",
+  });
+  openPage();
+  await screen.findByText(/You are invited to manage/);
+  vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
+
+  press('Accept: Example SKYWARN');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent("doesn't exist any more");
+  await waitFor(() => {
+    expect(screen.queryByText('Invitations')).not.toBeInTheDocument();
+  });
+});

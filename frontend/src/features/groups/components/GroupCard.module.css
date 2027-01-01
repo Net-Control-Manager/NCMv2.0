@@ -1,0 +1,30 @@
+.card {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--size-border) solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.group {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.names {
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-heading);
+}
+
+.callsign {
+  margin: 0;
+  color: var(--color-text-muted);
+}

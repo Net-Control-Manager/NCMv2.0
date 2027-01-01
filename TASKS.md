@@ -10,7 +10,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T2.** Create and list Groups with types, bands and frequencies, log *(AC2, AC3, AC5, AC13)*
 - [x] **T3.** Logo: `GroupLogoImages` with `ImageIO`, which reads the size first and decodes with subsampling; nginx `client_max_body_size 5m` only for this path *(AC7)*
 - [x] **T4.** Managers by callsign, invitations, two email templates, limits, cleanup of expired invitations *(AC9 to AC12)*
-- [ ] **T5.** `/groups` page with cards and invitations *(AC2, AC11)*
+- [x] **T5.** `/groups` page with cards and invitations *(AC2, AC11)*
 - [ ] **T6.** `CreateGroupDialog` with `onCreated(group)`, `SuggestionField`, frequency rows *(AC3 to AC6, AC8)*
 - [ ] **T7.** Final check: a test per criterion, screenshots, documents, statuses
 - [ ] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`

@@ -55,6 +55,9 @@
   --color-header: #333;
   --color-header-hover: #222;
 
+  /* Logos of Groups are made for a white page, and many are see-through. */
+  --color-logo-background: #fff;
+
   /* Layers */
   --layer-banner: 5;
   --layer-dialog: 10;

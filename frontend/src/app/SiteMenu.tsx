@@ -29,9 +29,9 @@ export function SiteMenu({ onChoose }: { onChoose: () => void }) {
             <ComingLater label="Find a Net" />
           </li>
           {isLoggedInUser(session) && (
-            <li className={styles.comingLater}>
-              <ComingLater label="My Groups" />
-            </li>
+            <SiteLink to="/groups" onChoose={onChoose}>
+              My Groups
+            </SiteLink>
           )}
           {isLoggedInAdmin(session) && (
             <SiteLink to="/admin" onChoose={onChoose}>

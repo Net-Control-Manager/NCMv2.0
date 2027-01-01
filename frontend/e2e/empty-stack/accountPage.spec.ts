@@ -5,6 +5,7 @@ import {
   askForLink,
   choosePassword,
   enterCode,
+  expectLoggedInAt,
   expectLoggedInAtHome,
   logIn,
   newInbox,
@@ -47,7 +48,7 @@ test('AC14_aNewPasswordEndsTheLoginsInOtherBrowsers', async ({ page, browser }) 
   await otherPage.goto('/account');
   await expect(otherPage).toHaveURL('/login');
   await logIn(otherPage, inbox.address, password);
-  await expectLoggedInAtHome(otherPage);
+  await expectLoggedInAt(otherPage, '/account');
 });
 
 test('AC15_aNewEmailCountsAfterItsLinkIsConfirmedInALoggedOutBrowser', async ({

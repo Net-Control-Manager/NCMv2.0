@@ -39,7 +39,7 @@ test.each([
   ['GUEST', 'NONE', ['Home'], 'Sign in'],
   ['STATION', 'NONE', ['Home'], 'Sign out'],
   ['USER', 'SECOND_FACTOR', ['Home'], 'Log out'],
-  ['USER', 'NONE', ['Home'], 'Log out'],
+  ['USER', 'NONE', ['Home', 'My Groups'], 'Log out'],
   ['ADMIN', 'NONE', ['Home', 'Admin portal'], 'Log out'],
 ] as const)(
   'AC1_theHeaderFits %s who owes %s',
@@ -61,8 +61,7 @@ test('A32_AC1_aUserHasMyGroupsAmongThePagesAndTheAccountBesideLogOut', async () 
   const account = await screen.findByRole('link', { name: 'My Account' });
   expect(account).toHaveAttribute('href', '/account');
   expect(account.nextElementSibling).toBe(screen.getByRole('button', { name: 'Log out' }));
-  // Its page comes with T5 of this sprint.
-  expect(pages().getByText('My Groups')).toHaveTextContent('My Groups coming later');
+  expect(pages().getByRole('link', { name: 'My Groups' })).toHaveAttribute('href', '/groups');
 });
 
 test.each([
