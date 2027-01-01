@@ -1866,3 +1866,8 @@
 - Not checked: the whole `e2e:setup` on Linux. On Windows the wait does nothing, because Docker's network is in a virtual machine. CI will show it.
 - ⚠️ Owner (for review): found on the way, older than this sprint, and not the cause. If a login works but NCM then can't be reached for about 7 seconds, the login form stays without any message. Logging in again helps. Recommended: show "NCM could not be reached" there, as a small task of its own, also for the step with the code.
 - Reused: `startEmptyStack`, `compose`.
+
+## 2027-01-01 06:55 — T0 (sprint A3.3)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.3_2027-01-01` from `develop` (46bee68), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.3. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.
