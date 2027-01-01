@@ -121,9 +121,11 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Warn before unsaved work on a page is lost | `useStayOnPage`, also with `LeaveQuestion` | `hooks/useStayOnPage.ts` |
 | The same for a page with several forms or sections | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
 | Change a Group, then load it again | `useGroupChange` | `hooks/useGroupChange.ts` |
+| Ask before an entry of a list is removed, and say what became of it | `useAskedRemoval` with `ActionOutcome` and `ConfirmDialog` | `features/groups/hooks/useAskedRemoval.ts` |
+| Say on the next page what was done, once | `ArrivalMessage` | `features/groups/components/ArrivalMessage.tsx` |
 | Explain that someone else changed it first (409) | `isConflict`, `explainConflict` | `lib/problem.ts` |
 | **Buttons and icons** | | |
-| Button | `Button` | `components/Button.tsx` |
+| Button; `variant="link"` for a name in a table that opens something | `Button` | `components/Button.tsx` |
 | Link that looks like a button | `ButtonLink` | `components/ButtonLink.tsx` |
 | Buttons side by side | `ButtonRow`; below a form `OtherActions` | `components/ButtonRow.tsx`, `components/OtherActions.tsx` |
 | Icon | `Icon`, with its shape in `ICON_SHAPES` | `components/Icon.tsx`, `components/iconShapes.ts` |
@@ -156,7 +158,7 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - If someone else saved first (409), load what is saved now, keep what was typed, and say what saving again would replace. Send the version that the typing is based on, never just the newest one, or the change of the other person is lost without a word. This counts for a chosen file and for a question such as "Remove the logo?" too: remember the version when the file is chosen or the question opens, because the page may load a newer one meanwhile.
 - While a form is being saved, its fields are read-only, so nobody types something that is lost when the answer comes. `Field`, `CheckboxField`, `LogoField` and `FieldRows` do this for every form. A new kind of field (an editor, a list to sort) must do the same while `formState.isSubmitting`, and so must each button that changes what is being saved. Never use `disabled` for it, because that takes the focus away.
 - Don't call `form.reset` while a form is being saved, such as when its data is loaded again. It makes the fields writable too early.
-- Take a text that a page gets in its history entry (`location.state`) out of there as soon as it is shown, as `GoneGroupMessage` does. Otherwise it comes back with the Back button, also for the next person who logs in in the same tab.
+- Take a text that a page gets in its history entry (`location.state`) out of there as soon as it is shown, as `ArrivalMessage` does. Otherwise it comes back with the Back button, also for the next person who logs in in the same tab.
 - A dialog with a form can stand inside the form of its page: `Form` keeps the two apart. If the page has unsaved work, put it in an `UnsavedWorkGuard`. Otherwise Back would lose that work while the dialog is open, because the router asks only one question at a time.
 - While something is dragged, Escape must not close the dialog around it. `useKeepDialogOpen` does this.
 - Third-party code in the built pages needs its license text in `public/licenses.txt`. Packages that write a `<style>` element don't work with NCM's security rules; setting `style` on an element does.

@@ -16,6 +16,14 @@ export function groupSectionPath(groupId: string, section: GroupSectionId = FIRS
   return section === FIRST_SECTION.id ? page : `${page}/${section}`;
 }
 
+/** In place of the ID in the address of the editor, for a Net Template that doesn't exist yet. */
+export const NEW_NET_TEMPLATE = 'new';
+
+/** The editor of one Net Template. */
+export function netTemplatePath(groupId: string, netTemplateId: string) {
+  return `${groupSectionPath(groupId, 'templates')}/${netTemplateId}`;
+}
+
 /** Whether a path is one of the sections of this Group. */
 export function isPathOfGroup(groupId: string, path: string) {
   return GROUP_SECTIONS.some(({ id }) => groupSectionPath(groupId, id) === path);

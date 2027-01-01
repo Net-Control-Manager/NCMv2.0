@@ -2089,3 +2089,13 @@
   3. If someone presses the arrow keys very fast (every 30 ms) while moving a callsign, some presses are skipped. At four a second none were. The place that is read out is always the real one.
   4. If an error shows below "Add a callsign", the "Add" button moves down a little. Recommended: leave it.
 - Reused: `Dialog`, `Form`, `TextField`, `LeaveQuestion`, `StatusMessage`, `useCloseQuestion`, `useGroupChange`, `explainConflict`, the text rule of the Group forms.
+
+## 2027-01-01 11:12 — T4 (sprint A3.4)
+- Result: done (AC1, and AC8 in the browser). Green: the backend's `verify`, 1931 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 617 frontend tests, `npm run e2e` 50 passed, `npm run e2e:setup` 22 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed: the section "Net Templates" with a table of the Net Templates and one of the Roll Calls. "Create New Roll Call" opens the dialog at `?new-roll-call`. Name and pencil open the entry.
+- "Create New Net Template" and the names of Net Templates lead to the editor, which comes in T5. Until then they show "This page doesn't exist".
+- The question before deleting a Roll Call names the Net Templates that use it. If someone changed an entry after the question opened, NCM refuses to delete it and the page says so.
+- Shared now: `CompleteListTable` can have buttons in its rows. `Button` and `ButtonLink` have a look for names that open something. `useAskedRemoval` has what "ask, remove, say what became of it" needs, and the open invitations of A3.3 use it too. `GoneGroupMessage` is now `ArrivalMessage`, because the editor needs the same.
+- Existing tests changed: in `GroupManagers.test.tsx` and `GroupsPage.test.tsx` only the new name of the text in the history entry. `e2e/groups.spec.ts` has more made-up answers.
+- Looked at: both tables, empty, with a question and after deleting, at 1280, 375 and 320 pixels in Day and Night mode.
+- Reused: `SectionBox`, `GroupPart`, `CompleteListTable`, `ConfirmDialog`, `ActionOutcome`, `useGroupChange`, `explainConflict`, `RollCallDialog`, `useDialogAddress`.

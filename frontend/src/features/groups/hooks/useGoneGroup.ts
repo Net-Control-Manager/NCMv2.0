@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { GROUPS_QUERY_KEY } from '../../../hooks/useGroups';
 import { useUnsavedWorkOfPage } from '../../../hooks/useUnsavedWork';
-import type { GoneGroupState } from '../goneGroup';
+import type { ArrivalState } from '../arrivalMessage';
 
 /**
  * Goes to My Groups after this User lost a Group on purpose, and says so there. The Group itself
@@ -13,10 +13,10 @@ export function useGoneGroup() {
   const queryClient = useQueryClient();
   const { forgetAll } = useUnsavedWorkOfPage();
 
-  return async (goneGroup: string) => {
+  return async (arrivalMessage: string) => {
     forgetAll();
     queryClient.removeQueries({ queryKey: [...GROUPS_QUERY_KEY, 'list'] });
-    const state: GoneGroupState = { goneGroup };
+    const state: ArrivalState = { arrivalMessage };
     await navigate('/groups', { replace: true, state });
   };
 }
