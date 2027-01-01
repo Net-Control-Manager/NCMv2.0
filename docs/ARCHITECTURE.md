@@ -24,8 +24,9 @@
 | Email | SMTP2Go HTTP API (Spring `RestClient`); Mustache templates (jmustache, values looked up only as map keys) |
 | Geocoding | TomTom Search and Reverse Geocoding APIs, what3words API (Spring `RestClient`); Hibernate Spatial and JTS for points |
 | Phone numbers | libphonenumber |
+| Rich text | jsoup removes everything but the allowed formatting before text is stored (A3.5) |
 | Frontend | React + TypeScript (strict), Vite, npm |
-| Frontend libs | React Router, TanStack Query, TanStack Table, Zustand, React Hook Form + Zod, Leaflet, Radix UI primitives, qrcode.react |
+| Frontend libs | React Router, TanStack Query, TanStack Table, Zustand, React Hook Form + Zod, Leaflet, Radix UI primitives, qrcode.react, Tiptap (rich text, A3.5), dnd-kit (drag and drop, A3.4) |
 | Styling | CSS Modules + CSS custom-property design tokens, Stylelint |
 | Runtime | Docker; nginx reverse proxy |
 | CI | GitHub Actions |

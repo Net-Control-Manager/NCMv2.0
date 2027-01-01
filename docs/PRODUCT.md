@@ -15,6 +15,10 @@ NCM is a net logging app for amateur radio operators and emergency communication
 - **Station** - an individual who has joined a net.  Stations are typically radio operators, but may not be in the case of non-ham stations.  Every station in a given net must have a unique callsign.  Ham stations always have their FCC-issued callsign, and non-ham stations will be issued a callsign unique to that net.
 - **NetEntry** - a station's check-in to a net.  The Net Entry tracks the station's status, location, notes, and any other details.
 - **Group** - an organization (formal or informal) that hosts a net.  An individual user may host a net, but most nets will be hosted by a Group (eg: a ham radio club, an emergency management agency, or a SKYWARN chapter).
+- **Group Manager** - a User who manages a Group. All managers of a Group have equal rights.
+- **Net Template** - starting settings that a Group saves for its nets.
+- **Roll Call** - an ordered list of callsigns that a Group saves, to put into a net as pre-listed stations. Not the same as a PAR.
+- **Preamble** / **Closing** - texts that a Group saves for the NCO to read at the start and the end of a net.
 - **POI (Point of Interest)** - a geographic entry associated to a net.  POIs may be points (eg: repeater location, check-in table, tornado damage location) or regions (eg: search-and-rescue zones, prohibited areas, crowd control assignment areas).  Groups may have POIs saved that always load automatically into their own nets.
 - **ICS Form** - a FEMA-regulated form that is filled out during or after a net.
 - **PAR** - Personal Accountability Report: a roll call of all (or specific) checked-in stations
