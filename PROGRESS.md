@@ -2019,3 +2019,8 @@
   2. Read-only fields look the same as before while saving. Only the button turns paler. Recommended: keep it, because a change of color would flicker at each save.
   3. Point 5 of T7 (the name of the Group in the history entry) is settled by fix 3.
 - Reused: `Field`, `isUnavailable` of `Button`, `groupQuery`, `isConflict`, `waitForLoginLimit`, `logIn`.
+
+## 2027-01-01 09:59 — T0 (sprint A3.4)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.4_2027-01-01` from `develop` (6b2188f), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.4. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.

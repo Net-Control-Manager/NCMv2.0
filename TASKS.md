@@ -1,20 +1,19 @@
-# TASKS — Sprint A3.3_2027-01-01: Edit a Group
+# TASKS — Sprint A3.4_2027-01-01: Net Templates and Roll Calls
 
-**Spec:** `docs/specs/M.A3/A3.3-flow-edit-group.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.3_2027-01-01`
-Do tasks in order. One task = one commit, prefixed with `A3.3:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
-No new dependency.
+**Spec:** `docs/specs/M.A3/A3.4-flow-create-edit-net-template.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.4_2027-01-01`
+Do tasks in order. One task = one commit, prefixed with `A3.4:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
+Only new dependency: dnd-kit, in T3.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [x] **T1.** Endpoints for information and logo (AC2, AC6, AC8).
-- [x] **T2.** Endpoints for frequencies (AC3).
-- [x] **T3.** Endpoints for managers and deletion, with its email (AC4, AC5, AC7).
-- [x] **T4.** Frame of the page; move the shared part of `NetSections` and `useNetSection` to `components/` and `hooks/`, as UI.md §8 asks (AC1). Add to `docs/UI.md` §5: a section may have a path of its own if the spec gives one.
-- [x] **T5.** Information with frequencies edited in the row (AC2, AC3, AC6).
-- [x] **T6.** Managers and deletion (AC4, AC5, AC7).
-- [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
-- [x] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [x] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
+- [ ] **T1.** Roll call endpoints (AC7 to AC9).
+- [ ] **T2.** Template endpoints with net types and bands (AC3, AC4, AC8, AC9).
+- [ ] **T3.** `RollCallDialog` with dnd-kit (AC7).
+- [ ] **T4.** Section with both tables (AC1, AC8).
+- [ ] **T5.** Editor with `ChipsField` and frequency rows (AC2 to AC6), reusing `useStayOnPage` and `LeaveEditorDialog`, which moves to `components/`.
+- [ ] **T6.** Final check: a test per criterion, screenshots, documents, statuses
+- [ ] **T7.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [ ] **T8.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
