@@ -1,7 +1,0 @@
-.icon {
-  display: block;
-  width: var(--size-icon);
-  height: var(--size-icon);
-  margin: 0 auto var(--space-1);
-  fill: currentcolor;
-}

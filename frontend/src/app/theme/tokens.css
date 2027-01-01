@@ -1,6 +1,6 @@
 /*
- * The look of NCM. Change a value here and it changes everywhere. The colors, borders and buttons
- * follow docs/specs/M.A2/signin-popup.png. Keep text readable: at least 4.5:1 against its
+ * The look of NCM. Change a value here and it changes everywhere. Day mode follows
+ * design/ncm-dashboard-mockup and docs/specs/M.A2/signin-popup.png. Keep text readable: at least 4.5:1 against its
  * background, and 3:1 for borders of fields and for the focus ring (WCAG AA).
  */
 
@@ -12,7 +12,7 @@
   --space-4: 2rem;
 
   /* Text. Fields need at least 1rem, or an iPhone zooms in on them. */
-  --font-family-base: system-ui, sans-serif;
+  --font-family-base: 'Zalando Sans', system-ui, sans-serif;
   --font-family-code: ui-monospace, monospace;
   --font-size-small: 0.875rem;
   --font-size-base: 1rem;
@@ -43,9 +43,14 @@
   --size-qr-code: 13rem;
   --size-control: 2.75rem;
   --size-icon: 4rem;
+  --size-icon-medium: 2rem;
   --size-icon-small: 1.5rem;
   --size-switch-width: 3rem;
   --size-switch-thumb: 1.25rem;
+
+  /* The header is dark in both modes. What is on it uses the colors of Night mode. */
+  --color-header: #333;
+  --color-header-hover: #222;
 
   /* Layers */
   --layer-banner: 5;
@@ -56,9 +61,12 @@
   color-scheme: light;
 
   /* Surfaces and text */
-  --color-background: #f1f3f5;
+  --color-background: #fafafa;
   --color-surface: #fff;
-  --color-text: #16191d;
+  --color-band: #ececec;
+  --color-band-border: #e2e2e2;
+  --color-banner-veil: rgb(250 250 250 / 0%);
+  --color-text: #222;
   --color-text-muted: #5a636d;
   --color-danger: #b42318;
   --color-focus: #0b5cad;
@@ -90,6 +98,9 @@
   /* Surfaces and text */
   --color-background: #101316;
   --color-surface: #1b1f24;
+  --color-band: #262b31;
+  --color-band-border: #3a4149;
+  --color-banner-veil: rgb(16 19 22 / 85%);
   --color-text: #e8ebee;
   --color-text-muted: #a6b0bb;
   --color-danger: #ff9b8f;

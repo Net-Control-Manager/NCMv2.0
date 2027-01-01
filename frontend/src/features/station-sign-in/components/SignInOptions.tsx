@@ -1,8 +1,8 @@
 import { Button } from '../../../components/Button';
 import { ButtonLink } from '../../../components/ButtonLink';
+import { Icon } from '../../../components/Icon';
 import { CallsignForm } from './CallsignForm';
 import { NonHamOption } from './NonHamOption';
-import { OptionIcon } from './OptionIcon';
 import { SignInOption } from './SignInOption';
 import styles from './SignInOptions.module.css';
 
@@ -18,7 +18,7 @@ export function SignInOptions({ onBrowse, onLeave }: SignInOptionsProps) {
     <div className={styles.options}>
       <div className={styles.withAndWithoutAccount}>
         <SignInOption
-          icon={<OptionIcon shape="card" />}
+          icon={<Icon name="idCard" size="large" />}
           title="Enter Your Callsign"
           description="Use NCM without an account"
         >
@@ -30,7 +30,7 @@ export function SignInOptions({ onBrowse, onLeave }: SignInOptionsProps) {
           />
         </SignInOption>
         <SignInOption
-          icon={<OptionIcon shape="account" />}
+          icon={<Icon name="userLock" size="large" />}
           title="Sign Into NCM"
           description="Use your NCM Account"
         >

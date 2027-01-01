@@ -8,9 +8,11 @@ const SHAPE = 3;
 const PAIRS: [string, string, number][] = [
   ['text', 'background', TEXT],
   ['text', 'surface', TEXT],
+  ['text', 'band', TEXT],
   ['text', 'button-quiet-hover', TEXT],
   ['text-muted', 'background', TEXT],
   ['text-muted', 'surface', TEXT],
+  ['text-muted', 'band', TEXT],
   ['danger', 'background', TEXT],
   ['danger', 'surface', TEXT],
   ['button-text', 'button', TEXT],
@@ -19,16 +21,28 @@ const PAIRS: [string, string, number][] = [
   ['button-danger-text', 'button-danger-hover', TEXT],
   ['focus', 'background', SHAPE],
   ['focus', 'surface', SHAPE],
+  ['focus', 'band', SHAPE],
   ['field-border', 'surface', SHAPE],
   ['field-border', 'background', SHAPE],
+  ['field-border', 'band', SHAPE],
   ['control', 'background', SHAPE],
   ['control-active', 'background', SHAPE],
   ['control-thumb', 'control', SHAPE],
   ['control-thumb', 'control-active', SHAPE],
 ];
 
-function colorsOf(theme: string) {
-  const block = tokensCss.split(`[data-theme='${theme}'] {`)[1]?.split('}')[0] ?? '';
+/** What the header shows in the colors of Night mode, on its own background. */
+const ON_HEADER: [string, number][] = [
+  ['text', TEXT],
+  ['danger', TEXT],
+  ['focus', SHAPE],
+  ['field-border', SHAPE],
+  ['control', SHAPE],
+  ['control-active', SHAPE],
+];
+
+function colorsOf(selector: string) {
+  const block = tokensCss.split(`${selector} {`)[1]?.split('}')[0] ?? '';
   return new Map(
     [...block.matchAll(/--color-([\w-]+): (#\w+);/g)].map(([, name = '', hex = '']) => [name, hex]),
   );
@@ -48,10 +62,22 @@ function contrast(first?: string, second?: string) {
 }
 
 test.each(['day', 'night'])('AC22_colorsHaveEnoughContrastIn %s mode', (theme) => {
-  const colors = colorsOf(theme);
+  const colors = colorsOf(`[data-theme='${theme}']`);
 
   for (const [foreground, background, lowest] of PAIRS) {
     const ratio = contrast(colors.get(foreground), colors.get(background));
     expect(ratio, `${foreground} on ${background}`).toBeGreaterThanOrEqual(lowest);
+  }
+});
+
+test('AC13_theHeaderHasEnoughContrast', () => {
+  const nightColors = colorsOf("[data-theme='night']");
+  const header = colorsOf(':root');
+
+  for (const background of ['header', 'header-hover']) {
+    for (const [foreground, lowest] of ON_HEADER) {
+      const ratio = contrast(nightColors.get(foreground), header.get(background));
+      expect(ratio, `${foreground} on ${background}`).toBeGreaterThanOrEqual(lowest);
+    }
   }
 });

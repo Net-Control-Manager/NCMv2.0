@@ -1,8 +1,8 @@
 import * as RadixPopover from '@radix-ui/react-popover';
 import { useState } from 'react';
 import { ButtonLink } from '../components/ButtonLink';
+import { Icon } from '../components/Icon';
 import { useSystemErrors } from '../hooks/useSystemErrors';
-import { BellIcon } from './BellIcon';
 import { LatestErrors } from './LatestErrors';
 import styles from './Notifications.module.css';
 
@@ -27,7 +27,7 @@ export function Notifications() {
           count === undefined ? 'Notifications' : `Notifications, open errors: ${String(count)}`
         }
       >
-        <BellIcon />
+        <Icon name="bell" />
         {!!count && <span className={styles.count}>{count > 99 ? '99+' : count}</span>}
       </RadixPopover.Trigger>
       <RadixPopover.Portal>

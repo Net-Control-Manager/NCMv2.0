@@ -1463,3 +1463,11 @@
 - What changed: branch, TASKS.md (open items carried over), acceptance criteria and owner decisions in spec A2B.1, ROADMAP with the owner's own new milestone M.A2B.
 - The owner approved the plan on 2026-12-31, including `docs/UI.md`, decision 0005, and the changes to ARCHITECTURE §9.3 and §9.4.
 - Reused: the lists of the last TASKS.md.
+
+## 2026-12-31 22:01 — T1 (sprint A2B.1)
+- Result: done (AC13 for the colors). Green: the backend's and the frontend's `verify`, run separately, 309 frontend tests, `npm run e2e` 17 passed, `npm run e2e:setup` 19 passed.
+- What changed: the font Zalando Sans with its license (SIL OFL 1.1, read from the file's own data), the design's grays, tokens for the header, bands and the banner, and a shared `Icon` with shapes from Font Awesome Free. It replaces `BellIcon` and `OptionIcon`, so the sign-in popup now has the design's own icons.
+- The contrast test has the new color pairs. Nothing was taken out of it.
+- Looked at in screenshots: the sign-in popup on a computer in Day mode and on a phone in Night mode, and the login page in Day mode.
+- For the next tasks: `./mvnw -pl frontend verify` needs the document that the backend tests write, and reinstalls `node_modules`. Don't run it beside the backend tests or another npm command.
+- Reused: `tokens.test.ts`, the files in `design/`.
