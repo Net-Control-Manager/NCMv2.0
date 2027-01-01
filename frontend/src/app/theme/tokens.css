@@ -32,6 +32,8 @@
 
   /* Widths and heights. A control is tall enough for a finger. */
   --size-page: 40rem;
+  --size-page-wide: 72rem;
+  --size-banner: 18.75rem;
   --size-form: 22rem;
   --size-side-menu: 17rem;
   --size-table-cell: 16rem;

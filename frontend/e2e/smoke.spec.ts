@@ -22,7 +22,9 @@ async function browseHomePage(page: Page) {
 test('AC8_showsTheVersion', async ({ page }) => {
   await browseHomePage(page);
 
-  await expect(page.getByRole('heading', { name: 'NCM', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Welcome to Net Control Manager 2.0' }),
+  ).toBeVisible();
   await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
 });
 
@@ -76,7 +78,7 @@ test('A25_AC13_theSignInPopupFitsAPhoneInDayAndNightMode', async ({ page }) => {
   for (const theme of ['day', 'night']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await openMenuOnAPhone(page);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     const popup = page.getByRole('dialog', { name: 'Welcome to NCM!' });
     await popup.getByRole('button', { name: 'About non-ham callsigns' }).click();
 
@@ -151,6 +153,18 @@ test('A2B1_AC6_noHistoryEntryHoldsTheSecretOfALink', async ({ page }) => {
   await expect(page).toHaveURL('/signup/confirm');
   await page.goBack();
   await expect(page).toHaveURL('/login');
+});
+
+test('A2B1_AC5_theTileOfTheHomePageOpensTheSignInPopup', async ({ page }) => {
+  await browseHomePage(page);
+  const tile = page.getByRole('button', { name: 'Sign in to NCM' });
+
+  await tile.click();
+  await expect(page).toHaveURL('/?signin');
+  await page.getByRole('dialog', { name: 'Welcome to NCM!' }).press('Escape');
+
+  await expect(page).toHaveURL('/');
+  await expect(tile).toBeFocused();
 });
 
 test('loads without browser errors', async ({ page }) => {

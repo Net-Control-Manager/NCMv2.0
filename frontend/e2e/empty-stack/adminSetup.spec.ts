@@ -372,7 +372,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     expect(await adminEndpointStatus(page)).toBe(403);
     await expect(page.getByRole('button', { name: 'Log out' })).toBeHidden();
 
-    await page.getByRole('link', { name: 'My Account' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'My Account' }).click();
     await page.getByRole('textbox', { name: 'Phone number' }).fill(newPhoneNumber());
     await page
       .getByRole('region', { name: 'Phone number' })

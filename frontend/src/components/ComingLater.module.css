@@ -7,6 +7,12 @@
   color: var(--color-text-muted);
 }
 
+/* The note is below the name. */
+.centered {
+  flex-direction: column;
+  align-items: center;
+}
+
 .note {
   font-size: var(--font-size-small);
   font-style: italic;

@@ -1,6 +1,6 @@
 import { type RouteObject } from 'react-router';
 import { LoadingPage } from '../components/LoadingPage';
-import { SystemInfoPage } from '../features/system/components/SystemInfoPage';
+import { HomePage } from '../features/home/components/HomePage';
 import { AppLayout } from './AppLayout';
 import { PageError } from './PageError';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -12,7 +12,7 @@ export const routes: RouteObject[] = [
     hydrateFallbackElement: <LoadingPage />,
     errorElement: <PageError />,
     children: [
-      { path: '/', element: <SystemInfoPage /> },
+      { path: '/', element: <HomePage /> },
       {
         path: '/login',
         lazy: async () => ({

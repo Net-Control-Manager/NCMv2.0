@@ -109,3 +109,11 @@ Approved with the sprint plan (owner, 2026-12-31).
 - The header's "Sign in" uses `?signin` too, so a reload keeps the popup open and Back closes it.
 - For someone who isn't a guest, `?signin` opens nothing and disappears from the address. Otherwise the popup would open when they sign out.
 - `/account?signin` leads a guest to the login page without the popup, because that page needs a login anyway.
+
+**Home page (T4)**
+- The picture of the banner scrolls with the page. In the design it stands still, which iPhones don't support well.
+- In Night mode the picture is under a dark layer. At its worst point the text has a contrast of 11:1 in Day mode and 10:1 in Night mode; 4.5:1 is needed.
+- The link to Groups.IO is the whole phrase "join our Groups.IO page HERE", because "HERE" alone says nothing to a screen reader. It opens in a new tab, as designed.
+- The fourth tile reads "Sign in to NCM" also for a Station signed in with a callsign and for someone who still owes a login step. It then opens the login page, because the popup is for guests only.
+- "Sign up" is there for guests only. The login page offers it to everyone else who needs it.
+- On a phone the tiles are lower than in the design and below each other.

@@ -117,7 +117,7 @@ test('AC24_afterAPasswordResetTheNextLoginNeedsTheApp', async ({ page }) => {
   const secret = await readSecret(page);
   await enterCode(page, 'Code from your app', totpCode(secret), 'Turn on');
   await page.getByRole('button', { name: 'I saved these codes' }).click();
-  await page.getByRole('link', { name: 'My Account' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'My Account' }).click();
   await page.getByRole('button', { name: 'Turn on email codes' }).click();
   await enterCode(page, 'Code from your email', await inbox.nextCode(), 'Turn on');
   await expect(page.getByRole('heading', { name: 'Codes by email: on' })).toBeVisible();

@@ -79,7 +79,8 @@ test('AC1_anAdminOnThePublicSiteCanReturnToThePortal', async () => {
   const router = createMemoryRouter(routes, { initialEntries: ['/'] });
   renderWithQueryClient(<RouterProvider router={router} />);
 
-  fireEvent.click(await screen.findByRole('link', { name: 'Admin portal' }));
+  const header = within(await screen.findByRole('banner'));
+  fireEvent.click(await header.findByRole('link', { name: 'Admin portal' }));
 
   expect(await screen.findByRole('navigation', { name: 'Admin pages' })).toBeInTheDocument();
 });

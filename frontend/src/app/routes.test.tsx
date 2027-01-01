@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { getAccount } from '../api';
@@ -14,7 +14,7 @@ function open(path: string) {
 }
 
 test.each([
-  ['/', 'NCM'],
+  ['/', 'Welcome to Net Control Manager 2.0'],
   ['/login', 'Log in'],
   ['/admin/login', 'Admin login'],
   ['/signup', 'Sign up'],
@@ -39,7 +39,8 @@ test('AC14_aLoggedInUserReachesTheirAccountFromTheHeader', async () => {
   vi.mocked(getAccount).mockResolvedValue(answer({ email: 'user@example.com' }));
   open('/');
 
-  fireEvent.click(await screen.findByRole('link', { name: 'My Account' }));
+  const header = within(await screen.findByRole('banner'));
+  fireEvent.click(await header.findByRole('link', { name: 'My Account' }));
 
   expect(await screen.findByRole('heading', { level: 1, name: 'My Account' })).toBeInTheDocument();
 });

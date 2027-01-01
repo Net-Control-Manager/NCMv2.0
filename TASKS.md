@@ -11,7 +11,7 @@ Unattended work until the sprint is complete, including the review and its fixes
 - [x] **T1.** Look: font, colors, icons *(AC13)*
 - [x] **T2.** NCM header, menu on a phone, admin bar in the same look *(AC1 to AC4)*
 - [x] **T3.** Addresses for dialogs, sign-in popup *(AC6)*
-- [ ] **T4.** Home page *(AC3, AC5)*
+- [x] **T4.** Home page *(AC3, AC5)*
 
 **Step 2: Net Console**
 - [ ] **T5.** Table for complete lists, cards on a phone, decision 0005 *(AC10, AC11)*

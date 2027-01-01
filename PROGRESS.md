@@ -1496,3 +1496,14 @@
 - Cause: the new tests of T3 sometimes failed on a busy computer. They looked at the history before NCM had finished.
 - What it showed: someone who opens or closes the popup in the very moment in which NCM removes the secret of an emailed link can bring the secret back into the address for an instant. NCM then removes it again at once, and no history entry keeps it. A new test does exactly this. The browser already had this address, because the person opened the link.
 - Proved, and restored: with a new history entry instead of a replaced one, all three history tests failed. After the change, 10 runs in a row passed, several at the same time.
+
+## 2026-12-31 22:49 — T4 (sprint A2B.1)
+- Result: done (AC3, AC5). Green: the backend's and the frontend's `verify`, run separately, 355 frontend tests, `npm run e2e` 21 passed, `npm run e2e:setup` 19 passed.
+- What changed: `HomePage` with the banner, the four tiles, "Sign up" and the version. It replaces `SystemInfoPage` and `GuestPanel`. `useSystemInfo` is now a shared hook, because the Net Console needs it too.
+- Existing tests changed:
+  - The old page's tests moved to `HomePage.test.tsx`. The checks of the version, its error message and "Sign up" are the same. The checks of "Log in" became checks of the fourth tile, one per kind of visitor.
+  - "offers no login to a logged-in User/Admin" looked for no link at all. The page has other links now, so it checks that nothing there offers to sign in, log in or sign up.
+  - `routes.test.tsx` and `smoke.spec.ts` have the new title.
+  - Tests that click "My Account" or "Admin portal" look for it in the header, because the home page has the same links. `smoke.spec.ts` looks for exactly "Sign in", because the tile says "Sign in to NCM".
+- Looked at in screenshots: the home page in Day and Night mode at 1280 pixels, in Day mode at 700 and 320, and compared with the code of the design, which I did not open in a browser.
+- Reused: `Icon`, `ComingLater`, `ButtonLink`, `ErrorMessage`, `useDialogAddress`.

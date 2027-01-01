@@ -23,7 +23,7 @@ async function signUpWithout2fa(page: Page, inbox: Inbox, password: string) {
 }
 
 async function openAccountPage(page: Page) {
-  await page.getByRole('link', { name: 'My Account' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'My Account' }).click();
   await expect(page).toHaveURL('/account');
 }
 
