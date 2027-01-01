@@ -1688,3 +1688,15 @@
 - Not checked: the full `verify`, browser tests, Linux and random orders.
 - ⚠️ Owner: nothing new.
 - Reused: the tests and helpers of this sprint.
+
+## 2027-01-01 02:50 — T9 (sprint A3.1)
+- Result: done, and with it the sprint. All 4 findings in `REVIEW.md` are fixed, none was rejected. Green: `./mvnw clean verify` as one command, 1621 backend tests (3 of them skipped) and 449 frontend tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed.
+- What changed (each outcome is beside its finding):
+  - `GeoJsonValidator` refuses what PostgreSQL can't store or would write out as a huge text (1). This replaces the note for M.A6 in T6: only the call of the validator is left to M.A6.
+  - Tests for two Station locks (2, 3) and for an Admin who acts as a manager or as another User (4). The code they check was right and didn't change.
+- Found by the new tests while building the fix: reading a number such as `-1e99999999999` threw an error that isn't a JSON error. The validator refuses it now.
+- Proved, and restored: the old validator failed 31 of 91 test runs. Without each of the two locks, and with the access check asking for the Admin instead of the User, exactly the new tests failed.
+- Existing tests: no check changed. One has a new name, because it now also refuses an invisible mark before the text. Some setup in `ClaimDuringUpdateIntegrationTest` is now shared.
+- Not checked: Linux and random orders after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review): a POI can't hold a number with more than 100 digits. This limit is mine, like the others for POIs, until M.A6 is designed.
+- Reused: `runAtOnce`, `TestLogin.runWithCode`, `AccountSessions.startImpersonation`, Jackson.

@@ -14,7 +14,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T6.** POI tables and `util/validators/GeoJsonValidator` *(AC6)*
 - [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
 - [x] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [ ] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
+- [x] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.

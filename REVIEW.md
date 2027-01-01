@@ -6,6 +6,8 @@
 ## Verdict
 No fault that a visitor can reach today. All 8 criteria are implemented. There are 4 findings: 2 medium, 2 low. Three of them are missing tests for code that is right. None needs the owner, and none needs a new migration.
 
+**After T9 (2027-01-01):** all 4 findings were confirmed and are fixed, none was rejected. The outcome is beside each finding.
+
 Java paths are below `backend/src/main/java/com/ncm/app/` unless they start with `backend/`.
 
 ## Findings
@@ -21,6 +23,7 @@ Java paths are below `backend/src/main/java/com/ncm/app/` unless they start with
 - **How serious:** nothing calls the validator yet, so it can't be used against NCM today. M.A6 would rely on it.
 - **Evidence:** the validator with a temporary test; PostgreSQL with single SELECTs that stored nothing.
 - **Suggested fix:** in the validator, refuse a text over 100,000 characters before parsing, every number that isn't finite as a `double` or is absurdly long when written out (coordinates need nothing beyond a few hundred), and texts with `\u0000` or half characters. Check the whole document, not only the coordinates, because a number in `properties` does the same. Add a test for each. No migration: the CHECK can stay as a last barrier.
+- **Outcome (T9):** fixed in cad266a. The validator now refuses a text over 100,000 characters before parsing it, a number with more than 100 digits when written out, `\u0000` and half characters, in every part of the document. It also refuses a text that would be over 100,000 characters as PostgreSQL writes it. A test stores the longest accepted lists of 13 kinds of values in the real database. On the old validator, 31 of the 91 test runs failed.
 
 ### 2. Medium: no test notices if the lock on a callsign's earlier holder is removed
 - **Where:** `service/station/StationRecordService.java:41` (`lockActiveByCallsign`); missing in `backend/src/test/java/com/ncm/app/service/station/ClaimDuringUpdateIntegrationTest.java`
@@ -28,18 +31,21 @@ Java paths are below `backend/src/main/java/com/ncm/app/` unless they start with
 - **What happens:** the code is right. With `findActiveByCallsign` in its place, all existing Station tests still pass, but a real deadlock is back.
 - **How to reproduce:** Station 5 is active as W1OLD and signed in. Station 7 is deactivated, and its license now has W1OLD. Run `findOrActivateStation` for 7 and a claim of 5 at once, the update first. Without the lock PostgreSQL reports "deadlock detected". With it, the claim is refused with "This Station has just ended".
 - **Suggested fix:** add this case to `ClaimDuringUpdateIntegrationTest`, in both orders. It fits `runAtOnce` as it is.
+- **Outcome (T9):** fixed in b3f2394, in both orders. Without the lock both new tests fail. With the update first, PostgreSQL reports "deadlock detected". The Stations have other numbers than in the example above.
 
 ### 3. Low: the lock in `updateDetailsAndLocation` has no test either
 - **Where:** `service/station/StationRecordService.java:91`
 - **Rule:** AC8.
 - **What happens:** the code is right. With `findById` in its place, all Station tests pass. The weekly update uses this path for a changed address, and without the lock it could again fail with a version conflict during a claim. The existing test covers only `updateDetails`.
 - **Suggested fix:** run `AC8_aChangedLicenseIsCopiedAlthoughAClaimChangesTheStationToo` for this method too.
+- **Outcome (T9):** fixed in b3f2394, as suggested. With `findById` the new test fails.
 
 ### 4. Low: the access check has no test for an Admin who acts as a User
 - **Where:** `backend/src/test/java/com/ncm/app/service/group/GroupAccessServiceIntegrationTest.java`
 - **Rule:** AC5; spec A2.7 AC10. Every later sprint relies on this check.
 - **What happens:** the code is right, as a temporary test showed. Acting as a manager passes. Acting as another User gets the 404. After 30 minutes, or if the User is suspended, the access rule refuses it. Nothing in the repository checks this for Groups.
 - **Suggested fix:** one test for the first two cases. The time limit has its own tests in A2.7.
+- **Outcome (T9):** fixed in 76814df, as suggested. If the check asks for the Admin instead of the User, the new test fails.
 
 ## For the owner
 Nothing new. The points for review in PROGRESS.md (T1, T4, T5, T6) are reasonable, and nothing found here speaks against them.
