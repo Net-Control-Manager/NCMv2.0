@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { DIALOG_NAMES, type DialogName } from './dialogNames';
 
+const isDialogName = (name: string) => DIALOG_NAMES.some((dialog) => dialog === name);
+
 /** Marks the history entry that NCM added for a dialog. It is not in the address itself. */
 interface DialogState {
   openedDialog?: DialogName;
@@ -18,21 +20,26 @@ export function useDialogAddress(name: DialogName) {
   const { key, search, hash } = location;
   const state = location.state as DialogState | null;
   const navigate = useNavigate();
-  const isGoingBack = useRef(false);
+  const isChanging = useRef(false);
 
   useEffect(() => {
-    isGoingBack.current = false;
+    isChanging.current = false;
   }, [key]);
 
   // Not `URLSearchParams`, which would write `?announce=`.
   const names = search.slice(1).split('&').filter(Boolean);
-  const isOpen = names.find((other) => DIALOG_NAMES.some((dialog) => dialog === other)) === name;
+  const isOpen = names.find(isDialogName) === name;
 
-  /** Adds a history entry, so Back closes the dialog. */
+  /**
+   * Adds a history entry, so Back closes the dialog. The names of other dialogs go: this page may
+   * not have them, and then the first of them would keep this one closed.
+   */
   function open() {
-    if (isOpen) return;
+    if (isOpen || isChanging.current) return;
+    isChanging.current = true;
+    const otherNames = names.filter((other) => !isDialogName(other));
     void navigate(
-      { search: [...names, name].join('&'), hash },
+      { search: [...otherNames, name].join('&'), hash },
       { state: { ...state, openedDialog: name } },
     );
   }
@@ -46,13 +53,13 @@ export function useDialogAddress(name: DialogName) {
 
   /** Goes back if NCM opened the dialog, so the history has no extra entry. */
   function close() {
-    if (!isOpen || isGoingBack.current) return;
+    if (!isOpen || isChanging.current) return;
     if (state?.openedDialog !== name) {
       removeFromAddress();
       return;
     }
     // Going back takes a moment. A second Escape in that time must not leave the page.
-    isGoingBack.current = true;
+    isChanging.current = true;
     void navigate(-1);
   }
 

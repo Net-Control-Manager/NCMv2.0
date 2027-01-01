@@ -97,6 +97,36 @@ test('AC6_openingAnOpenDialogAddsNothing', async () => {
   expect(address()).toBe('/');
 });
 
+test('AC6_openingTwiceAtOnceAddsOneEntryOnly', async () => {
+  const { dialog, address, goBack } = openPage();
+
+  act(() => {
+    dialog.current.open();
+    dialog.current.open();
+  });
+
+  expect(address()).toBe(`${PAGE}?announce`);
+  await goBack();
+  expect(address()).toBe(PAGE);
+  act(() => {
+    dialog.current.open();
+  });
+  expect(dialog.current.isOpen).toBe(true);
+});
+
+test('AC6_aDialogThatThePageDoesNotHaveDoesNotBlockAnother', async () => {
+  const { dialog, address, goBack } = openPage(`${PAGE}?compact&edit#timeline`);
+
+  act(() => {
+    dialog.current.open();
+  });
+
+  expect(dialog.current.isOpen).toBe(true);
+  expect(address()).toBe(`${PAGE}?compact&announce#timeline`);
+  await goBack();
+  expect(address()).toBe(`${PAGE}?compact&edit#timeline`);
+});
+
 test.each(['?announcement', '?edit', '?page=announce', ''])(
   'AC6_theAddress "%s" does not open the dialog',
   (search) => {
