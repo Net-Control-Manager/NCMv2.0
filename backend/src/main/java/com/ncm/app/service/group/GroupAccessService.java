@@ -1,0 +1,31 @@
+package com.ncm.app.service.group;
+
+import com.ncm.app.config.security.AccountSessions;
+import com.ncm.app.dao.group.GroupManagerRepository;
+import com.ncm.app.exception.NotFoundException;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Who may see and change a Group. Everything that a User does with one starts here. */
+@Service
+@RequiredArgsConstructor
+public class GroupAccessService {
+
+  private final GroupManagerRepository groupManagerRepository;
+
+  /**
+   * AC5: refuses everyone but the managers, and never tells them whether the Group exists. Visitors
+   * without a User account are refused before that, whether or not it exists.
+   */
+  @PreAuthorize("@accessRules.user()")
+  @Transactional(readOnly = true)
+  public void requireManager(UUID groupId) {
+    if (!groupManagerRepository.isActiveManager(
+        groupId, AccountSessions.requireCurrentAccount().id())) {
+      throw new NotFoundException("This Group doesn't exist.");
+    }
+  }
+}

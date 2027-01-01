@@ -139,6 +139,7 @@ class ImpersonationIntegrationTest extends IntegrationTest {
 
   @AfterEach
   void deleteStations() {
+    testGeocoding.reset();
     testStations.deleteAll();
   }
 

@@ -1599,3 +1599,104 @@
   5. **Emailed link on a bad connection.** If its page can't be loaded, "Load again" then says "This link doesn't work", though the link still works when opened from the email again. Before, "Load again" kept the link, but the secret stayed in the browser's history. I chose the safer way. Recommended: keep it, and give that page a clearer text later.
   6. **A rare case that is left.** If someone opens a second emailed link in the same tab while the page "could not be loaded" is shown, its secret stays in that tab's history. Recommended: leave it, because it needs a loading error and two links, and the secret stays in that browser.
 - Reused: `tokens.css`, `useSystemInfo`, `useDialogAddress`, `useLinkToken`, and the license text that was beside the font.
+
+## 2027-01-01 01:00 — T0 (sprint A3.1)
+- Result: done. Only documents changed, so `./mvnw verify` wasn't run for this commit.
+- What changed: branch, TASKS.md, Current Focus and status in ROADMAP, status of the spec.
+- Carried over: every item of "Needs owner", "Postponed fixes" and "Follow-ups". The open points "⚠️ Owner" of A2B.1 (T10 and T12) are now "Needs owner" 7 to 15. The one about CI is settled: it was green before the merge.
+- Reused: the lists of the last TASKS.md.
+
+## 2027-01-01 01:09 — T1 (sprint A3.1)
+- Result: done (AC7). Green: the backend's `verify`, the frontend's build, lint and 449 tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed.
+- What changed: the claim dialog says to type only the street line, without city, state and ZIP code, as on the license, with the example "123 N Main St" and "If the license says St, type St, not Street". The comparison is unchanged. A test checks that the text is the same for every callsign, so it reveals nothing.
+- The follow-up about the claim's text is removed from TASKS.md. The comparison stays strict (owner's decision).
+- No existing test changed.
+- Looked at in screenshots, with a made-up User: the dialog at 1280 pixels in Day mode, and at 375 and 320 in Night mode.
+- ⚠️ Owner (for review): please claim your own Station again with the new text. Only that shows whether the text was the problem.
+- Reused: `Dialog`, `TextField`, the tests of `StationsPanel`.
+
+## 2027-01-01 01:15 — T2 (sprint A3.1)
+- Result: done (AC8). Green: the backend's `verify`, 1476 backend tests (3 of them skipped). The frontend didn't change since T1.
+- The suspected fault was real: PostgreSQL ended one of the two with "deadlock detected". The new test `ClaimDuringUpdateIntegrationTest` holds the sign-in that both want to delete, so both transactions really overlap.
+- What changed: `StationRecordService` locks a Station before it changes it or ends its sign-ins, like a claim. An earlier holder of a callsign is older, so it is locked before the new one: the rule "the oldest first, accounts after Stations" is kept.
+- Also fixed, because AC8 asks for it: a changed license that was copied at the moment of a claim failed with a version conflict, if the claim moved the User's details to the same Station. The update now waits for the claim.
+- Proved: on the old code, 3 of the 4 new tests failed, two with a deadlock and one with the version conflict. The fourth, where the claim comes first, passed before too.
+- If the Station ends first, the claim is refused with "This Station has just ended. Please try again." (409), as before.
+- No existing test changed. The follow-up is removed from TASKS.md.
+- Reused: `TestStations.awaitWaitingLocks`, `StationRepository.lockStation`.
+
+## 2027-01-01 01:20 — T3 (sprint A3.1)
+- Result: done (AC1 for the default entries, AC2, AC4 for types and bands). Green: the backend's `verify`, 1494 backend tests (3 of them skipped). The frontend didn't change.
+- What changed: migration V36 with Group Types, Net Types and Bands and their default entries, the three entities with one shared class, and their repositories.
+- The database itself refuses a default entry with an owner, a custom one without, and the same name twice for one owner, ignoring capitals.
+- No existing test changed.
+- Reused: the way of `station_active_callsign_idx`, where only active rows must be unique.
+
+## 2027-01-01 01:25 — T4 (sprint A3.1)
+- Result: done (AC3 for a Group's frequencies, AC4 for Groups, AC5). Green: the backend's `verify`, 1512 backend tests (3 of them skipped). The frontend didn't change.
+- What changed: migration V37 with Groups, logos, managers and frequencies, their entities and repositories, and `GroupAccessService` with the access check.
+- Proved, and restored: without the access rule, and without the conditions for deleted Groups and blocked accounts, 7 tests failed. With the order turned around, the test for the order failed.
+- Deleting a User account (A2.2) works unchanged: the account keeps its row, so no link breaks. The Group stays, and the manager has no rights while the account is deleted.
+- Nothing calls the access check, the logo table or the repositories outside tests yet. A3.2 is the first to use them. `group_logo` has no entity yet, because no criterion of A3.1 needs it.
+- No existing test changed. `TestUsers` can restore an account.
+- ⚠️ Owner (for review):
+  1. Limits that the spec doesn't name: Group name 100 characters, callsign 20, website 500, description 2,000, frequency 50, name of a type or band 50. Recommended: keep them; a later migration can raise them, but hardly lower them.
+  2. A suspended manager doesn't count as an active one. So a Group whose only manager is suspended needs an Admin, like one whose manager deleted their account. I chose it because a suspended User can't do anything in NCM.
+- Reused: `AccessRules.user`, `AccountSessions`, `NotFoundException`, `TestUsers`, `TestAdmins`, `TestLogin`.
+
+## 2027-01-01 01:30 — T5 (sprint A3.1)
+- Result: done (AC3 and AC4 for Preambles, Closings, Roll Calls and Net Templates). Green: the backend's `verify`, 1526 backend tests (3 of them skipped). The frontend didn't change.
+- What changed: migration V38, the four entities with their shared classes, and their repositories.
+- Proved, and restored: without the conditions for the Group and for deleted entries, with the order checked at once instead of at the end of a transaction, and without the Group in the link to a Roll Call, 11 of the 14 test runs failed.
+- No existing test changed. Nothing calls these classes outside tests yet: A3.4 and A3.5 are the first.
+- ⚠️ Owner (for review): more limits that the spec doesn't name: names of Preambles, Closings, Roll Calls and Net Templates 100 characters, default net name 200, callsign 20. The 20,000 characters of a text (A3.5) include its formatting.
+- Reused: `BandFrequency` from T4, the link over two columns as in V20, `TestGroups`.
+
+## 2027-01-01 01:38 — T6 (sprint A3.1)
+- Result: done (AC6, and AC1 for the links of all tables). Green: the backend's `clean verify`, 1586 backend tests (3 of them skipped). The frontend didn't change.
+- What changed: migration V39 with Group POIs and POI Types, and `GeoJsonValidator`. No entities or repositories for them: the owner moved everything else about POIs to M.A6.
+- The first `verify` failed with "Unresolved compilation problem": VS Code had built into `backend/target` at the same time. A clean build passed without a change to the code.
+- No existing test changed.
+- For M.A6: call `GeoJsonValidator` before storing a POI. PostgreSQL also refuses the character `\u0000` in a JSON text, which the validator lets through, so that would be an unexpected error instead of a clear answer.
+- ⚠️ Owner (for review): the limits for POIs (icon 64 KiB, GeoJSON 100,000 characters, name of a POI Type 50) are mine, until M.A6 is designed.
+- Reused: the way of the other validators, Jackson, `TestGroups`.
+
+## 2027-01-01 02:17 — T7 (sprint A3.1)
+- Result: done. AC1 to AC8 each have a named test. Green: `./mvnw clean verify` as one command on this computer, 1586 backend tests (3 of them skipped) and 449 frontend tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed.
+- Where the tests are:
+  - AC1, AC2: `DefaultOrCustomEntryRepositoryIntegrationTest`. AC1 also: `GroupTablesIntegrationTest`, with every link of every table.
+  - AC3, AC4: `GroupRepositoryIntegrationTest`, `GroupEntryRepositoryIntegrationTest`, and for types and bands the class of AC1.
+  - AC5: `GroupAccessServiceIntegrationTest`, `GroupRepositoryIntegrationTest`. AC6: `GeoJsonValidatorTest`, `GroupTablesIntegrationTest`.
+  - AC7: `StationsPanel.test.tsx` (`A31_AC7_…`). AC8: `ClaimDuringUpdateIntegrationTest`.
+- Linux: `./mvnw verify` passed in a Linux container (UTC, clean clone) on `fc9602a`, with 1586 backend tests, and the API client was up to date. The two lines of test cleanup below came after it.
+- Random orders: 62 passed at once, 31 and 93 failed. Both failures were older tests that depended on what ran before them, not faults in NCM. After the fix, 31 and 93 passed in the same order, and 124 too.
+- Existing tests changed, only their cleanup and none of their checks:
+  - `ImpersonationIntegrationTest` left its made-up map requests behind, which `GeocodingServiceIntegrationTest` then counted.
+  - `StationClaimServiceIntegrationTest` now also deletes failed login attempts before each test, because other classes leave some.
+- VS Code's Java extension broke three builds by writing into `backend/target` ("Unresolved compilation problem", or no tests run). `./mvnw clean …` helps each time.
+- The development stack has the migrations V36 to V39. The FCC data was kept.
+- Looked at in screenshots: the claim dialog at 1280, 375 and 320 pixels in Day and Night mode.
+- Not checked: Firefox, Safari, a real phone, a claim with a real license.
+- ⚠️ Owner (for review): the points of T1, T4, T5 and T6 above. Nothing blocks A3.2.
+- Reused: the Linux recipe of sprint A2B.1, `TestGeocoding.reset`.
+
+## 2027-01-01 02:28 — T8 (sprint A3.1)
+- Result: done. Findings only, in `REVIEW.md`: 2 medium, 2 low. No code changed, so `./mvnw verify` wasn't run for this commit.
+- The most important: `GeoJsonValidator` accepts a small text with huge numbers that makes PostgreSQL use 1 GB of memory (not reachable yet), and two of the new Station locks have no test that notices their removal. The locks themselves are right.
+- No finding needs a new migration.
+- Tried in a copy of the repository outside the project, which is deleted again: 9 rules broken on purpose, 7 noticed by the tests.
+- Not checked: the full `verify`, browser tests, Linux and random orders.
+- ⚠️ Owner: nothing new.
+- Reused: the tests and helpers of this sprint.
+
+## 2027-01-01 02:50 — T9 (sprint A3.1)
+- Result: done, and with it the sprint. All 4 findings in `REVIEW.md` are fixed, none was rejected. Green: `./mvnw clean verify` as one command, 1621 backend tests (3 of them skipped) and 449 frontend tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed.
+- What changed (each outcome is beside its finding):
+  - `GeoJsonValidator` refuses what PostgreSQL can't store or would write out as a huge text (1). This replaces the note for M.A6 in T6: only the call of the validator is left to M.A6.
+  - Tests for two Station locks (2, 3) and for an Admin who acts as a manager or as another User (4). The code they check was right and didn't change.
+- Found by the new tests while building the fix: reading a number such as `-1e99999999999` threw an error that isn't a JSON error. The validator refuses it now.
+- Proved, and restored: the old validator failed 31 of 91 test runs. Without each of the two locks, and with the access check asking for the Admin instead of the User, exactly the new tests failed.
+- Existing tests: no check changed. One has a new name, because it now also refuses an invisible mark before the text. Some setup in `ClaimDuringUpdateIntegrationTest` is now shared.
+- Not checked: Linux and random orders after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review): a POI can't hold a number with more than 100 digits. This limit is mine, like the others for POIs, until M.A6 is designed.
+- Reused: `runAtOnce`, `TestLogin.runWithCode`, `AccountSessions.startImpersonation`, Jackson.

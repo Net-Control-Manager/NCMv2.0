@@ -15,7 +15,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Saves Stations, each in one short transaction. Whoever calls it looks up locations first. */
+/**
+ * Saves Stations, each in one short transaction. Whoever calls it looks up locations first. Locks a
+ * Station before changing it or ending its sign-ins, as a claim does, so that the two can't block
+ * each other for good (spec A3.1 AC8).
+ */
 @Service
 @RequiredArgsConstructor
 class StationRecordService {
@@ -29,16 +33,16 @@ class StationRecordService {
   /**
    * AC14, AC18: the active Station with the license's callsign, unless it belongs to an earlier
    * holder. If the license's own Station was deactivated, it becomes active again. Empty if the
-   * license has no Station yet.
+   * license has no Station yet. An earlier holder is older, so it is locked first.
    */
   @Transactional
   Optional<StationResponse> findOrActivateStation(License license) {
     stationRepository.lockCallsign(license.callsign());
-    Optional<Station> holder = stationRepository.findActiveByCallsign(license.callsign());
+    Optional<Station> holder = stationRepository.lockActiveByCallsign(license.callsign());
     if (holder.filter(station -> station.getId() >= license.fccId()).isPresent()) {
       return holder.map(stationMapper::toResponse);
     }
-    Optional<Station> own = stationRepository.findById(license.fccId());
+    Optional<Station> own = stationRepository.lockStation(license.fccId());
     own.ifPresent(station -> {
       requireNotReplaced(station);
       holder.ifPresent(this::deactivate);
@@ -72,19 +76,19 @@ class StationRecordService {
   /** AC18: also signs everyone out who is signed in as this Station, but not its new holder. */
   @Transactional
   void deactivateStation(long id) {
-    deactivate(requireStation(id));
+    deactivate(lockStation(id));
   }
 
   /** AC17: for a license whose address didn't change, or has no location. */
   @Transactional
   void updateDetails(License license) {
-    requireStation(license.fccId()).copyDetails(license);
+    lockStation(license.fccId()).copyDetails(license);
   }
 
   /** AC17. An Admin may have typed a location during the lookup: that one stays. */
   @Transactional
   void updateDetailsAndLocation(License license, LocationDto location) {
-    Station station = requireStation(license.fccId());
+    Station station = lockStation(license.fccId());
     if (!station.keepsTypedLocation(license)) {
       changeLocation(station, location);
     }
@@ -140,9 +144,9 @@ class StationRecordService {
     adminActionService.recordAction(kind, String.valueOf(station.getId()));
   }
 
-  private Station requireStation(long id) {
+  private Station lockStation(long id) {
     return stationRepository
-        .findById(id)
+        .lockStation(id)
         .orElseThrow(() -> new NotFoundException("This Station doesn't exist."));
   }
 

@@ -139,3 +139,28 @@ test('says so when the Stations cannot be loaded', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
 });
+
+test('A31_AC7_theDialogSaysToTypeOnlyTheStreetLineAsOnTheLicense', async () => {
+  open();
+  await askToClaim();
+
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveTextContent('only the street line of your address, exactly as it appears');
+  expect(
+    screen.getByRole('textbox', { name: 'Address on your FCC license' }),
+  ).toHaveAccessibleDescription(
+    /Leave out the city, state and ZIP code. Example: 123 N Main St. If the license says St, type St, not Street/,
+  );
+});
+
+test('A31_AC7_theDialogSaysTheSameForEveryCallsign', async () => {
+  open();
+  await askToClaim();
+  const text = screen.getByRole('dialog').textContent;
+  press('Close');
+  await fill('Your FCC callsign', 'W1XYZ');
+  press(/Continue/);
+
+  const other = await screen.findByRole('dialog', { name: 'Is W1XYZ your callsign?' });
+  expect(other.textContent).toBe(text.replace('W1TST', 'W1XYZ'));
+});

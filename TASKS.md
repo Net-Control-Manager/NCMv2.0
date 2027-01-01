@@ -1,29 +1,20 @@
-# TASKS — Sprint A2B.1_2026-12-31: General UI Development
+# TASKS — Sprint A3.1_2027-01-01: Groups Backend
 
-**Spec:** `docs/specs/M.A2B/A2B.1-general-ui-development.md` (acceptance criteria in §4, owner decisions in §5)  **Branch:** `sprint/A2B.1_2026-12-31`
-Do tasks in order. One task = one commit, prefixed with `A2B.1:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages.
-No backend change and no new dependency.
-Unattended work until the sprint is complete, including the review and its fixes, is approved by the owner (2026-12-31), within CLAUDE.md, unless something blocks it.
+**Spec:** `docs/specs/M.A3/A3.1-groups-backend.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.1_2027-01-01`
+Do tasks in order. One task = one commit, prefixed with `A3.1:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages.
+No new dependency. No endpoints for Groups yet: they come with A3.2.
+Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
-- [x] **T0. Setup.** Branch, criteria and decisions in the spec, TASKS.md, ROADMAP, PROGRESS
-
-**Step 1: Site template**
-- [x] **T1.** Look: font, colors, icons *(AC13)*
-- [x] **T2.** NCM header, menu on a phone, admin bar in the same look *(AC1 to AC4)*
-- [x] **T3.** Addresses for dialogs, sign-in popup *(AC6)*
-- [x] **T4.** Home page *(AC3, AC5)*
-
-**Step 2: Net Console**
-- [x] **T5.** Table for complete lists, cards on a phone, decision 0005 *(AC10, AC11)*
-- [x] **T6.** Frame of the page, clock, sections *(AC7, AC8)*
-- [x] **T7.** Stations and Timeline *(AC10, AC11)*
-- [x] **T8.** Dialogs *(AC9, AC12)*
-
-**Step 3: Finish**
-- [x] **T9.** `docs/UI.md` and the documents that point to it *(AC14)*
-- [x] **T10.** Final check: a test per criterion, screenshots, documents, statuses
-- [x] **T11.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [x] **T12.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
+- [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
+- [x] **T1.** Claim dialog text: `ClaimStationDialog` *(AC7)*
+- [x] **T2.** Lock the Station before its sign-ins in `StationRecordService.deactivate` and `activate`, with a test that runs both at once *(AC8)*
+- [x] **T3.** Types and bands with their default entries *(AC1, AC2)*
+- [x] **T4.** Group, managers, frequencies, logo table and `GroupAccessService` *(AC3 to AC5)*
+- [x] **T5.** Preambles, closings, roll calls, net templates *(AC3, AC4)*
+- [x] **T6.** POI tables and `util/validators/GeoJsonValidator` *(AC6)*
+- [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
+- [x] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [x] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
@@ -43,6 +34,15 @@ Unattended work until the sprint is complete, including the review and its fixes
 4. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
 5. Update `minimatch`, which only the build tools use and which never reaches visitors (approved on 2026-12-30, not done yet). `npm audit fix` would install 11.0.31 of 2026-12-29, and every version without the known faults is less than 7 days old. Recommended: run `npm audit fix` from 2027-01-05 on, and check that only `minimatch`, `@isaacs/nonrecursive-glob-match` and `brace-expansion` change in the lock file. A trial on a copy changed only these three, and `npm audit` then found nothing. Three moderate problems are known now, in `minimatch` up to 11.0.24 and in `@isaacs/nonrecursive-glob-match` up to 1.1.10: a harmful file pattern can make them very slow or use much memory.
 6. Findings 3 and 9 of `REVIEW.md` (A2B.1): one sentence in ARCHITECTURE §9.2 about addresses of dialogs and sections, and whether the header's hand-built menu is accepted. The details are in PROGRESS.md, T12 of sprint A2B.1.
+7. Look at the home page, `/nets/sample` and the admin portal in Night mode (A2B.1). No design exists for Night mode, so Claude chose the colors.
+8. Read `docs/UI.md` (A2B.1). Every later agent follows it.
+9. An address that doesn't exist says "This page could not be loaded. NCM may have been updated.", which is misleading (A2B.1). Recommended: a text of its own, such as "This page doesn't exist", with a link to the home page.
+10. In the admin table of Stations at 1280 pixels, the three buttons of a row stand in three lines, because the new font is wider (A2B.1). Recommended: leave it, or make the side menu narrower later.
+11. `/nets/sample` is open to everyone who knows the address, also on a public server, until M.A4 replaces it (A2B.1). It holds only made-up data.
+12. The license texts of React, Leaflet, Radix and the other libraries are missing in the built pages (A2B.1). Recommended: add them to `/licenses.txt` before NCM goes public.
+13. `/licenses.txt` is named only in the code of each page (A2B.1). Recommended: a small "Licenses" link at the bottom of the home page.
+14. If the page of an emailed link can't be loaded, "Load again" then says "This link doesn't work", though the link still works from the email (A2B.1). Recommended: keep it, because the secret stays out of the browser's history, and give that page a clearer text later.
+15. If someone opens a second emailed link in the same tab while "could not be loaded" is shown, its secret stays in that tab's history (A2B.1). Recommended: leave it, because it is rare and the secret stays in that browser.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.
@@ -53,8 +53,6 @@ Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start the
 ## Follow-ups
 Carry this section, "Postponed fixes" and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
-- Early in the next sprint with backend work (owner, 2026-12-31: not in A2B.1): claim a Station with a real FCC license. The owner tried on 2026-12-31 and could not find the accepted form of the address. NCM compares only the street line of the license, so a city, state or ZIP makes the claim fail, and so does "Street" where the FCC has "St". The dialog doesn't say this. Decide with the owner: a clearer text and an example in the dialog, or a more tolerant comparison (spec A2.5 AC2).
-- Early in the next sprint with backend work (owner, 2026-12-31: not in A2B.1): a claim locks the Station and then deletes its sign-ins, but the weekly update deletes the sign-ins of an ended Station before it writes the Station. On the same Station at the same moment, PostgreSQL may end one of them with an error. Only read in the code. Fix: lock the Station first in `StationRecordService.deactivate` and `activate` too, and test both at once.
 - During each sprint: run `./mvnw verify` on Linux too, not only at the end. A test that failed only there made CI red (2026-12-30). Also run the backend tests in a few random orders, because GitHub's order differs (2026-12-31): `./mvnw -pl backend test -Dsurefire.runOrder=random -Dsurefire.runOrder.random.seed=<number>`.
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
