@@ -1624,3 +1624,10 @@
 - If the Station ends first, the claim is refused with "This Station has just ended. Please try again." (409), as before.
 - No existing test changed. The follow-up is removed from TASKS.md.
 - Reused: `TestStations.awaitWaitingLocks`, `StationRepository.lockStation`.
+
+## 2027-01-01 01:20 — T3 (sprint A3.1)
+- Result: done (AC1 for the default entries, AC2, AC4 for types and bands). Green: the backend's `verify`, 1494 backend tests (3 of them skipped). The frontend didn't change.
+- What changed: migration V36 with Group Types, Net Types and Bands and their default entries, the three entities with one shared class, and their repositories.
+- The database itself refuses a default entry with an owner, a custom one without, and the same name twice for one owner, ignoring capitals.
+- No existing test changed.
+- Reused: the way of `station_active_callsign_idx`, where only active rows must be unique.
