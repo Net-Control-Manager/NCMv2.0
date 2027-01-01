@@ -1599,3 +1599,9 @@
   5. **Emailed link on a bad connection.** If its page can't be loaded, "Load again" then says "This link doesn't work", though the link still works when opened from the email again. Before, "Load again" kept the link, but the secret stayed in the browser's history. I chose the safer way. Recommended: keep it, and give that page a clearer text later.
   6. **A rare case that is left.** If someone opens a second emailed link in the same tab while the page "could not be loaded" is shown, its secret stays in that tab's history. Recommended: leave it, because it needs a loading error and two links, and the secret stays in that browser.
 - Reused: `tokens.css`, `useSystemInfo`, `useDialogAddress`, `useLinkToken`, and the license text that was beside the font.
+
+## 2027-01-01 01:00 — T0 (sprint A3.1)
+- Result: done. Only documents changed, so `./mvnw verify` wasn't run for this commit.
+- What changed: branch, TASKS.md, Current Focus and status in ROADMAP, status of the spec.
+- Carried over: every item of "Needs owner", "Postponed fixes" and "Follow-ups". The open points "⚠️ Owner" of A2B.1 (T10 and T12) are now "Needs owner" 7 to 15. The one about CI is settled: it was green before the merge.
+- Reused: the lists of the last TASKS.md.
