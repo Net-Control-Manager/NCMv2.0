@@ -23,7 +23,18 @@ const ANSWERS = {
   account: { email: 'user@example.com', isDarkMode: false },
   'account/group-invitations': [INVITATION],
   groups: [GROUP],
-  [`groups/${GROUP_ID}`]: { ...GROUP, groupType: 'Example type', frequencies: [], version: 0 },
+  [`groups/${GROUP_ID}`]: {
+    ...GROUP,
+    groupType: 'Example type',
+    frequencies: ['146.520 MHz', '443.125 MHz', LONG_NAME].map((frequency, index) => ({
+      id: `made-up-${index.toString()}`,
+      bandId: 'made-up',
+      bandName: '2 m',
+      frequency,
+      version: 0,
+    })),
+    version: 0,
+  },
   'group-types': [{ id: 'made-up', name: 'Example type', isDefault: true }],
   bands: [{ id: 'made-up', name: '2 m', isDefault: true }],
 };
@@ -128,4 +139,49 @@ test('A33_AC1_eachSectionHasItsAddressAlsoAfterAReloadAndBackGoesToTheLastOne', 
   await page.goBack();
   await expect(page.getByRole('region', { name: 'Preambles & Closings' })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('A33_AC2_AC3_theInformationFitsAPhoneInDayAndNightModeWithoutErrors', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}`);
+  await page.getByRole('button', { name: 'Edit 443.125 MHz (2 m)' }).click();
+  await expect(page.getByLabel('Frequency', { exact: true })).toHaveValue('443.125 MHz');
+  await expectToFitAPhone(page);
+
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Change the order' }).click();
+  await expectToFitAPhone(page);
+
+  expect(errors).toEqual([]);
+});
+
+test('A33_AC3_theOrderChangesByKeyboardAndTheFocusStaysOnTheRow', async ({ page }) => {
+  await page.goto(`/groups/${GROUP_ID}`);
+  await page.getByRole('button', { name: 'Change the order' }).press('Enter');
+  const down = page.getByRole('button', { name: 'Move down: 146.520 MHz (2 m)' });
+  await expect(down).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByText('Now at place 3 of 3.')).toBeVisible();
+  await expect(down).toBeFocused();
+  const rows = page.getByRole('region', { name: 'Group frequencies' }).getByRole('listitem');
+  await expect(rows.last()).toContainText('146.520 MHz');
+});
+
+test('A33_AC3_pressingEnterTwiceRemovesNothing', async ({ page }) => {
+  const requests: string[] = [];
+  await page.goto(`/groups/${GROUP_ID}`);
+  page.on('request', (request) => requests.push(request.method()));
+  const remove = page.getByRole('button', { name: 'Remove 443.125 MHz (2 m)' });
+
+  await remove.press('Enter');
+  await expect(page.getByRole('button', { name: 'Keep 443.125 MHz (2 m)' })).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('button', { name: 'Edit 443.125 MHz (2 m)' })).toBeFocused();
+  await expect(remove).toBeVisible();
+  expect(requests).not.toContain('DELETE');
 });

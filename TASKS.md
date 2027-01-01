@@ -10,7 +10,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T2.** Endpoints for frequencies (AC3).
 - [x] **T3.** Endpoints for managers and deletion, with its email (AC4, AC5, AC7).
 - [x] **T4.** Frame of the page; move the shared part of `NetSections` and `useNetSection` to `components/` and `hooks/`, as UI.md §8 asks (AC1). Add to `docs/UI.md` §5: a section may have a path of its own if the spec gives one.
-- [ ] **T5.** Information with frequencies edited in the row (AC2, AC3, AC6).
+- [x] **T5.** Information with frequencies edited in the row (AC2, AC3, AC6).
 - [ ] **T6.** Managers and deletion (AC4, AC5, AC7).
 - [ ] **T7.** Final check: a test per criterion, screenshots, documents, statuses
 - [ ] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`

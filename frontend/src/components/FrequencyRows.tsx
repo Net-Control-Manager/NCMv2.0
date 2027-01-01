@@ -1,17 +1,12 @@
 import { useBands } from '../hooks/useBands';
-import { MAX_FREQUENCIES } from '../lib/groupRules';
-import { Button } from './Button';
+import { EMPTY_FREQUENCY, MAX_FREQUENCIES } from '../lib/groupRules';
+import { BandsProblem } from './BandsProblem';
 import { FieldRows } from './FieldRows';
-import { ProblemMessage } from './ProblemMessage';
-import { SelectField } from './SelectField';
-import { TextField } from './TextField';
-
-const EMPTY_ROW = { bandId: '', frequency: '', backupFrequency: '' };
+import { FrequencyFields } from './FrequencyFields';
 
 /** The `frequencies` of a form. A row that stays empty isn't saved. */
 export function FrequencyRows() {
-  const { data: bands, error, refetch } = useBands();
-  const options = Object.fromEntries(bands?.map(({ id, name }) => [id, name]) ?? []);
+  const { data: bands = [] } = useBands();
 
   return (
     <>
@@ -21,33 +16,12 @@ export function FrequencyRows() {
         hint="The frequencies that the Group often uses, in your own words, such as 146.520 MHz."
         rowLabel="Frequency"
         addLabel="Add Frequency"
-        emptyRow={EMPTY_ROW}
+        emptyRow={EMPTY_FREQUENCY}
         maxRows={MAX_FREQUENCIES}
       >
-        {(rowName) => (
-          <>
-            <SelectField
-              name={`${rowName}.bandId`}
-              label="Band"
-              options={{ '': 'Choose a Band', ...options }}
-            />
-            <TextField name={`${rowName}.frequency`} label="Frequency" autoComplete="off" />
-            <TextField
-              name={`${rowName}.backupFrequency`}
-              label="Backup (optional)"
-              autoComplete="off"
-            />
-          </>
-        )}
+        {(rowName) => <FrequencyFields namePrefix={`${rowName}.`} bands={bands} />}
       </FieldRows>
-      {!bands && error && (
-        <div>
-          <ProblemMessage error={error} />
-          <Button variant="secondary" onClick={() => void refetch()}>
-            Load the Bands again
-          </Button>
-        </div>
-      )}
+      <BandsProblem />
     </>
   );
 }

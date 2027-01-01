@@ -1,0 +1,11 @@
+.part:not(:first-child) {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--size-border) solid var(--color-band-border);
+}
+
+.title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-heading);
+}

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { GroupInvitationResponse } from '../../../api';
 import { ProblemMessage } from '../../../components/ProblemMessage';
 import { SectionBox } from '../../../components/SectionBox';
-import { StatusMessage } from '../../../components/StatusMessage';
+import { ActionOutcome } from '../../../components/ActionOutcome';
 import { useAnswerInvitation } from '../hooks/useAnswerInvitation';
 import { useGroupInvitations } from '../hooks/useGroupInvitations';
 import { DeclineInvitationDialog } from './DeclineInvitationDialog';
@@ -24,15 +24,12 @@ export function GroupInvitations() {
 
   return (
     <>
-      <div ref={outcomeRef} tabIndex={-1} className={styles.outcome}>
-        <StatusMessage>
-          {isSuccess &&
-            (variables.isAccepted
-              ? `You now manage ${variables.invitation.groupName}.`
-              : `You declined the invitation to manage ${variables.invitation.groupName}.`)}
-        </StatusMessage>
-        {error && <ProblemMessage error={error} />}
-      </div>
+      <ActionOutcome ref={outcomeRef} error={error}>
+        {isSuccess &&
+          (variables.isAccepted
+            ? `You now manage ${variables.invitation.groupName}.`
+            : `You declined the invitation to manage ${variables.invitation.groupName}.`)}
+      </ActionOutcome>
       {loadingError && <ProblemMessage error={loadingError} />}
       {invitations.length > 0 && (
         <SectionBox title="Invitations">

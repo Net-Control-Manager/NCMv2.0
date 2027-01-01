@@ -1,0 +1,513 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import {
+  addGroupFrequency,
+  changeGroupFrequency,
+  changeGroupInformation,
+  changeGroupLogo,
+  getBands,
+  getGroup,
+  getGroupTypes,
+  type GroupFrequencyResponse,
+  type GroupResponse,
+  removeGroupFrequency,
+  removeGroupLogo,
+  reorderGroupFrequencies,
+} from '../../../api';
+import { fill, press } from '../../../testing/form';
+import { GROUP_ID, madeUpGroup } from '../../../testing/madeUpGroup';
+import { answer, visitorIs } from '../../../testing/mockedApi';
+import { openGroupPage } from '../openGroupPage';
+
+vi.mock('../../../api');
+
+const PAGE = `/groups/${GROUP_ID}`;
+const CONFLICT = { code: 'CONFLICT', detail: 'Someone else changed this first. Load it again.' };
+const GONE = { code: 'NOT_FOUND', detail: "This frequency doesn't exist any more." };
+const LOGO = new File(['made up'], 'logo.png', { type: 'image/png' });
+
+const frequency = (
+  id: string,
+  changes: Partial<GroupFrequencyResponse> = {},
+): GroupFrequencyResponse => ({
+  id,
+  bandId: '2m',
+  bandName: '2 m',
+  frequency: `${id} MHz`,
+  version: 0,
+  ...changes,
+});
+const THREE = [frequency('first'), frequency('second', { version: 4 }), frequency('third')];
+
+/** What NCM has saved from now on. The page sees it when it loads the Group again. */
+function savedIs(changes: Partial<GroupResponse>) {
+  vi.mocked(getGroup).mockResolvedValue(answer(madeUpGroup(changes)));
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  visitorIs('USER');
+  savedIs({});
+  vi.mocked(getGroupTypes).mockResolvedValue(
+    answer([{ id: 'club', name: 'Club', isDefault: true }]),
+  );
+  vi.mocked(getBands).mockResolvedValue(
+    answer([
+      { id: '2m', name: '2 m', isDefault: true },
+      { id: '70cm', name: '70 cm', isDefault: true },
+    ]),
+  );
+});
+
+const rows = () => within(screen.getByRole('list', { name: 'Group frequencies' }));
+const valueOf = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+
+async function openWith(frequencies: GroupFrequencyResponse[]) {
+  savedIs({ frequencies });
+  const router = openGroupPage(PAGE);
+  await screen.findByRole('region', { name: 'Group Information' });
+  await screen.findAllByText(/MHz/);
+  return router;
+}
+
+test('A33_AC2_allInformationIsShownAndSavedWithItsVersion', async () => {
+  openGroupPage(PAGE);
+  await screen.findByLabelText('Group name');
+  expect(valueOf('Website (optional)')).toBe('https://example.org');
+  expect(valueOf('Description (optional)')).toBe('We meet on Mondays.');
+  const changed = madeUpGroup({ name: 'New name', groupType: 'Own type', version: 4 });
+  vi.mocked(changeGroupInformation).mockResolvedValue(answer(changed));
+  vi.mocked(getGroup).mockResolvedValue(answer(changed));
+
+  await fill('Group name', 'New name');
+  await fill('Group Type', 'Own type');
+  press(/Save information/);
+
+  expect(await screen.findByText('The information is saved.')).toBeInTheDocument();
+  expect(changeGroupInformation).toHaveBeenCalledExactlyOnceWith({
+    path: { groupId: GROUP_ID },
+    body: {
+      name: 'New name',
+      groupType: 'Own type',
+      callsign: 'W1TST',
+      website: 'https://example.org',
+      description: 'We meet on Mondays.',
+      version: 3,
+    },
+  });
+  expect(screen.getByRole('heading', { level: 1, name: 'New name' })).toBeInTheDocument();
+
+  await fill('Group name', 'Newer name');
+  expect(screen.queryByText('The information is saved.')).not.toBeInTheDocument();
+  press(/Save information/);
+  await waitFor(() => {
+    expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.version).toBe(4);
+  });
+});
+
+test('A33_AC2_websiteAndDescriptionCanBeRemoved', async () => {
+  vi.mocked(changeGroupInformation).mockResolvedValue(
+    answer(madeUpGroup({ website: undefined, description: undefined, version: 4 })),
+  );
+  openGroupPage(PAGE);
+  await fill('Website (optional)', '');
+  fireEvent.change(screen.getByLabelText('Description (optional)'), { target: { value: '' } });
+  press(/Save information/);
+
+  await waitFor(() => {
+    expect(changeGroupInformation).toHaveBeenCalledOnce();
+  });
+  expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body).toMatchObject({
+    website: '',
+    description: '',
+  });
+});
+
+test.each(['example.org', 'ftp://example.org', 'javascript:alert(1)'])(
+  'A33_AC2_theWebsite"%s"IsRefused',
+  async (website) => {
+    openGroupPage(PAGE);
+    await fill('Website (optional)', website);
+    press(/Save information/);
+
+    expect(await screen.findByText(/Enter the whole address/)).toBeInTheDocument();
+    expect(changeGroupInformation).not.toHaveBeenCalled();
+  },
+);
+
+test('A33_AC6_aConflictKeepsWhatWasTypedAndSaysWhatWouldBeReplaced', async () => {
+  vi.mocked(changeGroupInformation).mockRejectedValueOnce(CONFLICT);
+  openGroupPage(PAGE);
+  await fill('Group name', 'Mine');
+  savedIs({ name: 'Theirs', callsign: 'W1NEW', version: 4 });
+
+  press(/Save information/);
+
+  expect(await screen.findByText(/Another manager changed the Group first/)).toBeInTheDocument();
+  expect(screen.getByText('Theirs', { selector: 'span' }).closest('li')).toHaveTextContent(
+    'Group name: Theirs',
+  );
+  expect(valueOf('Group name')).toBe('Mine');
+  // Not touched here, so it isn't set back to the old value by saving.
+  expect(valueOf('Callsign')).toBe('W1NEW');
+  expect(screen.queryByText('W1NEW', { selector: 'span' })).not.toBeInTheDocument();
+
+  const saved = madeUpGroup({ name: 'Mine', callsign: 'W1NEW', version: 5 });
+  vi.mocked(changeGroupInformation).mockResolvedValue(answer(saved));
+  vi.mocked(getGroup).mockResolvedValue(answer(saved));
+  press(/Save information/);
+
+  expect(await screen.findByText('The information is saved.')).toBeInTheDocument();
+  expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body).toMatchObject({
+    name: 'Mine',
+    callsign: 'W1NEW',
+    version: 4,
+  });
+  expect(screen.queryByText(/Another manager/)).not.toBeInTheDocument();
+});
+
+test('A33_AC6_twoManagersWhoTypeTheSameHaveNoConflict', async () => {
+  vi.mocked(changeGroupInformation).mockRejectedValueOnce(CONFLICT);
+  openGroupPage(PAGE);
+  await fill('Group name', 'Same');
+  savedIs({ name: 'Same', version: 4 });
+
+  press(/Save information/);
+
+  expect(await screen.findByText('The information is saved.')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('A33_AC6_afterAConflictTheOwnChangesCanBeDiscarded', async () => {
+  vi.mocked(changeGroupInformation).mockRejectedValueOnce(CONFLICT);
+  openGroupPage(PAGE);
+  await fill('Group name', 'Mine');
+  savedIs({ name: 'Theirs', version: 4 });
+  press(/Save information/);
+  await screen.findByText(/Another manager changed the Group first/);
+
+  press('Discard my changes');
+
+  expect(valueOf('Group name')).toBe('Theirs');
+  expect(screen.queryByText(/Another manager/)).not.toBeInTheDocument();
+  await waitFor(() => {
+    expect(screen.getByLabelText('Group name')).toHaveFocus();
+  });
+});
+
+test('A33_AC6_whatOthersSaveShowsUpOnlyWhileNothingIsTyped', async () => {
+  openGroupPage(PAGE);
+  await screen.findByLabelText('Group name');
+  savedIs({ name: 'Theirs', version: 4 });
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await waitFor(() => {
+    expect(valueOf('Group name')).toBe('Theirs');
+  });
+
+  await fill('Group name', 'Mine');
+  savedIs({ name: 'Theirs again', version: 5 });
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await screen.findByRole('heading', { level: 1, name: 'Theirs again' });
+  expect(valueOf('Group name')).toBe('Mine');
+
+  vi.mocked(changeGroupInformation).mockRejectedValue(CONFLICT);
+  press(/Save information/);
+  await waitFor(() => {
+    expect(changeGroupInformation).toHaveBeenCalledOnce();
+  });
+  // The version that the typing is based on, so NCM can refuse it.
+  expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.version).toBe(4);
+});
+
+test('A33_AC2_aLogoIsReplacedOnlyIfItIsStillTheOneShown', async () => {
+  savedIs({ logoVersion: 'old' });
+  vi.mocked(changeGroupLogo).mockRejectedValueOnce(CONFLICT);
+  openGroupPage(PAGE);
+  const choose = async () => {
+    fireEvent.change(await screen.findByLabelText('New logo'), { target: { files: [LOGO] } });
+  };
+  await choose();
+  savedIs({ logoVersion: 'theirs' });
+  press(/Save logo/);
+  expect(await screen.findByText(/Another manager changed the logo first/)).toBeInTheDocument();
+  expect(document.querySelector('img')).toHaveAttribute(
+    'src',
+    `/api/v1/groups/${GROUP_ID}/logo?version=theirs`,
+  );
+
+  vi.mocked(changeGroupLogo).mockResolvedValue(answer(undefined));
+  savedIs({ logoVersion: 'mine' });
+  press(/Save logo/);
+
+  expect(await screen.findByText('The new logo is saved.')).toBeInTheDocument();
+  expect(vi.mocked(changeGroupLogo).mock.calls.map(([options]) => options)).toEqual(
+    ['old', 'theirs'].map((version) => ({
+      path: { groupId: GROUP_ID },
+      query: { version },
+      body: LOGO,
+    })),
+  );
+  expect(screen.queryByRole('button', { name: "Don't use this file" })).not.toBeInTheDocument();
+});
+
+test('A33_AC2_theLogoIsRemovedAfterAQuestionAndTheFocusGoesToTheMessage', async () => {
+  savedIs({ logoVersion: 'old' });
+  vi.mocked(removeGroupLogo).mockResolvedValue(answer(undefined));
+  openGroupPage(PAGE);
+  await screen.findByLabelText('New logo');
+  press('Remove logo');
+  press('Cancel');
+  expect(removeGroupLogo).not.toHaveBeenCalled();
+
+  savedIs({});
+  press('Remove logo');
+  press('Remove logo');
+
+  const message = await screen.findByText('The logo is removed.');
+  expect(removeGroupLogo).toHaveBeenCalledExactlyOnceWith({
+    path: { groupId: GROUP_ID },
+    query: { version: 'old' },
+  });
+  expect(screen.getByText('The Group has no logo.')).toBeInTheDocument();
+  await waitFor(() => {
+    expect(message.parentElement).toHaveFocus();
+  });
+});
+
+test('A33_AC3_aFrequencyIsAddedInTheList', async () => {
+  await openWith([]);
+  vi.mocked(addGroupFrequency).mockResolvedValue(answer(frequency('146.520')));
+  press(/Add Frequency/);
+  await waitFor(() => {
+    expect(screen.getByLabelText('Band')).toHaveFocus();
+  });
+  press(/Save frequency/);
+  expect(await screen.findByText('Choose a Band.')).toBeInTheDocument();
+  expect(screen.getByText('Enter a frequency.')).toBeInTheDocument();
+  expect(addGroupFrequency).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText('Band'), { target: { value: '2m' } });
+  await fill('Frequency', '146.520 MHz');
+  savedIs({ frequencies: [frequency('146.520')] });
+  press(/Save frequency/);
+
+  expect(await screen.findByText('The frequency is saved.')).toBeInTheDocument();
+  expect(rows().getByText('146.520 MHz')).toBeInTheDocument();
+  expect(addGroupFrequency).toHaveBeenCalledExactlyOnceWith({
+    path: { groupId: GROUP_ID },
+    body: { bandId: '2m', frequency: '146.520 MHz', backupFrequency: undefined },
+  });
+  expect(screen.getByRole('button', { name: 'Add Frequency' })).toHaveFocus();
+});
+
+test('A33_AC3_aFrequencyIsChangedInItsRowAlsoWithABandOfAnotherManager', async () => {
+  const theirs = frequency('first', { bandId: 'own', bandName: 'Their Band', version: 7 });
+  await openWith([theirs, frequency('second')]);
+  vi.mocked(changeGroupFrequency).mockResolvedValue(answer(theirs));
+
+  press('Edit first MHz (Their Band)');
+
+  const band = await rows().findByLabelText('Band');
+  expect(band).toHaveValue('own');
+  expect(screen.getByRole('button', { name: 'Edit second MHz (2 m)' })).toBeDisabled();
+  expect(screen.getByText('Save or cancel the open frequency first.')).toBeInTheDocument();
+  await fill('Backup (optional)', '146.550');
+  press(/Save frequency/);
+
+  await screen.findByText('The frequency is saved.');
+  expect(changeGroupFrequency).toHaveBeenCalledExactlyOnceWith({
+    path: { groupId: GROUP_ID, frequencyId: 'first' },
+    body: { bandId: 'own', frequency: 'first MHz', backupFrequency: '146.550', version: 7 },
+  });
+  expect(screen.getByRole('button', { name: 'Edit first MHz (Their Band)' })).toHaveFocus();
+});
+
+test('A33_AC6_aConflictInARowKeepsWhatWasTypedAndShowsWhatIsSaved', async () => {
+  await openWith(THREE);
+  press('Edit second MHz (2 m)');
+  await fill('Frequency', 'mine');
+  vi.mocked(changeGroupFrequency).mockRejectedValueOnce(CONFLICT);
+  savedIs({ frequencies: [frequency('second', { frequency: 'theirs', version: 5 })] });
+
+  press(/Save frequency/);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Saved now: theirs (2 m), no backup. Save again to replace it with yours.',
+  );
+  expect(valueOf('Frequency')).toBe('mine');
+  vi.mocked(changeGroupFrequency).mockResolvedValue(answer(frequency('second')));
+  press(/Save frequency/);
+  await screen.findByText('The frequency is saved.');
+  expect(vi.mocked(changeGroupFrequency).mock.calls.map(([{ body }]) => body.version)).toEqual([
+    4, 5,
+  ]);
+});
+
+test('A33_AC6_aRowThatSomeoneRemovedKeepsWhatWasTypedAndCanBeAddedAgain', async () => {
+  await openWith(THREE);
+  press('Edit second MHz (2 m)');
+  await fill('Frequency', 'mine');
+  vi.mocked(changeGroupFrequency).mockRejectedValue(GONE);
+  savedIs({ frequencies: [frequency('first')] });
+
+  press(/Save frequency/);
+
+  expect(await screen.findByText(/Another manager removed this frequency/)).toBeInTheDocument();
+  expect(valueOf('Frequency')).toBe('mine');
+  vi.mocked(addGroupFrequency).mockResolvedValue(answer(frequency('new')));
+  press(/Save frequency/);
+  await screen.findByText('The frequency is saved.');
+  expect(vi.mocked(addGroupFrequency).mock.lastCall?.[0].body.frequency).toBe('mine');
+});
+
+test('A33_AC3_aFrequencyIsRemovedAfterAQuestionInItsRow', async () => {
+  await openWith(THREE);
+  vi.mocked(removeGroupFrequency).mockResolvedValue(answer(undefined));
+  press('Remove second MHz (2 m)');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Keep second MHz (2 m)' })).toHaveFocus();
+  press('Keep second MHz (2 m)');
+  expect(removeGroupFrequency).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Edit second MHz (2 m)' })).toHaveFocus();
+
+  press('Remove second MHz (2 m)');
+  savedIs({ frequencies: [frequency('first'), frequency('third')] });
+  press('Yes, remove second MHz (2 m)');
+
+  const message = await screen.findByText('second MHz (2 m) is removed.');
+  expect(removeGroupFrequency).toHaveBeenCalledExactlyOnceWith({
+    path: { groupId: GROUP_ID, frequencyId: 'second' },
+    query: { version: 4 },
+  });
+  expect(rows().getAllByRole('listitem')).toHaveLength(2);
+  await waitFor(() => {
+    expect(message.parentElement).toHaveFocus();
+  });
+});
+
+test('A33_AC6_aFrequencyThatSomeoneChangedIsNotRemoved', async () => {
+  await openWith(THREE);
+  vi.mocked(removeGroupFrequency).mockRejectedValue(CONFLICT);
+  savedIs({ frequencies: [frequency('second', { frequency: 'theirs', version: 5 })] });
+  press('Remove second MHz (2 m)');
+  press('Yes, remove second MHz (2 m)');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('It was not removed.');
+  expect(rows().getByText('theirs')).toBeInTheDocument();
+});
+
+test('A33_AC3_theOrderIsChangedByButtonsAndSentOnce', async () => {
+  await openWith(THREE);
+  vi.mocked(reorderGroupFrequencies).mockResolvedValue(answer([]));
+  press('Change the order');
+  const up = screen.getByRole('button', { name: 'Move up: third MHz (2 m)' });
+  up.focus();
+
+  press('Move up: third MHz (2 m)');
+  expect(screen.getByText(/Now at place 2 of 3/)).toBeInTheDocument();
+  expect(up).toHaveFocus();
+  press('Move up: third MHz (2 m)');
+  // At the top it does nothing more, but keeps the focus.
+  press('Move up: third MHz (2 m)');
+  expect(up).toHaveFocus();
+  expect(reorderGroupFrequencies).not.toHaveBeenCalled();
+  press('Move down: first MHz (2 m)');
+  press('Save order');
+
+  expect(await screen.findByText('The new order is saved.')).toBeInTheDocument();
+  expect(reorderGroupFrequencies).toHaveBeenCalledExactlyOnceWith({
+    path: { groupId: GROUP_ID },
+    body: {
+      frequencies: [
+        { id: 'third', version: 0 },
+        { id: 'second', version: 4 },
+        { id: 'first', version: 0 },
+      ],
+    },
+  });
+  expect(screen.getByRole('button', { name: 'Change the order' })).toHaveFocus();
+});
+
+test('A33_AC6_afterAConflictTheChosenOrderStaysAndCanBeSavedAgain', async () => {
+  await openWith(THREE);
+  press('Change the order');
+  press('Move up: third MHz (2 m)');
+  press('Move up: third MHz (2 m)');
+  vi.mocked(reorderGroupFrequencies).mockRejectedValueOnce(CONFLICT);
+  savedIs({
+    frequencies: [frequency('new'), frequency('first', { version: 2 }), frequency('third')],
+  });
+
+  press('Save order');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your order is kept.');
+  vi.mocked(reorderGroupFrequencies).mockResolvedValue(answer([]));
+  press('Save order');
+  await screen.findByText('The new order is saved.');
+  expect(vi.mocked(reorderGroupFrequencies).mock.lastCall?.[0].body.frequencies).toEqual([
+    { id: 'third', version: 0 },
+    { id: 'first', version: 2 },
+    { id: 'new', version: 0 },
+  ]);
+});
+
+test('A33_AC1_unsavedChangesStayInTheirSectionAndLeavingAsksFirst', async () => {
+  const router = openGroupPage(PAGE);
+  await fill('Group name', 'Mine');
+
+  fireEvent.click(screen.getByRole('link', { name: 'POIs' }));
+  expect(await screen.findByRole('region', { name: 'POIs' })).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await act(() => router.navigate(-1));
+  expect(valueOf('Group name')).toBe('Mine');
+
+  await act(() => router.navigate(-1));
+  expect(await screen.findByRole('dialog', { name: 'Leave without saving?' })).toBeInTheDocument();
+  press('Keep editing');
+  expect(valueOf('Group name')).toBe('Mine');
+  expect(router.state.location.pathname).toBe(PAGE);
+
+  await act(() => router.navigate(-1));
+  press('Leave without saving');
+  expect(await screen.findByRole('heading', { name: 'My Groups' })).toBeInTheDocument();
+});
+
+test.each([
+  ['aNewFrequency', () => fill('Frequency', 'mine'), /Add Frequency/],
+  [
+    'aNewOrder',
+    () => {
+      press('Move down: first MHz (2 m)');
+    },
+    'Change the order',
+  ],
+  [
+    'aChosenLogo',
+    () => {
+      fireEvent.change(screen.getByLabelText('New logo'), { target: { files: [LOGO] } });
+    },
+    undefined,
+  ],
+])('A33_AC1_leavingAsksAlsoFor%s', async (_, change, button) => {
+  const router = await openWith(THREE);
+  if (button) press(button);
+  await act(async () => {
+    await change();
+  });
+
+  await act(() => router.navigate('/groups'));
+
+  expect(await screen.findByRole('dialog', { name: 'Leave without saving?' })).toBeInTheDocument();
+});
+
+test('A33_AC1_withoutChangesNobodyIsAsked', async () => {
+  const router = await openWith(THREE);
+
+  await act(() => router.navigate('/groups'));
+
+  expect(await screen.findByRole('heading', { name: 'My Groups' })).toBeInTheDocument();
+});

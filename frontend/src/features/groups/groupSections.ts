@@ -16,6 +16,11 @@ export function groupSectionPath(groupId: string, section: GroupSectionId = FIRS
   return section === FIRST_SECTION.id ? page : `${page}/${section}`;
 }
 
+/** Whether a path is one of the sections of this Group. */
+export function isPathOfGroup(groupId: string, path: string) {
+  return GROUP_SECTIONS.some(({ id }) => groupSectionPath(groupId, id) === path);
+}
+
 /** The section that an address names, or undefined if there is none with this name. */
 export function findGroupSection(name: string | undefined): GroupSectionId | undefined {
   if (!name) return FIRST_SECTION.id;

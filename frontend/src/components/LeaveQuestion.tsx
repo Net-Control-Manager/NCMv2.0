@@ -1,6 +1,4 @@
-import { Button } from './Button';
-import { ButtonRow } from './ButtonRow';
-import { Dialog } from './Dialog';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface LeaveQuestionProps {
   title: string;
@@ -13,24 +11,14 @@ interface LeaveQuestionProps {
 }
 
 /** Asks before unsaved changes are lost. */
-export function LeaveQuestion({
-  title,
-  description,
-  leaveLabel,
-  isOpen,
-  onStay,
-  onLeave,
-}: LeaveQuestionProps) {
+export function LeaveQuestion({ leaveLabel, onStay, onLeave, ...question }: LeaveQuestionProps) {
   return (
-    <Dialog title={title} description={description} isOpen={isOpen} onClose={onStay}>
-      <ButtonRow>
-        <Button variant="secondary" onClick={onStay}>
-          Keep editing
-        </Button>
-        <Button variant="danger" onClick={onLeave}>
-          {leaveLabel}
-        </Button>
-      </ButtonRow>
-    </Dialog>
+    <ConfirmDialog
+      {...question}
+      cancelLabel="Keep editing"
+      confirmLabel={leaveLabel}
+      onClose={onStay}
+      onConfirm={onLeave}
+    />
   );
 }

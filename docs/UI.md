@@ -104,6 +104,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Address of a dialog | `useDialogAddress`, with its name in `DIALOG_NAMES` | `hooks/useDialogAddress.ts`, `hooks/dialogNames.ts` |
 | Ask before an action | `SensitiveActionButton`, `SensitiveActionDialog` | `components/SensitiveActionButton.tsx`, `components/SensitiveActionDialog.tsx` |
 | Action that needs a recent login | `useSensitiveAction` with `RecentLoginDialog` | `hooks/useSensitiveAction.ts`, `components/RecentLoginDialog.tsx` |
+| Only ask, and do it after the dialog is closed | `ConfirmDialog` | `components/ConfirmDialog.tsx` |
 | Ask before a dialog closes and loses typed text | `LeaveQuestion` with `useCloseQuestion` | `components/LeaveQuestion.tsx`, `hooks/useCloseQuestion.ts` |
 | Create a Group, on any page | `CreateGroupDialog` | `components/CreateGroupDialog.tsx` |
 | **Forms** | | |
@@ -114,9 +115,12 @@ Search here before you build something. All paths are below `frontend/src/`.
 | List to choose from | `Select`; in a form `SelectField` | `components/Select.tsx`, `components/SelectField.tsx` |
 | Known entries or any other text | `SuggestionField` | `components/SuggestionField.tsx` |
 | Any number of equal rows | `FieldRows` | `components/FieldRows.tsx` |
-| Parts of a Group | `GroupCallsignField`, `LogoField`, `FrequencyRows`, `ManagerRows`, `ManagerField` | `components/GroupCallsignField.tsx`, `components/LogoField.tsx`, `components/FrequencyRows.tsx`, `components/ManagerRows.tsx`, `components/ManagerField.tsx` |
+| Parts of a Group | `GroupInformationFields`, `GroupCallsignField`, `LogoField`, `FrequencyRows`, `FrequencyFields`, `ManagerRows`, `ManagerField` | `components/GroupInformationFields.tsx`, `components/GroupCallsignField.tsx`, `components/LogoField.tsx`, `components/FrequencyRows.tsx`, `components/FrequencyFields.tsx`, `components/ManagerRows.tsx`, `components/ManagerField.tsx` |
 | Rules for the fields of a Group | such as `newGroupSchema` | `lib/groupRules.ts` |
 | Warn before unsaved work on a page is lost | `useStayOnPage`, also with `LeaveQuestion` | `hooks/useStayOnPage.ts` |
+| The same for a page with several forms or sections | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
+| Change a Group, then load it again | `useGroupChange` | `hooks/useGroupChange.ts` |
+| Explain that someone else changed it first (409) | `isConflict`, `explainConflict` | `lib/problem.ts` |
 | **Buttons and icons** | | |
 | Button | `Button` | `components/Button.tsx` |
 | Link that looks like a button | `ButtonLink` | `components/ButtonLink.tsx` |
@@ -127,6 +131,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | How things are, or "saved" | `StatusMessage` | `components/StatusMessage.tsx` |
 | Error | `ErrorMessage`; in a panel or dialog `PanelError` | `components/ErrorMessage.tsx`, `components/PanelError.tsx` |
 | Why a request failed | `ProblemMessage` | `components/ProblemMessage.tsx` |
+| What became of an action whose button is gone, with the focus | `ActionOutcome` | `components/ActionOutcome.tsx` |
 | **Tables** | | |
 | Short, complete list | `CompleteListTable` | `components/CompleteListTable.tsx` |
 | Long list | `ListTable` with `useTableState`, `TableSearch`, `TableFilter` | `components/ListTable.tsx`, `hooks/useTableState.ts`, `components/TableSearch.tsx`, `components/TableFilter.tsx` |
@@ -147,6 +152,8 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - A page that needs a login sends visitors back to it after the login. `ProtectedRoute` does this.
 - A hidden section must not do work that only counts when it is seen. Hide with the `hidden` attribute, so the keyboard and screen readers don't reach it either.
 - A page that opens from an emailed link reads its secret with `useLinkToken`, and its address must be in `LINK_PAGES` of `lib/linkToken.ts`. NCM then takes the secret out of the address before anything else can copy it.
+- If someone else saved first (409), load what is saved now, keep what was typed, and say what saving again would replace. Send the version that the typing is based on, never just the newest one, or the change of the other person is lost without a word.
+- If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.
 
 ## 10. Checklist for a new page

@@ -1,18 +1,21 @@
+import type { GroupResponse } from '../../../api';
 import { ComingLaterSection } from '../../../components/ComingLaterSection';
 import { useScrollToSection } from '../../../hooks/useScrollToSection';
 import type { GroupSectionId } from '../groupSections';
+import { GroupInformationSection } from './GroupInformationSection';
+
+interface GroupSectionsProps {
+  group: GroupResponse;
+  current: GroupSectionId;
+}
 
 /** All sections stay in the page, so changing between them loads and loses nothing (spec A3.3 AC1). */
-export function GroupSections({ current }: { current: GroupSectionId }) {
+export function GroupSections({ group, current }: GroupSectionsProps) {
   const ref = useScrollToSection(current);
 
   return (
     <div ref={ref}>
-      <ComingLaterSection
-        title="Group Information"
-        content="The name, logo and frequencies of the Group"
-        isHidden={current !== 'information'}
-      />
+      <GroupInformationSection group={group} isHidden={current !== 'information'} />
       <ComingLaterSection
         title="Group Managers"
         content="Who manages the Group"

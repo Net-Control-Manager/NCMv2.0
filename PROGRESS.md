@@ -1940,3 +1940,19 @@
   - `A32_AC2_eachGroupIsACardWithLogoNameAndCallsign` expects the link "Manage Group" and not "coming later", because this sprint builds the page.
 - Reused: `Page`, `LoadingPage`, `ProblemMessage`, `ButtonLink`, `SectionBox`.
 - Looked at: My Groups, the new page and a section at 1280, 375 and 320 pixels in Day and Night mode.
+
+## 2027-01-01 08:13 — T5 (sprint A3.3)
+- Result: done (AC2, AC3 and AC6 in the browser, and the question before leaving). Green: `npm run build`, `npm run lint`, 557 frontend tests, `npm run e2e` 47 passed, `npm run e2e:setup` 21 passed. The backend didn't change.
+- What changed: the section "Group Information" with the information, the logo and the frequencies. Each part is saved on its own.
+- If another manager saved first (AC6), nothing typed is lost:
+  - Information: fields that this manager didn't touch take over what is saved now. For the others the page lists the saved value, and "Save again" replaces it. "Discard my changes" takes all saved values.
+  - Frequency: its row says what is saved now. If someone removed it, saving adds it again. A chosen order stays and can be saved again.
+- Frequencies: one row is edited at a time, and "Remove" asks in the row, because AC3 wants no dialog. The order changes with "Up" and "Down", also by keyboard, and is sent once.
+- Changing the section keeps what was typed, so NCM doesn't ask then. It asks when someone leaves the page with something unsaved, by a link, Back or by closing the tab. `UnsavedWorkGuard` does this once for all sections.
+- For A3.4 and A3.5: call `useUnsavedWork(isDirty)` in each form on the page of a Group. A dialog with `useCloseQuestion` replaces the page's question while it is open, because the router knows only one.
+- New shared parts are in `docs/UI.md` §8, and two hints in §9.
+- Found by the tests: `keepDirtyValues` of React Hook Form says that nothing is unsaved any more, so typed text would have been lost after a conflict. NCM merges the fields itself. And "Remove" first turned into "Yes, remove it" with the focus on it, so a second Enter would have removed the row.
+- Proved, and restored: with nine rules broken one after the other, the tests of eight failed. The ninth, giving the focus back after a row moves, turned out not to be needed and is gone. A test in Chromium checks it.
+- Existing tests changed: none.
+- Looked at: the section with an open row, errors, the question, the new order, a conflict and the question before leaving, at 1280, 375 and 320 pixels in Day and Night mode.
+- Reused: `Form`, `SuggestionField`, `SelectField`, `LogoField`, `LeaveQuestion`, `useStayOnPage`, `useFocusAfterEditing`, `useChangeGroupLogo`, the rules of `groupRules.ts`.

@@ -4,8 +4,14 @@ import { Button } from './Button';
 import { Field } from './Field';
 import styles from './LogoField.module.css';
 
+interface LogoFieldProps {
+  label: string;
+  /** For the button that forgets the chosen file. */
+  removeLabel?: string;
+}
+
 /** The `logo` field of a form: a file, or undefined. The site's security rules allow no preview. */
-export function LogoField({ label }: { label: string }) {
+export function LogoField({ label, removeLabel = 'Remove logo' }: LogoFieldProps) {
   const {
     field: { value, onChange, onBlur },
     formState: { defaultValues },
@@ -46,7 +52,7 @@ export function LogoField({ label }: { label: string }) {
       </Field>
       {value && (
         <Button variant="secondary" onClick={removeFile}>
-          Remove logo
+          {removeLabel}
         </Button>
       )}
     </div>

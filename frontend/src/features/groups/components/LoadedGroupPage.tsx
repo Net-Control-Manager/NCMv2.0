@@ -5,8 +5,14 @@ import { NotFoundPage } from '../../../components/NotFoundPage';
 import { Page } from '../../../components/Page';
 import { ProblemMessage } from '../../../components/ProblemMessage';
 import { SectionLinks } from '../../../components/SectionLinks';
+import { UnsavedWorkGuard } from '../../../components/UnsavedWorkGuard';
 import { readProblem } from '../../../lib/problem';
-import { GROUP_SECTIONS, type GroupSectionId, groupSectionPath } from '../groupSections';
+import {
+  GROUP_SECTIONS,
+  type GroupSectionId,
+  groupSectionPath,
+  isPathOfGroup,
+} from '../groupSections';
 import { useGroup } from '../hooks/useGroup';
 import { GroupSections } from './GroupSections';
 
@@ -29,7 +35,9 @@ export function LoadedGroupPage({ groupId, section }: LoadedGroupPageProps) {
           currentSection={section}
           addressOf={(id) => groupSectionPath(groupId, id)}
         />
-        <GroupSections current={section} />
+        <UnsavedWorkGuard isSamePage={(path) => isPathOfGroup(groupId, path)}>
+          <GroupSections group={group} current={section} />
+        </UnsavedWorkGuard>
       </Page>
     );
   }

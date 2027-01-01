@@ -1,12 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { getGroup } from '../../../api';
 import { press } from '../../../testing/form';
 import { GROUP_ID, madeUpGroup } from '../../../testing/madeUpGroup';
 import { answer, visitorIs } from '../../../testing/mockedApi';
-import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
-import { GroupPage } from './GroupPage';
+import { openGroupPage as open } from '../openGroupPage';
 
 vi.mock('../../../api');
 
@@ -25,15 +23,6 @@ beforeEach(() => {
   vi.mocked(getGroup).mockResolvedValue(answer(madeUpGroup()));
 });
 
-function open(path: string) {
-  const router = createMemoryRouter(
-    [{ path: '/groups/:groupId/:section?', element: <GroupPage /> }],
-    { initialEntries: [path] },
-  );
-  renderWithQueryClient(<RouterProvider router={router} />);
-  return router;
-}
-
 test.each(SECTIONS)('A33_AC1_theAddressWithTheEnd"%s"Opens"%s"', async (end, title) => {
   open(PAGE + end);
 
@@ -41,7 +30,7 @@ test.each(SECTIONS)('A33_AC1_theAddressWithTheEnd"%s"Opens"%s"', async (end, tit
     await screen.findByRole('heading', { level: 1, name: 'Example Radio Club' }),
   ).toBeInTheDocument();
   expect(screen.getByRole('region', { name: title })).toBeInTheDocument();
-  expect(screen.getAllByRole('region', { name: /^(Group|Net|Pre|POI)/ })).toHaveLength(1);
+  expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
   expect(screen.getByRole('link', { name: title })).toHaveAttribute('aria-current', 'true');
 });
 
