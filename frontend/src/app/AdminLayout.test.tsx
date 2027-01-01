@@ -128,3 +128,9 @@ test('AC24_whenTheSessionEndsALogPageLeadsToTheLoginAndStopsAsking', async () =>
   expect(vi.mocked(searchSystemLog).mock.calls.length).toBe(callsBefore);
   vi.useRealTimers();
 });
+
+test('A2B1_AC4_theBarHasTheDarkLookOfTheNcmHeaderInBothModes', async () => {
+  await openPortal();
+
+  expect(screen.getByRole('banner')).toHaveAttribute('data-theme', 'night');
+});

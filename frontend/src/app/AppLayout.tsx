@@ -1,21 +1,11 @@
 import { Outlet } from 'react-router';
-import { SignInPopup } from '../features/station-sign-in/components/SignInPopup';
-import { AccountLink } from './AccountLink';
-import styles from './AppLayout.module.css';
-import { LogOutButton } from './LogOutButton';
-import { StationSignOut } from './StationSignOut';
-import { ThemeToggle } from './theme/ThemeToggle';
+import { SiteHeader } from './SiteHeader';
 
+/** The frame of every page outside the admin portal (spec A2B.1 AC1). */
 export function AppLayout() {
   return (
     <>
-      <header className={styles.header}>
-        <SignInPopup />
-        <StationSignOut />
-        <AccountLink />
-        <LogOutButton />
-        <ThemeToggle />
-      </header>
+      <SiteHeader />
       <Outlet />
     </>
   );

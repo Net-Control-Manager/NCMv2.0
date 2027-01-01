@@ -4,6 +4,7 @@ import { AdminLinks } from './AdminLinks';
 import { AdminMenu } from './AdminMenu';
 import { AdminMenuButton } from './AdminMenuButton';
 import { LogOutButton } from './LogOutButton';
+import { Logo } from './Logo';
 import { Notifications } from './Notifications';
 import { ThemeToggle } from './theme/ThemeToggle';
 
@@ -13,12 +14,12 @@ export function AdminLayout() {
 
   return (
     <div className={styles.frame}>
-      <header className={styles.topBar}>
+      <header className={styles.topBar} data-theme="night">
         <div className={styles.menuButton}>
           <AdminMenuButton />
         </div>
         <Link to="/admin" className={styles.logo}>
-          NCM Admin
+          <Logo /> Admin
         </Link>
         <div className={styles.links}>
           <AdminLinks />

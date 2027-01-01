@@ -23,7 +23,7 @@ async function signUpWithout2fa(page: Page, inbox: Inbox, password: string) {
 }
 
 async function openAccountPage(page: Page) {
-  await page.getByRole('link', { name: 'Your account' }).click();
+  await page.getByRole('link', { name: 'My Account' }).click();
   await expect(page).toHaveURL('/account');
 }
 
@@ -43,7 +43,7 @@ test('AC14_aNewPasswordEndsTheLoginsInOtherBrowsers', async ({ page, browser }) 
   await expect(page.getByText('Your password is changed.')).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Account' })).toBeVisible();
   await otherPage.goto('/account');
   await expect(otherPage).toHaveURL('/login');
   await logIn(otherPage, inbox.address, password);

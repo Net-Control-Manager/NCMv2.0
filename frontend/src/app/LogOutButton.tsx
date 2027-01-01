@@ -8,7 +8,7 @@ import { useLogOut } from '../hooks/useLogOut';
  * Not shown during an Admin's setup, because leaving it could lose the new recovery codes. An Admin
  * who acts as a User stops that first.
  */
-export function LogOutButton() {
+export function LogOutButton({ onLoggedOut }: { onLoggedOut?: () => void }) {
   const { data: session } = useSession();
   const { mutate: logOut, isPending, isError } = useLogOut();
 
@@ -21,7 +21,7 @@ export function LogOutButton() {
         variant="secondary"
         disabled={isPending}
         onClick={() => {
-          logOut();
+          logOut(undefined, { onSuccess: onLoggedOut });
         }}
       >
         Log out

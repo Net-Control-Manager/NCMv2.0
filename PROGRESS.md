@@ -1471,3 +1471,13 @@
 - Looked at in screenshots: the sign-in popup on a computer in Day mode and on a phone in Night mode, and the login page in Day mode.
 - For the next tasks: `./mvnw -pl frontend verify` needs the document that the backend tests write, and reinstalls `node_modules`. Don't run it beside the backend tests or another npm command.
 - Reused: `tokens.test.ts`, the files in `design/`.
+
+## 2026-12-31 22:25 — T2 (sprint A2B.1)
+- Result: done (AC1 to AC4; the part of AC3 about the home page comes with T4). Green: the backend's `verify`, the frontend's build, lint and 325 tests, `npm run e2e` 18 passed, `npm run e2e:setup` 19 passed.
+- What changed: the NCM header `SiteHeader` with its menu on a phone. The admin bar has the same look and the logo; what it does is unchanged. `ComingLater` is now a shared component.
+- Existing tests changed:
+  - "Your account" is "My Account" for Users: `routes.test.tsx`, `accountPage.spec.ts`, `accounts.spec.ts`, `stations.spec.ts`, and in `adminSetup.spec.ts` where the Admin acts as a User.
+  - `fitsAPhone.ts` and the popup's phone test open the menu first. The width is now also checked with the menu closed.
+  - Not in the plan: `adminSetup.spec.ts` and `accounts.spec.ts` count the 10 recovery codes inside the page's main part, because the header has a list now too. They still need exactly 10.
+- Looked at in screenshots: the header as a guest, a Station with a 20-character callsign, a User and an Admin, from 320 to 1280 pixels wide, and the admin bar. The visitors were made up in the browser.
+- Reused: `Button`, `Icon`, `HiddenText`, `ComingLater`, `ThemeToggle`, `LogOutButton`, `StationSignOut`, `SignInPopup`.

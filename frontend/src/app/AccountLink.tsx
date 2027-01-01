@@ -1,21 +1,21 @@
-import { ButtonLink } from '../components/ButtonLink';
 import { isLoggedInAdmin, isLoggedInUser, useSession } from '../hooks/useSession';
+import { SiteLink } from './SiteLink';
 
 /** To the User's account page, or to the admin portal. */
-export function AccountLink() {
+export function AccountLink({ onChoose }: { onChoose: () => void }) {
   const { data: session } = useSession();
 
   if (isLoggedInAdmin(session)) {
     return (
-      <ButtonLink to="/admin" variant="secondary">
+      <SiteLink to="/admin" onChoose={onChoose}>
         Admin portal
-      </ButtonLink>
+      </SiteLink>
     );
   }
   if (!isLoggedInUser(session)) return null;
   return (
-    <ButtonLink to="/account" variant="secondary">
-      Your account
-    </ButtonLink>
+    <SiteLink to="/account" onChoose={onChoose}>
+      My Account
+    </SiteLink>
   );
 }

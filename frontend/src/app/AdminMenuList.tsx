@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router';
+import { ComingLater } from '../components/ComingLater';
 import styles from './AdminMenuList.module.css';
 import type { AdminMenuSection } from './adminMenuSections';
-import { ComingLater } from './ComingLater';
 
 interface AdminMenuListProps {
   label: string | undefined;

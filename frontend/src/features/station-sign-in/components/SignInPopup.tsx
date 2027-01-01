@@ -9,7 +9,7 @@ import { SignInOptions } from './SignInOptions';
  * How a guest chooses who they are (spec A2.5 AC13). Opens by itself on the home page, until the
  * guest closes it for this visit, and from its button on every page.
  */
-export function SignInPopup() {
+export function SignInPopup({ onOpen }: { onOpen?: () => void }) {
   const { data: session } = useSession();
   const { pathname } = useLocation();
   const [choice, setChoice] = useState<'open' | 'closed'>();
@@ -24,6 +24,8 @@ export function SignInPopup() {
       <Button
         variant="secondary"
         onClick={() => {
+          // First, because the popup gives the focus back to what has it when it opens.
+          onOpen?.();
           setChoice('open');
         }}
       >

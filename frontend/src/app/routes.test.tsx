@@ -39,11 +39,9 @@ test('AC14_aLoggedInUserReachesTheirAccountFromTheHeader', async () => {
   vi.mocked(getAccount).mockResolvedValue(answer({ email: 'user@example.com' }));
   open('/');
 
-  fireEvent.click(await screen.findByRole('link', { name: 'Your account' }));
+  fireEvent.click(await screen.findByRole('link', { name: 'My Account' }));
 
-  expect(
-    await screen.findByRole('heading', { level: 1, name: 'Your account' }),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: 'My Account' })).toBeInTheDocument();
 });
 
 test.each([
@@ -59,7 +57,7 @@ test.each([
     expect(screen.getByRole('switch')).toBeEnabled();
   });
 
-  expect(screen.queryByRole('link', { name: 'Your account' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'My Account' })).not.toBeInTheDocument();
 });
 
 test('says so when a page cannot be loaded', async () => {

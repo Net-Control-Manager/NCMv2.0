@@ -1,0 +1,9 @@
+/* Gets smaller instead of pushing other things off a phone. */
+.logo {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--size-logo);
+  object-fit: contain;
+  object-position: left;
+}

@@ -93,6 +93,13 @@ Approved with the sprint plan (owner, 2026-12-31).
 6. Controls that need a backend are shown, but disabled. Edit, Announce, Reports, Map, Weather and Net Info are placeholders.
 7. A section's address is `#timeline`, a dialog's `?announce`, so both work together. Dialogs use `?` because pages opened from email links already use `#` for their secret, and the sign-in popup can open there too. Only names, never values, because nginx logs what follows `?`.
 8. Icons are single shapes from Font Awesome Free (CC BY 4.0, with its credit), not a package.
+9. The logo is accepted as it is, including its dark colors on the dark header. This is a known issue, handled outside this project.
 
 ## 6. Decisions made during build
-- (none yet)
+**Header (T2)**
+- The menu button appears below 1232 pixels. Only from that width on does everything fit in one row, also a callsign with 20 characters.
+- The header has the colors of Night mode in both modes. Its dialogs keep the mode of the page.
+- The page that is open has a line below its name. The design has no mark for it.
+- Night mode is a setting, not a choice of a page, so it leaves the menu open. Signing out closes the menu only when it worked, so an error stays readable.
+- After Escape or a choice, the focus is on the menu button. Any change of page closes the menu too.
+- On an Admin's pages the title stays "Your account". For Users the link and the page are "My Account".

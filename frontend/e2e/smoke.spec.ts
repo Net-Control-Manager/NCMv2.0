@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { expectToFitAPhone } from './fitsAPhone';
+import { expectToFitAPhone, openMenuOnAPhone } from './fitsAPhone';
 
 const PUBLIC_PAGES = [
   '/',
@@ -75,6 +75,7 @@ test('A25_AC13_theSignInPopupFitsAPhoneInDayAndNightMode', async ({ page }) => {
   await browseHomePage(page);
   for (const theme of ['day', 'night']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await openMenuOnAPhone(page);
     await page.getByRole('button', { name: 'Sign in' }).click();
     const popup = page.getByRole('dialog', { name: 'Welcome to NCM!' });
     await popup.getByRole('button', { name: 'About non-ham callsigns' }).click();
@@ -90,8 +91,33 @@ test('A25_AC13_theSignInPopupFitsAPhoneInDayAndNightMode', async ({ page }) => {
     }
 
     await popup.getByRole('button', { name: 'Close' }).click();
+    await openMenuOnAPhone(page);
     await page.getByRole('switch', { name: 'Night mode' }).click();
   }
+});
+
+test('A2B1_AC2_theMenuOnAPhoneWorksByKeyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/login');
+  const menuButton = page.getByRole('button', { name: 'Menu' });
+  const home = page.getByRole('link', { name: 'Home' });
+  await expect(menuButton).toBeVisible();
+  await expect(home).toBeHidden();
+
+  await menuButton.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(home).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(home).toBeHidden();
+  await expect(menuButton).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(menuButton).toBeFocused();
+  await expect(home).toBeHidden();
 });
 
 test('loads without browser errors', async ({ page }) => {
