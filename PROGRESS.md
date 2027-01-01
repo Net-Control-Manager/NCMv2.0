@@ -2250,3 +2250,17 @@
   5. Tiptap brings two small menu packages that NCM doesn't use. They aren't in the built pages. Recommended: accept them.
   6. The limit of 25 for each kind and the refusal of empty texts are in the T1 entry. Recommended: keep both.
 - For A3.7: `GroupTextRecordService.findTexts(kind, groupId)` doesn't check who asks, so the Admin's service must do that first. `RichText` shows a text read-only. `EntryList` and `EntryFormDialog` can be used for an Admin's tables too, if the Admin may change entries.
+
+## 2027-01-01 15:17 — T5 (sprint A3.5)
+- Result: done. Review by a fresh agent, findings only. No code, test or spec changed.
+- What changed: `REVIEW.md` has 6 findings, 1 medium and 5 low:
+  1. Medium: pasting a screenshot makes the browser report a blocked picture (AC5). Nothing of it stays.
+  2. Low: some broken, deeply nested texts sent directly to the API give an error 500, because jsoup fails on them. Nothing is stored.
+  3. Low: a pasted text made on purpose can freeze the tab.
+  4. Low: two rare forms of pasted HTML still cause reports.
+  5. Low: a click on the label "Text" doesn't give the editor the focus.
+  6. Low: `AC1_theTopBarHasEverythingAnAdminNeedsOnEveryPage` waits only 1 second for the code of the portal. I found no fault in the page, and the cause is likely, not proved.
+- Correction to T1: the slowest text takes about 15 ms when NCM is warm and 75 ms the first time, not 12 ms. That is still harmless.
+- For T6: what was tried and found right, and what wasn't checked, is at the end of `REVIEW.md`. The suggested fixes weren't tried in the editor.
+- `./mvnw verify` wasn't run for this commit, because it changes documents only.
+- ⚠️ Owner: nothing new.
