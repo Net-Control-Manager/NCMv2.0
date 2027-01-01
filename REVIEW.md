@@ -1,79 +1,80 @@
-# Review: sprint/A3.3_2027-01-01 (Edit a Group)
+# Review: sprint/A3.4_2027-01-01 (Net Templates and Roll Calls)
 
-**Reviewed:** 2027-01-01, `git diff develop...782f1c5`
-**Against:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/UI.md`, `docs/decisions/`, spec A3.3 and the sprint plan
+**Reviewed:** 2027-01-01, `git diff develop...796cc1d`
+**Against:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/UI.md`, `docs/decisions/`, spec A3.4 and the sprint plan
 
 ## Verdict
-All 8 criteria are implemented and have named tests. There are 3 findings: 2 medium, 1 low, all in the pages. I found none on the server: no way to see or change the Group of others, no silent overwriting, and no deadlock. Nothing needs the owner before the fixes.
+All 9 criteria are implemented and have named tests. There are 5 findings: 3 medium, 2 low. Four are in the pages and one is on the server. I found no way to see or change the Net Templates or Roll Calls of other Groups, and no silent overwriting. Nothing needs the owner before the fixes.
 
-**After T9 (2027-01-01):** all 3 findings were confirmed and are fixed, none was rejected. The outcome is beside each finding.
-
-Paths are below `frontend/src/`. Each finding was shown with a temporary test in a separate clone. There, the API was made up.
+Frontend paths are below `frontend/src/`. Findings 1 to 4 were shown in Chromium on the local stack (`https://localhost`) with made-up API answers. Finding 5 was shown with a temporary test on a real database. All of this was in a separate clone, which is deleted.
 
 ## Findings
 
-### 1. Medium: a logo of another manager can be replaced or removed without a word
-- **Where:** `features/groups/hooks/useLogoForm.ts:16`, `features/groups/components/GroupLogoPart.tsx:15` and `:61`
-- **Rule:** AC6 ("never overwrite each other silently"). `docs/UI.md` §9: "Send the version that the typing is based on, never just the newest one".
-- **What happens:** both send the version of the logo that the page has at the moment of saving. The page loads the Group again by itself, for example when the visitor comes back to the tab or saves something else on the page.
-  1. Manager A chooses a new logo file and doesn't save yet.
-  2. Manager B uploads another logo.
-  3. A's page loads the Group again. The small picture changes, without a message.
-  4. A saves. NCM gets B's version, sees no conflict, and B's logo is gone for good.
+### 1. Medium: Back loses a typed Roll Call without a question, if the dialog was opened by its address
+- **Where:** `hooks/useCloseQuestion.ts:26`, `components/UnsavedWorkGuard.tsx:22`
+- **Rule:** AC2; `docs/UI.md` §5 (a dialog also opens by its address and after a reload); the spec's §6 ("Closing with changes asks first").
+- **What happens:**
+  1. Open a new Net Template, press "Create New Roll Call", and reload the page. The dialog is open again, because it has an address.
+  2. Type a name and callsigns, and press Back.
+  3. The dialog closes at once. Up to 200 typed callsigns are gone.
 
-  "Remove the logo?" has the same gap while the question is open. The picture is behind the dialog then.
-- **Evidence:** in both cases the page sent the version `theirs`, and not `old`, which was shown when A began.
-- **Suggested fix:** remember the version when the file is chosen or the question is opened, and send that one. After a 409, take the newest version, as now, because the message then says what will be replaced. Add a test for each of the two.
-- **Outcome (T9):** fixed in a741459. The page remembers the version when the file is chosen or the question opens. After a refusal it takes the version that the message is about, and not one that comes later. If the file is given up, the page follows the newest logo again.
-  - **The same mistake elsewhere:** removing a frequency had it too. While the row asked "Yes, remove it", a newer version could load and was then sent. It now sends the version from when the question was asked.
-  - **Checked by reading, and right already:** the information, changing a frequency and the order. Removing a manager, withdrawing an invitation and deleting the Group have no version, as decided in the spec's §6.
-  - Five new tests. Each part of the fix was taken out once, and a test failed each time.
+  It is the same in the section (`/templates?new-roll-call`) and for an existing Net Template.
+- **Cause:** with two questions, React Router asks only the one that was registered last. If the dialog opens later, that is the dialog's. If both appear at the same time, React registers the inner one first, so the page's question is asked. It knows nothing about the dialog. This is the behavior that T6 warned about, and it fails today, not only after an upgrade.
+- **Evidence:** after the reload, Back gave 0 questions and 0 dialogs. Opened with the button, the question came. In a component test, all three addresses failed.
+- **Suggested fix:** one blocker for the page. `UnsavedWorkGuard` keeps the only `useBlocker`. An open dialog registers its question in the guard's context, and the guard always asks the dialog first, then the page. `useCloseQuestion` has a blocker of its own only if there is no guard around it, as on My Groups.
+  - Don't decide by the order of registration, because that order is the fault.
+  - The message "A router only supports one blocker at a time" then disappears too. A test can check that it isn't written.
+  - Add tests that open the dialog by its address, in the editor and in the section.
 
-### 2. Medium: what someone types while a form is being saved is lost
-- **Where:** `features/groups/hooks/useInformationForm.ts:44`, `features/groups/hooks/useFrequencyEditor.ts:65`. By reading, `features/groups/components/AddManagerForm.tsx:27` and `features/groups/hooks/useLogoForm.ts:23` have the same pattern.
-- **Rule:** AC2 and AC3. The spec's §6 and the page promise that nothing typed is lost.
-- **What happens:** while saving runs, only the button is disabled (`components/Form.tsx:46`). The fields stay open. When the answer comes, the form is reset to what was sent, or the row closes. Anything typed meanwhile is gone, and the page says "The information is saved." Saving also waits until the Group is loaded again, so on a slow phone this can take seconds.
-- **Evidence:** "First" was being saved, and the name was changed to "First and more". After the answer the field had "First". A frequency that was corrected while it was being saved closed with the old text.
-- **Suggested fix:** for the information, keep fields whose value differs from what was sent, and base them on the new version. `takeOver` already does nearly this after a conflict. For the frequency, the new manager and the logo, the simplest is to make the fields read-only while saving. Don't use `disabled` for it, because that takes the focus away. Add a test for the information and one for the frequency.
-- **Outcome (T9):** fixed in 462f2c4, in the shared fields and not in each form. While a form is being saved, text fields are read-only, a list offers only the chosen entry, and the checkbox, the file field and the buttons "Add", "Remove" and "Discard my changes" do nothing. The field keeps the focus, and is marked as read-only for screen readers (not tried with a real one).
-  - I chose this for the information too, instead of keeping what is typed meanwhile: one rule for all forms, and nobody wonders which text was saved.
-  - It covers all forms of NCM: this sprint's, the dialog of A3.2, and the older ones, such as the email templates, which had the same problem by reading. Rows edited in admin tables use the same fields.
-  - Found while fixing: saving the information without a change reset the form halfway, which would have opened the fields too early. Fixed and tested.
-  - The rule for new fields is in `docs/UI.md` §9, for A3.4 and A3.5.
-  - Tests: one with every kind of field, four for the page of a Group, and one in Chromium that types while saving. Ten parts of the fix were taken out one by one, and a test failed each time.
+### 2. Medium: after Back, the dialog of a Roll Call stays open over another section
+- **Where:** `features/groups/components/RollCallList.tsx:30` and `:88`, `hooks/useCloseQuestion.ts:57`
+- **Rule:** `docs/UI.md` §5 ("The Back button closes a dialog"); the spec's §6.
+- **What happens:** open Group Information, go to Net Templates, press "Edit" on a Roll Call, then press Back.
+  - Without changes, the page behind changes to Group Information, and the dialog stays open over it.
+  - With changes, NCM asks. After "Close without saving", the section changes too, but the dialog is still open with everything typed. So the answer did the opposite of what it says.
+- **Cause:** this dialog has no address, rightly, because an ID must not be there. Going to another section keeps `RollCallList` in the page, so nothing closes the dialog. `leave` only lets the router go on.
+- **Evidence:** in both cases the address was `/groups/{id}` and one dialog was open. With changes, the name still had "Typed".
+- **Suggested fix:** for a dialog without an address, let Back close only the dialog and stay in the section, with the question first if something was changed. That fits what the spec says for a page with unsaved work. Build it together with finding 1, and add a test for each of the two cases.
 
-### 3. Low: "… is deleted" and "You no longer manage …" come back later, also for the next person
-- **Where:** `features/groups/components/GoneGroupMessage.tsx:8`, `features/groups/hooks/useGoneGroup.ts:19-20`
-- **Rule:** privacy, security first. It is also wrong information. This answers point 5 of T7 in PROGRESS.md, which recommends keeping the name in the history entry. I disagree.
-- **What happens:** the text stays in the history entry of My Groups and is shown again each time that entry is opened.
-  - On a shared computer, someone logs out and the next User logs in in the same tab. If that User goes Back to this entry, My Groups tells them the name of the other User's Group, and puts the focus on it.
-  - Someone leaves a Group, is invited again and accepts. The page then says both "You no longer manage X" and "You now manage X".
-  - Going Back to My Groups says it again, as if it had just happened.
-- **Evidence:** temporary tests showed the text again after Back, and both messages together. The case with two Users follows from the first test: the message depends only on the history entry, and not on who is logged in. I didn't play it through with two logins.
-- **Suggested fix:** when My Groups opens, keep the text in the component and replace the history entry with one without it. Then it is shown once. Hide it also when an invitation is answered.
-- **Outcome (T9):** fixed in ae0c524, as suggested. My Groups takes the text out of the history entry when it opens, and hides it as soon as an invitation is answered.
-  - **Played through with two Users in one tab**, on a real NCM: one leaves a Group and logs out, the other logs in and goes Back to My Groups. Without the fix the second User read "You no longer manage …" with the name of the Group. With it they don't. This is now part of `e2e/empty-stack/groups.spec.ts`.
-  - The way back after a login was checked too: it remembers only the address, never this text.
-  - Point 5 of T7 in PROGRESS.md no longer applies. The rule is in `docs/UI.md` §9.
+### 3. Medium: the editor can break completely after Bands and rows are removed
+- **Where:** `features/groups/hooks/useBandRows.ts:12`, together with `components/FieldRows.tsx:39`
+- **Rule:** AC5; nothing typed may get lost.
+- **What happens:** choose three Bands, remove two of them, press "Add Frequency", and remove the first row. The editor is replaced by an error page, and everything typed in it is gone. In other orders, a row that was removed comes back empty.
+- **How far it reaches:** only if the buttons are pressed without getting the focus. With a normal mouse or the keyboard it doesn't happen: 2,508 random orders with the focus were all right, and so were six tries with a real mouse in Chromium. Some screen readers and voice control may press a button without giving it the focus. I didn't try a real one. It also shows that the rows are right only by luck.
+- **Cause:** the rows are changed in two ways. `FieldRows` uses `useFieldArray`, and `useBandRows` shortens the same list with `setValue`. React Hook Form then seems to keep the removed fields and mixes them in at the next "Remove". Leaving a field happens to repair it. The cause is from reading the library; the failure itself is certain.
+- **Evidence:** in Chromium, with `button.click()` for these four buttons, the editor was gone. `isEmptyFrequency` read `undefined.trim()`.
+- **Suggested fix:** change the rows only with the `append` and `remove` of one `useFieldArray`, which the Bands and the rows share. I didn't try this fix. Test it with the order above. In tests, `press` doesn't set the focus, so they show the fault.
+
+### 4. Low: whoever leaves while a Net Template is being saved is brought back
+- **Where:** `features/groups/components/NetTemplateEditor.tsx:41`
+- **Rule:** AC2. The person chose "Leave without saving".
+- **What happens:** press "Create Net Template" on a slow connection, go to My Groups, and answer "Leave without saving". When the answer of NCM arrives, the browser jumps from My Groups to the list of Net Templates and says that it is saved. On a page with unsaved work, its question would come up by itself.
+- **Evidence:** with an answer after 2.5 seconds, the address changed from `/groups` to `/groups/{id}/templates`.
+- **Suggested fix:** go to the list only if the editor is still open. Add a test with a late answer.
+
+### 5. Low: the limit of 200 own Bands and Net Types can be exceeded with requests at once
+- **Where:** `backend/src/main/java/com/ncm/app/service/net/NetChoiceService.java:99`
+- **Rule:** the limit in the spec's §6.
+- **What happens:** the lock is on the Group, but the limit counts for the User. Two requests for two Groups of the same User both count before the other has saved.
+- **Evidence:** a User with 150 Bands sent two Net Templates with 50 new ones each. Both got 201, and the User had 250.
+- **Effect:** small. nginx allows about 60 changes a minute from one address, and nothing else breaks.
+- **Suggested fix:** before the first new name is saved, lock something that belongs to the User, and count after it. Take this lock always after the one of the Group, so that two requests can't wait for each other. Add a test with two Groups.
 
 ## For the owner
-Nothing new. Apart from point 5 of T7 (finding 3), I agree with the recommendations of T2, T3 and T7.
+Nothing new to decide. I agree with the recommendations of T1 to T6, except one: T6 leaves the two questions of React Router as a risk for later upgrades. It is a fault now (finding 1) and should be fixed in T8.
 
 ## Tried and found correct
-- **Tests fail when a rule is broken:** I broke 12 rules on the server in two rounds, and at least one test failed for each.
-  - Round 1: the second check of the manager after the lock, suspended managers counted as active, an invitation of another Group, the version of the information, the version of the order, the recent login.
-  - Round 2: reading the invitations without a check, a frequency of another Group, a manager of another Group, invitations after a deletion, the address sent together with a callsign, the version of the logo.
-- **Two requests at once:** every change of a Group locks the Group first. Nothing that locks a Station or a User account locks a Group afterwards, so they can't wait for each other. A temporary test ran 25 rounds with five requests at once: accept an invitation, remove, leave, add by callsign, and delete the account, which also releases its Station. No deadlock and no error 500. The claim of a Station and blocking by an Admin I checked only by reading.
-- **Last manager:** if an Admin blocks the only other manager at the same moment as someone leaves, no active manager may be left. That is the same as leaving first and being blocked afterwards, which the specs allow.
-- **Access:** the 404 is the same at every endpoint for a stranger, a former manager of a deleted Group, and a Group that doesn't exist. In the browser, a guest, a visitor with only a callsign, and an Admin get to the login page.
-- **Conflicts:** after a refused order, the chosen order stays and a frequency that someone added goes to the end. The information and the frequencies keep the version that the typing is based on.
-- **Logging out with unsaved work** goes to the login page, and the typed text is no longer shown.
-- **Deletion and emails:** sent after the commit, one after the other, at most 10 per hour for one User. Adding someone by callsign is limited to 3 emails per hour for them, so deleting Groups is no good way to fill an inbox.
-- **Privacy between managers:** never callsign and address together. Inviting the address of someone who is already a manager gives the same answer as any other address (by reading).
-- **nginx:** six spellings of the address (also `//`, `%73`, `/../` and a `/` at the end) all reach the limit. With 60 requests in a row, 54 got through and 6 were refused. 80 reads in a row weren't limited. The security headers are the same as elsewhere.
-- **Pages that fail to load** for another reason still say so and offer "Try again". They don't say "This page doesn't exist".
-- **Changed older tests:** no check is loosened. `AC7_severalFirstUploadsAtOnceAllSucceed` now expects one success and two conflicts, as AC6 asks.
-- **Screenshots:** I looked at five of the builders' pictures (1280, 375 and 320 pixels, Day and Night mode) and found nothing wrong.
+- **Access:** every endpoint answers a stranger, a former manager and a deleted Group with the same 404, by a test that finds the endpoints itself. Guests, callsign-only visitors and Admins are refused for the Net Types and the Bands. What an Admin does as a User is recorded. By reading, each change starts with `lockAsManager`.
+- **Broken on purpose on the server, and noticed by the tests:** the check of Bands of other Users, the Roll Call of another Group, a callsign twice, the limit of 50 Roll Calls, and the lock when a Roll Call is deleted.
+- **Broken on purpose in the pages, and noticed:** removing a row that has something in it, choosing the new Roll Call, the form in a form, the older version in `useVersionedForm`, and both parts of `useLinkToken`.
+- **Lock order:** by reading, always the Group first, then new Bands by name, then the Net Type. I found no way for two requests to wait for each other.
+- **Large requests:** 100 new Bands in one Net Template took 0.6 seconds at first, and 0.3 seconds when they existed.
+- **Default net name:** the server refuses `{`, `}`, `{{date}}`, `{Date}`, `{ date }`, `{gr{type}oup}`, line breaks and more than 200 characters. The page has the same rule.
+- **AC5:** apart from finding 3, the rows, the label "Primary frequency" and what is sent agreed in random orders of choosing, typing and removing.
+- **`useLinkToken`:** the secret leaves the address and every history entry in the tested cases. Keeping the state adds no secret, because NCM never puts one there.
+- **dnd-kit:** moving by keyboard works under the real Content-Security-Policy without an error. The focus stays on the handle and the new place is announced. Versions are exact, and its copyright line matches the packages.
+- **Changed older tests:** no check was loosened.
+- **Pictures:** I looked at four of the builder's: the editor filled in (320, Day), edited (375, Night), after a conflict (1280, Night), and the section (320, Day). Nothing stuck out.
 
 ## Not checked
-The complete `./mvnw verify`, the browser tests, Linux and random orders (I rely on T7 for these), Firefox, Safari, a real phone, a screen reader, and real emails.
+A real phone, a screen reader, Firefox, Safari, dragging by mouse or touch in the browser, and the browser's own list of suggestions. I didn't run `./mvnw verify`, the whole end-to-end tests or Linux again; T6 reports them green.

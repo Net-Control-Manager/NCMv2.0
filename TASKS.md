@@ -12,7 +12,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T4.** Section with both tables (AC1, AC8).
 - [x] **T5.** Editor with `ChipsField` and frequency rows (AC2 to AC6), reusing `useStayOnPage` and `LeaveEditorDialog`, which moves to `components/`.
 - [x] **T6.** Final check: a test per criterion, screenshots, documents, statuses
-- [ ] **T7.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [x] **T7.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T8.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner

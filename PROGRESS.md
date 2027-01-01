@@ -2145,3 +2145,11 @@
   - If an Admin removes a Band or Net Type (A3.7), the editor still offers it when the Group uses it elsewhere, and NCM then refuses it with a message. The API doesn't say that it was removed. To decide with A3.7.
   - After saving, the editor goes back to the list, which shows the message once. An existing Roll Call can be changed only in the section, not in the editor.
 - For T7: a dialog with its own question inside a page with one makes React Router write "A router only supports one blocker at a time" to the console in tests. `useCloseQuestion` (T3) relies on the router asking only the newest one, which React Router doesn't promise. Tests cover it, but an upgrade of React Router could change it.
+
+## 2027-01-01 12:43 — T7 (sprint A3.4)
+- Result: done. Review only, no code changed. `REVIEW.md` has 5 findings: 3 medium, 2 low.
+- Medium: Back loses a typed Roll Call without a question if its dialog was opened by its address; the dialog of a Roll Call stays open over another section after Back; the editor can break after Bands and rows are removed, if buttons are pressed without getting the focus.
+- Low: whoever leaves while a Net Template is being saved is brought back to the list; the limit of 200 own Bands and Net Types can be exceeded with requests at once.
+- For T8: fix findings 1 and 2 together, with one blocker for the page that asks an open dialog first.
+- `./mvnw verify` wasn't run, because only documents changed.
+- ⚠️ Owner: nothing new to decide. T6 saw the two questions of React Router as a risk for later upgrades; it is a fault today (finding 1).
