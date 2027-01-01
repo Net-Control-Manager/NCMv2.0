@@ -71,7 +71,7 @@ Every dialog and section that needs no input from the visitor to open has an add
   3. Add each new pair of text and background, or shape and background, to `PAIRS` in `app/theme/tokens.test.ts`. Text needs a contrast of 4.5:1, borders and other shapes 3:1.
   4. Measure text on a picture at its worst point. Put a layer over the picture if needed, as in the banner of the home page.
 - Both headers are dark in both modes. They carry `data-theme="night"`, so what is in them uses the Night colors.
-- An icon never stands alone: a text or a hidden text beside it says the same. Take new shapes only from Font Awesome Free, unchanged, and keep the credit in the file.
+- An icon never stands alone: a text or a hidden text beside it says the same. Take new shapes only from Font Awesome Free, unchanged, and keep the credit in the file and in `public/licenses.txt`, which visitors get.
 - Names in the UI are those of the glossary in `docs/PRODUCT.md`.
 
 ## 8. What to use

@@ -2,6 +2,8 @@
  * Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com
  * License - https://fontawesome.com/license/free (Icons: CC BY 4.0)
  * Copyright 2025 Fonticons, Inc.
+ *
+ * The build removes this comment. Visitors get the credit in public/licenses.txt: keep both the same.
  */
 
 /** The shapes of `Icon`, all 512 units high. Each is unchanged, under the name of what it means in NCM. */

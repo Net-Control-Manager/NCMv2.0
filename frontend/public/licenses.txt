@@ -1,3 +1,18 @@
+Licenses of the icons and the font that Net Control Manager uses
+
+
+Icons
+-----------------------------------------------------------
+Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com
+License - https://fontawesome.com/license/free (Icons: CC BY 4.0)
+Copyright 2025 Fonticons, Inc.
+
+NCM uses single icons, and their shapes are unchanged. The license is at
+https://creativecommons.org/licenses/by/4.0/
+
+
+Font: Zalando Sans
+-----------------------------------------------------------
 Copyright 2025 The Zalando Sans Project Authors (https://github.com/zalando/sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

@@ -169,6 +169,21 @@ test('A2B1_AC6_noHistoryEntryHoldsTheSecretOfALink', async ({ page }) => {
   await expect(page).toHaveURL('/login');
 });
 
+test('A2B1_licensesOfTheIconsAndTheFontAreDelivered', async ({ page, request }) => {
+  await page.goto('/login');
+  const address = await page.locator('link[rel="license"]').getAttribute('href');
+
+  const licenses = await request.get(address ?? '');
+
+  expect(licenses.headers()['content-type']).toContain('text/plain');
+  const text = await licenses.text();
+  expect(text).toContain('Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com');
+  expect(text).toContain('https://creativecommons.org/licenses/by/4.0/');
+  expect(text).toContain('Copyright 2025 Fonticons, Inc.');
+  expect(text).toContain('Copyright 2025 The Zalando Sans Project Authors');
+  expect(text).toContain('SIL OPEN FONT LICENSE Version 1.1');
+});
+
 test('A2B1_AC5_theTileOfTheHomePageOpensTheSignInPopup', async ({ page }) => {
   await browseHomePage(page);
   const tile = page.getByRole('button', { name: 'Sign in to NCM' });
