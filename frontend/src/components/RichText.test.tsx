@@ -3,6 +3,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { useRichTextParts } from '../hooks/useRichTextParts';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
 import { RichText } from './RichText';
+// Loaded before the tests: the first time, it can take longer than a test waits.
+import './richTextParts';
 
 vi.mock('../hooks/useRichTextParts', { spy: true });
 

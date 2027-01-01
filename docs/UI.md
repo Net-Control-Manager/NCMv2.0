@@ -154,6 +154,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Contrast of colors | `PAIRS` | `app/theme/tokens.test.ts` |
 | **Tests** | | |
 | Render, fill in, click | `renderWithQueryClient`, `fill`, `press` | `testing/renderWithQueryClient.tsx`, `testing/form.ts` |
+| Load all pages before tests that open them through the `routes` | `loadPages` | `testing/loadPages.ts` |
 | Answers of the API | `answer`, `visitorIs`, `pageOf` | `testing/mockedApi.ts`, `testing/pages.ts` |
 
 Two pages have sections. Follow `features/net-console/components/NetSections.tsx` for addresses with `#`, and `features/groups/components/GroupPage.tsx` for paths.
@@ -178,6 +179,7 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - `RichTextField` and `RichText` load the code of the editor (Tiptap) themselves, when they are on the page. Don't import `components/richTextParts.ts` or Tiptap anywhere else, or it comes with pages that don't need it. Turn on other formatting only in `components/richTextExtensions.ts` **and** in `RichTexts` of the backend, which removes what it doesn't know.
 - Reading HTML with inline styles through `innerHTML` makes the browser report them as blocked, even if they are never shown. A document of `DOMParser` doesn't, except for `<template>` and `<base>`. `components/pastedHtml.ts` reads pasted HTML there first and renames the styles, so that copies from Word and Google Docs cause no reports.
 - Limit the length of a pasted text before anything reads it, as `components/refusedPaste.ts` does. The browser itself needs minutes for some long texts that were made on purpose.
+- A test must not wait for code that is loaded late, because the first time can take longer than a test waits. Load it before the tests: pages with `loadPages`, other parts with an `import`, as `components/RichTextField.test.tsx` does.
 - `RichTextField` reads its value only when it opens. After a `form.reset` it needs a new `key`.
 - If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.

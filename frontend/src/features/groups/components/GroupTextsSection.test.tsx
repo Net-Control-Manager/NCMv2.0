@@ -16,6 +16,8 @@ import { fill, paste, press } from '../../../testing/form';
 import { GROUP_ID, madeUpGroup } from '../../../testing/madeUpGroup';
 import { answer, visitorIs } from '../../../testing/mockedApi';
 import { openGroupPage } from '../openGroupPage';
+// Loaded before the tests: the first time, it can take longer than a test waits.
+import '../../../components/richTextParts';
 
 vi.mock('../../../api');
 
