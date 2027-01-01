@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import {
   changeRollCall,
@@ -8,6 +8,7 @@ import {
   getGroup,
   getNetTemplates,
   getRollCalls,
+  type RollCallResponse,
 } from '../../../api';
 import { fill, press } from '../../../testing/form';
 import { GROUP_ID, madeUpGroup } from '../../../testing/madeUpGroup';
@@ -84,6 +85,83 @@ test('A34_AC1_nameAndPencilOpenTheNetTemplate', async () => {
     'href',
     `${PAGE}/${MONDAY.id}`,
   );
+});
+
+/** Another section, then this one, then the dialog, which has no address. */
+async function editOfficersAfterAnotherSection() {
+  const router = openGroupPage(`/groups/${GROUP_ID}`);
+  fireEvent.click(await screen.findByRole('link', { name: 'Net Templates' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Officers' }));
+  await screen.findByRole('dialog', { name: 'Edit Roll Call' });
+  return router;
+}
+
+async function expectNoDialog() {
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+}
+
+/** Whether the browser asks before the tab is closed or loaded again. */
+const asksBeforeReload = () => !fireEvent(window, new Event('beforeunload', { cancelable: true }));
+
+test('A34_AC2_backClosesOnlyTheDialogOfARollCallAndKeepsTheSection', async () => {
+  const router = await editOfficersAfterAnotherSection();
+  expect(asksBeforeReload()).toBe(false);
+
+  await act(() => router.navigate(-1));
+
+  await expectNoDialog();
+  expect(router.state.location.pathname).toBe(PAGE);
+  await act(() => router.navigate(-1));
+  expect(router.state.location.pathname).toBe(`/groups/${GROUP_ID}`);
+});
+
+test('A34_AC2_backAsksBeforeAChangedRollCallIsLostAndThenClosesOnlyItsDialog', async () => {
+  const router = await editOfficersAfterAnotherSection();
+  await fill('Roll Call name', 'Typed');
+  expect(asksBeforeReload()).toBe(true);
+
+  await act(() => router.navigate(-1));
+  await screen.findByRole('dialog', { name: 'Close without saving the Roll Call?' });
+  press('Keep editing');
+  expect(screen.getByLabelText('Roll Call name')).toHaveValue('Typed');
+
+  await act(() => router.navigate(-1));
+  await screen.findByRole('dialog', { name: 'Close without saving the Roll Call?' });
+  press('Close without saving');
+  await expectNoDialog();
+  expect(router.state.location.pathname).toBe(PAGE);
+  expect(changeRollCall).not.toHaveBeenCalled();
+});
+
+test('A34_AC2_backAsksAboutANewRollCallWhoseDialogWasOpenedByItsAddress', async () => {
+  const router = openGroupPage(`${PAGE}?new-roll-call`);
+  await fill('Roll Call name', 'Typed');
+
+  await act(() => router.navigate(-1));
+
+  await screen.findByRole('dialog', { name: 'Close without saving the Roll Call?' });
+  press('Close without saving');
+  expect(await screen.findByRole('heading', { name: 'My Groups' })).toBeInTheDocument();
+});
+
+test('A34_AC2_backDoesNothingWhileARollCallIsSaved', async () => {
+  const saved = Promise.withResolvers<ReturnType<typeof answer<RollCallResponse>>>();
+  vi.mocked(changeRollCall).mockReturnValue(saved.promise);
+  const router = await editOfficersAfterAnotherSection();
+  await fill('Roll Call name', 'Typed');
+  press(/Save Roll Call/);
+  await screen.findByRole('button', { name: /Saving…/ });
+
+  await act(() => router.navigate(-1));
+
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect(router.state.location.pathname).toBe(PAGE);
+  saved.reject(new TypeError('Failed to fetch'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect(screen.getByLabelText('Roll Call name')).toHaveValue('Typed');
 });
 
 test.each(['Officers', 'Edit Officers'])('A34_AC1_"%s"OpensTheRollCall', async (button) => {

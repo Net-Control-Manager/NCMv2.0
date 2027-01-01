@@ -54,6 +54,7 @@ Every dialog and section that needs no input from the visitor to open has an add
 - An editor with a page of its own has its own route beside them, such as `/groups/:groupId/templates/:netTemplateId`, with `new` in place of the ID for a new entry. After saving it goes back to the section.
 - Sections with paths of their own are one route, such as `/groups/:groupId/:section?`. Otherwise changing the section would load the page again. A name that doesn't exist shows `NotFoundPage`.
 - Closing a dialog keeps the section. The Back button closes a dialog and goes back to the section before.
+- A dialog that needs something to open, such as the entry to edit, has no address, because an ID must not be there. If it has a form, the Back button must still close only the dialog. `useCloseQuestion` with `hasAddress: false` does this.
 - If an address names several dialogs, only the first opens.
 - The search, filters, sorting and page of a table are never in the address (decision 0004).
 
@@ -106,8 +107,8 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Ask before an action | `SensitiveActionButton`, `SensitiveActionDialog` | `components/SensitiveActionButton.tsx`, `components/SensitiveActionDialog.tsx` |
 | Action that needs a recent login | `useSensitiveAction` with `RecentLoginDialog` | `hooks/useSensitiveAction.ts`, `components/RecentLoginDialog.tsx` |
 | Only ask, and do it after the dialog is closed | `ConfirmDialog` | `components/ConfirmDialog.tsx` |
-| Ask before a dialog closes and loses typed text | `LeaveQuestion` with `useCloseQuestion` | `components/LeaveQuestion.tsx`, `hooks/useCloseQuestion.ts` |
-| Create a Group, on any page | `CreateGroupDialog` | `components/CreateGroupDialog.tsx` |
+| Ask before a dialog closes and loses typed text | `LeaveQuestion` with `useCloseQuestion`, on a page with an `UnsavedWorkGuard` | `components/LeaveQuestion.tsx`, `hooks/useCloseQuestion.ts` |
+| Create a Group, on any page with an `UnsavedWorkGuard` | `CreateGroupDialog` | `components/CreateGroupDialog.tsx` |
 | **Forms** | | |
 | Form with rules and error messages | `useSchemaForm` and `Form` | `hooks/useSchemaForm.ts`, `components/Form.tsx` |
 | Shared rules for fields | such as `passwordRule` | `lib/formRules.ts` |
@@ -122,8 +123,8 @@ Search here before you build something. All paths are below `frontend/src/`.
 | A list whose order changes by mouse, touch and keyboard | dnd-kit, as in `CallsignOrder` and `CallsignRow` | `features/groups/components/CallsignOrder.tsx`, `features/groups/components/CallsignRow.tsx` |
 | Parts of a Group | `GroupInformationFields`, `GroupCallsignField`, `LogoField`, `FrequencyRows`, `FrequencyFields`, `ManagerRows`, `ManagerField` | `components/GroupInformationFields.tsx`, `components/GroupCallsignField.tsx`, `components/LogoField.tsx`, `components/FrequencyRows.tsx`, `components/FrequencyFields.tsx`, `components/ManagerRows.tsx`, `components/ManagerField.tsx` |
 | Rules for the fields of a Group | such as `newGroupSchema` | `lib/groupRules.ts` |
-| Warn before unsaved work on a page is lost | `useStayOnPage`, also with `LeaveQuestion` | `hooks/useStayOnPage.ts` |
-| The same for a page with several forms or sections | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
+| Warn before unsaved work on a page is lost, if the page has no dialog with a form | `useStayOnPage`, also with `LeaveQuestion` | `hooks/useStayOnPage.ts` |
+| The same for a page with several forms or sections, or with a dialog that has a form | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
 | Change a Group, then load it again | `useGroupChange` | `hooks/useGroupChange.ts` |
 | Ask before an entry of a list is removed, and say what became of it | `useAskedRemoval` with `ActionOutcome` and `ConfirmDialog` | `features/groups/hooks/useAskedRemoval.ts` |
 | Say on the next page what was done, once | `ArrivalMessage` | `features/groups/components/ArrivalMessage.tsx` |
@@ -166,7 +167,9 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - Rows of a form (`FieldRows`) are added and removed only with the `append` and `remove` of one `useFieldArray`, also if another field adds them, as `useNetFrequencyRows` does. `setValue` with a shorter array leaves the fields of the removed rows in the form, and the next "Remove" mixes them with the others.
 - Don't call `form.reset` while a form is being saved, such as when its data is loaded again. It makes the fields writable too early.
 - Take a text that a page gets in its history entry (`location.state`) out of there as soon as it is shown, as `ArrivalMessage` does. Otherwise it comes back with the Back button, also for the next person who logs in in the same tab.
-- A dialog with a form can stand inside the form of its page: `Form` keeps the two apart. If the page has unsaved work, put it in an `UnsavedWorkGuard`. Otherwise Back would lose that work while the dialog is open, because the router asks only one question at a time.
+- A dialog with a form can stand inside the form of its page: `Form` keeps the two apart.
+- A page has only one `useStayOnPage`, because the router supports only one blocker at a time and asks only one of two. So a page with a dialog that uses `useCloseQuestion` needs an `UnsavedWorkGuard` around both, also if the page itself has no unsaved work. The guard has the only blocker. It asks the open dialog first, and the page at the next try. Say with `hasAddress` whether the dialog is open because of its address. Only one dialog with such a question can be open at a time. Tests fail if there are two blockers.
+- If a page goes somewhere else after NCM's answer, check first that it is still open, as `NetTemplateEditor` does. Otherwise whoever left meanwhile is brought back.
 - While something is dragged, Escape must not close the dialog around it. `useKeepDialogOpen` does this.
 - Third-party code in the built pages needs its license text in `public/licenses.txt`. Packages that write a `<style>` element don't work with NCM's security rules; setting `style` on an element does.
 - If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.

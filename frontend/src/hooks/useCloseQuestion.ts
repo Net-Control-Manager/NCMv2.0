@@ -1,34 +1,42 @@
-import { useContext, useEffect, useRef, useState } from 'react';
-import { useStayOnPage } from './useStayOnPage';
-import { UnsavedWorkContext } from './useUnsavedWork';
+import { useEffect, useRef, useState } from 'react';
+import { useUnsavedWorkOfPage } from './useUnsavedWork';
 
 interface CloseQuestionOptions {
   /** Whether closing would lose something. */
   isChanged: boolean;
   /** While the dialog saves, it stays open and asks nothing. */
   isBusy: boolean;
+  /**
+   * Whether the dialog is open because of its address (`useDialogAddress`). Then going back closes
+   * it by itself. Otherwise the Back button closes only the dialog, and the page stays.
+   */
+  hasAddress: boolean;
   onClose: () => void;
 }
 
 /**
  * Asks before a dialog closes and loses what someone typed: for its own button, Escape, the Back
- * button and links. Use it in a component that exists only while the dialog is open.
- *
- * The router knows only one question at a time, and this one replaces the question of an
- * `UnsavedWorkGuard` around it. So if the page has unsaved work too, Back closes only the dialog.
+ * button and links. Use it in a component that exists only while the dialog is open, below the
+ * `UnsavedWorkGuard` of the page. If the page has unsaved work too, leaving closes only the dialog.
  */
-export function useCloseQuestion({ isChanged, isBusy, onClose }: CloseQuestionOptions) {
+export function useCloseQuestion({ isChanged, isBusy, hasAddress, onClose }: CloseQuestionOptions) {
   const [isAsked, setIsAsked] = useState(false);
-  const mayClose = useRef(false);
-  const page = useContext(UnsavedWorkContext);
-  const blocker = useStayOnPage(
-    (nextPath) => !mayClose.current && (isChanged || !!page?.wouldBeLost(nextPath)),
+  const isClosing = useRef(false);
+  const { putDialogFirst, dialogBlocker, wouldBeLost } = useUnsavedWorkOfPage();
+  const isLeaving = dialogBlocker?.state === 'blocked';
+
+  useEffect(
+    () =>
+      putDialogFirst((nextPath) => {
+        if (isClosing.current) return false;
+        return isChanged || isBusy || (!hasAddress && nextPath !== undefined);
+      }),
+    [putDialogFirst, isChanged, isBusy, hasAddress],
   );
-  const isLeaving = blocker.state === 'blocked';
 
   /** Closing a dialog with an address is a step back, which must not be stopped any more. */
   function closeNow() {
-    mayClose.current = true;
+    isClosing.current = true;
     onClose();
   }
 
@@ -41,21 +49,24 @@ export function useCloseQuestion({ isChanged, isBusy, onClose }: CloseQuestionOp
 
   /** Stays on the page. */
   function closeOnlyDialog() {
-    blocker.reset?.();
+    dialogBlocker?.reset?.();
     closeNow();
   }
 
   useEffect(() => {
-    if (isLeaving && !isChanged && !isBusy) closeOnlyDialog();
+    if (!isLeaving) return;
+    if (isBusy) dialogBlocker.reset();
+    else if (!isChanged) closeOnlyDialog();
   });
 
   function stay() {
     setIsAsked(false);
-    if (isLeaving) blocker.reset();
+    dialogBlocker?.reset?.();
   }
 
   function leave() {
-    if (isLeaving && !page?.wouldBeLost(blocker.location.pathname)) blocker.proceed();
+    const canLeavePage = isLeaving && hasAddress && !wouldBeLost(dialogBlocker.location.pathname);
+    if (canLeavePage) dialogBlocker.proceed();
     else closeOnlyDialog();
   }
 

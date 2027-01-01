@@ -10,12 +10,19 @@ import { CallsignList } from './CallsignList';
 interface RollCallEditorProps {
   groupId: string;
   rollCall?: RollCallResponse;
+  hasAddress: boolean;
   onSaved?: (rollCall: RollCallResponse) => void;
   onClose: () => void;
 }
 
 /** `RollCallDialog` while it is open. */
-export function RollCallEditor({ groupId, rollCall, onSaved, onClose }: RollCallEditorProps) {
+export function RollCallEditor({
+  groupId,
+  rollCall,
+  hasAddress,
+  onSaved,
+  onClose,
+}: RollCallEditorProps) {
   const { form, save, isNew } = useRollCallEditor({
     groupId,
     rollCall,
@@ -25,7 +32,12 @@ export function RollCallEditor({ groupId, rollCall, onSaved, onClose }: RollCall
     },
   });
   const { isDirty, isSubmitting } = form.formState;
-  const question = useCloseQuestion({ isChanged: isDirty, isBusy: isSubmitting, onClose });
+  const question = useCloseQuestion({
+    isChanged: isDirty,
+    isBusy: isSubmitting,
+    hasAddress,
+    onClose,
+  });
 
   return (
     <>

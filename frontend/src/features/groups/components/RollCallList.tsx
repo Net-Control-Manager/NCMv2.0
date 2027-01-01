@@ -86,10 +86,11 @@ export function RollCallList({ groupId, isCreating, onStopCreating }: RollCallLi
           )}
         />
       )}
-      <RollCallDialog {...dialog} isOpen={isCreating} onClose={onStopCreating} />
+      <RollCallDialog {...dialog} isOpen={isCreating} hasAddress onClose={onStopCreating} />
       <RollCallDialog
         {...dialog}
         isOpen={!!edited}
+        hasAddress={false}
         rollCall={edited}
         onClose={() => {
           setEdited(undefined);

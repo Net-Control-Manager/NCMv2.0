@@ -367,3 +367,52 @@ test('A34_AC2_AC6_backClosesTheRollCallAndThenAsksBeforeTheEditorIsLost', async 
   await question.getByRole('button', { name: 'Leave without saving' }).click();
   await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates`);
 });
+
+test('A34_AC2_AC6_afterAReloadBackAsksBeforeATypedRollCallIsLost', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}/templates/new`);
+  await page.getByRole('button', { name: 'Create New Roll Call' }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates/new?new-roll-call`);
+  await page.reload();
+  const name = page.getByLabel('Roll Call name');
+  await name.fill('Typed');
+
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Close without saving the Roll Call?' });
+  await question.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(name).toHaveValue('Typed');
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates/new?new-roll-call`);
+
+  await page.goBack();
+  await question.getByRole('button', { name: 'Close without saving' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates/new`);
+  expect(errors).toEqual([]);
+});
+
+test('A34_AC2_backClosesTheDialogOfARollCallAndOnlyThenLeavesTheSection', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}`);
+  await page.getByRole('link', { name: 'Net Templates' }).click();
+  const button = page.getByRole('button', { name: 'Edit Officers' });
+  const dialog = page.getByRole('dialog', { name: 'Edit Roll Call' });
+  await button.click();
+  await expect(dialog).toBeVisible();
+
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates`);
+
+  await button.click();
+  await page.getByLabel('Roll Call name').fill('Typed');
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Close without saving the Roll Call?' });
+  await question.getByRole('button', { name: 'Close without saving' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates`);
+
+  await page.goBack();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}`);
+  expect(errors).toEqual([]);
+});

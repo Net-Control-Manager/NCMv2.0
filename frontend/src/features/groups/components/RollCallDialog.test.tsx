@@ -67,6 +67,7 @@ function TestPage({ rollCall, onSaved, onPageSubmit, hasUnsavedWork = false }: T
       <RollCallDialog
         groupId="club"
         isOpen={isOpen}
+        hasAddress={false}
         rollCall={rollCall}
         onSaved={onSaved}
         onClose={() => {

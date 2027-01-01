@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import {
@@ -176,6 +176,47 @@ test('A34_AC2_leavingWithUnsavedChangesAsksFirst', async () => {
     expect(router.state.location.pathname).toBe(LIST);
   });
   expect(changeNetTemplate).not.toHaveBeenCalled();
+});
+
+test.each([NEW, EDIT])(
+  'A34_AC2_AC6_backAsksAboutARollCallWhoseDialogWasOpenedByItsAddressAt_%s',
+  async (path) => {
+    const router = open(`${path}?new-roll-call`);
+    await fill('Roll Call name', 'Helpers');
+
+    await act(() => router.navigate(-1));
+
+    await screen.findByRole('dialog', { name: 'Close without saving the Roll Call?' });
+    expect(screen.queryByRole('dialog', { name: 'Leave without saving?' })).not.toBeInTheDocument();
+    press('Keep editing');
+    expect(valueOf('Roll Call name')).toBe('Helpers');
+    expect(router.state.location.pathname).toBe(path);
+
+    await act(() => router.navigate(-1));
+    await screen.findByRole('dialog', { name: 'Close without saving the Roll Call?' });
+    press('Close without saving');
+    expect(await screen.findByRole('heading', { name: 'My Groups' })).toBeInTheDocument();
+  },
+);
+
+test('A34_AC2_AC6_theOpenRollCallIsAskedFirstAndThenThePage', async () => {
+  const router = open(`${NEW}?new-roll-call`);
+  await fill('Roll Call name', 'Helpers');
+  await fill('Net Template name', 'Friday Net');
+
+  await act(() => router.navigate('/groups'));
+  await screen.findByRole('dialog', { name: 'Close without saving the Roll Call?' });
+  press('Close without saving');
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+  expect(router.state.location.pathname + router.state.location.search).toBe(NEW);
+  expect(valueOf('Net Template name')).toBe('Friday Net');
+
+  await act(() => router.navigate('/groups'));
+  await screen.findByRole('dialog', { name: 'Leave without saving?' });
+  press('Leave without saving');
+  expect(await screen.findByRole('heading', { name: 'My Groups' })).toBeInTheDocument();
 });
 
 test('A34_AC2_aBandThatIsOnlyTypedCountsAsUnsaved', async () => {

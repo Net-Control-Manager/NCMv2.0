@@ -47,6 +47,7 @@ export function RollCallChoice({ groupId }: { groupId: string }) {
       <RollCallDialog
         groupId={groupId}
         isOpen={isOpen}
+        hasAddress
         onSaved={(rollCall) => {
           setValue('rollCallId', rollCall.id, { shouldDirty: true });
           setCreated(rollCall);

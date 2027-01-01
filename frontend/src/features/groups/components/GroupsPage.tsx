@@ -3,6 +3,7 @@ import { Button } from '../../../components/Button';
 import { CreateGroupDialog } from '../../../components/CreateGroupDialog';
 import { Page } from '../../../components/Page';
 import { StatusMessage } from '../../../components/StatusMessage';
+import { UnsavedWorkGuard } from '../../../components/UnsavedWorkGuard';
 import type { CreatedGroup } from '../../../hooks/useCreateGroup';
 import { useDialogAddress } from '../../../hooks/useDialogAddress';
 import { ArrivalMessage } from './ArrivalMessage';
@@ -42,7 +43,9 @@ export function GroupsPage() {
         />
       </div>
       <GroupList />
-      <CreateGroupDialog isOpen={isOpen} onCreated={setCreated} onClose={close} />
+      <UnsavedWorkGuard isSamePage={(path) => path === '/groups'}>
+        <CreateGroupDialog isOpen={isOpen} hasAddress onCreated={setCreated} onClose={close} />
+      </UnsavedWorkGuard>
     </Page>
   );
 }
