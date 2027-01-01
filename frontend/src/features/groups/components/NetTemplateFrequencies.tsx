@@ -5,20 +5,20 @@ import { ChipsField } from '../../../components/ChipsField';
 import { FieldRows } from '../../../components/FieldRows';
 import { FrequencyFields } from '../../../components/FrequencyFields';
 import { MAX_FREQUENCIES } from '../../../lib/groupRules';
-import { useBandRows } from '../hooks/useBandRows';
+import { useNetFrequencyRows } from '../hooks/useNetFrequencyRows';
 import { isEmptyFrequency, type NetTemplateValues, whyNotChosen } from '../netTemplateRules';
 
 /** The Bands and the frequencies of a Net Template (spec A3.4 AC4, AC5). */
 export function NetTemplateFrequencies({ bands }: { bands: NamedEntryResponse[] }) {
   const { watch } = useFormContext<NetTemplateValues>();
-  const { addRowOf, removeEmptyRowsOf } = useBandRows();
-  const rows = watch('frequencies');
+  const { rows, addEmpty, addRowOf, removeEmptyRowsOf } = useNetFrequencyRows();
+  const typed = watch('frequencies');
   const known = bands.map(({ name }) => name);
   // Also the Band of a row that stayed after its Band was removed.
-  const names = [...new Set([...known, ...watch('bands'), ...rows.map(({ band }) => band)])];
+  const names = [...new Set([...known, ...watch('bands'), ...typed.map(({ band }) => band)])];
   // Empty rows aren't saved, so the first one of the others becomes the primary frequency.
   const primary = Math.max(
-    rows.findIndex((row) => !isEmptyFrequency(row)),
+    typed.findIndex((row) => !isEmptyFrequency(row)),
     0,
   );
 
@@ -38,11 +38,12 @@ export function NetTemplateFrequencies({ bands }: { bands: NamedEntryResponse[] 
       <BandsProblem />
       <FieldRows
         name="frequencies"
+        rows={rows}
+        onAdd={addEmpty}
         title="Net Frequencies (optional)"
         hint="In your own words, such as 146.520 MHz. The first one is the primary frequency. Rows without a frequency aren't saved."
         rowLabel="Frequency"
         addLabel="Add Frequency"
-        emptyRow={{ band: '', frequency: '', backupFrequency: '' }}
         maxRows={MAX_FREQUENCIES}
       >
         {(rowName, index) => (

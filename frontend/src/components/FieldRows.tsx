@@ -1,17 +1,20 @@
 import { type ReactNode, useId, useRef } from 'react';
-import { useFieldArray, useFormContext } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 import { Button } from './Button';
 import styles from './FieldRows.module.css';
 
 interface FieldRowsProps {
   /** The array's name in the schema of the surrounding `Form`. */
   name: string;
+  /** From the only `useFieldArray` with this name. Change the rows only with it. */
+  rows: { fields: { id: string }[]; remove: (index: number) => void };
+  /** Appends an empty row. */
+  onAdd: () => void;
   title: string;
   hint: string;
   /** What one row is, such as "Frequency". */
   rowLabel: string;
   addLabel: string;
-  emptyRow: Record<string, string>;
   maxRows: number;
   /** The fields of one row. Their names start with the name of the row. */
   children: (rowName: string, index: number) => ReactNode;
@@ -20,19 +23,18 @@ interface FieldRowsProps {
 /** A part of a form with any number of equal rows, such as the frequencies of a Group. */
 export function FieldRows({
   name,
+  rows: { fields, remove },
+  onAdd,
   title,
   hint,
   rowLabel,
   addLabel,
-  emptyRow,
   maxRows,
   children,
 }: FieldRowsProps) {
   const {
-    control,
     formState: { isSubmitting },
   } = useFormContext();
-  const { fields, append, remove } = useFieldArray({ control, name });
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const hintId = useId();
 
@@ -66,9 +68,7 @@ export function FieldRows({
         variant="secondary"
         disabled={fields.length >= maxRows}
         isUnavailable={isSubmitting}
-        onClick={() => {
-          append(emptyRow);
-        }}
+        onClick={onAdd}
       >
         {addLabel} <span aria-hidden="true">+</span>
       </Button>

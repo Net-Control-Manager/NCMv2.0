@@ -51,8 +51,9 @@ function savedAre(...netTemplates: NetTemplateResponse[]) {
 
 const valueOf = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
 const chips = () =>
-  within(screen.getByRole('list', { name: 'Chosen Bands' }))
-    .getAllByRole('listitem')
+  screen
+    .queryAllByRole('list', { name: 'Chosen Bands' })
+    .flatMap((list) => within(list).getAllByRole('listitem'))
     .map((chip) => chip.firstChild?.textContent);
 
 /** Band, frequency and backup of each row. */
@@ -387,6 +388,85 @@ test('A34_AC5_choosingABandAddsARowAndRemovingItRemovesOnlyAnEmptyOne', async ()
     ['2m', '146.520 MHz', ''],
     ['40m', '', '7.200 MHz'],
   ]);
+});
+
+test('A34_AC5_rowsStayRightIfBandsAndRowsAreRemovedWithoutTheFocus', async () => {
+  await openNewAndFill();
+  await typeBand('2m');
+  await typeBand('40m');
+  await typeBand('70cm');
+
+  // `press` doesn't focus a button, just as some screen readers don't.
+  press('Remove 40m');
+  press('Remove 70cm');
+  press('Add Frequency');
+  press('Remove Frequency 1');
+
+  expect(rows()).toEqual([['', '', '']]);
+  fillRow(1, 'Band', '40m');
+  fillRow(1, 'Primary frequency', '7.200 MHz');
+  press(/^Create Net Template/);
+  await waitFor(() => {
+    expect(sentBody()?.frequencies).toEqual([
+      { band: { id: '40m' }, frequency: '7.200 MHz', backupFrequency: undefined },
+    ]);
+  });
+});
+
+/** The same numbers in each run, so that a failure can be repeated. */
+function numbersFrom(seed: number) {
+  let state = seed;
+  return (below: number) => {
+    state = (state * 48271) % 2147483647;
+    return state % below;
+  };
+}
+
+test.each([
+  // The first two failed while setValue changed the rows too.
+  [18, false],
+  [23, false],
+  [3, true],
+])('A34_AC5_rowsAreRightInAnyOrder%s_withFocus_%s', async (seed, hasFocus) => {
+  await openNewAndFill();
+  const next = numbersFrom(seed);
+  const pressHere = (name: string) => {
+    if (hasFocus) screen.getByRole('button', { name }).focus();
+    press(name);
+  };
+  const BANDS = ['2m', '40m', '70cm', 'Own'];
+  let chosen: string[] = [];
+  let expected: string[][] = [];
+
+  for (let step = 0; step < 40; step++) {
+    const band = BANDS[next(BANDS.length)] ?? '';
+    const index = next(Math.max(expected.length, 1));
+    // Typing is rare: leaving a field repairs a mistake with the rows.
+    const action = Math.floor(next(17) / 4);
+    if (action === 0 && !chosen.includes(band)) {
+      await fill('Net Bands (optional)', band);
+      // The browser adds a known one at once.
+      if (!chips().includes(band)) pressHere('Add');
+      chosen = [...chosen, band];
+      if (!expected.some(([rowBand]) => rowBand === band)) expected.push([band, '', '']);
+    } else if (action === 1 && chosen.includes(band)) {
+      pressHere(`Remove ${band}`);
+      chosen = chosen.filter((other) => other !== band);
+      expected = expected.filter(([rowBand, ...texts]) => rowBand !== band || texts.some(Boolean));
+    } else if (action === 2 && expected.length < 6) {
+      pressHere('Add Frequency');
+      expected.push(['', '', '']);
+    } else if (action === 3 && expected.length > 0) {
+      pressHere(`Remove Frequency ${(index + 1).toString()}`);
+      expected.splice(index, 1);
+    } else if (action === 4 && expected.length > 0) {
+      const text = `${step.toString()} MHz`;
+      const isBackup = next(2) === 0;
+      fillRow(index + 1, isBackup ? 'Backup (optional)' : /requency$/, text);
+      (expected[index] ?? [])[isBackup ? 2 : 1] = text;
+    }
+    expect(rows()).toEqual(expected);
+  }
 });
 
 test('A34_AC5_choosingABandAgainAddsNoSecondRow', async () => {
