@@ -22,7 +22,7 @@ Unattended work until the sprint is complete, including the review and its fixes
 **Step 3: Finish**
 - [x] **T9.** `docs/UI.md` and the documents that point to it *(AC14)*
 - [x] **T10.** Final check: a test per criterion, screenshots, documents, statuses
-- [ ] **T11.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [x] **T11.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T12.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner

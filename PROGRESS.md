@@ -1571,3 +1571,10 @@
   5. `/nets/sample` is open to everyone who knows the address, also on a public server, until M.A4 replaces it. It holds only made-up data.
   6. CI on GitHub hasn't run for this branch yet. Push it, and merge only when CI is green and the review is done.
 - Reused: `expectToFitAPhone`, `PUBLIC_PAGES`, `SiteHeader`.
+
+## 2027-01-01 00:25 — T11 (sprint A2B.1)
+- Result: done. Findings only, no code changed. `REVIEW.md` has 11 findings: 3 medium, 8 low, none serious.
+- Checked: the whole diff, and the running stack after a rebuild. Lint, the Vitest tests and `npm run e2e` (33) are green. `./mvnw verify` and `npm run e2e:setup` were not run again.
+- ⚠️ Owner (for review):
+  1. ARCHITECTURE §9.2 says open dialogs are kept in component state, but the spec and `docs/UI.md` put them in the address. Recommended: one sentence in §9.2 that allows it (finding 3).
+  2. The menu of the NCM header is built by hand, although ARCHITECTURE §9.5 asks for Radix. Recommended: accept it, because one markup serves computer and phone (finding 9).
