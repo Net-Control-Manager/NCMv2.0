@@ -1871,3 +1871,21 @@
 - Result: done. Setup only.
 - What changed: branch `sprint/A3.3_2027-01-01` from `develop` (46bee68), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.3. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
 - No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 07:12 — T1 (sprint A3.3)
+- Result: done (AC2, AC6 and AC8 on the server, for the information and the logo). Green: the backend's `clean verify`, 1815 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 512 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 21 passed. The local stack is rebuilt and has V41.
+- What changed: `GET` and `PUT /api/v1/groups/{groupId}`, `DELETE …/logo`, versions for changes, migration V41 with a version for logos, and the limit of nginx for everything below a Group.
+- For the next agents:
+  - `getGroup` answers the Group with `version`, `logoVersion` (missing without a logo) and its frequencies.
+  - `changeGroupInformation` takes `name`, `groupType` (a name, chosen or typed), `callsign`, `website`, `description` and `version`. An empty website or description is removed. It answers the changed Group.
+  - `changeGroupLogo` and `removeGroupLogo` take `version` as a query parameter: the `logoVersion` that the page showed. Leave it out if the Group had no logo. Both answer 204, so load the Group and the list again.
+  - Show a logo with `/api/v1/groups/{id}/logo?version={logoVersion}`, as `GroupLogo.tsx` does.
+  - A conflict is 409 with the code `CONFLICT`.
+  - On the server, every change of a Group by a User starts with `GroupAccessService.lockAsManager`, inside its transaction. `GroupVersions.requireUnchanged` compares versions.
+- Proved, and restored: without the version check of the information or the logo, without the second check of the manager after the lock, without the access check of `getGroup`, with the old version in the answer, and with a copied Group Type, 10 of 30 tests failed, among them the test of each rule.
+- `GroupEndpointAccessIntegrationTest` finds every endpoint below `/groups/{groupId}` itself and checks AC8 for it, also for later ones.
+- Existing tests changed:
+  - `AC7_severalFirstUploadsAtOnceAllSucceed` is now `AC7_A33_AC6_ofSeveralFirstUploadsAtOnceOneSucceeds`: AC6 says that none may overwrite another. The other logo tests send the version.
+  - `AC2_theListSaysWhichGroupsHaveALogo`, `GroupsPage.test.tsx` and the made-up Groups of other tests: `hasLogo` became `logoVersion`. Otherwise My Groups would go on showing a replaced logo.
+  - `GroupInvitationServiceIntegrationTest` uses `WaitingRequests`, which has its helper for requests at the same time. Its checks are the same.
+- Reused: `requireManager`, `lockActiveGroup`, `ConflictException`, the checks of `CreateGroupRequest`.

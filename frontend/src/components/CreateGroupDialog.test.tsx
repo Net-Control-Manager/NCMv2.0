@@ -37,7 +37,7 @@ beforeEach(() => {
     ]),
   );
   vi.mocked(getBands).mockResolvedValue(answer([{ id: '2m', name: '2 m', isDefault: true }]));
-  vi.mocked(createGroup).mockResolvedValue(answer({ ...CLUB, frequencies: [] }));
+  vi.mocked(createGroup).mockResolvedValue(answer({ ...CLUB, frequencies: [], version: 0 }));
   vi.mocked(changeGroupLogo).mockResolvedValue(answer(undefined));
   vi.mocked(inviteGroupManager).mockResolvedValue(answer(undefined));
 });
@@ -402,14 +402,14 @@ test('A32_AC3_aRefusedGroupKeepsEverythingTyped', async () => {
 });
 
 test('A32_AC3_ifTheAnswerGetsLostTheNextTryFindsTheGroupInsteadOfCreatingASecondOne', async () => {
-  const older = { ...CLUB, id: 'older', hasLogo: false };
+  const older = { ...CLUB, id: 'older' };
   vi.mocked(getGroups).mockResolvedValue(answer([older]));
   vi.mocked(createGroup).mockRejectedValueOnce(new TypeError('Failed to fetch'));
   const onCreated = await openDialog();
   await fillInWhatIsRequired();
   press(/Create Group/);
   expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
-  const created = { ...CLUB, hasLogo: false };
+  const created = { ...CLUB };
   vi.mocked(getGroups).mockResolvedValue(answer([older, created]));
 
   press(/Create Group/);
@@ -425,7 +425,7 @@ test('A32_AC3_whatWasChangedAfterALostAnswerIsNotSavedAndTheDialogSaysSo', async
   await fillInWhatIsRequired();
   press(/Create Group/);
   expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
-  const created = { ...CLUB, hasLogo: false };
+  const created = { ...CLUB };
   vi.mocked(getGroups).mockResolvedValue(answer([created]));
 
   await fill('Group name', 'Corrected Name');
@@ -449,9 +449,7 @@ test('A32_AC3_afterALostAnswerANewGroupWithAnotherCallsignIsNotTaken', async () 
   await fillInWhatIsRequired();
   press(/Create Group/);
   expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
-  vi.mocked(getGroups).mockResolvedValue(
-    answer([{ ...CLUB, id: 'other', callsign: 'W9OTHER', hasLogo: false }]),
-  );
+  vi.mocked(getGroups).mockResolvedValue(answer([{ ...CLUB, id: 'other', callsign: 'W9OTHER' }]));
 
   press(/Create Group/);
 

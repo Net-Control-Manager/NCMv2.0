@@ -135,6 +135,16 @@ test('A32_AC3_AC7_changesAndLogosAreLimitedPerAddressAndThePageCanSayWhy', async
   // A new Group with the most managers that the dialog allows.
   expect(await statusesOf('POST', `${group}/manager-invitations`, 22)).not.toContain(429);
   expect(await statusesOf('POST', '/api/v1/groups', 60)).toContain(429);
+  // They all share that limit, also later paths and other ways to write the same one.
+  for (const path of [
+    group,
+    `${group}/later`,
+    `${group}/logo/`,
+    '/api/v1/group%73',
+    '/api/v1//groups',
+  ]) {
+    expect(await statusesOf('PUT', path, 5), path).toContain(429);
+  }
 
   const uploads = await ask('PUT', `${group}/logo`, 20);
   const refused = uploads.filter((answer) => answer.status() === 429);

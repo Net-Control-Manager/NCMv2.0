@@ -8,6 +8,9 @@ import java.util.UUID;
  * A Group with its details.
  *
  * @param groupType the name of its Group Type
+ * @param version of its information, to send with a change, so that it never overwrites a change
+ *     made meanwhile
+ * @param logoVersion another one with every new logo, and null without a logo
  */
 public record GroupResponse(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
@@ -16,5 +19,6 @@ public record GroupResponse(
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String callsign,
     String website,
     String description,
-    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
-        List<GroupFrequencyResponse> frequencies) {}
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<GroupFrequencyResponse> frequencies,
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version,
+    UUID logoVersion) {}

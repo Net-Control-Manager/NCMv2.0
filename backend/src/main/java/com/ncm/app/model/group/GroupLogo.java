@@ -17,5 +17,8 @@ public class GroupLogo {
   /** PNG, at most 100 pixels wide and high. */
   private byte[] image;
 
+  /** Another one with every new picture, also after the logo was removed. */
+  private UUID version;
+
   protected GroupLogo() {}
 }

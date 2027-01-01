@@ -7,6 +7,7 @@ import com.ncm.app.dto.DefaultOrCustomEntryResponse;
 import com.ncm.app.model.group.GroupType;
 import com.ncm.app.service.DefaultOrCustomEntryMapper;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,22 @@ public class GroupTypeService {
     return groupTypeRepository
         .findActiveByName(user.id(), name)
         .orElseGet(() -> addGroupType(user, name));
+  }
+
+  /**
+   * Like {@link #findOrAddGroupType}, for a Group that has a type. An unchanged name keeps it, also
+   * if it is the custom one of another manager or can't be chosen any more.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  GroupType changeGroupType(AccountName user, UUID currentId, String name) {
+    GroupType current = getGroupType(currentId);
+    return current.getName().equalsIgnoreCase(name) ? current : findOrAddGroupType(user, name);
+  }
+
+  /** The type of a Group. Also a deleted one, which stays where it is used. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  GroupType getGroupType(UUID id) {
+    return groupTypeRepository.findById(id).orElseThrow();
   }
 
   private GroupType addGroupType(AccountName user, String name) {

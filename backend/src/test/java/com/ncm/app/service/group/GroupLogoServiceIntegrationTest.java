@@ -4,9 +4,12 @@ import static com.ncm.CsrfToken.csrfToken;
 import static com.ncm.TestAdminActions.by;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -16,6 +19,7 @@ import com.ncm.TestAdmins;
 import com.ncm.TestGroups;
 import com.ncm.TestLogin;
 import com.ncm.TestUsers;
+import com.ncm.WaitingRequests;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
@@ -30,7 +34,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +43,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** The logo of a Group from its upload to the page (spec A3.2 AC2, AC7, AC8). */
 class GroupLogoServiceIntegrationTest extends IntegrationTest {
@@ -61,6 +65,7 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
   private final TestAdmins testAdmins;
   private final TestLogin testLogin;
   private final TestAdminActions testAdminActions;
+  private final WaitingRequests waitingRequests;
   private final JdbcTemplate jdbcTemplate;
   private AccountName manager;
   private Cookie login;
@@ -77,6 +82,7 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
       TestAdmins testAdmins,
       TestLogin testLogin,
       TestAdminActions testAdminActions,
+      WaitingRequests waitingRequests,
       JdbcTemplate jdbcTemplate) {
     this.mockMvc = mockMvc;
     this.groupLogoService = groupLogoService;
@@ -87,6 +93,7 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
     this.testAdmins = testAdmins;
     this.testLogin = testLogin;
     this.testAdminActions = testAdminActions;
+    this.waitingRequests = waitingRequests;
     this.jdbcTemplate = jdbcTemplate;
   }
 
@@ -122,8 +129,8 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
     mockMvc
         .perform(get("/api/v1/groups").cookie(login))
         .andExpect(jsonPath("$[0].name").value("Test Club"))
-        .andExpect(jsonPath("$[0].hasLogo").value(true))
-        .andExpect(jsonPath("$[1].hasLogo").value(false));
+        .andExpect(jsonPath("$[0].logoVersion").isNotEmpty())
+        .andExpect(jsonPath("$[1].logoVersion").isEmpty());
   }
 
   @Test
@@ -158,7 +165,8 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
     AccountName other = addUser();
 
     assertThatThrownBy(() ->
-            testLogin.runWithCode(other, () -> groupLogoService.changeLogo(groupId, UNREADABLE)))
+            testLogin.runWithCode(
+                other, () -> groupLogoService.changeLogo(groupId, UNREADABLE, null)))
         .isInstanceOf(NotFoundException.class);
   }
 
@@ -179,7 +187,7 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
     try {
       assertThatThrownBy(() ->
               testLogin.runWithCode(
-                  manager, () -> groupLogoService.changeLogo(groupId, UNREADABLE)))
+                  manager, () -> groupLogoService.changeLogo(groupId, UNREADABLE, null)))
           .isInstanceOf(BusinessRuleException.class)
           .hasMessage("NCM is busy with other logos. Try again in a moment.");
     } finally {
@@ -190,14 +198,88 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
     upload(login, jpeg(10, 10)).andExpect(status().isNoContent());
   }
 
+  /** Each of them saw a Group without a logo, so the others must not replace the first one. */
   @Test
-  void AC7_severalFirstUploadsAtOnceAllSucceed() {
-    List<byte[]> logos =
-        IntStream.range(0, 8).mapToObj(number -> new byte[] {(byte) number}).toList();
+  void AC7_A33_AC6_ofSeveralFirstUploadsAtOnceOneSucceeds() {
+    List<Integer> answers =
+        waitingRequests.sendAtOnce(
+            () -> upload(login, jpeg(10, 10), null),
+            () -> upload(login, jpeg(20, 20), null),
+            () -> upload(login, jpeg(30, 30), null));
 
-    logos.parallelStream().forEach(logo -> groupRecordService.saveLogo(groupId, logo));
+    assertThat(answers).containsExactlyInAnyOrder(204, 409, 409);
+  }
 
-    assertThat(groupRecordService.getLogo(groupId)).isIn(logos);
+  @Test
+  void A33_AC6_aLogoThatSomeoneElseReplacedOrRemovedIsNotOverwritten() throws Exception {
+    upload(login, jpeg(10, 10)).andExpect(status().isNoContent());
+    UUID seen = logoVersion();
+    upload(login, jpeg(20, 20)).andExpect(status().isNoContent());
+
+    upload(login, jpeg(30, 30), seen)
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("CONFLICT"));
+    upload(login, jpeg(30, 30), null).andExpect(status().isConflict());
+    remove(login, seen).andExpect(status().isConflict());
+    assertLogoSize(20, 20);
+
+    UUID current = logoVersion();
+    remove(login, current).andExpect(status().isNoContent());
+    remove(login, current).andExpect(status().isConflict());
+    upload(login, jpeg(30, 30), current).andExpect(status().isConflict());
+    getLogo(login).andExpect(status().isNotFound());
+  }
+
+  /** If the first answer got lost, the same file can be sent once more. */
+  @Test
+  void A33_AC6_theSameLogoAgainIsNoConflictAndChangesNothing() throws Exception {
+    upload(login, jpeg(10, 10), null).andExpect(status().isNoContent());
+    UUID first = logoVersion();
+
+    upload(login, jpeg(10, 10), null).andExpect(status().isNoContent());
+
+    assertThat(logoVersion()).isEqualTo(first);
+  }
+
+  @Test
+  void A33_AC2_aRemovedLogoIsGoneAndTheNextOneHasAnotherVersion() throws Exception {
+    upload(login, jpeg(10, 10)).andExpect(status().isNoContent());
+    UUID first = logoVersion();
+    mockMvc
+        .perform(get("/api/v1/groups/" + groupId).cookie(login))
+        .andExpect(jsonPath("$.logoVersion").value(first.toString()));
+
+    remove(login, first).andExpect(status().isNoContent());
+    mockMvc
+        .perform(get("/api/v1/groups/" + groupId).cookie(login))
+        .andExpect(jsonPath("$.logoVersion").isEmpty());
+
+    upload(login, jpeg(10, 10)).andExpect(status().isNoContent());
+    assertThat(logoVersion()).isNotEqualTo(first);
+  }
+
+  /** The address with the version is a new one, but browsers still must not store the picture. */
+  @Test
+  void A33_AC2_aLogoIsNeverStoredByBrowsers() throws Exception {
+    upload(login, jpeg(10, 10)).andExpect(status().isNoContent());
+
+    mockMvc
+        .perform(get(path()).param("version", logoVersion().toString()).cookie(login))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Cache-Control", containsString("no-store")));
+  }
+
+  /** An upload can take seconds. */
+  @Test
+  void A33_AC8_aManagerWhoWasRemovedDuringTheUploadChangesNothing() {
+    List<Integer> answers =
+        waitingRequests.sendDuring(
+            () -> jdbcTemplate.update("DELETE FROM group_manager"),
+            () -> upload(login, jpeg(10, 10), null));
+
+    assertThat(answers).containsExactly(404);
+    assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM group_logo", Integer.class))
+        .isZero();
   }
 
   /** Someone deleted it while the picture was being reduced. */
@@ -205,7 +287,7 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
   void AC7_aDeletedGroupGetsNoLogo() {
     testGroups.markDeleted(groupId);
 
-    assertThatThrownBy(() -> groupRecordService.saveLogo(groupId, new byte[] {1}))
+    assertThatThrownBy(() -> groupRecordService.saveLogo(groupId, new byte[] {1}, null))
         .isInstanceOf(NotFoundException.class);
 
     assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM group_logo", Integer.class))
@@ -218,9 +300,12 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
     Cookie cookie = testLogin.impersonate(admin, manager, Duration.ZERO, Duration.ZERO);
 
     upload(cookie, jpeg(10, 10)).andExpect(status().isNoContent());
+    remove(cookie, logoVersion()).andExpect(status().isNoContent());
 
+    assertThat(testAdminActions.detailsOn(manager.id()))
+        .containsExactly("Group's logo changed: " + groupId, "Group's logo removed: " + groupId);
     assertThat(testAdminActions.on(manager.id()))
-        .containsExactly(by(admin, "USER_CHANGED_WHILE_IMPERSONATED"));
+        .containsOnly(by(admin, "USER_CHANGED_WHILE_IMPERSONATED"));
   }
 
   private String path() {
@@ -231,13 +316,37 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
     return mockMvc.perform(get(path()).cookie(cookie));
   }
 
+  /** In place of the current one. */
   private ResultActions upload(Cookie cookie, byte[] file) throws Exception {
+    return upload(cookie, file, logoVersion());
+  }
+
+  /**
+   * @param seenVersion null if there was no logo
+   */
+  private ResultActions upload(Cookie cookie, byte[] file, UUID seenVersion) throws Exception {
+    MockHttpServletRequestBuilder request = put(path());
+    if (seenVersion != null) {
+      request.param("version", seenVersion.toString());
+    }
     return mockMvc.perform(
-        put(path())
+        request
             .cookie(cookie)
             .contentType(MediaType.APPLICATION_OCTET_STREAM)
             .content(file)
             .with(csrfToken()));
+  }
+
+  private ResultActions remove(Cookie cookie, UUID seenVersion) throws Exception {
+    return mockMvc.perform(
+        delete(path()).param("version", seenVersion.toString()).cookie(cookie).with(csrfToken()));
+  }
+
+  /** Null if there is no logo. */
+  private UUID logoVersion() {
+    return jdbcTemplate.queryForList("SELECT version FROM group_logo", UUID.class).stream()
+        .findFirst()
+        .orElse(null);
   }
 
   /** Whatever was uploaded, it comes back as a PNG. */

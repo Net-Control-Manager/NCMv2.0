@@ -3,7 +3,7 @@ import { collectBrowserErrors } from './browserErrors';
 import { expectToFitAPhone } from './fitsAPhone';
 
 const LONG_NAME = 'Example County SKYWARN and Emergency Communications Volunteers';
-const GROUP = { id: 'made-up', name: LONG_NAME, callsign: 'N0AAA', hasLogo: false };
+const GROUP = { id: 'made-up', name: LONG_NAME, callsign: 'N0AAA' };
 const INVITATION = {
   id: 'made-up',
   groupName: LONG_NAME,

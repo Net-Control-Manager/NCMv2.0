@@ -232,6 +232,8 @@ test('A32_AC7_onlyTheAddressOfALogoTakesFilesOfUpTo5Megabytes', async ({ request
 
   expect(await statusOf(`${group}/logo`, 5)).toBe(403);
   expect(await statusOf(`${group}/logo`, 6)).toBe(413);
+  expect(await statusOf(group, 1)).toBe(403);
   expect(await statusOf(group, 2)).toBe(413);
+  expect(await statusOf(`${group}/logo/`, 2)).toBe(413);
   expect(await statusOf('/api/v1/account', 2)).toBe(413);
 });

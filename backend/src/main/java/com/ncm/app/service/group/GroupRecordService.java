@@ -4,6 +4,7 @@ import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.group.GroupLogoRepository;
 import com.ncm.app.dao.group.GroupManagerRepository;
 import com.ncm.app.dao.group.GroupRepository;
+import com.ncm.app.dto.group.ChangeGroupInformationRequest;
 import com.ncm.app.dto.group.CreateGroupRequest;
 import com.ncm.app.dto.group.GroupFrequencyResponse;
 import com.ncm.app.dto.group.GroupResponse;
@@ -14,11 +15,15 @@ import com.ncm.app.model.group.Group;
 import com.ncm.app.model.group.GroupLogo;
 import com.ncm.app.model.group.GroupManager;
 import com.ncm.app.model.group.GroupType;
+import com.ncm.app.model.group.ListedGroupLogo;
 import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.util.Texts;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,10 +44,11 @@ public class GroupRecordService {
   @Transactional(readOnly = true)
   List<GroupSummaryResponse> findGroupsOf(AccountName manager) {
     List<Group> groups = groupRepository.findActiveOfManager(manager.id());
-    Set<UUID> withLogo =
-        groupLogoRepository.findGroupsWithLogo(groups.stream().map(Group::getId).toList());
+    Map<UUID, UUID> logoVersions =
+        groupLogoRepository.findLogosOf(groups.stream().map(Group::getId).toList()).stream()
+            .collect(Collectors.toMap(ListedGroupLogo::groupId, ListedGroupLogo::version));
     return groups.stream()
-        .map(group -> groupMapper.toSummary(group, withLogo.contains(group.getId())))
+        .map(group -> groupMapper.toSummary(group, logoVersions.get(group.getId())))
         .toList();
   }
 
@@ -57,15 +63,56 @@ public class GroupRecordService {
     List<GroupFrequencyResponse> frequencies =
         groupFrequencyService.addFrequencies(group.getId(), user, request.frequencies());
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_CREATED, group.getId());
-    return groupMapper.toResponse(group, type.getName(), frequencies);
+    return groupMapper.toResponse(group, type.getName(), frequencies, null);
   }
 
-  /** AC7. Expects what {@code GroupLogoImages} made, and never an uploaded file. */
+  @Transactional(readOnly = true)
+  GroupResponse getGroup(UUID groupId) {
+    Group group =
+        groupRepository.findActiveById(groupId).orElseThrow(GroupAccessService::groupNotFound);
+    return toResponse(group, groupTypeService.getGroupType(group.getGroupTypeId()));
+  }
+
+  /** A3.3 AC2, AC6. */
   @Transactional
-  void saveLogo(UUID groupId, byte[] logo) {
-    groupRepository.lockActiveGroup(groupId).orElseThrow(GroupAccessService::groupNotFound);
+  GroupResponse changeInformation(
+      UUID groupId, AccountName user, ChangeGroupInformationRequest request) {
+    Group group = lockGroup(groupId);
+    GroupVersions.requireUnchanged(group.getVersion(), request.version());
+    GroupType type =
+        groupTypeService.changeGroupType(user, group.getGroupTypeId(), request.groupType().strip());
+    group.changeInformation(request.name().strip(), type.getId(), request.callsign().strip());
+    group.describe(Texts.stripToNull(request.website()), Texts.stripToNull(request.description()));
+    adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_INFORMATION_CHANGED, groupId);
+    return toResponse(groupRepository.saveAndFlush(group), type);
+  }
+
+  /**
+   * A3.2 AC7. Expects what {@code GroupLogoImages} made, and never an uploaded file. The same
+   * picture again changes nothing, so someone who got no answer can send it once more.
+   *
+   * @param seenVersion of the logo that it replaces, or null if there was none (A3.3 AC6)
+   */
+  @Transactional
+  void saveLogo(UUID groupId, byte[] logo, UUID seenVersion) {
+    lockGroup(groupId);
+    Optional<GroupLogo> current = groupLogoRepository.findById(groupId);
+    if (current.filter(saved -> Arrays.equals(saved.getImage(), logo)).isPresent()) {
+      return;
+    }
+    GroupVersions.requireUnchanged(current.map(GroupLogo::getVersion).orElse(null), seenVersion);
     groupLogoRepository.saveLogo(groupId, logo);
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_LOGO_CHANGED, groupId);
+  }
+
+  /** A3.3 AC2, AC6. */
+  @Transactional
+  void removeLogo(UUID groupId, UUID seenVersion) {
+    lockGroup(groupId);
+    GroupVersions.requireUnchanged(
+        groupLogoRepository.findVersion(groupId).orElse(null), seenVersion);
+    groupLogoRepository.deleteById(groupId);
+    adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_LOGO_REMOVED, groupId);
   }
 
   @Transactional(readOnly = true)
@@ -74,5 +121,17 @@ public class GroupRecordService {
         .findById(groupId)
         .map(GroupLogo::getImage)
         .orElseThrow(() -> new NotFoundException("This Group has no logo."));
+  }
+
+  private Group lockGroup(UUID groupId) {
+    return groupRepository.lockActiveGroup(groupId).orElseThrow(GroupAccessService::groupNotFound);
+  }
+
+  private GroupResponse toResponse(Group group, GroupType type) {
+    return groupMapper.toResponse(
+        group,
+        type.getName(),
+        groupFrequencyService.findFrequencies(group.getId()),
+        groupLogoRepository.findVersion(group.getId()).orElse(null));
   }
 }

@@ -27,6 +27,14 @@ public class TestAdminActions {
         subjectId);
   }
 
+  /** What exactly was done, where the kind and the subject don't say it, oldest first. */
+  public List<String> detailsOn(UUID subjectId) {
+    return jdbcTemplate.queryForList(
+        "SELECT detail FROM admin_action WHERE subject_id = ? ORDER BY id",
+        String.class,
+        subjectId.toString());
+  }
+
   /** How {@link #on} shows an action of this Admin. */
   public static String by(AccountName admin, String kind) {
     return kind + " by " + admin.id();

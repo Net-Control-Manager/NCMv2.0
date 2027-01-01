@@ -14,8 +14,8 @@ import { GroupsPage } from './GroupsPage';
 
 vi.mock('../../../api');
 
-const CLUB = { id: 'club', name: 'Example Radio Club', callsign: 'W1TST', hasLogo: true };
-const SKYWARN = { id: 'skywarn', name: 'Example SKYWARN', callsign: 'N0AAA', hasLogo: false };
+const CLUB = { id: 'club', name: 'Example Radio Club', callsign: 'W1TST', logoVersion: 'v1' };
+const SKYWARN = { id: 'skywarn', name: 'Example SKYWARN', callsign: 'N0AAA' };
 const INVITATION = {
   id: 'invitation',
   groupName: 'Example SKYWARN',
@@ -44,7 +44,7 @@ test('A32_AC2_eachGroupIsACardWithLogoNameAndCallsign', async () => {
   const list = await screen.findByRole('list', { name: 'Groups that you manage' });
   const [club, skywarn] = within(list).getAllByRole('listitem');
   expect(club).toHaveTextContent('Example Radio ClubW1TST');
-  expect(club?.querySelector('img')).toHaveAttribute('src', '/api/v1/groups/club/logo');
+  expect(club?.querySelector('img')).toHaveAttribute('src', '/api/v1/groups/club/logo?version=v1');
   expect(skywarn).toHaveTextContent('Example SKYWARNN0AAA');
   expect(skywarn?.querySelector('img')).toBeNull();
   // The page of one Group comes with A3.3.

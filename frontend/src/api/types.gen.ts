@@ -4,6 +4,35 @@ export type ClientOptions = {
     baseUrl: 'http://localhost' | (string & {});
 };
 
+export type ChangeGroupInformationRequest = {
+    name?: string;
+    groupType?: string;
+    callsign?: string;
+    website?: string;
+    description?: string;
+    version: number;
+};
+
+export type GroupFrequencyResponse = {
+    id: string;
+    bandId: string;
+    bandName: string;
+    frequency: string;
+    backupFrequency?: string;
+};
+
+export type GroupResponse = {
+    id: string;
+    name: string;
+    groupType: string;
+    callsign: string;
+    website?: string;
+    description?: string;
+    frequencies: Array<GroupFrequencyResponse>;
+    version: number;
+    logoVersion?: string;
+};
+
 export type EnterPreviousCallsignRequest = {
     callsign: string;
     version: number;
@@ -163,24 +192,6 @@ export type GroupFrequencyRequest = {
     bandId: string;
     frequency?: string;
     backupFrequency?: string;
-};
-
-export type GroupFrequencyResponse = {
-    id: string;
-    bandId: string;
-    bandName: string;
-    frequency: string;
-    backupFrequency?: string;
-};
-
-export type GroupResponse = {
-    id: string;
-    name: string;
-    groupType: string;
-    callsign: string;
-    website?: string;
-    description?: string;
-    frequencies: Array<GroupFrequencyResponse>;
 };
 
 export type InviteManagerRequest = {
@@ -458,7 +469,7 @@ export type GroupSummaryResponse = {
     id: string;
     name: string;
     callsign: string;
-    hasLogo: boolean;
+    logoVersion?: string;
 };
 
 export type DefaultOrCustomEntryResponse = {
@@ -547,6 +558,62 @@ export type GroupInvitationResponse = {
     expiresAt: string;
 };
 
+export type GetGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}';
+};
+
+export type GetGroupResponses = {
+    /**
+     * OK
+     */
+    200: GroupResponse;
+};
+
+export type GetGroupResponse = GetGroupResponses[keyof GetGroupResponses];
+
+export type ChangeGroupInformationData = {
+    body: ChangeGroupInformationRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}';
+};
+
+export type ChangeGroupInformationResponses = {
+    /**
+     * OK
+     */
+    200: GroupResponse;
+};
+
+export type ChangeGroupInformationResponse = ChangeGroupInformationResponses[keyof ChangeGroupInformationResponses];
+
+export type RemoveGroupLogoData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query: {
+        version: string;
+    };
+    url: '/api/v1/groups/{groupId}/logo';
+};
+
+export type RemoveGroupLogoResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveGroupLogoResponse = RemoveGroupLogoResponses[keyof RemoveGroupLogoResponses];
+
 export type GetGroupLogoData = {
     body?: never;
     path: {
@@ -570,7 +637,9 @@ export type ChangeGroupLogoData = {
     path: {
         groupId: string;
     };
-    query?: never;
+    query?: {
+        version?: string;
+    };
     url: '/api/v1/groups/{groupId}/logo';
 };
 

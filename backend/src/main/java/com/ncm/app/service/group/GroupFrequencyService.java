@@ -37,9 +37,7 @@ class GroupFrequencyService {
    */
   List<GroupFrequencyResponse> addFrequencies(
       UUID groupId, AccountName user, List<GroupFrequencyRequest> requests) {
-    Map<UUID, String> bandNames =
-        bandRepository.findActiveForUser(user.id()).stream()
-            .collect(Collectors.toMap(Band::getId, Band::getName));
+    Map<UUID, String> bandNames = namesOf(bandRepository.findActiveForUser(user.id()));
     List<GroupFrequencyResponse> added = new ArrayList<>();
     for (GroupFrequencyRequest request : requests) {
       String bandName =
@@ -50,6 +48,23 @@ class GroupFrequencyService {
       added.add(groupMapper.toFrequency(groupFrequencyRepository.save(frequency), bandName));
     }
     return added;
+  }
+
+  /** In their order. Also with Bands of other managers, or ones that can't be chosen any more. */
+  List<GroupFrequencyResponse> findFrequencies(UUID groupId) {
+    List<GroupFrequency> frequencies =
+        groupFrequencyRepository.findByGroupIdOrderByPosition(groupId);
+    Map<UUID, String> bandNames =
+        namesOf(
+            bandRepository.findAllById(
+                frequencies.stream().map(saved -> saved.getFrequency().bandId()).toList()));
+    return frequencies.stream()
+        .map(saved -> groupMapper.toFrequency(saved, bandNames.get(saved.getFrequency().bandId())))
+        .toList();
+  }
+
+  private static Map<UUID, String> namesOf(List<Band> bands) {
+    return bands.stream().collect(Collectors.toMap(Band::getId, Band::getName));
   }
 
   private static BandFrequency toBandFrequency(GroupFrequencyRequest request) {
