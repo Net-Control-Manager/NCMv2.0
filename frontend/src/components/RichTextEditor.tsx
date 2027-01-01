@@ -2,6 +2,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { type Ref, useEffect, useImperativeHandle } from 'react';
 import { withoutAttributes } from '../lib/richText';
 import type { FieldInputProps } from './Field';
+import { withRenamedStyles } from './pastedHtml';
 import contentStyles from './RichTextContent.module.css';
 import styles from './RichTextEditor.module.css';
 import { RICH_TEXT_OPTIONS } from './richTextExtensions';
@@ -33,6 +34,7 @@ export function RichTextEditor({
     enableInputRules: ['bulletList', 'orderedList'],
     enablePasteRules: false,
     editorProps: {
+      transformPastedHTML: withRenamedStyles,
       attributes: {
         id,
         class: [contentStyles.content, styles.text].join(' '),

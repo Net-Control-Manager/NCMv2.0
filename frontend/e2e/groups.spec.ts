@@ -13,6 +13,14 @@ const INVITATION = {
   expiresAt: '2031-05-05T05:05:05Z',
 };
 
+const madeUpText = (name: string) => ({
+  id: 'made-up',
+  name,
+  text: '<h3>Good evening</h3><p>This is <strong>N0AAA</strong>.</p><ol><li><p>Emergencies</p></li></ol>',
+  dateAdded: '2026-12-31T18:00:00Z',
+  version: 0,
+});
+
 /** The page needs a login, so these answers are made up. `empty-stack` tests it with real ones. */
 const ANSWERS = {
   session: {
@@ -58,6 +66,8 @@ const ANSWERS = {
   [`groups/${GROUP_ID}/roll-calls`]: [
     { id: 'made-up', name: 'Officers', callsigns: ['N0AAA', 'N0BBB', 'N0CCC'], version: 0 },
   ],
+  [`groups/${GROUP_ID}/preambles`]: [madeUpText(LONG_NAME)],
+  [`groups/${GROUP_ID}/closings`]: [madeUpText('Goodbye')],
   'net-types': [{ id: 'made-up', name: 'Weekly', isDefault: true }],
   'group-types': [{ id: 'made-up', name: 'Example type', isDefault: true }],
   bands: [{ id: 'made-up', name: '2 m', isDefault: true }],
@@ -414,5 +424,110 @@ test('A34_AC2_backClosesTheDialogOfARollCallAndOnlyThenLeavesTheSection', async 
 
   await page.goBack();
   await expect(page).toHaveURL(`/groups/${GROUP_ID}`);
+  expect(errors).toEqual([]);
+});
+
+/** As Word and web pages put it on the clipboard: with styles, a picture and a link. */
+const COPIED_FROM_WORD =
+  '<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><style>p.MsoNormal{color:red}</style></head>' +
+  '<body lang=EN-US style="tab-interval:.5in"><!--StartFragment--><p class=MsoNormal style="margin:0in;color:red">' +
+  '<b style="mso-bidi-font-weight:normal"><span style="font-size:14pt">Welcome</span></b> to <a ' +
+  'href="https://example.org" style="color:blue">the net</a><o:p></o:p></p><img src="https://example.org/x.png" ' +
+  'style="width:10px" onerror="alert(1)"><script>alert(1)</script><!--EndFragment--></body></html>';
+
+async function openNewPreamble(page: Page) {
+  await page.goto(`/groups/${GROUP_ID}/preambles?new-preamble`);
+  const dialog = page.getByRole('dialog', { name: 'Create a Preamble' });
+  return { dialog, text: dialog.getByRole('textbox', { name: 'Text' }) };
+}
+
+test('A35_AC1_AC2_preamblesAndClosingsFitAPhoneInDayAndNightModeWithoutErrors', async ({
+  page,
+}) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}/preambles`);
+  const name = page.getByRole('button', { name: LONG_NAME, exact: true });
+  await expect(name).toBeVisible();
+  await expectToFitAPhone(page);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await name.click();
+  const dialog = page.getByRole('dialog', { name: 'Edit Preamble' });
+  await expect(dialog.getByRole('textbox', { name: 'Text' })).toContainText('Good evening');
+  await expect(dialog.getByRole('button', { name: 'Subheading' })).toBeVisible();
+  const overflow = await dialog.evaluate(
+    ({ scrollWidth, clientWidth }) => scrollWidth - clientWidth,
+  );
+  expect(overflow).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(name).toBeFocused();
+
+  await page.getByRole('button', { name: 'Create New Closing' }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/preambles?new-closing`);
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Create a Closing' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Preambles & Closings' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('A35_AC3_theEditorWorksByKeyboardAndTabLeadsThroughIt', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  const { dialog, text } = await openNewPreamble(page);
+  await expect(text).toBeVisible();
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true });
+
+  await dialog.getByLabel('Name').focus();
+  await page.keyboard.press('Tab');
+  await expect(button('Bold')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(text).toBeFocused();
+  await expect(button('Bold')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.type('Good');
+  await page.keyboard.press('Control+b');
+  await expect(button('Bold')).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.type(' evening');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('- one');
+  await expect(button('Bulleted list')).toHaveAttribute('aria-pressed', 'true');
+  await expect(text.locator('strong')).toHaveText('Good');
+  await expect(text.getByRole('listitem')).toHaveText('one');
+
+  await page.keyboard.press('Tab');
+  await expect(text).not.toBeFocused();
+  await expect(text).toContainText('one');
+  await page.keyboard.press('Shift+Tab');
+  await expect(text).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(button('Subheading')).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('A35_AC3_AC5_aTextCopiedFromWordLosesItsStylesAndTheBrowserBlocksNothing', async ({
+  page,
+}) => {
+  const errors = collectBrowserErrors(page);
+  const outside: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('example.org')) outside.push(request.url());
+  });
+  const { text } = await openNewPreamble(page);
+  await text.focus();
+
+  await text.evaluate((element, html) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/html', html);
+    clipboardData.setData('text/plain', 'not used');
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  }, COPIED_FROM_WORD);
+
+  await expect(text).toHaveText('Welcome to the net');
+  await expect(text.locator('strong')).toHaveText('Welcome');
+  await expect(text.locator('a, img, span, script, [style]')).toHaveCount(0);
+  await expect(page.locator('style')).toHaveCount(0);
+  expect(outside).toEqual([]);
   expect(errors).toEqual([]);
 });

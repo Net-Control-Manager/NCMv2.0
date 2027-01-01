@@ -129,6 +129,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | The same for a page with several forms or sections, or with a dialog that has a form | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
 | Change a Group, then load it again | `useGroupChange` | `hooks/useGroupChange.ts` |
 | Ask before an entry of a list is removed, and say what became of it | `useAskedRemoval` with `ActionOutcome` and `ConfirmDialog` | `features/groups/hooks/useAskedRemoval.ts` |
+| A table of entries of a Group, each created and changed in a dialog | `EntryList`, with `EntryFormDialog` and `useEntrySave` in the dialog | `features/groups/components/EntryList.tsx`, `features/groups/components/EntryFormDialog.tsx`, `features/groups/hooks/useEntrySave.ts` |
 | Say on the next page what was done, once | `ArrivalMessage` | `features/groups/components/ArrivalMessage.tsx` |
 | Form for something that several managers can change | `useVersionedForm` with `ConflictNotice` | `features/groups/hooks/useVersionedForm.ts`, `features/groups/components/ConflictNotice.tsx` |
 | Explain that someone else changed it first (409) | `isConflict`, `explainConflict` | `lib/problem.ts` |
@@ -175,6 +176,7 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - While something is dragged, Escape must not close the dialog around it. `useKeepDialogOpen` does this.
 - Third-party code in the built pages needs its license text in `public/licenses.txt`. Packages that write a `<style>` element don't work with NCM's security rules; setting `style` on an element does.
 - `RichTextField` and `RichText` load the code of the editor (Tiptap) themselves, when they are on the page. Don't import `components/richTextParts.ts` or Tiptap anywhere else, or it comes with pages that don't need it. Turn on other formatting only in `components/richTextExtensions.ts` **and** in `RichTexts` of the backend, which removes what it doesn't know.
+- Parsing HTML with inline styles makes the browser report them as blocked, even if they are never shown. `components/pastedHtml.ts` renames them first, so that copies from Word and Google Docs cause no reports.
 - `RichTextField` reads its value only when it opens. After a `form.reset` it needs a new `key`.
 - If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.

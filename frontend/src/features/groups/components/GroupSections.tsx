@@ -4,6 +4,7 @@ import { useScrollToSection } from '../../../hooks/useScrollToSection';
 import type { GroupSectionId } from '../groupSections';
 import { GroupInformationSection } from './GroupInformationSection';
 import { GroupManagersSection } from './GroupManagersSection';
+import { GroupTextsSection } from './GroupTextsSection';
 import { NetTemplatesSection } from './NetTemplatesSection';
 
 interface GroupSectionsProps {
@@ -20,11 +21,7 @@ export function GroupSections({ group, current }: GroupSectionsProps) {
       <GroupInformationSection group={group} isHidden={current !== 'information'} />
       <GroupManagersSection group={group} isHidden={current !== 'managers'} />
       <NetTemplatesSection groupId={group.id} isHidden={current !== 'templates'} />
-      <ComingLaterSection
-        title="Preambles & Closings"
-        content="Texts to read at the start and the end of a net"
-        isHidden={current !== 'preambles'}
-      />
+      <GroupTextsSection groupId={group.id} isHidden={current !== 'preambles'} />
       <ComingLaterSection
         title="POIs"
         content="Places that matter to the nets of the Group"

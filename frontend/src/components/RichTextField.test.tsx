@@ -86,6 +86,17 @@ test('A35_AC3_whatNobodyChangedStaysExactlyAsItWasSaved', async () => {
   await expectSaved(onSave, text);
 });
 
+test('A35_AC2_whatIsTypedAndUndoneIsNoChange', async () => {
+  const { editor } = await openEditor();
+
+  paste(editor, { 'text/plain': 'Hi' });
+  expect(await screen.findByText('changed')).toBeInTheDocument();
+  fireEvent.keyDown(editor, { key: 'z', ctrlKey: true });
+
+  expect(await screen.findByText('unchanged')).toBeInTheDocument();
+  expect(editor).toHaveTextContent(/^$/);
+});
+
 test('A35_AC3_fromAPastedPageOnlyTheAllowedFormattingStays', async () => {
   const { editor, onSave } = await openEditor();
 
@@ -96,14 +107,33 @@ test('A35_AC3_fromAPastedPageOnlyTheAllowedFormattingStays', async () => {
       '<span style="text-decoration:underline">under</span><o:p></o:p> <s>old</s> ' +
       '<a href="https://example.org">link</a><img src="https://example.org/x.png"></p>' +
       '<ol start="4" type="a"><li>four</li></ol><script>alert(1)</script>' +
-      '<table><tr><td>cell</td></tr></table></body></html>',
+      '<table><tr><th>head</th><td>cell</td><td>second</td><td><p>other</p></td></tr></table></body></html>',
     'text/plain': 'not used',
   });
 
   await expectSaved(
     onSave,
     '<h3>Top</h3><h4>Low</h4><p><strong>Bold</strong> <em>it</em> <u>under</u> old link</p>' +
-      '<ol><li><p>four</p></li></ol><p>cell</p>',
+      '<ol><li><p>four</p></li></ol><p>head</p><p>cell</p><p>second</p><p>other</p>',
+  );
+});
+
+/** Google Docs puts all of it into a `<b>` that isn't bold, and writes its formatting as styles. */
+test('A35_AC3_formattingThatGoogleDocsWritesAsAStyleStays', async () => {
+  const { editor, onSave } = await openEditor();
+
+  paste(editor, {
+    'text/html':
+      '<style>i{color:red}</style><b style="font-weight:normal;" id="docs-internal-guid-1">' +
+      '<h2 style="font-weight:700">Top</h2><p title="a > b" style="margin:0">' +
+      '<span style="font-size:11pt;font-weight:700;font-style:italic;text-decoration:underline">' +
+      "all</span><span style='font-weight:400;font-style:normal;text-decoration:none'> none</span>" +
+      '<b style="mso-bidi-font-weight:normal"> bold</b></p></b>',
+  });
+
+  await expectSaved(
+    onSave,
+    '<h3>Top</h3><p><strong><em><u>all</u></em></strong> none<strong> bold</strong></p>',
   );
 });
 

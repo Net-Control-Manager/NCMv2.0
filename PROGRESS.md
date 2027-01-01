@@ -2210,3 +2210,21 @@
 - The look of headings and lists needs class names in the editor. They are taken out before a text is sent, and they don't count as characters.
 - Existing tests changed, no check removed: the test of `/licenses.txt` in `smoke.spec.ts` has a new name and also looks for Tiptap. `vitest.setup.ts` has stand-ins for two sizes that jsdom doesn't know. `Field` gives its label an ID.
 - Reused: `Field`, `StatusMessage`, `PanelError`, `Icon`, `HiddenText`.
+
+## 2027-01-01 14:24 — T3 (sprint A3.5)
+- Result: done (AC1, AC2, and AC3 to AC6 in the browser). Green: `npm run build`, `npm run lint`, 703 frontend tests, `npm run e2e` 59 passed, `npm run e2e:setup` 24 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed: the section "Preambles & Closings" has a table for each, with names, the day they were added, and "Edit" and "Delete". "Create New Preamble" and "Create New Closing" open a dialog at `?new-preamble` and `?new-closing`. The dialog for an existing one has no address.
+- After a conflict, what was typed stays and the dialog shows the saved text above the message, read-only. Saving again replaces it.
+- Shared with the Roll Calls now: `EntryList`, `EntryFormDialog` and `useEntrySave` (`docs/UI.md` §8). They replace `DeleteRollCallDialog` and `useRollCallEditor`. The tests of the Roll Calls pass unchanged.
+- Faults of T2 found in the browser, and fixed:
+  - Pasting from Word made the browser report blocked styles (AC5). Nothing was let through, but the reports would hide real ones. Pasted styles are now renamed before they are read.
+  - Text from Google Docs became bold as a whole. Bold, italic and underlined words of Google Docs now stay as they are.
+  - The cells of a pasted table stuck together. Each is a line now.
+  - Numbered lists had uneven spacing, and the focus ring of a long text was cut off at the bottom.
+- Browser test with the real NCM in `e2e/empty-stack/groups.spec.ts`: create, format, change, conflict and delete, and a request with `<script>` sent directly to the API.
+- Proved, and restored: parts of the page, the dialogs and the editor were broken one by one, and a test failed each time. Three gaps came up that way, and their tests are added: the plain cells of a table, and the address of a dialog in another section. The third was code without effect, which is removed.
+- Measured: with a text of 19,860 characters, 20 keys take less than 100 ms, and pasting 1 MB takes about 260 ms. The deepest nesting that NCM stores opens without sticking out at 320 pixels.
+- Looked at: the section, the editor, errors, a conflict and the question before closing, at 1280, 375 and 320 pixels in Day and Night mode.
+- Existing tests changed, no check removed: `e2e/groups.spec.ts` has more made-up answers. The A3.4 test in `e2e/empty-stack/groups.spec.ts` creates its Group with a helper that the new test uses too.
+- Not checked: a real phone, a screen reader, Firefox, Safari.
+- Reused: `SectionBox`, `CompleteListTable`, `useAskedRemoval`, `useCloseQuestion`, `useGroupChange`, `explainConflict`, `useDialogAddress`, `RichTextField`, `RichText`, `madeUpText`.

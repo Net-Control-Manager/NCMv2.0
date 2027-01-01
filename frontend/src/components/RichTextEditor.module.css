@@ -22,7 +22,12 @@
   color: var(--color-text);
 }
 
-/* Inside, because the box around it would cut it off. */
+/* Around the part that is in sight, and inside, or the box around it would cut it off. */
 .text:focus-visible {
+  outline: none;
+}
+
+.scroll:has(.text:focus-visible) {
+  outline: var(--size-outline) solid var(--color-focus);
   outline-offset: calc(-1 * var(--size-outline));
 }

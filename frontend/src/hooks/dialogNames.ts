@@ -3,6 +3,8 @@ export const DIALOG_NAMES = [
   'signin',
   'create-group',
   'new-roll-call',
+  'new-preamble',
+  'new-closing',
   'edit',
   'announce',
   'operators',

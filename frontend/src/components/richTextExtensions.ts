@@ -9,11 +9,40 @@ import { Paragraph } from '@tiptap/extension-paragraph';
 import { Text } from '@tiptap/extension-text';
 import { Underline } from '@tiptap/extension-underline';
 import { UndoRedo } from '@tiptap/extensions';
+import { pastedStyleRule, unlessPastedStyle } from './pastedHtml';
 import styles from './RichTextContent.module.css';
 
 /** Below the title of a page (1) and of its dialogs and sections (2). */
 export const HEADING_LEVEL = 3;
 export const SUBHEADING_LEVEL = 4;
+
+const BoldAlsoPasted = Bold.extend({
+  parseHTML: () => [
+    { tag: 'strong' },
+    unlessPastedStyle('b', /(^|;)\s*font-weight\s*:\s*(normal|400)/i),
+    pastedStyleRule(/(^|;)\s*font-weight\s*:\s*(bold|[6-9]00)/i),
+  ],
+});
+
+const ItalicAlsoPasted = Italic.extend({
+  parseHTML: () => [
+    { tag: 'em' },
+    { tag: 'i' },
+    pastedStyleRule(/(^|;)\s*font-style\s*:\s*italic/i),
+  ],
+});
+
+const UnderlineAlsoPasted = Underline.extend({
+  parseHTML: () => [
+    { tag: 'u' },
+    pastedStyleRule(/(^|;)\s*text-decoration(-line)?\s*:[^;]*underline/i),
+  ],
+});
+
+/** The cells of a pasted table become lines. Otherwise their texts would stick together. */
+const ParagraphOrCell = Paragraph.extend({
+  parseHTML: () => [{ tag: 'p' }, { tag: 'td:not(:has(p))' }, { tag: 'th:not(:has(p))' }],
+});
 
 /** Headings of other levels, which come only from pasted text, become one of our two. */
 const TwoHeadings = Heading.extend({
@@ -30,8 +59,9 @@ const TwoHeadings = Heading.extend({
 
 /** Always counts from 1: NCM stores no attributes, so another start would be lost. */
 const ListFromOne = OrderedList.extend({
-  addAttributes: () => ({}),
-  renderHTML: ({ HTMLAttributes }) => ['ol', HTMLAttributes, 0],
+  renderHTML() {
+    return ['ol', this.options.HTMLAttributes, 0];
+  },
   addInputRules() {
     return [wrappingInputRule({ find: /^1\.\s$/, type: this.type })];
   },
@@ -53,11 +83,11 @@ const ItemWithoutTab = ListItem.extend({
 const RICH_TEXT_EXTENSIONS = [
   Document,
   Text,
-  Paragraph.configure({ HTMLAttributes: { class: styles.block } }),
+  ParagraphOrCell.configure({ HTMLAttributes: { class: styles.block } }),
   HardBreak,
-  Bold,
-  Italic,
-  Underline,
+  BoldAlsoPasted,
+  ItalicAlsoPasted,
+  UnderlineAlsoPasted,
   TwoHeadings.configure({ levels: [HEADING_LEVEL, SUBHEADING_LEVEL] }),
   BulletList.configure({ HTMLAttributes: { class: styles.list } }),
   ListFromOne.configure({ HTMLAttributes: { class: styles.list } }),

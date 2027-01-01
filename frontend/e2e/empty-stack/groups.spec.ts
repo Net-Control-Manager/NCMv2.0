@@ -46,6 +46,16 @@ async function claimStation(page: Page) {
   await expect(page.getByText(`${CLAIMED} is connected to your account.`)).toBeVisible();
 }
 
+/** Creates a Group with only what it needs, and opens its page. */
+async function createGroup(page: Page, name: string) {
+  await page.goto('/groups?create-group');
+  await page.getByLabel('Group name').fill(name);
+  await page.getByLabel('Callsign', { exact: true }).fill(GROUP_CALLSIGN);
+  await page.getByLabel('Group Type').fill('Club');
+  await page.getByRole('button', { name: 'Create Group' }).click();
+  await page.getByRole('link', { name: /^Manage Group/ }).click();
+}
+
 const cardOf = (page: Page) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: GROUP_NAME }) });
 
@@ -351,12 +361,7 @@ test('A34_AC1_AC2_AC4_AC5_AC6_AC7_AC8_AC9_aNetTemplateWithARollCall', async ({ p
   }
 
   await signUpWithout2fa(page, newInbox());
-  await page.goto('/groups?create-group');
-  await page.getByLabel('Group name').fill(rememberPrivate('Madeup Net Club'));
-  await page.getByLabel('Callsign', { exact: true }).fill(GROUP_CALLSIGN);
-  await page.getByLabel('Group Type').fill('Club');
-  await page.getByRole('button', { name: 'Create Group' }).click();
-  await page.getByRole('link', { name: /^Manage Group/ }).click();
+  await createGroup(page, rememberPrivate('Madeup Net Club'));
   await page.getByRole('link', { name: 'Net Templates' }).click();
 
   await test.step('a Roll Call gets its order by mouse and by keyboard', async () => {
@@ -461,6 +466,104 @@ test('A34_AC1_AC2_AC4_AC5_AC6_AC7_AC8_AC9_aNetTemplateWithARollCall', async ({ p
 
     await page.goto(address);
     await expect(page.getByRole('heading', { name: "This page doesn't exist" })).toBeVisible();
+  });
+
+  // The browser itself reports the conflict (409). Nothing else may be wrong.
+  expect(errors.filter((error) => !error.includes('409'))).toEqual([]);
+});
+
+test('A35_AC1_AC2_AC3_AC4_AC5_AC6_preamblesAndClosings', async ({ page }) => {
+  // Signing up waits for the login limit.
+  test.setTimeout(120_000);
+  const errors = collectBrowserErrors(page);
+  const preamble = rememberPrivate('Madeup Opening Words');
+  const closing = rememberPrivate('Madeup Last Words');
+  const words = rememberPrivate('Madeup evening everyone');
+  const dialog = page.getByRole('dialog');
+  const text = dialog.getByRole('textbox', { name: 'Text' });
+
+  await signUpWithout2fa(page, newInbox());
+  await createGroup(page, rememberPrivate('Madeup Text Club'));
+  await page.getByRole('link', { name: 'Preambles & Closings' }).click();
+
+  await test.step('a Preamble is written with its formatting', async () => {
+    await page.getByRole('button', { name: 'Create New Preamble' }).click();
+    await dialog.getByLabel('Name').fill(preamble);
+    await dialog.getByRole('button', { name: 'Heading', exact: true }).click();
+    await expect(text).toBeFocused();
+    await page.keyboard.type(words);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Control+i');
+    await page.keyboard.type('Listen first.');
+    await dialog.getByRole('button', { name: 'Create Preamble' }).click();
+
+    await expect(page.getByText(`The Preamble “${preamble}” is saved.`)).toBeVisible();
+    await page.reload();
+    await page.getByRole('button', { name: preamble, exact: true }).click();
+    await expect(text.getByRole('heading', { level: 3 })).toHaveText(words);
+    await expect(text.locator('em')).toHaveText('Listen first.');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
+  const group = new URL(page.url()).pathname.replace('/preambles', '').replace('/groups/', '');
+  const api = `/api/v1/groups/${group}`;
+  const headers = async () => {
+    const cookies = await page.context().cookies();
+    return { 'X-XSRF-TOKEN': cookies.find(({ name }) => name.includes('XSRF'))?.value ?? '' };
+  };
+
+  await test.step('a script that is sent directly to NCM is not stored', async () => {
+    const answer = await page.request.post(`${api}/closings`, {
+      headers: await headers(),
+      data: {
+        name: closing,
+        text:
+          '<p onclick="alert(1)" style="color:red">Good night<script>alert(1)</script></p>' +
+          '<img src="x" onerror="alert(1)"><a href="javascript:alert(1)">73</a>',
+      },
+    });
+    expect(answer.status()).toBe(201);
+    expect(runSql(`SELECT text FROM ncm.group_closing WHERE name = '${closing}';`)).toContain(
+      '<p>Good night</p>73',
+    );
+
+    await page.reload();
+    await page.getByRole('button', { name: closing, exact: true }).click();
+    await expect(text).toContainText('Good night');
+    await expect(text.locator('script, img, a, [onclick], [style]')).toHaveCount(0);
+  });
+
+  await test.step('someone else changes the Closing meanwhile', async () => {
+    const [stored] = (await (await page.request.get(`${api}/closings`)).json()) as {
+      id: string;
+      version: number;
+    }[];
+    const answer = await page.request.put(
+      `${api}/closings/${stored?.id ?? ''}?version=${(stored?.version ?? 0).toString()}`,
+      { headers: await headers(), data: { name: closing, text: '<h4>Of others</h4>' } },
+    );
+    expect(answer.status()).toBe(200);
+
+    await text.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' and thanks');
+    await dialog.getByRole('button', { name: 'Save Closing' }).click();
+    await expect(dialog.getByText(/Another manager changed this Closing first/)).toBeVisible();
+    await expect(dialog.getByRole('group', { name: /^Saved text of/ })).toHaveText('Of others');
+    await expect(text).toContainText('and thanks');
+    await dialog.getByRole('button', { name: 'Save Closing' }).click();
+    await expect(page.getByText(`The Closing “${closing}” is saved.`)).toBeVisible();
+  });
+
+  await test.step('a deleted Closing is gone, but stays in the database', async () => {
+    await page.getByRole('button', { name: `Delete ${closing}` }).click();
+    await dialog.getByRole('button', { name: 'Delete Closing' }).click();
+    await expect(page.getByText(`The Closing “${closing}” is deleted.`)).toBeVisible();
+    await expect(page.getByText('There are no Closings yet.')).toBeVisible();
+    expect(
+      runSql(`SELECT text FROM ncm.group_closing WHERE is_deleted AND name = '${closing}';`),
+    ).toContain('and thanks');
   });
 
   // The browser itself reports the conflict (409). Nothing else may be wrong.
