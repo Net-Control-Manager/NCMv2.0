@@ -8,8 +8,12 @@ import styles from './LogoField.module.css';
 export function LogoField({ label }: { label: string }) {
   const {
     field: { value, onChange, onBlur },
+    formState: { defaultValues },
   } = useController<{ logo?: File }, 'logo'>({ name: 'logo' });
   const inputRef = useRef<HTMLInputElement>(null);
+  // The browser doesn't let a page fill in a file, so it is named here.
+  const keptFile = value === defaultValues?.logo ? value : undefined;
+  const choice = keptFile ? `${keptFile.name} is still chosen. You can replace it with a` : 'A';
 
   function removeFile() {
     if (inputRef.current) {
@@ -24,7 +28,7 @@ export function LogoField({ label }: { label: string }) {
       <Field
         name="logo"
         label={label}
-        hint="A JPG or PNG picture of at most 5 MB. A square one looks best."
+        hint={`${choice} JPG or PNG picture of at most 5 MB. A square one looks best.`}
       >
         {(fieldProps) => (
           <input

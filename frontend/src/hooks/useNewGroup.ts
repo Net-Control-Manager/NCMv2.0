@@ -12,10 +12,18 @@ export interface ManagerOutcome {
   error?: string;
 }
 
+export interface FailedLogo {
+  logo: File;
+  problem: string;
+}
+
 /** A Group that exists, and what became of the rest of the form. */
 export interface NewGroupResult {
   group: CreatedGroup;
-  logoError?: string;
+  /** An earlier try had created it, and what was changed in the form since then isn't saved. */
+  hasUnsavedChanges: boolean;
+  /** The logo that wasn't saved, and why. */
+  failedLogo?: FailedLogo;
   managers: ManagerOutcome[];
 }
 
@@ -29,11 +37,11 @@ export function useNewGroup(onCreated: (group: CreatedGroup) => void) {
   const { mutateAsync: addManager } = useAddGroupManager();
   const [result, setResult] = useState<NewGroupResult>();
 
-  async function uploadLogo(groupId: string, logo: File) {
+  async function uploadLogo(groupId: string, logo: File): Promise<FailedLogo | undefined> {
     try {
       await changeLogo({ groupId, logo });
     } catch (error) {
-      return problemText(error);
+      return { logo, problem: problemText(error) };
     }
   }
 
@@ -47,14 +55,14 @@ export function useNewGroup(onCreated: (group: CreatedGroup) => void) {
 
   /** Fails only if the Group wasn't created. */
   async function create(newGroup: NewGroup) {
-    const group = await createGroup(toCreateGroupRequest(newGroup));
+    const { group, hasUnsavedChanges } = await createGroup(toCreateGroupRequest(newGroup));
     onCreated(group);
-    const logoError = newGroup.logo && (await uploadLogo(group.id, newGroup.logo));
+    const failedLogo = newGroup.logo && (await uploadLogo(group.id, newGroup.logo));
     const managers: ManagerOutcome[] = [];
     for (const contact of toContacts(newGroup)) {
       managers.push(await addContact(group.id, contact));
     }
-    const created = { group, logoError, managers };
+    const created = { group, hasUnsavedChanges, failedLogo, managers };
     setResult(created);
     return created;
   }

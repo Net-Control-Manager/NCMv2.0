@@ -44,8 +44,8 @@ export function NewGroupDialog({ onCreated, onClose }: NewGroupDialogProps) {
           <Form
             form={form}
             onSubmit={async (newGroup) => {
-              const { logoError, managers } = await create(newGroup);
-              if (!logoError && managers.length === 0) question.closeNow();
+              const { hasUnsavedChanges, failedLogo, managers } = await create(newGroup);
+              if (!hasUnsavedChanges && !failedLogo && managers.length === 0) question.closeNow();
             }}
             submitLabel={isSubmitting ? 'Creating the Group…' : 'Create Group'}
             isWide

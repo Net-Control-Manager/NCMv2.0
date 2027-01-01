@@ -285,6 +285,25 @@ test('A32_AC8_ifOnlyTheLogoFailsTheGroupStaysAndTheLogoCanBeTriedAgain', async (
   expect(changeGroupLogo).toHaveBeenCalledTimes(2);
 });
 
+test('A32_AC7_AC8_ifNcmIsBusyTheSameLogoCanBeSentAgainWithoutChoosingItAgain', async () => {
+  vi.mocked(changeGroupLogo).mockRejectedValueOnce({
+    code: 'LOGO_BUSY',
+    detail: 'NCM is busy with other logos. Try again in a moment.',
+  });
+  await openDialog();
+  await fillInWhatIsRequired();
+  chooseLogo('Logo (optional)', LOGO);
+  press(/Create Group/);
+  expect(await screen.findByRole('alert')).toHaveTextContent('NCM is busy with other logos.');
+  expect(screen.getByText(/^logo\.png is still chosen\./)).toBeInTheDocument();
+
+  press(/Save logo/);
+
+  expect(await screen.findByText('The logo is saved.')).toBeInTheDocument();
+  expect(vi.mocked(changeGroupLogo).mock.calls.map(([{ body }]) => body)).toEqual([LOGO, LOGO]);
+  expect(vi.mocked(changeGroupLogo).mock.calls[1]?.[0].body).toBe(LOGO);
+});
+
 test('A32_AC9_AC10_managersAreAddedByCallsignOrInvitedByEmail', async () => {
   await openDialog();
   await fillInWhatIsRequired();
@@ -398,6 +417,72 @@ test('A32_AC3_ifTheAnswerGetsLostTheNextTryFindsTheGroupInsteadOfCreatingASecond
   await expectClosed();
   expect(createGroup).toHaveBeenCalledTimes(1);
   expect(onCreated).toHaveBeenCalledExactlyOnceWith(created);
+});
+
+test('A32_AC3_whatWasChangedAfterALostAnswerIsNotSavedAndTheDialogSaysSo', async () => {
+  vi.mocked(createGroup).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  const onCreated = await openDialog();
+  await fillInWhatIsRequired();
+  press(/Create Group/);
+  expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
+  const created = { ...CLUB, hasLogo: false };
+  vi.mocked(getGroups).mockResolvedValue(answer([created]));
+
+  await fill('Group name', 'Corrected Name');
+  await fill('Website (optional)', 'https://example.org');
+  press(/Create Group/);
+
+  await screen.findByRole('dialog', { name: 'Your Group is created' });
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    "What you changed in the form after that isn't saved",
+  );
+  expect(screen.getByText(`${CLUB.name} is now among your Groups.`)).toBeInTheDocument();
+  expect(createGroup).toHaveBeenCalledTimes(1);
+  expect(onCreated).toHaveBeenCalledExactlyOnceWith(created);
+  press('Done');
+  await expectClosed();
+});
+
+test('A32_AC3_afterALostAnswerANewGroupWithAnotherCallsignIsNotTaken', async () => {
+  vi.mocked(createGroup).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  const onCreated = await openDialog();
+  await fillInWhatIsRequired();
+  press(/Create Group/);
+  expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
+  vi.mocked(getGroups).mockResolvedValue(
+    answer([{ ...CLUB, id: 'other', callsign: 'W9OTHER', hasLogo: false }]),
+  );
+
+  press(/Create Group/);
+
+  await expectClosed();
+  expect(createGroup).toHaveBeenCalledTimes(2);
+  expect(onCreated).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'club' }));
+});
+
+test('A32_AC9_atMostTwentyManagersCanBeAddedAtOnce', async () => {
+  await openDialog();
+  for (let i = 0; i < 19; i++) press('Add Manager');
+  expect(screen.getByRole('button', { name: 'Add Manager' })).toBeEnabled();
+
+  press('Add Manager');
+
+  expect(screen.getAllByLabelText('Callsign or email address')).toHaveLength(20);
+  expect(screen.getByRole('button', { name: 'Add Manager' })).toBeDisabled();
+});
+
+test('A32_AC8_theSecondStepHasTheFocus', async () => {
+  await openDialog();
+  await fillInWhatIsRequired();
+  await addManager('N0AAA');
+
+  press(/Create Group/);
+
+  const done = await screen.findByRole('button', { name: 'Done' });
+  const focused = document.activeElement as HTMLElement;
+  expect(screen.getByRole('dialog')).not.toBe(focused);
+  expect(screen.getByRole('dialog')).toContainElement(focused);
+  expect(focused).toContainElement(done);
 });
 
 test('A32_AC3_anUntouchedDialogClosesWithoutAQuestion', async () => {
