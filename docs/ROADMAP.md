@@ -32,15 +32,17 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 | A2B.1 | General UI Development  | done | Built, reviewed and review fixes done. Two review findings wait for the owner (TASKS.md) |
 
 ## M.A3 - Groups
+Sprint plan: `docs/specs/M.A3/A3-sprint-plan.md`
+
 | Code | Feature                                  | Status  | Notes                                 |
 |------|------------------------------------------|---------|---------------------------------------|
 | A3.1 | Groups Backend                           | specced |                                       |
 | A3.2 | Flow: Create a Group                     | specced |                                       |
 | A3.3 | Flow: Edit a Group                       | specced |                                       |
-| A3.4 | Flow: Create/Edit Net Template           | planned |                                       |
-| A3.5 | Flow: Create/Edit Group Preamble/Closing | planned |                                       |
-| A3.6 | Group POI Backend                        | planned | Group POI will be deferred to M.A6    |
-| A3.7 | Admin: Group Management                  | planned |                                       |
+| A3.4 | Flow: Create/Edit Net Template           | specced |                                       |
+| A3.5 | Flow: Create/Edit Group Preamble/Closing | specced |                                       |
+| A3.6 | Group POI Backend                        | planned | Tables and validation in A3.1, the rest in M.A6 |
+| A3.7 | Admin: Group Management                  | specced |                                       |
 
 ## M.A4 - Net Console
 | Code  | Feature                       | Status  | Notes |

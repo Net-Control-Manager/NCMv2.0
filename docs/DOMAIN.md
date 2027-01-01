@@ -51,7 +51,7 @@ erDiagram
 erDiagram
     USER |o--o| STATION : "is linked to (ham)"
     USER |o--o| STATION : "is linked to (GMRS)"
-    USER }o--o{ GROUP : "member / manager of"
+    USER }o--o{ GROUP : "manager of"
 ```
 
 - **Station** — a callsign identity and the thing that acts in nets with a ham or GMRS license. Its id is the FCC ID, so a new holder of an old callsign is a new Station, and the old one is deactivated. A callsign is unique among active Stations. Unlicensed participants are temporary Stations in a separate table, tied to their session token. They end after 7 days or at sign-out, and are then marked deleted, never erased (A2.5). If the FCC gives a licensee a new callsign with a new license, the old Station points to the new one, so its history stays with the person (A2.6). Holds contact info and free-text EmComm credentials (certifications, not login data). A Station can act in a net without a User account, identified by a browser cookie.
@@ -62,6 +62,15 @@ erDiagram
 
 ```mermaid
 erDiagram
+    GROUP }o--|| GROUP_TYPE : "is a"
+    GROUP ||--o{ GROUP_MANAGER : has
+    GROUP ||--o{ GROUP_MANAGER_INVITATION : has
+    GROUP ||--o{ GROUP_FREQUENCY : has
+    GROUP ||--o{ ROLL_CALL : owns
+    GROUP_MANAGER }o--|| USER : is
+    GROUP_FREQUENCY }o--|| BAND : "on"
+    NET_TEMPLATE }o--o{ BAND : "uses"
+    NET_TEMPLATE }o--o| ROLL_CALL : "uses"
     GROUP ||--o{ NET_TEMPLATE : owns
     GROUP ||--o{ GROUP_POI : owns
     GROUP ||--o{ GROUP_POI_TYPE : defines
@@ -72,6 +81,11 @@ erDiagram
 ```
 
 - **Group** — an organization that hosts nets (club, ARES/RACES, SKYWARN chapter…).
+- **GroupManager** — a User who may edit the Group and add other managers. All have equal rights.
+- **GroupManagerInvitation** — an email address that was invited to manage the Group. Ends after 7 days.
+- **GroupType / Band** — default entries managed by Admins, or custom ones owned by a User, like NetType.
+- **GroupFrequency** — a frequency the Group often uses, on a Band.
+- **RollCall** — an ordered list of callsigns. A NetTemplate may use one.
 - **NetTemplate** — reusable starting settings for a group's nets.
 - **GroupPOI / GroupPOIType** — saved map items and the group's own icon categories; loaded into the group's nets automatically.
 - **GroupPreamble / GroupClosing** — saved scripts the NCO reads at the start and end of a net.
@@ -87,7 +101,7 @@ erDiagram
 - **WeatherAlert** — an NWS alert with type, time window and polygon. Not linked to nets; matched to them by location.
 
 ### Enumerations (values defined in specs)
-`entry_role`, `entry_mode`, `entry_status`, `entry_traffic`, `net_acl_level`, `group_type`, `alert_type`.
+`entry_role`, `entry_mode`, `entry_status`, `entry_traffic`, `net_acl_level`, `alert_type`.
 
 ### Relationship rules
 
@@ -108,7 +122,7 @@ erDiagram
 - Timeline entries are free text for now. ICS form generation and statistics may later need a structured action type, so don't build anything that prevents adding a type column later.
 
 ### Open questions (resolve before speccing the affected features)
-1. **User ↔ Group.** `Group.groupManagers User[]` is an array, and ordinary membership isn't modeled. A GroupMembership (user, group, role) table is probably needed.
+1. **User ↔ Group.** Decided (owner, 2026-12-31): a Group has one or more managers with equal rights (GroupManager). There is no other membership.
 2. **Non-ham Stations.** Are they permanent Station rows, or valid only in one net? Callsigns "unique to that net" implies net-scoped. Decided (owner, 2026-12-28 and 2026-12-29): they are temporary, in a separate table, and only marked deleted, so a NetEntry or timeline entry can keep referring to them. Permanent ones may come around milestone C.
 3. **Re-check-in.** After checking out, does a station get a new NetEntry or reopen the old one?
 4. **Location.** NetEntry holds one current location, but APRS and GPS (future) need history. Keep the current location on NetEntry and add a location-history table later?
