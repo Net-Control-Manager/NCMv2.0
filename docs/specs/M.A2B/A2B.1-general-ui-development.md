@@ -103,3 +103,9 @@ Approved with the sprint plan (owner, 2026-12-31).
 - Night mode is a setting, not a choice of a page, so it leaves the menu open. Signing out closes the menu only when it worked, so an error stays readable.
 - After Escape or a choice, the focus is on the menu button. Any change of page closes the menu too.
 - On an Admin's pages the title stays "Your account". For Users the link and the page are "My Account".
+
+**Addresses of dialogs (T3)**
+- `useDialogAddress` opens and closes every dialog that has an address. Opening adds a step to the browser's history, and closing takes it away again. If someone came by the address itself, closing only changes the address.
+- The header's "Sign in" uses `?signin` too, so a reload keeps the popup open and Back closes it.
+- For someone who isn't a guest, `?signin` opens nothing and disappears from the address. Otherwise the popup would open when they sign out.
+- `/account?signin` leads a guest to the login page without the popup, because that page needs a login anyway.

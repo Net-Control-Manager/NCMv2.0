@@ -120,6 +120,39 @@ test('A2B1_AC2_theMenuOnAPhoneWorksByKeyboard', async ({ page }) => {
   await expect(home).toBeHidden();
 });
 
+test('A2B1_AC6_theAddressOpensTheSignInPopupAndBackClosesIt', async ({ page }) => {
+  const popup = page.getByRole('dialog', { name: 'Welcome to NCM!' });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL('/login?signin');
+
+  await page.reload();
+  await expect(popup).toBeVisible();
+  await page.goBack();
+  await expect(popup).toBeHidden();
+  await expect(page).toHaveURL('/login');
+
+  await page.goto('/password-reset?signin');
+  await popup.getByRole('button', { name: 'Close' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page).toHaveURL('/password-reset');
+});
+
+test('A2B1_AC6_noHistoryEntryHoldsTheSecretOfALink', async ({ page }) => {
+  await page.goto('/login');
+  await page.goto('/signup/confirm?signin#made-up');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(page).toHaveURL('/signup/confirm');
+  await expect(page.getByLabel('New password', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL('/signup/confirm?signin');
+  await page.goBack();
+  await expect(page).toHaveURL('/signup/confirm');
+  await page.goBack();
+  await expect(page).toHaveURL('/login');
+});
+
 test('loads without browser errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (message) => {

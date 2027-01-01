@@ -1481,3 +1481,12 @@
   - Not in the plan: `adminSetup.spec.ts` and `accounts.spec.ts` count the 10 recovery codes inside the page's main part, because the header has a list now too. They still need exactly 10.
 - Looked at in screenshots: the header as a guest, a Station with a 20-character callsign, a User and an Admin, from 320 to 1280 pixels wide, and the admin bar. The visitors were made up in the browser.
 - Reused: `Button`, `Icon`, `HiddenText`, `ComingLater`, `ThemeToggle`, `LogOutButton`, `StationSignOut`, `SignInPopup`.
+
+## 2026-12-31 22:34 — T3 (sprint A2B.1)
+- Result: done (AC6). Green: the backend's `verify`, the frontend's build, lint and 347 tests, `npm run e2e` 20 passed, `npm run e2e:setup` 19 passed.
+- What changed: the shared hook `useDialogAddress` for dialogs with an address, and `?signin` for the sign-in popup on every page with the NCM header.
+- `useLinkToken` keeps the rest of the address when it removes the secret of an emailed link. Tests go through the whole history, also in a real browser, and find the secret nowhere.
+- Proved, and restored: without keeping the query, without replacing the entry, without the guard against going back twice, without keeping `#`, and without removing `?signin` for others, the new tests failed each time.
+- No existing test changed. All tests of spec A2.5 AC13 pass as they were.
+- For T8: use one `useDialogAddress` per dialog, and show only the first if an address names two.
+- Reused: `Dialog`, `useSession`, `SignInOptions`.

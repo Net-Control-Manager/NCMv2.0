@@ -10,7 +10,7 @@ Unattended work until the sprint is complete, including the review and its fixes
 **Step 1: Site template**
 - [x] **T1.** Look: font, colors, icons *(AC13)*
 - [x] **T2.** NCM header, menu on a phone, admin bar in the same look *(AC1 to AC4)*
-- [ ] **T3.** Addresses for dialogs, sign-in popup *(AC6)*
+- [x] **T3.** Addresses for dialogs, sign-in popup *(AC6)*
 - [ ] **T4.** Home page *(AC3, AC5)*
 
 **Step 2: Net Console**

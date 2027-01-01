@@ -1,24 +1,13 @@
-import { useState } from 'react';
-import { useLocation } from 'react-router';
 import { Button } from '../../../components/Button';
 import { Dialog } from '../../../components/Dialog';
-import { useSession } from '../../../hooks/useSession';
+import { useSignInPopup } from '../hooks/useSignInPopup';
 import { SignInOptions } from './SignInOptions';
 
-/**
- * How a guest chooses who they are (spec A2.5 AC13). Opens by itself on the home page, until the
- * guest closes it for this visit, and from its button on every page.
- */
+/** How a guest chooses who they are (spec A2.5 AC13), with a button that opens it on every page. */
 export function SignInPopup({ onOpen }: { onOpen?: () => void }) {
-  const { data: session } = useSession();
-  const { pathname } = useLocation();
-  const [choice, setChoice] = useState<'open' | 'closed'>();
+  const { isGuest, isOpen, open, close, leaveForLogin, endAfterSignIn } = useSignInPopup();
 
-  function close() {
-    setChoice('closed');
-  }
-
-  if (session?.visitor !== 'GUEST') return null;
+  if (!isGuest) return null;
   return (
     <>
       <Button
@@ -26,7 +15,7 @@ export function SignInPopup({ onOpen }: { onOpen?: () => void }) {
         onClick={() => {
           // First, because the popup gives the focus back to what has it when it opens.
           onOpen?.();
-          setChoice('open');
+          open();
         }}
       >
         Sign in
@@ -35,15 +24,10 @@ export function SignInPopup({ onOpen }: { onOpen?: () => void }) {
         title="Welcome to NCM!"
         description="Please select an option to continue."
         isWide
-        isOpen={choice ? choice === 'open' : pathname === '/'}
+        isOpen={isOpen}
         onClose={close}
       >
-        <SignInOptions
-          onBrowse={close}
-          onLeave={() => {
-            setChoice(undefined);
-          }}
-        />
+        <SignInOptions onBrowse={close} onLogin={leaveForLogin} onSignedIn={endAfterSignIn} />
       </Dialog>
     </>
   );
