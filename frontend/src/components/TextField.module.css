@@ -9,6 +9,10 @@
   font: inherit;
 }
 
+.input:disabled {
+  background: var(--color-band);
+}
+
 .masked {
   -webkit-text-security: disc;
 }

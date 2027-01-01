@@ -1,0 +1,11 @@
+.bar {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (width >= 64rem) {
+  .bar {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+  }
+}

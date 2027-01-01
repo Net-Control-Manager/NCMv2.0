@@ -11,6 +11,7 @@ const PUBLIC_PAGES = [
   '/admin/login',
   '/admin/password-reset',
   '/admin/invitation#made-up',
+  '/nets/sample',
 ];
 
 /** A guest first sees the sign-in popup (spec A2.5 AC13), with the page behind it out of reach. */

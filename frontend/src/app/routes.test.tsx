@@ -24,6 +24,7 @@ test.each([
   ['/admin/password-reset', 'Reset your Admin password'],
   ['/admin/invitation#a-token', 'Become an Admin'],
   ['/admin/confirm-email#a-token', 'Change your Admin email address'],
+  ['/nets/sample', 'NCM Development Chat (2025-11-02 @ 13:42 CDT)'],
   ['/account', 'Log in'],
   ['/account/confirm-email#a-token', 'Change your email address'],
 ])('%s shows the page "%s"', async (path, title) => {

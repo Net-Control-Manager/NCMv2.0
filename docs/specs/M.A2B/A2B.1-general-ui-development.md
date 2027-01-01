@@ -124,3 +124,13 @@ Approved with the sprint plan (owner, 2026-12-31).
 - A table turns into cards below 54rem of its own width. That is the width at which the admin tables change their layout too. Without cards, nothing changes for them.
 - On a phone the titles of the columns stay above the cards as buttons for sorting. The cells keep the order of the columns for screen readers; only their places change.
 - Titles of columns without sorting are now hidden on a phone only for the eye. Before, a screen reader didn't get them either. This also helps the admin tables, which look the same.
+
+**Net Console (T6)**
+- The clock shows 24 hours, as in the design, and names both times: "local time" and "UTC". While the time isn't known, it shows dashes and says why.
+- The server's time comes with the answer that also has NCM's version. NCM keeps only the difference to the computer's clock, worked out when the answer arrives. The browser asks again when someone returns to the page, so a corrected computer clock is noticed.
+- Controls that don't work yet name the notice "Sample data" as their reason, also for screen readers.
+- Filter and column choice are only at Stations and Timeline. The design has them at Map, Weather and Net Info too, but there is nothing to filter there yet.
+- On a phone the five entries of each group stand in two rows, because five in one row are too narrow for a finger.
+- Choosing a section scrolls to it if it is far down in the window, as on a phone. Otherwise nothing seems to happen there.
+- Disabled text fields have the gray background of the design, everywhere in NCM.
+- The fields use NCM's own font. The design has a typewriter font there.

@@ -89,6 +89,13 @@ export const routes: RouteObject[] = [
         }),
       },
       {
+        path: '/nets/sample',
+        lazy: async () => ({
+          Component: (await import('../features/net-console/components/NetConsolePage'))
+            .NetConsolePage,
+        }),
+      },
+      {
         element: <ProtectedRoute account="USER" />,
         children: [
           {

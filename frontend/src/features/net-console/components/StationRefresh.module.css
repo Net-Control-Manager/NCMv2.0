@@ -1,0 +1,19 @@
+.refresh {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+}
+
+.icon {
+  display: grid;
+  justify-items: center;
+}
+
+/* A narrow box beside the others, as high as they are. */
+@media (width >= 54rem) {
+  .refresh {
+    grid-template-rows: 1fr auto;
+    grid-template-columns: auto;
+    height: 100%;
+  }
+}

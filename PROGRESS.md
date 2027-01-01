@@ -1513,3 +1513,12 @@
 - What changed: `CompleteListTable` sorts a complete list in the browser and can show cards on a phone. It shares `SortableTable` with `ListTable`, whose tests are unchanged. Decision 0005, a pointer in 0004, and one sentence in ARCHITECTURE §9.3.
 - The cards were not looked at yet, because no page has them before T7.
 - Reused: `TableHeader`, `TableRow`, `TableCell`, `StatusMessage`, TanStack Table's own sorting.
+
+## 2026-12-31 23:11 — T6 (sprint A2B.1)
+- Result: done (AC7, AC8). Green: the backend's `verify`, the frontend's build, lint and 379 tests, `npm run e2e` 25 passed, `npm run e2e:setup` 19 passed.
+- What changed: the Net Console at `/nets/sample` with title, notice, action bar, clock, disabled controls and five sections. Shared `SectionBox` and `Select`. `useSystemInfo` now also tells the difference between the server's clock and the computer's.
+- At this commit, the buttons for the dialogs already change the address, but the dialogs come with T8. Stations and Timeline come with T7.
+- Existing tests changed: `/nets/sample` joins the lists of pages in `smoke.spec.ts` and `routes.test.tsx`, as planned.
+- Proved, and restored: with the computer's own time in the clock, two clock tests failed. Without hiding the sections, ten tests failed.
+- Looked at in screenshots: the page at 1280 and 375 pixels in Day mode, and at 320 in Night mode.
+- Reused: `Icon`, `ComingLater`, `TextField`, `Button`, `HiddenText`, `useSystemInfo`.

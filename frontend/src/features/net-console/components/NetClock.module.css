@@ -1,0 +1,22 @@
+.clock {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.local {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-height-heading);
+}
+
+.label {
+  font-size: var(--font-size-small);
+  font-variant-numeric: normal;
+  font-weight: normal;
+}
+
+.utc {
+  margin: 0;
+  font-size: var(--font-size-small);
+}
