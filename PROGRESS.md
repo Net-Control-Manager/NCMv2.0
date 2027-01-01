@@ -2000,3 +2000,22 @@
 - Checked in a separate clone: 12 rules broken on the server, each noticed by a test; five requests at once without a deadlock; temporary tests of the pages. On the local stack: the limits and headers of nginx.
 - Not run: `./mvnw verify` and the browser tests, because only documents changed.
 - ⚠️ Owner: nothing to decide. Finding 3 disagrees with point 5 of T7 (the name of the Group in the history entry) and recommends showing the message only once.
+
+## 2027-01-01 09:43 — T9 (sprint A3.3)
+- Result: done, and with it the sprint. All 3 findings in `REVIEW.md` are fixed, none was rejected. Green: `./mvnw clean verify` as one command, 1855 backend tests (3 of them skipped) and 585 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed (details are beside each finding):
+  - Logo (1): replacing or removing it counts only for the logo that the manager saw when choosing the file or opening the question. Removing a frequency had the same mistake and is fixed too.
+  - Forms (2): while a form is being saved, its fields are read-only and keep the focus. This is in the shared fields, so it covers every form of NCM, also the older ones.
+  - My Groups (3): "… is deleted" and "You no longer manage …" are shown once and taken out of the browser's history.
+- Found by playing finding 3 through with two Users in one tab: before the fix, the second User really read the name of the first User's Group. This is now a step of the browser test.
+- For A3.4 and A3.5: three rules in `docs/UI.md` §9. A new kind of field, such as the text editor or a list to sort, must be read-only while `formState.isSubmitting`. A question or a chosen file keeps the version that it is about.
+- Proved, and restored: 18 parts of the fixes were taken out one by one, and a test failed each time. The two-User step also failed without the fix.
+- Existing tests changed, no check removed:
+  - The long test in `empty-stack/groups.spec.ts` has one more step and 180 instead of 150 seconds, because two more logins wait for the login limit.
+  - Setup code in `GroupInformation.test.tsx` and `GroupsPage.test.tsx` is now shared.
+- Not checked: Firefox, Safari, a real phone, a screen reader, whether password managers still offer to save a password (the field is read-only for the moment of the login), Linux and random orders after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review):
+  1. Older than this sprint: who presses "Save" with the button itself loses the focus there, because the button is `disabled` while saving. Some older forms put it back into a field. Recommended: a small task that uses `isBusy` of `Button` in `Form`. I left it, because a test of A3.2 expects a disabled button.
+  2. Read-only fields look the same as before while saving. Only the button turns paler. Recommended: keep it, because a change of color would flicker at each save.
+  3. Point 5 of T7 (the name of the Group in the history entry) is settled by fix 3.
+- Reused: `Field`, `isUnavailable` of `Button`, `groupQuery`, `isConflict`, `waitForLoginLimit`, `logIn`.
