@@ -29,12 +29,12 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A3 - Groups
 | Code | Feature                                  | Status  | Notes                                 |
 |------|------------------------------------------|---------|---------------------------------------|
-| A3.1 | Groups Backend                           | planned |                                       |
-| A3.2 | Flow: Create a Group                     | planned |                                       |
-| A3.3 | Flow: Edit a Group                       | planned |                                       |
+| A3.1 | Groups Backend                           | specced |                                       |
+| A3.2 | Flow: Create a Group                     | specced |                                       |
+| A3.3 | Flow: Edit a Group                       | specced |                                       |
 | A3.4 | Flow: Create/Edit Net Template           | planned |                                       |
 | A3.5 | Flow: Create/Edit Group Preamble/Closing | planned |                                       |
-| A3.6 | Group POI Backend                        | planned | Group POI UI will be deferred to M.A6 |
+| A3.6 | Group POI Backend                        | planned | Group POI will be deferred to M.A6    |
 | A3.7 | Admin: Group Management                  | planned |                                       |
 
 ## M.A4 - Net Console
