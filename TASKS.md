@@ -1,80 +1,29 @@
-# TASKS — Sprint A2.5-A2.7_2026-12-29: Station Claim, Station Management and Admin Portal
+# TASKS — Sprint A2B.1_2026-12-31: General UI Development
 
-**Specs:** `docs/specs/M.A2/A2.5-user-station-claim.md`, `A2.6-user-station-management.md`, `A2.7-admin-portal.md` (acceptance criteria in §4 and owner decisions in §5 of each)  **Branch:** `sprint/A2.5-A2.7_2026-12-29`
-Do tasks in order. One task = one commit, prefixed with its feature (`A2.5:`, `A2.6:`, `A2.7:`; T1 with `A2.4:`). Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or the API.
-Criteria belong to the feature named in the step's heading, unless the task names another.
-No test or development stack contacts the FCC, TomTom, what3words or OpenStreetMap, or sends a real email.
-Unattended work until the sprint is complete, including the review and its fixes, is approved by the owner (2026-12-29), within CLAUDE.md. Approved new dependencies: `@tanstack/react-table` 9.x (exact version, at least 7 days old, no open advisory), `leaflet`, `@types/leaflet`, `@radix-ui/react-popover`. No others. (`react-leaflet` was approved too, and removed on 2026-12-30.)
+**Spec:** `docs/specs/M.A2B/A2B.1-general-ui-development.md` (acceptance criteria in §4, owner decisions in §5)  **Branch:** `sprint/A2B.1_2026-12-31`
+Do tasks in order. One task = one commit, prefixed with `A2B.1:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages.
+No backend change and no new dependency.
+Unattended work until the sprint is complete, including the review and its fixes, is approved by the owner (2026-12-31), within CLAUDE.md, unless something blocks it.
 
-"Prove" (break it on purpose, see the test fail, restore): address check of a claim, end of sign-ins on a claim, 7-day end, unique temporary callsign, owner protection, impersonation limits and its record, a personal value in the system log, a script in an email preview.
-Never commit the breakage. Record each proof in PROGRESS.md.
+- [x] **T0. Setup.** Branch, criteria and decisions in the spec, TASKS.md, ROADMAP, PROGRESS
 
-- [x] **T0. Setup.** Branch, criteria and decisions in the specs, TASKS.md, approved documents, ROADMAP, PROGRESS
+**Step 1: Site template**
+- [ ] **T1.** Look: font, colors, icons *(AC13)*
+- [ ] **T2.** NCM header, menu on a phone, admin bar in the same look *(AC1 to AC4)*
+- [ ] **T3.** Addresses for dialogs, sign-in popup *(AC6)*
+- [ ] **T4.** Home page *(AC3, AC5)*
 
-**Step 1: Carried-over fixes**
-- [x] **T1.** Lookups without a what3words key, missing county, old FCC file *(A2.3 AC16; A2.4 AC17, AC20)*
+**Step 2: Net Console**
+- [ ] **T5.** Table for complete lists, cards on a phone, decision 0005 *(AC10, AC11)*
+- [ ] **T6.** Frame of the page, clock, sections *(AC7, AC8)*
+- [ ] **T7.** Stations and Timeline *(AC10, AC11)*
+- [ ] **T8.** Dialogs *(AC9, AC12)*
 
-**Step 2: Station claim (A2.5)**
-- [x] **T2.** Tokens linked to Stations, temporary Stations *(AC18 to AC20)*
-- [x] **T3.** Current Station, one identity per browser *(AC9, AC11, AC12)*
-- [x] **T4.** Sign-in endpoints and limits *(AC14 to AC16)*
-- [x] **T5.** Claim, release, switch: backend *(AC1 to AC8, AC10)*
-- [x] **T6.** Sign-in popup, header, sign-out *(AC13, AC17)*
-- [x] **T7.** Stations on the account page *(AC1, AC5, AC7, AC8, AC10)*
-
-**Step 3: Station management (A2.6)**
-- [x] **T8.** Replaced Stations *(AC1 to AC4)*
-- [x] **T9.** Editing one's Stations *(AC5 to AC8)*
-
-**Step 4: Portal base (A2.7)**
-- [x] **T10.** Portal frame, menu, keys page moved *(AC1, AC29)*
-- [x] **T11.** Shared table, decision 0004 *(AC2)*
-- [x] **T12.** Owners, Admin Users page, wider record of Admin actions *(AC3, AC28)*
-
-**Step 5: Logs and errors**
-- [x] **T13.** System log and its page, with live refresh *(AC20, AC21, AC24)*
-- [x] **T14.** Errors, their page, notifications *(AC21 to AC24)*
-- [x] **T15.** Admin Actions page *(AC24)*
-
-**Step 6: Emails**
-- [x] **T16.** Template rules and endpoints *(AC25, AC26)*
-- [x] **T17.** Safe email frame, editor page, email log page *(AC24, AC25, AC27)*
-
-**Step 7: Users and Stations**
-- [x] **T18.** Users page and actions *(AC4 to AC8)*
-- [x] **T19.** Impersonation *(AC9 to AC13)*
-- [x] **T20.** Stations page, sign-ins, location actions *(AC14 to AC16, AC18)*
-- [x] **T21.** Location dialog with map *(AC17)*
-- [x] **T22.** Dashboard *(AC19)*
-
-**Step 8: Finish**
-- [x] **T23.** Final check: a test per criterion, log check, documents, statuses
-- [x] **T24.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [x] **T25.** Fixes by another fresh agent. A finding that contradicts a spec or your decision is rejected, with the reason
-- [x] **T26. Report** for the owner as a PDF: what happened in the sprint, and the next steps.
-
-## How it is built
-Approved with the plan (owner, 2026-12-29).
-
-**Station sign-in and identity**
-- `StationTokenService`, `StationCookie`: a token now points to a Station or a temporary Station instead of a callsign text. No public endpoint has issued a token yet, so the migration may empty that table.
-- `StationImportService.importStation` stays the only way to create a licensed Station. Claims check the address before calling it, so a wrong guess costs no lookup.
-- New `CurrentStationService` (AC9), used by `SessionService`. Attempt limit: reuse the pattern of `LoginPauseService`.
-
-**Database:** new migrations from V23 on.
-- `station`: FRN, own name columns beside the FCC's, `replaced_by_station_id`
-- `temporary_station`, `system_log`, `system_error`
-- `admin_account.is_owner`. Migration: the recorded first Admin, or the only active Admin. This install has one Admin, so that is you
-- `admin_action.subject_id` becomes text, because Stations and templates have no UUID
-- `email_template`: sample values, used for the preview and the check on saving
-
-**Impersonation:** built on Spring Security's switch-user authority, inside `AccountSessions` and `AccessRules`. `user()` accepts it; `userWithRecentLogin()` and the confirmation of an email change never do. Each request also checks that the Admin still exists, because removing an Admin ends only sessions under the Admin's own name.
-
-**Frontend:** `AdminLayout` beside `AppLayout`, shared table in `components/`, one feature folder per page. Reuse `Dialog`, `Panel`, `Form`, `useSensitiveAction`, `RecentLoginDialog`.
-
-**Security headers (nginx)**
-- Email preview: a frame in the page would inherit NCM's rules and lose the email's styling, so it gets its own sandboxed document with stricter rules. T17 proves this in a real browser before building the editor.
-- Map: only OpenStreetMap's image address is added to the allowed sources. Map images send only NCM's domain as referrer, which OpenStreetMap requires.
+**Step 3: Finish**
+- [ ] **T9.** `docs/UI.md` and the documents that point to it *(AC14)*
+- [ ] **T10.** Final check: a test per criterion, screenshots, documents, statuses
+- [ ] **T11.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [ ] **T12.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
@@ -91,12 +40,8 @@ Approved with the plan (owner, 2026-12-29).
    - "Douglas & Tudor, Lee's Summit" is found as a crossing.
    - A what3words error may mean that your plan doesn't include converting words to coordinates.
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
-4. ~~Push, and check that CI is green.~~ Done on 2026-12-31.
-5. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
-6. Update `minimatch`, which only the build tools use and which never reaches visitors (approved on 2026-12-30, not done yet). `npm audit fix` would install 11.0.31 of 2026-12-29, and every version without the known faults is less than 7 days old. Recommended: run `npm audit fix` from 2027-01-05 on, and check that only `minimatch`, `@isaacs/nonrecursive-glob-match` and `brace-expansion` change in the lock file. A trial on a copy changed only these three, and `npm audit` then found nothing. Three moderate problems are known now, in `minimatch` up to 11.0.24 and in `@isaacs/nonrecursive-glob-match` up to 1.1.10: a harmful file pattern can make them very slow or use much memory.
-
-## Found by the final check, for the review (T24)
-1. An email address could reach the backend's own log. Fixed in T25 (`5c19cd4`), see finding 2 in `REVIEW.md`.
+4. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
+5. Update `minimatch`, which only the build tools use and which never reaches visitors (approved on 2026-12-30, not done yet). `npm audit fix` would install 11.0.31 of 2026-12-29, and every version without the known faults is less than 7 days old. Recommended: run `npm audit fix` from 2027-01-05 on, and check that only `minimatch`, `@isaacs/nonrecursive-glob-match` and `brace-expansion` change in the lock file. A trial on a copy changed only these three, and `npm audit` then found nothing. Three moderate problems are known now, in `minimatch` up to 11.0.24 and in `@isaacs/nonrecursive-glob-match` up to 1.1.10: a harmful file pattern can make them very slow or use much memory.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.
@@ -107,8 +52,8 @@ Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start the
 ## Follow-ups
 Carry this section, "Postponed fixes" and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
-- Early in the next sprint: claim a Station with a real FCC license. The owner tried on 2026-12-31 and could not find the accepted form of the address. NCM compares only the street line of the license, so a city, state or ZIP makes the claim fail, and so does "Street" where the FCC has "St". The dialog doesn't say this. Decide with the owner: a clearer text and an example in the dialog, or a more tolerant comparison (spec A2.5 AC2).
-- Early in the next sprint: a claim locks the Station and then deletes its sign-ins, but the weekly update deletes the sign-ins of an ended Station before it writes the Station. On the same Station at the same moment, PostgreSQL may end one of them with an error. Only read in the code. Fix: lock the Station first in `StationRecordService.deactivate` and `activate` too, and test both at once.
+- Early in the next sprint with backend work (owner, 2026-12-31: not in A2B.1): claim a Station with a real FCC license. The owner tried on 2026-12-31 and could not find the accepted form of the address. NCM compares only the street line of the license, so a city, state or ZIP makes the claim fail, and so does "Street" where the FCC has "St". The dialog doesn't say this. Decide with the owner: a clearer text and an example in the dialog, or a more tolerant comparison (spec A2.5 AC2).
+- Early in the next sprint with backend work (owner, 2026-12-31: not in A2B.1): a claim locks the Station and then deletes its sign-ins, but the weekly update deletes the sign-ins of an ended Station before it writes the Station. On the same Station at the same moment, PostgreSQL may end one of them with an error. Only read in the code. Fix: lock the Station first in `StationRecordService.deactivate` and `activate` too, and test both at once.
 - During each sprint: run `./mvnw verify` on Linux too, not only at the end. A test that failed only there made CI red (2026-12-30). Also run the backend tests in a few random orders, because GitHub's order differs (2026-12-31): `./mvnw -pl backend test -Dsurefire.runOrder=random -Dsurefire.runOrder.random.seed=<number>`.
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.

@@ -1,8 +1,8 @@
 # Spec: A2B.1 - General UI Development
 
-**Status:** To Do
+**Status:** In progress
 **Milestone:** A2B.1
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-31
 
 ## 1. Purpose
 This milestone sets up the general UIs that NCM is built upon in future milestones.  We are building these UIs now to guide the development process moving forward.  Updates will need to be made to these UIs when the backend development of the respective features arrives.
@@ -61,5 +61,38 @@ When these fragments contain dynamic data, the data should be preloaded througho
 **AJAX**
 Whenever possible, it is preferred to use AJAX (or similar) to handle data loading & saving so that page reloads don't occur.  There are some UIs that require live data updates to the user (eg: Net Dashboard)-- in those instances, that functionality will be explicitly defined in the spec of that feature.  Any modals or dynamic layout sections that do not require user input to be injected should be accessible directly through an anchor (`#sectionname`) or parameter (`?sectionname`).
 
+## 4. Acceptance criteria
+Approved with the sprint plan (owner, 2026-12-31).
 
+**Site template**
+- AC1: Every page outside the admin portal has the NCM header: logo, links, account, Night mode.
+- AC2: On a phone the header is the logo and a menu button. The menu works by keyboard, and closes with Escape and after a choice.
+- AC3: Pages that don't exist yet are shown as "coming later" and can't be opened.
+- AC4: The admin portal keeps its bar and menu, in the new look.
+- AC5: The home page has the banner, the four tiles and the version. The fourth tile fits the visitor.
+- AC6: `?signin` opens the sign-in popup for a guest on any page with the NCM header.
 
+**Net Console**
+- AC7: The page shows the title bar, actions, local and UTC time, check-in, terminal and refresh as designed, and says that its data is made up. The time follows NCM's server, also if the computer's clock is wrong.
+- AC8: Its five sections change without loading, stay in the page while hidden, and open directly by address.
+- AC9: Its five dialogs open directly by address. Closing one keeps the section.
+- AC10: Stations can be sorted by each column, the Timeline by time, without a request.
+- AC11: On a phone each Station is a card of 2 to 3 lines.
+- AC12: "Close Net" needs the right callsign typed before its button could work. On the sample page it then stays disabled, with the reason shown.
+
+**All**
+- AC13: All of it works in Day and Night mode, at 320 pixels width, by keyboard, with enough contrast and no blocked content.
+- AC14: `docs/UI.md` holds the rules of §3.4.
+
+## 5. Owner decisions (2026-12-31)
+1. The admin portal keeps its own bar, restyled to match. It is the only exception to "every page has the NCM header".
+2. Complete, short lists, such as a net's Stations, are sorted in the browser. Long lists stay sorted by the server.
+3. On a phone, each Station is a compact card. This may change later.
+4. The Net Console's clock follows the time of NCM's server, not the computer's clock and not an outside service.
+5. The page is called Net Console. Until M.A4 it is at `/nets/sample` with made-up data, and no page links to it. `sample` stands where the net ID will be.
+6. Controls that need a backend are shown, but disabled. Edit, Announce, Reports, Map, Weather and Net Info are placeholders.
+7. A section's address is `#timeline`, a dialog's `?announce`, so both work together. Dialogs use `?` because pages opened from email links already use `#` for their secret, and the sign-in popup can open there too. Only names, never values, because nginx logs what follows `?`.
+8. Icons are single shapes from Font Awesome Free (CC BY 4.0, with its credit), not a package.
+
+## 6. Decisions made during build
+- (none yet)

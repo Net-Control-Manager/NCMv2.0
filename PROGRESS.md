@@ -1457,3 +1457,9 @@
 - Not fully tested: claims. The owner's claim with a real license was refused, and the accepted form of the address is unclear to users. The FCC data is loaded in the development database. The likely cause, not confirmed: more than the street line was entered, or a word was written differently than on the license.
 - Only documents changed, so `./mvnw verify` wasn't repeated.
 - ⚠️ Owner: the address of a claim is now the first follow-up in TASKS.md. A2.3 and A2.4 stay "in progress", because their checks are open.
+
+## 2026-12-31 21:45 — T0 (sprint A2B.1)
+- Result: done. Only documents changed, so `./mvnw verify` wasn't run for this commit.
+- What changed: branch, TASKS.md (open items carried over), acceptance criteria and owner decisions in spec A2B.1, ROADMAP with the owner's own new milestone M.A2B.
+- The owner approved the plan on 2026-12-31, including `docs/UI.md`, decision 0005, and the changes to ARCHITECTURE §9.3 and §9.4.
+- Reused: the lists of the last TASKS.md.
