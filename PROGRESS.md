@@ -1605,3 +1605,12 @@
 - What changed: branch, TASKS.md, Current Focus and status in ROADMAP, status of the spec.
 - Carried over: every item of "Needs owner", "Postponed fixes" and "Follow-ups". The open points "⚠️ Owner" of A2B.1 (T10 and T12) are now "Needs owner" 7 to 15. The one about CI is settled: it was green before the merge.
 - Reused: the lists of the last TASKS.md.
+
+## 2027-01-01 01:09 — T1 (sprint A3.1)
+- Result: done (AC7). Green: the backend's `verify`, the frontend's build, lint and 449 tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed.
+- What changed: the claim dialog says to type only the street line, without city, state and ZIP code, as on the license, with the example "123 N Main St" and "If the license says St, type St, not Street". The comparison is unchanged. A test checks that the text is the same for every callsign, so it reveals nothing.
+- The follow-up about the claim's text is removed from TASKS.md. The comparison stays strict (owner's decision).
+- No existing test changed.
+- Looked at in screenshots, with a made-up User: the dialog at 1280 pixels in Day mode, and at 375 and 320 in Night mode.
+- ⚠️ Owner (for review): please claim your own Station again with the new text. Only that shows whether the text was the problem.
+- Reused: `Dialog`, `TextField`, the tests of `StationsPanel`.

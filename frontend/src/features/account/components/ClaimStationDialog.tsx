@@ -22,7 +22,7 @@ export function ClaimStationDialog({ callsign, onClaimed, onClose }: ClaimStatio
   return (
     <Dialog
       title={`Is ${callsign} your callsign?`}
-      description="Enter your street address, exactly as it appears on your FCC license."
+      description="Enter only the street line of your address, exactly as it appears on your FCC license."
       isOpen
       onClose={onClose}
     >
@@ -36,7 +36,7 @@ export function ClaimStationDialog({ callsign, onClaimed, onClose }: ClaimStatio
         <TextField
           name="address"
           label="Address on your FCC license"
-          hint="Without the city, state and ZIP code. If your license has only a PO box, enter the PO box."
+          hint="Leave out the city, state and ZIP code. Example: 123 N Main St. If the license says St, type St, not Street. If it has only a PO box, enter the PO box."
           autoComplete="address-line1"
         />
       </Form>

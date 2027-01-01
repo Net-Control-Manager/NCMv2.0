@@ -6,7 +6,7 @@ No new dependency. No endpoints for Groups yet: they come with A3.2.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [ ] **T1.** Claim dialog text: `ClaimStationDialog` *(AC7)*
+- [x] **T1.** Claim dialog text: `ClaimStationDialog` *(AC7)*
 - [ ] **T2.** Lock the Station before its sign-ins in `StationRecordService.deactivate` and `activate`, with a test that runs both at once *(AC8)*
 - [ ] **T3.** Types and bands with their default entries *(AC1, AC2)*
 - [ ] **T4.** Group, managers, frequencies, logo table and `GroupAccessService` *(AC3 to AC5)*
@@ -53,7 +53,6 @@ Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start the
 ## Follow-ups
 Carry this section, "Postponed fixes" and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
-- Early in the next sprint with backend work (owner, 2026-12-31: not in A2B.1): claim a Station with a real FCC license. The owner tried on 2026-12-31 and could not find the accepted form of the address. NCM compares only the street line of the license, so a city, state or ZIP makes the claim fail, and so does "Street" where the FCC has "St". The dialog doesn't say this. Decide with the owner: a clearer text and an example in the dialog, or a more tolerant comparison (spec A2.5 AC2).
 - Early in the next sprint with backend work (owner, 2026-12-31: not in A2B.1): a claim locks the Station and then deletes its sign-ins, but the weekly update deletes the sign-ins of an ended Station before it writes the Station. On the same Station at the same moment, PostgreSQL may end one of them with an error. Only read in the code. Fix: lock the Station first in `StationRecordService.deactivate` and `activate` too, and test both at once.
 - During each sprint: run `./mvnw verify` on Linux too, not only at the end. A test that failed only there made CI red (2026-12-30). Also run the backend tests in a few random orders, because GitHub's order differs (2026-12-31): `./mvnw -pl backend test -Dsurefire.runOrder=random -Dsurefire.runOrder.random.seed=<number>`.
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
