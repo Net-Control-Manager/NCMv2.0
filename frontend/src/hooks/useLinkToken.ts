@@ -1,22 +1,27 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { forgetLinkToken, readLinkToken } from '../lib/linkToken';
 
 /**
  * The token of a one-use link from an email: the part of the address after `#`, or '' if there is
- * none. It gives access to an account, so it is removed from the address bar and the tab's history
- * at once. Reading it doesn't use up the link.
+ * none. It gives access to an account. `takeLinkTokenFromAddress` removes it when NCM starts. Only
+ * a second link, opened in the same tab, still has it in the address, and it is removed here at
+ * once. The rest of the address stays, such as `?signin`. Reading it doesn't use up the link.
  */
 export function useLinkToken() {
-  const { hash } = useLocation();
+  const { search, hash } = useLocation();
   const navigate = useNavigate();
-  const [token, setToken] = useState('');
+  const [token, setToken] = useState(readLinkToken);
+
+  // From now on only this page knows it.
+  useEffect(forgetLinkToken, []);
 
   const openedToken = hash.slice(1);
   if (openedToken && openedToken !== token) setToken(openedToken);
 
   useEffect(() => {
-    if (openedToken) void navigate({ hash: '' }, { replace: true });
-  }, [openedToken, navigate]);
+    if (openedToken) void navigate({ search, hash: '' }, { replace: true });
+  }, [openedToken, search, navigate]);
 
   return token;
 }

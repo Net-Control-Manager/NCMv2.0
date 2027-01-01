@@ -27,6 +27,17 @@
   max-width: var(--size-dialog-wide);
 }
 
+.warning {
+  border: var(--space-2) solid var(--color-warning-frame);
+}
+
+.warningIcon {
+  display: grid;
+  justify-items: center;
+  margin-bottom: var(--space-2);
+  color: var(--color-warning-frame);
+}
+
 .title {
   margin: 0;
   padding: 0 var(--space-4);

@@ -1,0 +1,25 @@
+/* The veil keeps the text readable in Night mode, because the picture is bright. */
+.banner {
+  display: grid;
+  place-items: center;
+  min-height: max(40vh, var(--size-banner));
+  padding: var(--space-3);
+  background:
+    linear-gradient(var(--color-banner-veil), var(--color-banner-veil)),
+    url('../homeBG.png') center / cover;
+  text-align: center;
+}
+
+.text {
+  max-width: var(--size-dialog-wide);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-heading);
+}
+
+.link {
+  color: var(--color-text);
+}

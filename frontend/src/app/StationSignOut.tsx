@@ -5,7 +5,7 @@ import { useSignOutStation } from '../hooks/useSignOutStation';
 import styles from './StationSignOut.module.css';
 
 /** For a visitor who is signed in with a callsign and no account (spec A2.5 AC17). */
-export function StationSignOut() {
+export function StationSignOut({ onSignedOut }: { onSignedOut?: () => void }) {
   const { data: session } = useSession();
   const { mutate: signOut, isPending, isError } = useSignOutStation();
 
@@ -18,7 +18,7 @@ export function StationSignOut() {
         variant="secondary"
         disabled={isPending}
         onClick={() => {
-          signOut();
+          signOut(undefined, { onSuccess: onSignedOut });
         }}
       >
         Sign out

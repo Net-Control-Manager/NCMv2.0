@@ -155,3 +155,84 @@ test.each(['USER', 'ADMIN', 'STATION'] as const)('AC13_%s sees no popup', async 
   expectNoPopup();
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
+
+const addressOf = (router: ReturnType<typeof open>) => {
+  const { pathname, search, hash } = router.state.location;
+  return `${pathname}${search}${hash}`;
+};
+
+test('A2B1_AC6_theAddressOpensThePopupOnAnyPageAndClosingRemovesIt', async () => {
+  const router = open('/elsewhere?signin#part');
+  await findPopup();
+
+  press('Close');
+
+  await waitFor(expectNoPopup);
+  expect(addressOf(router)).toBe('/elsewhere#part');
+});
+
+test('A2B1_AC6_theHeaderButtonUsesTheAddressSoBackClosesThePopup', async () => {
+  const router = open('/elsewhere');
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+  await findPopup();
+  expect(addressOf(router)).toBe('/elsewhere?signin');
+
+  await act(() => router.navigate(-1));
+
+  expectNoPopup();
+  expect(addressOf(router)).toBe('/elsewhere');
+});
+
+test('A2B1_AC6_browsingOnTheHomePageClosesThePopupOfTheAddressToo', async () => {
+  const router = open('/?signin');
+  await findPopup();
+
+  press(/Browse NCM/);
+
+  await waitFor(expectNoPopup);
+  expect(addressOf(router)).toBe('/');
+});
+
+test('A2B1_AC6_theLoginPageOpensWithoutThePopup', async () => {
+  const router = open('/login?signin');
+  await findPopup();
+
+  fireEvent.click(screen.getByRole('link', { name: /Log In/ }));
+
+  await waitFor(expectNoPopup);
+  expect(addressOf(router)).toBe('/login');
+});
+
+test.each(['by its address', 'with its button'])(
+  'A2B1_AC6_afterSigningInAPopupOpened %s does not open again at the sign-out',
+  async (how) => {
+    const router = open(how === 'by its address' ? '/elsewhere?signin' : '/elsewhere');
+    if (how === 'with its button') {
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+    }
+    await fill('Your callsign', 'W1TST');
+    visitorIs('STATION', 'NONE', [], false, 'W1TST');
+    press(/Submit/);
+
+    await waitFor(() => {
+      expect(addressOf(router)).toBe('/elsewhere');
+    });
+    expectNoPopup();
+  },
+);
+
+test.each([
+  ['USER', 'NONE'],
+  ['USER', 'SECOND_FACTOR'],
+  ['ADMIN', 'NONE'],
+  ['STATION', 'NONE'],
+] as const)('A2B1_AC6_%s who owes %s only loses the name in the address', async (visitor, step) => {
+  visitorIs(visitor, step);
+  const router = open('/elsewhere?other&signin#part');
+
+  await waitFor(() => {
+    expect(addressOf(router)).toBe('/elsewhere?other#part');
+  });
+  expectNoPopup();
+  expect(router.state.historyAction).toBe('REPLACE');
+});

@@ -17,7 +17,7 @@ export function AccountPage() {
   const isImpersonated = !!useSession().data?.impersonation;
 
   return (
-    <Page title="Your account">
+    <Page title="My Account">
       {account && (
         <>
           <StationsPanel />

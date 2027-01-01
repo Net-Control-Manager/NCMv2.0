@@ -79,7 +79,8 @@ test('AC1_anAdminOnThePublicSiteCanReturnToThePortal', async () => {
   const router = createMemoryRouter(routes, { initialEntries: ['/'] });
   renderWithQueryClient(<RouterProvider router={router} />);
 
-  fireEvent.click(await screen.findByRole('link', { name: 'Admin portal' }));
+  const header = within(await screen.findByRole('banner'));
+  fireEvent.click(await header.findByRole('link', { name: 'Admin portal' }));
 
   expect(await screen.findByRole('navigation', { name: 'Admin pages' })).toBeInTheDocument();
 });
@@ -127,4 +128,10 @@ test('AC24_whenTheSessionEndsALogPageLeadsToTheLoginAndStopsAsking', async () =>
   await act(() => vi.advanceTimersByTimeAsync(60_000));
   expect(vi.mocked(searchSystemLog).mock.calls.length).toBe(callsBefore);
   vi.useRealTimers();
+});
+
+test('A2B1_AC4_theBarHasTheDarkLookOfTheNcmHeaderInBothModes', async () => {
+  await openPortal();
+
+  expect(screen.getByRole('banner')).toHaveAttribute('data-theme', 'night');
 });

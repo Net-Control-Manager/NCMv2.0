@@ -1,3 +1,4 @@
+import { Select } from './Select';
 import styles from './TableFilter.module.css';
 
 interface TableFilterProps<Value extends string> {
@@ -17,19 +18,13 @@ export function TableFilter<Value extends string>({
   return (
     <label className={styles.filter}>
       {label}
-      <select
-        className={styles.select}
+      <Select
+        options={options}
         value={value}
         onChange={(event) => {
           onChange(event.target.value as Value);
         }}
-      >
-        {Object.entries<string>(options).map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
+      />
     </label>
   );
 }

@@ -1,0 +1,4 @@
+/* The table changes to cards by this width, not by the window's. */
+.list {
+  container-type: inline-size;
+}

@@ -45,7 +45,7 @@ test('AC8_AC9_AC10_AC11_aUserSignsUpWithAnAppAndLogsInWithIt', async ({ page }) 
     await page.getByRole('button', { name: 'Use an authenticator app' }).click();
     const appSecret = await readSecret(page);
     await enterCode(page, 'Code from your app', totpCode(appSecret), 'Turn on');
-    await expect(page.getByRole('listitem')).toHaveCount(10);
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(10);
     await page.getByRole('button', { name: 'I saved these codes' }).click();
     await expectLoggedInAtHome(page);
     return appSecret;
@@ -117,7 +117,7 @@ test('AC24_afterAPasswordResetTheNextLoginNeedsTheApp', async ({ page }) => {
   const secret = await readSecret(page);
   await enterCode(page, 'Code from your app', totpCode(secret), 'Turn on');
   await page.getByRole('button', { name: 'I saved these codes' }).click();
-  await page.getByRole('link', { name: 'Your account' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'My Account' }).click();
   await page.getByRole('button', { name: 'Turn on email codes' }).click();
   await enterCode(page, 'Code from your email', await inbox.nextCode(), 'Turn on');
   await expect(page.getByRole('heading', { name: 'Codes by email: on' })).toBeVisible();

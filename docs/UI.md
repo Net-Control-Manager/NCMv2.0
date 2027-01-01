@@ -1,0 +1,154 @@
+# UI rules
+
+For everyone who works on NCM's user interface. Read this before you build or change a page.
+
+This file says how NCM's pages are made. `docs/ARCHITECTURE.md` §9 has the technical rules for frontend code, and they aren't repeated here. If this file contradicts ARCHITECTURE or the spec of the feature, those win; tell the owner.
+
+## 1. Site template
+- Every page has the NCM header at the top. The **only exception** is the admin portal, which keeps its own bar and menu in the same look.
+- Every page works fully on a phone: nothing is missing there, and nothing sticks out at the side at 320 pixels.
+- If the content makes that hard, **stop and ask the owner**. Don't decide alone to leave something out on a phone.
+- Show what doesn't exist yet with its name and "coming later". It must not be possible to open it: no link, no button.
+- Show a control that can't work yet as disabled, and say why, also for screen readers (`aria-describedby`).
+
+## 2. Pages and dialogs
+**A page is a top-level feature**, for example:
+- Home
+- Create a Net
+- Net Console
+- Manage Groups
+- Search for a Net
+- Manage Account
+
+**An action within a feature is a dialog**, so that nobody has to change between pages to do something. Do this wherever possible. For example:
+- Home
+  - Sign In
+- Net Console
+  - Edit Net Details
+  - Modify Net Operators
+  - Send Announcement
+  - Generate Reports
+  - Close Net
+
+## 3. Sections of a page
+- If a page has several sections, give a part of it to navigation and show one section at a time in the rest. People shouldn't scroll through many sections. The Net Console is the model: Stations, Timeline, Map, Weather, Net Info.
+- Load the data of **all** sections when the page opens, and keep it up to date as long as the page is open. Changing to a section must take no loading time.
+- So keep every section in the page and hide the others (`SectionBox` with `isHidden`). Don't remove them, and don't load a section only when it is chosen.
+
+## 4. Loading and saving
+- Load and save in the background, without reloading the page, whenever possible.
+- Update data live only where the spec of the feature says so, as it will for the Net Console.
+
+## 5. Addresses
+Every dialog and section that needs no input from the visitor to open has an address of its own. It opens directly by that address, also after a reload.
+
+| What | Address | Example |
+|---|---|---|
+| Section | `#name` | `/nets/sample#timeline` |
+| Dialog | `?name` | `/nets/sample?announce` |
+| Both | `?name#name` | `/nets/sample?announce#timeline` |
+
+- **After `?` stand only names, never values.** nginx logs that part of the address. An email address, a callsign, a search text or a token must not be there.
+- Dialogs use `?` and not `#`, because a page can then have an open section and an open dialog. Also, pages that open from an emailed link have their secret after `#`, and the sign-in popup can open there too.
+- Closing a dialog keeps the section. The Back button closes a dialog and goes back to the section before.
+- If an address names several dialogs, only the first opens.
+- The search, filters, sorting and page of a table are never in the address (decision 0004).
+
+## 6. Tables
+| The list | Use |
+|---|---|
+| Short, and always loaded completely, such as the Stations of one net | `CompleteListTable`: sorted in the browser |
+| Has pages, or can grow without limit, such as Users or a log | `ListTable`: sorted, filtered and paged by the server |
+
+- Decisions `0004` and `0005` say why, and how to set up the columns. No feature builds a table of its own.
+- On a phone, `CompleteListTable` with `hasCards` shows each row as a card of a few lines. `cardPlace` and `cardLabel` of a column say where its value stands. Put what identifies the row first. Don't cut off names.
+
+## 7. Look
+- `design/` shows how pages look. Rebuild a design with NCM's components and tokens; don't copy its CSS, scripts or packages.
+- Day and Night mode are both required. **If a design has only Day mode**, choose the Night colors yourself:
+  1. Use the existing tokens first. Most of them fit already.
+  2. If you need a new color, give it a token with a value for each mode in `app/theme/tokens.css`.
+  3. Add each new pair of text and background, or shape and background, to `PAIRS` in `app/theme/tokens.test.ts`. Text needs a contrast of 4.5:1, borders and other shapes 3:1.
+  4. Measure text on a picture at its worst point. Put a layer over the picture if needed, as in the banner of the home page.
+- Both headers are dark in both modes. They carry `data-theme="night"`, so what is in them uses the Night colors.
+- An icon never stands alone: a text or a hidden text beside it says the same. Take new shapes only from Font Awesome Free, unchanged, and keep the credit in the file and in `public/licenses.txt`, which visitors get.
+- Names in the UI are those of the glossary in `docs/PRODUCT.md`.
+
+## 8. What to use
+Search here before you build something. All paths are below `frontend/src/`.
+
+| Need | Use | File |
+|---|---|---|
+| **Frame** | | |
+| Header of a page | `AppLayout`: put the route below it | `app/routes.tsx` |
+| Page in the admin portal | `AdminLayout` (route) and `AdminPage` (title, content) | `app/AdminLayout.tsx`, `components/AdminPage.tsx` |
+| Entry in the admin menu | `ADMIN_MENU_SECTIONS` | `app/adminMenuSections.ts` |
+| Page that needs a login | `ProtectedRoute` | `app/ProtectedRoute.tsx` |
+| Small page with a title | `Page` | `components/Page.tsx` |
+| Who the visitor is | `useSession`, `WithSession` | `hooks/useSession.ts`, `components/WithSession.tsx` |
+| **Parts of a page** | | |
+| Box with a centered title, for forms | `Panel` | `components/Panel.tsx` |
+| Box with its title in a band, for sections | `SectionBox` | `components/SectionBox.tsx` |
+| Something that doesn't exist yet | `ComingLater` | `components/ComingLater.tsx` |
+| Date and time | `DateTime` (`net` and `netTime`: 24 hours) | `components/DateTime.tsx` |
+| Long text with line breaks | `LongText` | `components/LongText.tsx` |
+| HTML of an email | `EmailFrame`, never anything else | `components/EmailFrame.tsx` |
+| **Dialogs** | | |
+| Dialog | `Dialog` (`warningIcon` for serious steps) | `components/Dialog.tsx` |
+| Address of a dialog | `useDialogAddress`, with its name in `DIALOG_NAMES` | `hooks/useDialogAddress.ts`, `hooks/dialogNames.ts` |
+| Ask before an action | `SensitiveActionButton`, `SensitiveActionDialog` | `components/SensitiveActionButton.tsx`, `components/SensitiveActionDialog.tsx` |
+| Action that needs a recent login | `useSensitiveAction` with `RecentLoginDialog` | `hooks/useSensitiveAction.ts`, `components/RecentLoginDialog.tsx` |
+| **Forms** | | |
+| Form with rules and error messages | `useSchemaForm` and `Form` | `hooks/useSchemaForm.ts`, `components/Form.tsx` |
+| Shared rules for fields | such as `passwordRule` | `lib/formRules.ts` |
+| Fields | `TextField`, `TextAreaField`, `CheckboxField` | `components/TextField.tsx`, `components/TextAreaField.tsx`, `components/CheckboxField.tsx` |
+| Fields with a fixed meaning | `CallsignField`, `EmailField`, `NewPasswordFields`, `CurrentPasswordField` | `components/CallsignField.tsx`, `components/EmailField.tsx`, `components/NewPasswordFields.tsx`, `components/CurrentPasswordField.tsx` |
+| List to choose from | `Select` | `components/Select.tsx` |
+| Warn before unsaved work is lost | `useStayOnPage` | `hooks/useStayOnPage.ts` |
+| **Buttons and icons** | | |
+| Button | `Button` | `components/Button.tsx` |
+| Link that looks like a button | `ButtonLink` | `components/ButtonLink.tsx` |
+| Buttons side by side | `ButtonRow`; below a form `OtherActions` | `components/ButtonRow.tsx`, `components/OtherActions.tsx` |
+| Icon | `Icon`, with its shape in `ICON_SHAPES` | `components/Icon.tsx`, `components/iconShapes.ts` |
+| Text only for screen readers | `HiddenText` | `components/HiddenText.tsx` |
+| **Messages** | | |
+| How things are, or "saved" | `StatusMessage` | `components/StatusMessage.tsx` |
+| Error | `ErrorMessage`; in a panel or dialog `PanelError` | `components/ErrorMessage.tsx`, `components/PanelError.tsx` |
+| Why a request failed | `ProblemMessage` | `components/ProblemMessage.tsx` |
+| **Tables** | | |
+| Short, complete list | `CompleteListTable` | `components/CompleteListTable.tsx` |
+| Long list | `ListTable` with `useTableState`, `TableSearch`, `TableFilter` | `components/ListTable.tsx`, `hooks/useTableState.ts`, `components/TableSearch.tsx`, `components/TableFilter.tsx` |
+| Edit a row in place | `useRowEditor` | `hooks/useRowEditor.ts` |
+| Settings of a column | `ColumnMeta` | `lib/tableFeatures.ts` |
+| **Look** | | |
+| Colors, spaces, sizes | the tokens | `app/theme/tokens.css` |
+| Contrast of colors | `PAIRS` | `app/theme/tokens.test.ts` |
+| **Tests** | | |
+| Render, fill in, click | `renderWithQueryClient`, `fill`, `press` | `testing/renderWithQueryClient.tsx`, `testing/form.ts` |
+| Answers of the API | `answer`, `visitorIs`, `pageOf` | `testing/mockedApi.ts`, `testing/pages.ts` |
+
+Sections, their links and their addresses exist only in the Net Console so far: `features/net-console/components/NetSections.tsx` and `features/net-console/hooks/useNetSection.ts`. When a second page needs them, move the shared part to `components/` and `hooks/`.
+
+## 9. Hints
+- Import small pictures with `?no-inline`, as in `app/Logo.tsx`. Otherwise Vite puts them into the code, and the browser blocks them.
+- A hidden section must not do work that only counts when it is seen. Hide with the `hidden` attribute, so the keyboard and screen readers don't reach it either.
+- A page that opens from an emailed link reads its secret with `useLinkToken`, and its address must be in `LINK_PAGES` of `lib/linkToken.ts`. NCM then takes the secret out of the address before anything else can copy it.
+- Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.
+
+## 10. Checklist for a new page
+**Build**
+- [ ] The spec names the page, and the design was looked at.
+- [ ] The route is in `app/routes.tsx`, below `AppLayout` or `AdminLayout`, and loaded with `lazy`.
+- [ ] It has one `h1`, and its content is in `main`.
+- [ ] Links in the header, on the home page or in the admin menu no longer say "coming later".
+- [ ] Actions are dialogs. Dialogs and sections have addresses, with names only.
+- [ ] Loading, an error, an empty list and "not allowed" are all shown to the visitor.
+- [ ] Nothing in section 8 was built a second time. New shared parts are added to section 8.
+
+**Test** (the first two in Vitest, the others with Playwright on the running stack)
+- [ ] `app/routes.test.tsx` knows the address and the title.
+- [ ] Each dialog and section opens by its address, and closing a dialog keeps the section.
+- [ ] Phone: nothing sticks out at 320 pixels, in both modes. Use `expectToFitAPhone` of `frontend/e2e/fitsAPhone.ts`, or add a public page to `PUBLIC_PAGES` in `frontend/e2e/smoke.spec.ts`. Test open dialogs too.
+- [ ] Keyboard: everything can be reached and used, the focus is visible, Escape closes a dialog, and the focus returns to where it was.
+- [ ] The browser reports no error and no blocked content.
+- [ ] Look at screenshots in Day and Night mode, at about 1280, 375 and 320 pixels, and compare them with the design.

@@ -1,0 +1,10 @@
+.controls {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (width >= 54rem) {
+  .controls {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) auto;
+  }
+}

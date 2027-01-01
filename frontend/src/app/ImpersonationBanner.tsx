@@ -3,6 +3,7 @@ import { stopImpersonation } from '../api';
 import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useImpersonation } from '../hooks/useImpersonation';
+import { keepFreeWhenScrolling } from '../lib/keepFreeWhenScrolling';
 import { loadPage } from '../lib/loadPage';
 import styles from './ImpersonationBanner.module.css';
 
@@ -20,7 +21,7 @@ export function ImpersonationBanner() {
 
   if (!impersonation) return null;
   return (
-    <section aria-label="Acting as a User" className={styles.banner}>
+    <section ref={keepFreeWhenScrolling} aria-label="Acting as a User" className={styles.banner}>
       <p className={styles.text}>
         You are acting as <strong>{impersonation.userEmail}</strong> until{' '}
         {TIME.format(impersonation.endsAt)}. What you change is recorded.

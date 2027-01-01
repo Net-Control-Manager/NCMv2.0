@@ -9,16 +9,26 @@ const DIRECTIONS = {
 
 interface TableHeaderProps<Row extends object> {
   header: Header<typeof TABLE_FEATURES, Row>;
+  /** For a table with many short columns. */
+  isCompact?: boolean;
 }
 
-/** The title of a column. A button if the API can sort by it. */
-export function TableHeader<Row extends object>({ header: { column } }: TableHeaderProps<Row>) {
+/** The title of a column. A button if the table can be sorted by it. */
+export function TableHeader<Row extends object>({
+  header: { column },
+  isCompact,
+}: TableHeaderProps<Row>) {
   const title = column.columnDef.header as string;
   const isSorted = column.getIsSorted();
 
   if (!column.getCanSort()) {
     return (
-      <th role="columnheader" className={[styles.header, styles.unsorted].join(' ')}>
+      <th
+        role="columnheader"
+        className={[styles.header, styles.unsorted, isCompact && styles.compact]
+          .filter(Boolean)
+          .join(' ')}
+      >
         {title}
       </th>
     );
@@ -31,7 +41,7 @@ export function TableHeader<Row extends object>({ header: { column } }: TableHea
     >
       <button
         type="button"
-        className={styles.button}
+        className={[styles.button, isCompact && styles.compact].filter(Boolean).join(' ')}
         onClick={() => {
           column.toggleSorting();
         }}

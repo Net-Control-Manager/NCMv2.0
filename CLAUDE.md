@@ -14,6 +14,7 @@ Read this file at the start of every session. It is short on purpose: details li
 | `docs/PRODUCT.md` | What NCM is, users, glossary, feature map. **Use glossary terms exactly** in code and UI. |
 | `docs/DOMAIN.md` | Entities and relationships. |
 | `docs/ARCHITECTURE.md` | Technical rules. **Mandatory.** Read the relevant section before writing code in that area. |
+| `docs/UI.md` | Rules for building pages, and which component to use for what. Read it before any UI work. |
 | `docs/ROADMAP.md` | Milestones, status, current focus. |
 | `docs/specs/` | One spec per feature: rules, screens, acceptance criteria. The spec wins over your judgment. |
 | `docs/decisions/` | Why past decisions were made. Don't undo a decision recorded here. |

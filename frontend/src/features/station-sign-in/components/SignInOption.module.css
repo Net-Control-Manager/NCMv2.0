@@ -31,3 +31,9 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
+
+.icon {
+  display: grid;
+  justify-items: center;
+  margin-bottom: var(--space-1);
+}

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { getAccount } from '../api';
@@ -13,8 +13,8 @@ function open(path: string) {
   renderWithQueryClient(<RouterProvider router={router} />);
 }
 
-test.each([
-  ['/', 'NCM'],
+const PUBLIC_PAGES = [
+  ['/', 'Welcome to Net Control Manager 2.0'],
   ['/login', 'Log in'],
   ['/admin/login', 'Admin login'],
   ['/signup', 'Sign up'],
@@ -24,9 +24,12 @@ test.each([
   ['/admin/password-reset', 'Reset your Admin password'],
   ['/admin/invitation#a-token', 'Become an Admin'],
   ['/admin/confirm-email#a-token', 'Change your Admin email address'],
+  ['/nets/sample', 'NCM Development Chat (2025-11-02 @ 13:42 CDT)'],
   ['/account', 'Log in'],
   ['/account/confirm-email#a-token', 'Change your email address'],
-])('%s shows the page "%s"', async (path, title) => {
+] as const;
+
+test.each(PUBLIC_PAGES)('%s shows the page "%s"', async (path, title) => {
   visitorIs('GUEST');
 
   open(path);
@@ -34,16 +37,35 @@ test.each([
   expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
 });
 
+test.each(PUBLIC_PAGES)('A2B1_AC1_%s has the NCM header', async (path, title) => {
+  visitorIs('GUEST');
+
+  open(path);
+
+  await screen.findByRole('heading', { level: 1, name: title });
+  const header = within(screen.getByRole('banner'));
+  expect(header.getByRole('navigation', { name: 'NCM pages' })).toBeInTheDocument();
+});
+
+test('A2B1_AC1_anAddressThatDoesNotExistHasTheNcmHeaderToo', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  visitorIs('GUEST');
+
+  open('/nowhere');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('This page could not be loaded.');
+  expect(screen.getByRole('navigation', { name: 'NCM pages' })).toBeInTheDocument();
+});
+
 test('AC14_aLoggedInUserReachesTheirAccountFromTheHeader', async () => {
   visitorIs('USER');
   vi.mocked(getAccount).mockResolvedValue(answer({ email: 'user@example.com' }));
   open('/');
 
-  fireEvent.click(await screen.findByRole('link', { name: 'Your account' }));
+  const header = within(await screen.findByRole('banner'));
+  fireEvent.click(await header.findByRole('link', { name: 'My Account' }));
 
-  expect(
-    await screen.findByRole('heading', { level: 1, name: 'Your account' }),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: 'My Account' })).toBeInTheDocument();
 });
 
 test.each([
@@ -59,7 +81,7 @@ test.each([
     expect(screen.getByRole('switch')).toBeEnabled();
   });
 
-  expect(screen.queryByRole('link', { name: 'Your account' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'My Account' })).not.toBeInTheDocument();
 });
 
 test('says so when a page cannot be loaded', async () => {

@@ -1,0 +1,22 @@
+/* Some shapes are a little taller than their box. */
+.icon {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+  fill: currentcolor;
+}
+
+.small {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.medium {
+  width: var(--size-icon-medium);
+  height: var(--size-icon-medium);
+}
+
+.large {
+  width: var(--size-icon);
+  height: var(--size-icon);
+}

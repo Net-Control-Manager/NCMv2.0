@@ -298,9 +298,10 @@ Browser code (`src/`) is type-checked without Node types (`tsconfig.app.json`), 
 - Components render; logic lives in hooks. A component that fetches, transforms and renders is split.
 - Components ≤ ~150 lines; split when larger.
 - Forms: React Hook Form + Zod schemas. Validation messages match backend rules.
-- Tables: the shared table component in `components/`, built on TanStack Table (decision 0004). Sorting, filters and paging happen on the server.
+- Tables: the shared table component in `components/`, built on TanStack Table (decision 0004). Sorting, filters and paging happen on the server. Only a short list that the browser has completely is sorted there (decision 0005).
 
 ### 9.4 UI
+- `docs/UI.md` has the rules for building pages: header, pages and dialogs, sections, addresses, and which component to use.
 - `design/` is the source of truth for layout and visuals (PNG now; PNG or HTML for future components).
 - **Day and Night mode are required**, user-selectable, persisted to the user's preference (`isDarkMode`) when logged in. All colors come from theme tokens; no hard-coded colors in components.
 - Fully responsive and touch-friendly (desktop, tablet, phone).

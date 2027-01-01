@@ -1457,3 +1457,145 @@
 - Not fully tested: claims. The owner's claim with a real license was refused, and the accepted form of the address is unclear to users. The FCC data is loaded in the development database. The likely cause, not confirmed: more than the street line was entered, or a word was written differently than on the license.
 - Only documents changed, so `./mvnw verify` wasn't repeated.
 - ⚠️ Owner: the address of a claim is now the first follow-up in TASKS.md. A2.3 and A2.4 stay "in progress", because their checks are open.
+
+## 2026-12-31 21:45 — T0 (sprint A2B.1)
+- Result: done. Only documents changed, so `./mvnw verify` wasn't run for this commit.
+- What changed: branch, TASKS.md (open items carried over), acceptance criteria and owner decisions in spec A2B.1, ROADMAP with the owner's own new milestone M.A2B.
+- The owner approved the plan on 2026-12-31, including `docs/UI.md`, decision 0005, and the changes to ARCHITECTURE §9.3 and §9.4.
+- Reused: the lists of the last TASKS.md.
+
+## 2026-12-31 22:01 — T1 (sprint A2B.1)
+- Result: done (AC13 for the colors). Green: the backend's and the frontend's `verify`, run separately, 309 frontend tests, `npm run e2e` 17 passed, `npm run e2e:setup` 19 passed.
+- What changed: the font Zalando Sans with its license (SIL OFL 1.1, read from the file's own data), the design's grays, tokens for the header, bands and the banner, and a shared `Icon` with shapes from Font Awesome Free. It replaces `BellIcon` and `OptionIcon`, so the sign-in popup now has the design's own icons.
+- The contrast test has the new color pairs. Nothing was taken out of it.
+- Looked at in screenshots: the sign-in popup on a computer in Day mode and on a phone in Night mode, and the login page in Day mode.
+- For the next tasks: `./mvnw -pl frontend verify` needs the document that the backend tests write, and reinstalls `node_modules`. Don't run it beside the backend tests or another npm command.
+- Reused: `tokens.test.ts`, the files in `design/`.
+
+## 2026-12-31 22:25 — T2 (sprint A2B.1)
+- Result: done (AC1 to AC4; the part of AC3 about the home page comes with T4). Green: the backend's `verify`, the frontend's build, lint and 325 tests, `npm run e2e` 18 passed, `npm run e2e:setup` 19 passed.
+- What changed: the NCM header `SiteHeader` with its menu on a phone. The admin bar has the same look and the logo; what it does is unchanged. `ComingLater` is now a shared component.
+- Existing tests changed:
+  - "Your account" is "My Account" for Users: `routes.test.tsx`, `accountPage.spec.ts`, `accounts.spec.ts`, `stations.spec.ts`, and in `adminSetup.spec.ts` where the Admin acts as a User.
+  - `fitsAPhone.ts` and the popup's phone test open the menu first. The width is now also checked with the menu closed.
+  - Not in the plan: `adminSetup.spec.ts` and `accounts.spec.ts` count the 10 recovery codes inside the page's main part, because the header has a list now too. They still need exactly 10.
+- Looked at in screenshots: the header as a guest, a Station with a 20-character callsign, a User and an Admin, from 320 to 1280 pixels wide, and the admin bar. The visitors were made up in the browser.
+- Reused: `Button`, `Icon`, `HiddenText`, `ComingLater`, `ThemeToggle`, `LogOutButton`, `StationSignOut`, `SignInPopup`.
+
+## 2026-12-31 22:34 — T3 (sprint A2B.1)
+- Result: done (AC6). Green: the backend's `verify`, the frontend's build, lint and 347 tests, `npm run e2e` 20 passed, `npm run e2e:setup` 19 passed.
+- What changed: the shared hook `useDialogAddress` for dialogs with an address, and `?signin` for the sign-in popup on every page with the NCM header.
+- `useLinkToken` keeps the rest of the address when it removes the secret of an emailed link. Tests go through the whole history, also in a real browser, and find the secret nowhere.
+- Proved, and restored: without keeping the query, without replacing the entry, without the guard against going back twice, without keeping `#`, and without removing `?signin` for others, the new tests failed each time.
+- No existing test changed. All tests of spec A2.5 AC13 pass as they were.
+- For T8: use one `useDialogAddress` per dialog, and show only the first if an address names two.
+- Reused: `Dialog`, `useSession`, `SignInOptions`.
+
+## 2026-12-31 22:49 — T3, correction (sprint A2B.1)
+- Result: done. Only the test `useLinkToken.test.tsx` changed. The frontend's `verify` is green with it.
+- Cause: the new tests of T3 sometimes failed on a busy computer. They looked at the history before NCM had finished.
+- What it showed: someone who opens or closes the popup in the very moment in which NCM removes the secret of an emailed link can bring the secret back into the address for an instant. NCM then removes it again at once, and no history entry keeps it. A new test does exactly this. The browser already had this address, because the person opened the link.
+- Proved, and restored: with a new history entry instead of a replaced one, all three history tests failed. After the change, 10 runs in a row passed, several at the same time.
+
+## 2026-12-31 22:49 — T4 (sprint A2B.1)
+- Result: done (AC3, AC5). Green: the backend's and the frontend's `verify`, run separately, 355 frontend tests, `npm run e2e` 21 passed, `npm run e2e:setup` 19 passed.
+- What changed: `HomePage` with the banner, the four tiles, "Sign up" and the version. It replaces `SystemInfoPage` and `GuestPanel`. `useSystemInfo` is now a shared hook, because the Net Console needs it too.
+- Existing tests changed:
+  - The old page's tests moved to `HomePage.test.tsx`. The checks of the version, its error message and "Sign up" are the same. The checks of "Log in" became checks of the fourth tile, one per kind of visitor.
+  - "offers no login to a logged-in User/Admin" looked for no link at all. The page has other links now, so it checks that nothing there offers to sign in, log in or sign up.
+  - `routes.test.tsx` and `smoke.spec.ts` have the new title.
+  - Tests that click "My Account" or "Admin portal" look for it in the header, because the home page has the same links. `smoke.spec.ts` looks for exactly "Sign in", because the tile says "Sign in to NCM".
+- Looked at in screenshots: the home page in Day and Night mode at 1280 pixels, in Day mode at 700 and 320, and compared with the code of the design, which I did not open in a browser.
+- Reused: `Icon`, `ComingLater`, `ButtonLink`, `ErrorMessage`, `useDialogAddress`.
+
+## 2026-12-31 23:01 — T5 (sprint A2B.1)
+- Result: done (AC10 and AC11 for the shared table; the Stations themselves come with T7). Green: the backend's `verify`, the frontend's build, lint and 361 tests, `npm run e2e` 21 passed, `npm run e2e:setup` 19 passed.
+- What changed: `CompleteListTable` sorts a complete list in the browser and can show cards on a phone. It shares `SortableTable` with `ListTable`, whose tests are unchanged. Decision 0005, a pointer in 0004, and one sentence in ARCHITECTURE §9.3.
+- The cards were not looked at yet, because no page has them before T7.
+- Reused: `TableHeader`, `TableRow`, `TableCell`, `StatusMessage`, TanStack Table's own sorting.
+
+## 2026-12-31 23:11 — T6 (sprint A2B.1)
+- Result: done (AC7, AC8). Green: the backend's `verify`, the frontend's build, lint and 379 tests, `npm run e2e` 25 passed, `npm run e2e:setup` 19 passed.
+- What changed: the Net Console at `/nets/sample` with title, notice, action bar, clock, disabled controls and five sections. Shared `SectionBox` and `Select`. `useSystemInfo` now also tells the difference between the server's clock and the computer's.
+- At this commit, the buttons for the dialogs already change the address, but the dialogs come with T8. Stations and Timeline come with T7.
+- Existing tests changed: `/nets/sample` joins the lists of pages in `smoke.spec.ts` and `routes.test.tsx`, as planned.
+- Proved, and restored: with the computer's own time in the clock, two clock tests failed. Without hiding the sections, ten tests failed.
+- Looked at in screenshots: the page at 1280 and 375 pixels in Day mode, and at 320 in Night mode.
+- Reused: `Icon`, `ComingLater`, `TextField`, `Button`, `HiddenText`, `useSystemInfo`.
+
+## 2026-12-31 23:21 — T7 (sprint A2B.1)
+- Result: done (AC10, AC11). Green: the backend's `verify`, the frontend's build, lint and 390 tests, `npm run e2e` 27 passed, `npm run e2e:setup` 19 passed.
+- What changed: Stations and Timeline with the rows of the design, sorted in the browser, and as cards on a phone. `DateTime` can show 24 hours.
+- Checked from 320 to 1400 pixels in steps of 40: no table is wider than its box. At first nine columns were, at 1280 pixels, so tables with cards now have narrower columns.
+- Proved, and restored: when missing values were not sorted last, the test for it failed.
+- Looked at in screenshots: Stations at 1280, 950, 375 and 320 pixels, Timeline at 1280 and 375, in one of the two modes each.
+- No existing test changed.
+- Reused: `CompleteListTable`, `SectionBox`, `DateTime`, `Button`, `Icon`.
+
+## 2026-12-31 23:33 — T8 (sprint A2B.1)
+- Result: done (AC9, AC12). Green: the backend's and the frontend's `verify`, run separately, 413 frontend tests, `npm run e2e` 29 passed, `npm run e2e:setup` 19 passed.
+- What changed: the five dialogs of the Net Console. `Dialog` can have a warning icon with a dark red frame. `useDialogAddress` opens only the first dialog that the address names.
+- The first browser run failed in a new test, which typed before the dialog had the focus. The test now waits for it. After that, the tests of the Net Console passed six times in a row.
+- Proved, and restored: with every named dialog open, and with CLOSE NET enabled by the right callsign, a test failed each time.
+- Looked at in screenshots: each section and dialog, in Day or Night mode, at 1280 and at 375 or 320 pixels. I compared them with the files of the design, which I did not open in a browser.
+- No existing check changed. `tokens.test.ts` has one more color pair.
+- Not checked: a real screen reader, a real phone, Firefox and Safari.
+- Reused: `Dialog`, `useDialogAddress`, `Select`, `TextField`, `StatusMessage`, `ButtonRow`.
+
+## 2026-12-31 23:44 — T9 (sprint A2B.1)
+- Result: done (AC14). Green: the backend's `verify`, the frontend's build, lint and 419 tests, `npm run e2e` 30 passed, `npm run e2e:setup` 19 passed.
+- What changed: `docs/UI.md` with the rules of the spec's §3.4, the decisions of this sprint, a table of what to use for what, and a checklist for a new page. ARCHITECTURE §9.4 and the document map in CLAUDE.md point to it, one line each.
+- The test for AC14 checks that every frontend file named in `docs/UI.md` exists, and that the parts of §3.4 are there. It failed for two wrong paths while I wrote it. Whether the rules say the right thing, only a reader can check.
+- Also changed: on a phone, a very long last name on a Station's card starts a new line at the left. Before, its second line was indented. A name without any space or hyphen made the page wider than the phone, and doesn't any more. The new browser test fails with the old CSS.
+- No existing test changed.
+- Reused: `CompleteListTable`, `netConsole.spec.ts`.
+
+## 2027-01-01 00:14 — T10 (sprint A2B.1)
+- Result: done. AC1 to AC14 each have a named test. Green: `./mvnw verify` as one command on this computer, 1472 backend tests (3 of them skipped) and 433 frontend tests, `npm run e2e` 33 passed, `npm run e2e:setup` 19 passed.
+- Linux: `./mvnw verify` passed in a Linux container (UTC, clean clone), with the same numbers, and the API client was up to date. The clone had the code of this commit. Earlier tries failed because of the container, not NCM: it had no `unzip` and no `libatomic1`, and the tests need `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` there.
+- What changed:
+  - The page for an address that doesn't exist, or that can't be loaded, now has the NCM header. AC1 asks for it on every page, and this one had none.
+  - Tests that were missing: every public page has the header (AC1); each Station with a name of normal length has at most three lines at 320 pixels (AC11); every section fits a phone in both modes, no public page makes the browser report an error, and three more color pairs (AC13).
+  - An unused icon is gone. Specs A1, A2.2 and A2.5 have a short note where they still described the old header or home page.
+  - Statuses: the spec is "Built, review open".
+- Proved, and restored: without the change, the test for the unknown address failed. With a blocked picture on the pages, both tests for browser errors failed, and with the longest name included, the test for three lines failed.
+- Existing tests changed: none of their checks. `collectBrowserErrors` is now shared by two browser tests, and the list of public pages in `routes.test.tsx` has a name.
+- Looked at in screenshots, with made-up answers of the API: admin pages with a table at 1280, 375 and 320 pixels, compared with the version before this sprint, the admin bar at 320, Edit and Reports in Night mode, and the login, sign-up and account pages. Apart from the bar, font and colors, the admin tables look the same.
+- Searched for leftovers: unused colors, icons, files, exports and CSS classes, real callsigns and names, and "Net Dashboard". Nothing else was found.
+- Not checked: Firefox, Safari, a real phone, a real screen reader.
+- ⚠️ Owner:
+  1. Please look at the home page, `/nets/sample` and the admin portal in Night mode. No design exists for Night mode, so the colors are chosen by Claude.
+  2. Please read `docs/UI.md`. Every later agent follows it.
+  3. An address that doesn't exist says "This page could not be loaded. NCM may have been updated." That was so before, and it's misleading. Recommended: a text of its own, such as "This page doesn't exist", with a link to the home page.
+  4. The new font is a little wider. In the admin table of Stations at 1280 pixels, the three buttons of a row now stand in three lines instead of two. Recommended: leave it, or make the side menu narrower later.
+  5. `/nets/sample` is open to everyone who knows the address, also on a public server, until M.A4 replaces it. It holds only made-up data.
+  6. CI on GitHub hasn't run for this branch yet. Push it, and merge only when CI is green and the review is done.
+- Reused: `expectToFitAPhone`, `PUBLIC_PAGES`, `SiteHeader`.
+
+## 2027-01-01 00:25 — T11 (sprint A2B.1)
+- Result: done. Findings only, no code changed. `REVIEW.md` has 11 findings: 3 medium, 8 low, none serious.
+- Checked: the whole diff, and the running stack after a rebuild. Lint, the Vitest tests and `npm run e2e` (33) are green. `./mvnw verify` and `npm run e2e:setup` were not run again.
+- ⚠️ Owner (for review):
+  1. ARCHITECTURE §9.2 says open dialogs are kept in component state, but the spec and `docs/UI.md` put them in the address. Recommended: one sentence in §9.2 that allows it (finding 3).
+  2. The menu of the NCM header is built by hand, although ARCHITECTURE §9.5 asks for Radix. Recommended: accept it, because one markup serves computer and phone (finding 9).
+
+## 2027-01-01 00:47 — T12 (sprint A2B.1)
+- Result: done, and with it the sprint. Of the 11 findings in `REVIEW.md`, 9 are fixed, none was rejected, and 3 and 9 wait for the owner. Green: `./mvnw verify` as one command, 1472 backend tests (3 of them skipped) and 447 frontend tests, the frontend's `verify` alone, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed. The API client is up to date.
+- What changed (each outcome is beside its finding):
+  - `/licenses.txt` with the credit for the icons and the license of the font (1).
+  - The secret of an emailed link is taken out of the address before the router exists, and is only in memory (6).
+  - A dialog opens once, also after two fast clicks, and a dialog name that the page doesn't have no longer blocks it (5, 8).
+  - The clock is right after a slow answer, and after the computer's clock is corrected (7).
+  - Placeholder color, mouse pointer of disabled buttons, no loose dot for a missing value, and room for the Admin banner when scrolling (2, 4, 10, 11).
+- Proved: for each of the 9 fixes, at least one new test failed on the old code. The tests of `linkToken.ts` itself are new with that file; for finding 6, the browser test failed first. For finding 11, the sample entry was added first, so that the test failed because of the dot.
+- Existing tests: no check changed. `vitest.setup.ts` has a stand-in for `ResizeObserver`, which jsdom doesn't have. The sample Timeline has one more entry.
+- Looked at in screenshots: the Timeline at 375 pixels in Day mode, and Close Net at 1280 in Night mode.
+- Not checked: Firefox, Safari, a real phone, a real screen reader. `./mvnw verify` on Linux was not run again after these fixes; CI does that.
+- ⚠️ Owner (for review):
+  1. **Finding 3.** ARCHITECTURE §9.2 keeps open dialogs and the selected tab in component state, but the spec and `docs/UI.md` keep them in the address. Recommended: add to §9.2 "A dialog or section that opens without input from the visitor is in the address instead (`docs/UI.md` §5)." Otherwise a later agent may build the dialogs of M.A4 without addresses.
+  2. **Finding 9.** The menu of the NCM header is built by hand, but ARCHITECTURE §9.5 asks for Radix. Recommended: accept it, with a line in the spec's §6, because one markup serves the row on a computer and the menu on a phone.
+  3. **Licenses of the other libraries.** React, Leaflet, Radix and the others also ask for their license text to be passed on, and the build leaves it out. That was so before this sprint. Recommended: add their texts to `/licenses.txt` before NCM goes public.
+  4. **Where the license file is named.** It is named only in the code of each page, because a visible text needs your decision. Recommended: a small "Licenses" link at the bottom of the home page.
+  5. **Emailed link on a bad connection.** If its page can't be loaded, "Load again" then says "This link doesn't work", though the link still works when opened from the email again. Before, "Load again" kept the link, but the secret stayed in the browser's history. I chose the safer way. Recommended: keep it, and give that page a clearer text later.
+  6. **A rare case that is left.** If someone opens a second emailed link in the same tab while the page "could not be loaded" is shown, its secret stays in that tab's history. Recommended: leave it, because it needs a loading error and two links, and the secret stays in that browser.
+- Reused: `tokens.css`, `useSystemInfo`, `useDialogAddress`, `useLinkToken`, and the license text that was beside the font.

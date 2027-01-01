@@ -67,7 +67,7 @@ test('A25_AC1_AC3_AC6_AC7_AC10_aUserClaimsSwitchesAndReleasesStations', async ({
   await expect(guest.getByText(LICENSED)).toBeVisible();
   await signUp(page, newInbox(), newPassword());
   await page.getByRole('button', { name: 'Not now' }).click();
-  await page.getByRole('link', { name: 'Your account' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'My Account' }).click();
 
   await test.step('a wrong address is refused, and the right one connects the Station', async () => {
     await claim(page, LICENSED, rememberPrivate('PO Box 86420'));

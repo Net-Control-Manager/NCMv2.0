@@ -8,6 +8,15 @@
   display: none;
 }
 
+/* Tables with cards have many short columns. */
+.onCard {
+  padding-inline: var(--space-2);
+}
+
+.title {
+  white-space: nowrap;
+}
+
 /* Only what is longer than this breaks inside a word, such as a long email address. */
 .content {
   max-width: var(--size-table-cell);
@@ -27,6 +36,7 @@
   }
 
   .content {
+    min-width: 0;
     max-width: none;
   }
 
@@ -34,5 +44,50 @@
     display: block;
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
+  }
+}
+
+/* The places on a card. Between the lines are its line breaks, 5 and 7 (TableRow). */
+@container (width < 54rem) {
+  .onCard {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: 0;
+  }
+
+  .title {
+    order: 1;
+    font-weight: var(--font-weight-strong);
+  }
+
+  .beside {
+    order: 2;
+  }
+
+  /* If the first line has no room for it, it starts a new line at the left. */
+  .rest {
+    order: 3;
+  }
+
+  .end {
+    order: 4;
+    margin-inline-start: auto;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-strong);
+  }
+
+  .secondLine {
+    order: 6;
+  }
+
+  .secondLine:not(.missing) ~ .secondLine:not(.missing)::before {
+    content: '·' / '';
+  }
+
+  .thirdLine {
+    order: 8;
+    margin-inline-end: var(--space-2);
   }
 }

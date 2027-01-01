@@ -1,0 +1,34 @@
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+  border: none;
+  background: var(--color-band);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-height-heading);
+  text-align: center;
+  text-decoration: none;
+}
+
+.active {
+  cursor: pointer;
+}
+
+.active:hover {
+  background: var(--color-band-border);
+}
+
+/* On a phone the tiles are below each other, and would take too much room in this shape. */
+@media (width >= 36rem) {
+  .tile {
+    aspect-ratio: 1.5 / 1;
+  }
+}

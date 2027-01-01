@@ -96,7 +96,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     await page.getByRole('button', { name: 'Finish setup' }).click();
 
     await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
-    recoveryCodes = await page.getByRole('listitem').allTextContents();
+    recoveryCodes = await page.getByRole('main').getByRole('listitem').allTextContents();
     expect(recoveryCodes).toHaveLength(10);
     for (const code of recoveryCodes) expect(rememberPrivate(code)).toMatch(RECOVERY_CODE);
   });
@@ -372,7 +372,7 @@ test('AC2_AC4_theFirstAdminCompletesTheSetupAndThenLogsInWithACode', async ({ pa
     expect(await adminEndpointStatus(page)).toBe(403);
     await expect(page.getByRole('button', { name: 'Log out' })).toBeHidden();
 
-    await page.getByRole('link', { name: 'Your account' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'My Account' }).click();
     await page.getByRole('textbox', { name: 'Phone number' }).fill(newPhoneNumber());
     await page
       .getByRole('region', { name: 'Phone number' })

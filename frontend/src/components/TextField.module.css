@@ -9,6 +9,16 @@
   font: inherit;
 }
 
+/* Firefox would make it paler. */
+.input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.input:disabled {
+  background: var(--color-band);
+}
+
 .masked {
   -webkit-text-security: disc;
 }
