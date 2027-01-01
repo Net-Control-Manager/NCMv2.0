@@ -18,14 +18,19 @@ map "$request_method $uri" $station_limit_key {
     default $binary_remote_addr;
 }
 limit_req_zone $station_limit_key zone=station_sign_in:1m rate=60r/m;
-# Creating Groups, uploading logos and inviting managers. An upload keeps the server busy for a
-# moment, and adding a manager tells whether a callsign is claimed (spec A3.2). Reading isn't limited.
+# Creating Groups and inviting managers. Adding a manager tells whether a callsign is claimed (spec
+# A3.2). One new Group can have 20 managers. Reading isn't limited.
 map "$request_method" $group_limit_key {
     "GET" "";
     default $binary_remote_addr;
 }
 limit_req_zone $group_limit_key zone=group_changes:1m rate=60r/m;
+# Uploading logos. Each one can keep the server busy for two seconds and has up to 5 MB, so the limit
+# is lower. It is still enough for a club behind one address: a Group has one logo.
+limit_req_zone $group_limit_key zone=logo_uploads:1m rate=10r/m;
+limit_conn_zone $group_limit_key zone=open_logo_uploads:1m;
 limit_req_status 429;
+limit_conn_status 429;
 
 server {
     listen 8080;
@@ -82,15 +87,27 @@ server {
     }
 
     location ~ ^/api/v1/groups(/[^/]+/manager-invitations)?$ {
-        limit_req zone=group_changes burst=20 nodelay;
+        limit_req zone=group_changes burst=40 nodelay;
+        error_page 429 @too_many_requests;
         proxy_pass $backend;
     }
 
     # The only path that takes files (spec A3.2 AC7). Everywhere else 1 MB is the most.
     location ~ ^/api/v1/groups/[^/]+/logo$ {
         client_max_body_size 5m;
-        limit_req zone=group_changes burst=20 nodelay;
+        limit_req zone=logo_uploads burst=10 nodelay;
+        # Uploads that arrive very slowly, on purpose or not.
+        limit_conn open_logo_uploads 10;
+        error_page 429 @too_many_requests;
+        # NCM sees an upload only when nginx has all of it. So a slow one keeps no thread busy.
+        proxy_request_buffering on;
         proxy_pass $backend;
+    }
+
+    # In the form of NCM's own errors, so that pages can show it.
+    location @too_many_requests {
+        default_type application/problem+json;
+        return 429 '{"status":429,"code":"TOO_MANY_REQUESTS","detail":"Too many requests came from your internet address. Try again in a minute."}';
     }
 
     # Used from A2.

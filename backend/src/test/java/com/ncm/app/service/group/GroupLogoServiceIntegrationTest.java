@@ -17,6 +17,7 @@ import com.ncm.TestGroups;
 import com.ncm.TestLogin;
 import com.ncm.TestUsers;
 import com.ncm.app.config.security.AccountName;
+import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
 import jakarta.servlet.http.Cookie;
 import java.awt.image.BufferedImage;
@@ -27,6 +28,8 @@ import java.io.InputStream;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
@@ -41,8 +44,17 @@ import org.springframework.test.web.servlet.ResultActions;
 /** The logo of a Group from its upload to the page (spec A3.2 AC2, AC7, AC8). */
 class GroupLogoServiceIntegrationTest extends IntegrationTest {
 
+  private static final InputStream UNREADABLE =
+      new InputStream() {
+        @Override
+        public int read() {
+          throw new AssertionError("The file was read.");
+        }
+      };
+
   private final MockMvc mockMvc;
   private final GroupLogoService groupLogoService;
+  private final LogoQueue logoQueue;
   private final GroupRecordService groupRecordService;
   private final TestGroups testGroups;
   private final TestUsers testUsers;
@@ -58,6 +70,7 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
   GroupLogoServiceIntegrationTest(
       MockMvc mockMvc,
       GroupLogoService groupLogoService,
+      LogoQueue logoQueue,
       GroupRecordService groupRecordService,
       TestGroups testGroups,
       TestUsers testUsers,
@@ -67,6 +80,7 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
       JdbcTemplate jdbcTemplate) {
     this.mockMvc = mockMvc;
     this.groupLogoService = groupLogoService;
+    this.logoQueue = logoQueue;
     this.groupRecordService = groupRecordService;
     this.testGroups = testGroups;
     this.testUsers = testUsers;
@@ -141,19 +155,39 @@ class GroupLogoServiceIntegrationTest extends IntegrationTest {
   /** So nobody can keep NCM busy with files for Groups that they don't manage. */
   @Test
   void AC7_theFileIsNotReadBeforeTheAccessCheck() throws Exception {
-    InputStream unreadable =
-        new InputStream() {
-          @Override
-          public int read() {
-            throw new AssertionError("The file was read.");
-          }
-        };
-
     AccountName other = addUser();
 
     assertThatThrownBy(() ->
-            testLogin.runWithCode(other, () -> groupLogoService.changeLogo(groupId, unreadable)))
+            testLogin.runWithCode(other, () -> groupLogoService.changeLogo(groupId, UNREADABLE)))
         .isInstanceOf(NotFoundException.class);
+  }
+
+  /** So that files don't pile up in memory. */
+  @Test
+  void AC7_aFileThatHasToWaitTooLongIsRefusedWithoutReadingIt() throws Exception {
+    CountDownLatch started = new CountDownLatch(1);
+    CompletableFuture<Void> finished = new CompletableFuture<>();
+    CompletableFuture<byte[]> other =
+        CompletableFuture.supplyAsync(() ->
+            logoQueue.makeInTurn(() -> {
+              started.countDown();
+              finished.join();
+              return new byte[0];
+            }));
+    started.await();
+
+    try {
+      assertThatThrownBy(() ->
+              testLogin.runWithCode(
+                  manager, () -> groupLogoService.changeLogo(groupId, UNREADABLE)))
+          .isInstanceOf(BusinessRuleException.class)
+          .hasMessage("NCM is busy with other logos. Try again in a moment.");
+    } finally {
+      finished.complete(null);
+    }
+    other.join();
+
+    upload(login, jpeg(10, 10)).andExpect(status().isNoContent());
   }
 
   @Test

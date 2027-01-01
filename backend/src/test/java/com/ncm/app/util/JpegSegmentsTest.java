@@ -57,6 +57,36 @@ class JpegSegmentsTest {
     assertThat(JpegSegments.countScans(new byte[0])).isZero();
   }
 
+  /** A phone's small picture in front of the photo, and the second picture or video behind it. */
+  @Test
+  void A32_AC7_countsNoScansThatAreNeverDecoded() {
+    String smallPicture = "FFE10006" + SCAN;
+
+    assertThat(JpegSegments.countScans(bytes("FFD8" + smallPicture + SCAN + "FFD9" + SCAN)))
+        .isEqualTo(1);
+  }
+
+  /** Each of these could hide the last scan from NCM, but not from the decoder. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        // An end inside a comment.
+        "FFFE0004FFD9",
+        // An end without its marker, and bytes that stand for FF in a picture.
+        "FF00D9FF00FFD0",
+        // A marker that the decoder skips, with something like a length behind it.
+        "FF02FFFF",
+        "FF010008",
+        "FFDEFFFF",
+        "FFF0FFFF",
+        // A length shorter than itself.
+        "FFFE0000",
+      })
+  void A32_AC7_noScanCanBeHidden(String between) {
+    assertThat(JpegSegments.countScans(bytes("FFD8" + SCAN + between + SCAN + "00FFD9")))
+        .isEqualTo(2);
+  }
+
   private static String exif(String tiff) {
     return "FFE1%04X457869660000%s".formatted(2 + 6 + tiff.length() / 2, tiff);
   }

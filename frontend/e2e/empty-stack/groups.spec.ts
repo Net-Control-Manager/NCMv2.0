@@ -121,3 +121,26 @@ test('A32_AC2_AC3_AC9_AC10_AC11_aGroupWithALogoAndTwoMoreManagers', async ({ pag
   // The browser itself reports the refused callsign (422). Nothing else may be wrong.
   expect(errors.filter((error) => !error.includes('422'))).toEqual([]);
 });
+
+/** The last test of this file, because the requests of the one above count too. */
+test('A32_AC3_AC7_changesAndLogosAreLimitedPerAddressAndThePageCanSayWhy', async ({ request }) => {
+  const group = '/api/v1/groups/00000000-0000-0000-0000-000000000000';
+  // Refused by NCM anyway, because nobody is logged in. nginx counts them all the same.
+  const ask = (method: string, path: string, times: number) =>
+    Promise.all(Array.from({ length: times }, () => request.fetch(path, { method })));
+  const statusesOf = async (method: string, path: string, times: number) =>
+    (await ask(method, path, times)).map((answer) => answer.status());
+
+  // A new Group with the most managers that the dialog allows.
+  expect(await statusesOf('POST', `${group}/manager-invitations`, 22)).not.toContain(429);
+  expect(await statusesOf('POST', '/api/v1/groups', 60)).toContain(429);
+
+  const uploads = await ask('PUT', `${group}/logo`, 20);
+  const refused = uploads.filter((answer) => answer.status() === 429);
+  expect(refused.length).toBeGreaterThanOrEqual(8);
+  expect(await refused[0]?.json()).toMatchObject({
+    code: 'TOO_MANY_REQUESTS',
+    detail: 'Too many requests came from your internet address. Try again in a minute.',
+  });
+  expect(await statusesOf('GET', `${group}/logo`, 40)).not.toContain(429);
+});

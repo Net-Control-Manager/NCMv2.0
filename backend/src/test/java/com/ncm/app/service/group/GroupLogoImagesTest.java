@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.ncm.app.exception.BusinessRuleException;
+import com.ncm.app.util.JpegSegments;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -13,12 +14,17 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Random;
 import java.util.zip.CRC32;
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
@@ -166,13 +172,27 @@ class GroupLogoImagesTest {
   /** Each scan goes over the whole picture, and thousands fit into a small file. */
   @Test
   void AC7_aJpegThatTakesVeryLongToDecodeIsRefused() throws IOException {
-    byte[] scans = new byte[2 * 51];
-    for (int i = 0; i < scans.length; i += 2) {
-      scans[i] = (byte) 0xFF;
-      scans[i + 1] = (byte) 0xDA;
-    }
+    byte[] photo = progressiveJpeg();
 
-    assertRefused("LOGO_UNREADABLE", join(file(picture(50, 50), "jpg"), scans));
+    assertThat(toLogo(withScans(photo, 50)).getWidth()).isEqualTo(50);
+    assertRefused("LOGO_UNREADABLE", withScans(photo, 51));
+  }
+
+  /** The more pixels, the fewer scans. Photos have about ten, also the largest ones. */
+  @Test
+  void AC7_aLargeJpegCanHaveFewerScansThanASmallOne() throws IOException {
+    byte[] photo = withSize(progressiveJpeg(), 5000, 5000);
+
+    assertThat(toLogo(withScans(photo, 12)).getWidth()).isEqualTo(100);
+    assertRefused("LOGO_UNREADABLE", withScans(photo, 13));
+  }
+
+  /** Some phones put a short video or a second picture behind the photo. It is never decoded. */
+  @Test
+  void AC7_whatFollowsAPhotoDoesNotCountAsScans() throws IOException {
+    byte[] video = HexFormat.of().parseHex("FFDA0002".repeat(1000));
+
+    assertThat(toLogo(join(file(picture(50, 50), "jpg"), video)).getWidth()).isEqualTo(50);
   }
 
   private BufferedImage toLogo(byte[] file) throws IOException {
@@ -221,6 +241,48 @@ class GroupLogoImagesTest {
     ByteArrayOutputStream file = new ByteArrayOutputStream();
     assertThat(ImageIO.write(picture, format, file)).isTrue();
     return file.toByteArray();
+  }
+
+  /** Goes over the picture several times, as many photos on websites do. */
+  private static byte[] progressiveJpeg() throws IOException {
+    ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+    ImageWriteParam param = writer.getDefaultWriteParam();
+    param.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
+    ByteArrayOutputStream file = new ByteArrayOutputStream();
+    try (ImageOutputStream output = ImageIO.createImageOutputStream(file)) {
+      writer.setOutput(output);
+      writer.write(null, new IIOImage(picture(50, 50), null, null), param);
+    } finally {
+      writer.dispose();
+    }
+    return file.toByteArray();
+  }
+
+  /** Repeats the last scan, which Java's decoder accepts. */
+  private static byte[] withScans(byte[] jpeg, int scans) {
+    int end = jpeg.length - 2;
+    byte[] lastScan = Arrays.copyOfRange(jpeg, lastIndexOf(jpeg, 0xDA), end);
+    byte[] longer = Arrays.copyOf(jpeg, end);
+    for (int i = JpegSegments.countScans(jpeg); i < scans; i++) {
+      longer = join(longer, lastScan);
+    }
+    return join(longer, Arrays.copyOfRange(jpeg, end, jpeg.length));
+  }
+
+  /** Only says that it is this large. Java fills in what is missing. */
+  private static byte[] withSize(byte[] jpeg, int width, int height) {
+    byte[] larger = jpeg.clone();
+    int size = lastIndexOf(jpeg, 0xC2) + 5;
+    ByteBuffer.wrap(larger).putShort(size, (short) height).putShort(size + 2, (short) width);
+    return larger;
+  }
+
+  private static int lastIndexOf(byte[] jpeg, int marker) {
+    int i = jpeg.length - 2;
+    while (jpeg[i] != (byte) 0xFF || jpeg[i + 1] != (byte) marker) {
+      i--;
+    }
+    return i;
   }
 
   /** A PNG that only says how large it is. */

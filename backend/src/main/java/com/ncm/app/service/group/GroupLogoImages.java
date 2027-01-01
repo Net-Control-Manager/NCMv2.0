@@ -13,7 +13,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.HexFormat;
-import java.util.concurrent.Semaphore;
 import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -40,22 +39,21 @@ class GroupLogoImages {
   /** Several times the size of a logo, because reducing the rest smoothly looks better. */
   private static final int MAX_DECODED_SIDE = 800;
 
+  /** Even a tiny picture takes time for each scan. */
   private static final int MAX_SCANS = 50;
+
+  /**
+   * Decoding takes as long as a scan has pixels, times the scans. A photo needs about ten scans, so
+   * even one with the most pixels is allowed. The worst file takes about two seconds.
+   */
+  private static final long MAX_SCANNED_PIXELS = 12 * MAX_PIXELS;
+
   private static final byte[] PNG_START = HexFormat.of().parseHex("89504e470d0a1a0a");
   private static final byte[] JPEG_START = HexFormat.of().parseHex("ffd8ff");
 
-  /** One at a time: a large photo can need more than 100 MB while it is decoded. */
-  private final Semaphore decoding = new Semaphore(1);
-
   /** Returns a PNG of at most 100 by 100 pixels. Reads no more of the file than is allowed. */
   byte[] toLogo(InputStream upload) {
-    byte[] file = readFile(upload);
-    decoding.acquireUninterruptibly();
-    try {
-      return toPng(reduce(decode(file)));
-    } finally {
-      decoding.release();
-    }
+    return toPng(reduce(decode(readFile(upload))));
   }
 
   private static byte[] readFile(InputStream upload) {
@@ -72,12 +70,13 @@ class GroupLogoImages {
 
   private static BufferedImage decode(byte[] file) {
     if (startsWith(file, PNG_START)) {
-      return decode(file, "png");
+      return decode(file, "png", 1);
     }
-    if (!startsWith(file, JPEG_START) || JpegSegments.countScans(file) > MAX_SCANS) {
+    int scans = startsWith(file, JPEG_START) ? JpegSegments.countScans(file) : 0;
+    if (scans == 0 || scans > MAX_SCANS) {
       throw unreadable();
     }
-    return turn(decode(file, "jpeg"), JpegSegments.quarterTurns(file));
+    return turn(decode(file, "jpeg", scans), JpegSegments.quarterTurns(file));
   }
 
   private static boolean startsWith(byte[] file, byte[] start) {
@@ -86,11 +85,11 @@ class GroupLogoImages {
   }
 
   /** Java's decoders throw many kinds of exceptions for a broken file. */
-  private static BufferedImage decode(byte[] file, String format) {
+  private static BufferedImage decode(byte[] file, String format, int scans) {
     ImageReader reader = ImageIO.getImageReadersByFormatName(format).next();
     try {
       reader.setInput(new MemoryCacheImageInputStream(new ByteArrayInputStream(file)), true, true);
-      return reader.read(0, requireAllowedSize(reader));
+      return reader.read(0, requireAllowedSize(reader, scans));
     } catch (BusinessRuleException refused) {
       throw refused;
     } catch (IOException | RuntimeException exception) {
@@ -101,13 +100,17 @@ class GroupLogoImages {
   }
 
   /** The size stands at the start of the file, so nothing is decoded before this check. */
-  private static ImageReadParam requireAllowedSize(ImageReader reader) throws IOException {
+  private static ImageReadParam requireAllowedSize(ImageReader reader, int scans)
+      throws IOException {
     int width = reader.getWidth(0);
     int height = reader.getHeight(0);
     int side = Math.max(width, height);
     if ((long) width * height > MAX_PIXELS || side > MAX_SIDE) {
       throw new BusinessRuleException(
           "LOGO_TOO_MANY_PIXELS", "The logo can have at most 25 megapixels.");
+    }
+    if ((long) width * height * scans > MAX_SCANNED_PIXELS) {
+      throw unreadable();
     }
     int step = Math.ceilDiv(side, MAX_DECODED_SIDE);
     ImageReadParam param = reader.getDefaultReadParam();

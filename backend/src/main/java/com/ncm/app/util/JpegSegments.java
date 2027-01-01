@@ -11,25 +11,61 @@ public final class JpegSegments {
 
   private static final byte[] EXIF = HexFormat.of().parseHex("457869660000");
   private static final int MARKER = 0xFF;
+  private static final int FIRST_WITH_LENGTH = 0xC0;
+  private static final int FIRST_RESTART = 0xD0;
+  private static final int END_OF_IMAGE = 0xD9;
   private static final int START_OF_SCAN = 0xDA;
+  private static final int RESTART_INTERVAL = 0xDD;
+  private static final int FIRST_APP = 0xE0;
   private static final int APP1 = 0xE1;
+  private static final int LAST_APP = 0xEF;
+  private static final int COMMENT = 0xFE;
   private static final int ORIENTATION_TAG = 0x0112;
   private static final int TAG_BYTES = 12;
 
   private JpegSegments() {}
 
   /**
-   * At least how many times the file goes over the whole picture. A photo needs about ten of these
-   * scans. Thousands fit into a small file, and each one costs time.
+   * How many times Java goes over the whole picture while it decodes it. A photo needs about ten of
+   * these scans. Thousands fit into a small file, and each one costs time.
+   *
+   * <p>Finds the same scans as Java's decoder. So the small picture that a phone hides in front of
+   * the photo doesn't count, and neither does the video or second picture that follows some photos.
    */
   public static int countScans(byte[] jpeg) {
     int scans = 0;
-    for (int i = 1; i < jpeg.length; i++) {
-      if (toInt(jpeg[i - 1]) == MARKER && toInt(jpeg[i]) == START_OF_SCAN) {
+    int i = 2;
+    while (i + 1 < jpeg.length) {
+      int kind = toInt(jpeg[i + 1]);
+      if (toInt(jpeg[i]) != MARKER || kind == 0 || kind == MARKER) {
+        i++;
+        continue;
+      }
+      if (kind == END_OF_IMAGE) {
+        return scans;
+      }
+      if (kind == START_OF_SCAN) {
         scans++;
       }
+      i += 2 + (hasLength(kind) ? readLength(jpeg, i + 2) : 0);
     }
     return scans;
+  }
+
+  /** Java skips unknown kinds without looking at a length, so a scan could hide behind one. */
+  private static boolean hasLength(int kind) {
+    return kind >= FIRST_WITH_LENGTH && kind < FIRST_RESTART
+        || kind >= START_OF_SCAN && kind <= RESTART_INTERVAL
+        || kind >= FIRST_APP && kind <= LAST_APP
+        || kind == COMMENT;
+  }
+
+  /** At least the two bytes of the length itself. */
+  private static int readLength(byte[] jpeg, int start) {
+    if (start + 1 >= jpeg.length) {
+      return 2;
+    }
+    return Math.max(2, toInt(jpeg[start]) << 8 | toInt(jpeg[start + 1]));
   }
 
   /**

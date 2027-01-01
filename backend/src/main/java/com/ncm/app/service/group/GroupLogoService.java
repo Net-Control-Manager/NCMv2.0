@@ -13,13 +13,15 @@ public class GroupLogoService {
 
   private final GroupAccessService groupAccessService;
   private final GroupLogoImages groupLogoImages;
+  private final LogoQueue logoQueue;
   private final GroupRecordService groupRecordService;
 
   /** Has no transaction, because reading and reducing the picture takes time. */
   @PreAuthorize("@accessRules.user()")
   public void changeLogo(UUID groupId, InputStream file) {
     groupAccessService.requireManager(groupId);
-    groupRecordService.saveLogo(groupId, groupLogoImages.toLogo(file));
+    byte[] logo = logoQueue.makeInTurn(() -> groupLogoImages.toLogo(file));
+    groupRecordService.saveLogo(groupId, logo);
   }
 
   /** Always a PNG that NCM itself made. */
