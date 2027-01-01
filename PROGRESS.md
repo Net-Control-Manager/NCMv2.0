@@ -1833,3 +1833,22 @@
 - Checked: 21 rules broken on purpose in a copy of the repository, hostile pictures, spellings of addresses at nginx, the way back after the login. The copy is deleted.
 - `./mvnw verify` wasn't run, because only documents changed.
 - ⚠️ Owner: nothing new. The changed e2e test of T5 is justified by AC11.
+
+## 2027-01-01 05:59 — T9 (sprint A3.2)
+- Result: done, and with it the sprint. All 6 findings in `REVIEW.md` are fixed, none was rejected. Green: `./mvnw clean verify` as one command, 1794 backend tests (3 of them skipped) and 512 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 21 passed. The API client didn't change.
+- What changed (each outcome, and the measurements of finding 1, are beside its finding):
+  - Logos (1): at most 5 uploads are in NCM at once, and the others are told that NCM is busy. One file can take about 2.4 seconds at most. nginx has a limit of its own for logos. With 300 hostile uploads at once, NCM answered nobody before; now other requests take 1 second at most.
+  - Dialog (1, 2, 6): a logo that failed stays chosen; after a lost answer it says that later changes aren't saved; three missing tests.
+  - Managers (3, 4): a refused one no longer counts, and 20 at once fit into nginx's limit. Texts (5): invisible ones and those that turn their direction around are refused.
+- Found while fixing: a video or second picture behind a phone's photo counted as passes, so such photos could be refused. NCM now counts the passes as Java's decoder finds them. Compared with the decoder on 1.2 million damaged files: never too few.
+- Proved, and restored: 10 rules on the server, 5 in the dialog and the limit of nginx, each broken on purpose. Each was noticed by its test.
+- Existing tests changed:
+  - `AC7_aJpegThatTakesVeryLongToDecodeIsRefused` put its passes behind the end of the picture, where no decoder looks. It now has 51 real ones, and 50 are allowed.
+  - `AC9_theSameCallsignTwiceAtOnceIsAddedOnce` also checks the count. Some setup in the tests of invitations and logos is now shared. No check was removed.
+- Not checked: real phone photos, Firefox, Safari, a screen reader, Linux and random orders after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review):
+  1. The new limits are mine: 5 uploads with 3 seconds of waiting, 12 passes at 25 megapixels, and 10 logos per minute and address. Recommended: keep them.
+  2. Someone with several internet addresses can still keep the logo queue full. Others then see "busy" for logos only. Recommended: leave it. nginx's gap with IPv6 (Postponed fix 1) applies here too.
+  3. "Busy" is answered as a refused business rule (422), like a full limit of invitations, because ARCHITECTURE §5.2 has no code for it. 503 would fit better. Recommended: add 503 "busy, try again" to §5.2 and §5.6 when a second feature needs it.
+  4. Login and other pages still say "NCM could not be reached" if nginx's limit stops them. Recommended: give them the same answer as Groups now have.
+- Reused: `BusinessRuleException`, `EmailLimitService.send`, `ErrorMessage`, `readProblem`, `atOnce` of the invitation tests.

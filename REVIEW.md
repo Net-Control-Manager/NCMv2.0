@@ -6,6 +6,8 @@
 ## Verdict
 All 13 criteria are implemented and have named tests. There are 6 findings: 1 high, 1 medium, 4 low. The high one must be fixed before the merge: one logged-in User can stop NCM for everyone with small logo files. I found no way to see or change Groups, logos or invitations of others. No finding needs the owner.
 
+**After T9 (2027-01-01):** all 6 findings were confirmed and are fixed, none was rejected. The outcome is beside each finding.
+
 Java paths are below `backend/src/main/java/com/ncm/app/`, and page paths below `frontend/src/`.
 
 ## Findings
@@ -21,6 +23,23 @@ Java paths are below `backend/src/main/java/com/ncm/app/`, and page paths below 
   2. Make the worst file cheaper: limit passes times pixels, and not only the passes. Photos have about ten passes.
   3. Give the logo a stricter limit of its own in nginx. Nobody needs 60 logos per minute.
   4. Tests: a full queue is refused at once, and the refused file is not read.
+- **Outcome (T9):** fixed in 4eb3309, all four points, and the dialog in 5c6c9ff.
+  - At most 5 uploads are in NCM at once: one is decoded, 4 wait for at most 3 seconds. All others are refused at once with "NCM is busy with other logos. Try again in a moment." A file is read only when it is its turn. The dialog keeps the chosen file, so one click sends it again.
+  - Passes times pixels: at most 12 passes at 25 megapixels. The slowest file I could make takes 2.4 seconds to decode instead of 5.6. Photos with 12 megapixels can have up to 24 passes.
+  - The passes are now counted as Java's decoder finds them. Before, a short video or second picture behind a phone's photo counted too, so such photos could be refused. 1.2 million damaged files: never fewer passes counted than Java decoded.
+  - nginx: 10 logos at once and 10 per minute for one address, and at most 10 open uploads. nginx passes a file on only when it has all of it, so a slow upload keeps no thread of NCM busy. A refusal by nginx now has a text that the dialog shows.
+  - Measured on the real stack: one account, 300 uploads at once, past nginx and directly to the backend, which is worse than visitors can do. While they ran, `GET /api/v1/session` was asked through nginx all the time.
+
+    | | Before | After |
+    |---|---|---|
+    | The review's file (50 passes) | not answered: cut off after 60 seconds | 0.34 s in the middle, 0.60 s at most |
+    | The worst file that is allowed now | | 0.42 s in the middle, 1.03 s at most |
+    | 100 files of 5 MB at once | not measured | 0.07 s in the middle, 0.20 s at most |
+    | Through nginx, 10 addresses with 30 each | not measured | 0.4 s in the middle, 1.8 s at most |
+    | Uploads answered | 12 in 60 seconds, the others cut off | all, and no request failed |
+
+    Without load it takes about 0.01 seconds. The attackers ran on the same computer and used its processor too. 100 very slow uploads at once: nginx kept 10 open and refused 90, none reached NCM, another address uploaded logos as usual, and `GET /session` took 0.005 seconds.
+  - What remains: someone with several addresses can keep the logo queue full. Others then see "busy" for their logos. Nothing else of NCM is affected.
 
 ### 2. Medium: after a lost answer, changes to the form are silently dropped
 - **Where:** `hooks/useCreateGroup.ts:19-25`
@@ -29,6 +48,7 @@ Java paths are below `backend/src/main/java/com/ncm/app/`, and page paths below 
 - **Evidence:** a temporary test: the only website sent was the old one, and the dialog closed as if all was saved.
 - **Related:** if name or callsign is changed before the next try, a second Group is created.
 - **Suggested fix:** the decision in §6 (never twice) stays. Remember what was sent in the lost try. If the Group is found and the form differs from that, say so in the second step of the dialog: "Your Group was already created with what you entered first. Your later changes aren't saved." Add a test.
+- **Outcome (T9):** fixed in 5c6c9ff. The dialog says in its second step that the later changes aren't saved, except for the logo and the managers, which are sent afterwards anyway. The related case is fixed too: NCM looks for the name and callsign that were sent, so a corrected name no longer makes a second Group.
 
 ### 3. Low: a refused manager counts toward the limits
 - **Where:** `service/group/GroupInvitationService.java:74-75` and `:89-91`
@@ -36,6 +56,7 @@ Java paths are below `backend/src/main/java/com/ncm/app/`, and page paths below 
 - **What happens:** the invitation is counted first and then saved. If saving is refused, nobody takes the count back. Two requests with the same callsign at once answer 204 and 409 and send one email, but count as 2 of 20 for the User and 2 of 3 for the receiver. The same happens if the Group is deleted in that moment.
 - **Evidence:** the existing test for two at once, with a look at `email_limit`: 2 and 2 instead of 1 and 1.
 - **Suggested fix:** take both counts back if saving fails, as `EmailLimitService.send` does for a failed email. Add the count to `AC9_theSameCallsignTwiceAtOnceIsAddedOnce`.
+- **Outcome (T9):** fixed in b312297, for callsigns and addresses. The test has the count, and a new one deletes the Group in that moment. Both fail without the fix.
 
 ### 4. Low: the most that the dialog allows can go over nginx's limit
 - **Where:** `lib/groupRules.ts:6` (`MAX_NEW_MANAGERS = 20`), `docker/nginx/ncm.conf.template:84-94`
@@ -43,6 +64,7 @@ Java paths are below `backend/src/main/java/com/ncm/app/`, and page paths below 
 - **What happens:** a Group with a logo and 20 managers needs 22 changes in a row. nginx lets 21 through at once and then one per second. If NCM answers them all within about a second, the last manager fails with "NCM could not be reached", which isn't true. "Try again" then works. People behind one shared address reach the limit sooner.
 - **Evidence:** 22 requests in a row to the local stack: 21 reached NCM, the last got 429.
 - **Suggested fix:** raise `burst` for the location of Groups and invitations to 40, as for signing in with a callsign. The logo gets its own limit with finding 1.
+- **Outcome (T9):** fixed in 4eb3309. A new browser test sends 22 at once to the real nginx. With the old value of 20 the last one got 429. If someone does reach the limit, the dialog now says so instead of "could not be reached".
 
 ### 5. Low: the check for plain text lets invisible characters through
 - **Where:** `util/validators/PlainTextValidator.java:11-13`
@@ -50,12 +72,14 @@ Java paths are below `backend/src/main/java/com/ncm/app/`, and page paths below 
 - **What happens:** in Java, `\p{Cntrl}` means only the ASCII control characters. Accepted are a name made only of zero-width spaces (U+200B), which looks empty, characters that turn the direction of the text around (U+202E), and the control characters U+0080 to U+009F. An invited person sees this name when deciding whether to accept.
 - **Evidence:** the same pattern tried directly in Java.
 - **Suggested fix:** also refuse U+0080 to U+009F, U+2028, U+2029 and the direction characters, and need at least one visible character in a line. Don't refuse all of `\p{Cf}`: the joiner U+200D belongs to some emojis and scripts.
+- **Outcome (T9):** fixed in 0720b57. Also refused are a line with only signs that look empty, such as U+3164, and U+061C, U+200E and U+200F, which change the direction too. Emojis with a joiner and Persian text are accepted.
 
 ### 6. Low: three rules of the dialog have no test that notices when they break
 - **Where:** `hooks/useCreateGroup.ts:21-24` (the callsign is compared too), `components/FieldRows.tsx:63` (the most rows), `components/NewGroupOutcome.tsx:24` (focus in the second step)
 - **Rule:** CLAUDE.md, tests for what the spec decides (§6, "Never twice" and "At most 20 at once").
 - **What happens:** the code is right. I removed each of the three, and all tests of the dialog, the page, the routes and the query client still passed.
 - **Suggested fix:** one check for each: a new Group with the same name and another callsign isn't taken; "Add Manager" can't be used after 20 rows; the focus is in the second step.
+- **Outcome (T9):** three tests in 5c6c9ff. I broke each rule again, and exactly its test failed.
 
 ## For the owner
 Nothing new. I agree with the recommendations in PROGRESS.md (T2 to T6).
