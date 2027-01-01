@@ -37,7 +37,13 @@ class GroupEndpointAccessIntegrationTest extends IntegrationTest {
           "PUT " + GROUP_PATH,
           "{\"name\": \"A\", \"groupType\": \"Club\", \"callsign\": \"W1TST\", \"version\": 0}",
           "POST " + GROUP_PATH + "/manager-invitations",
-          "{\"callsign\": \"W1TST\"}");
+          "{\"callsign\": \"W1TST\"}",
+          "POST " + GROUP_PATH + "/frequencies",
+          "{\"bandId\": \"%s\", \"frequency\": \"146.520\"}".formatted(ID),
+          "PUT " + GROUP_PATH + "/frequencies/{frequencyId}",
+          "{\"bandId\": \"%s\", \"frequency\": \"146.520\", \"version\": 0}".formatted(ID),
+          "PUT " + GROUP_PATH + "/frequencies/order",
+          "{\"frequencies\": []}");
 
   private final MockMvc mockMvc;
   private final RequestMappingHandlerMapping requestMappingHandlerMapping;

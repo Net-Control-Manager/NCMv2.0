@@ -19,6 +19,7 @@ export type GroupFrequencyResponse = {
     bandName: string;
     frequency: string;
     backupFrequency?: string;
+    version: number;
 };
 
 export type GroupResponse = {
@@ -31,6 +32,22 @@ export type GroupResponse = {
     frequencies: Array<GroupFrequencyResponse>;
     version: number;
     logoVersion?: string;
+};
+
+export type ChangeGroupFrequencyRequest = {
+    bandId: string;
+    frequency?: string;
+    backupFrequency?: string;
+    version: number;
+};
+
+export type ReorderGroupFrequenciesRequest = {
+    frequencies: Array<SeenGroupFrequency>;
+};
+
+export type SeenGroupFrequency = {
+    id: string;
+    version: number;
 };
 
 export type EnterPreviousCallsignRequest = {
@@ -652,6 +669,64 @@ export type ChangeGroupLogoResponses = {
 
 export type ChangeGroupLogoResponse = ChangeGroupLogoResponses[keyof ChangeGroupLogoResponses];
 
+export type RemoveGroupFrequencyData = {
+    body?: never;
+    path: {
+        groupId: string;
+        frequencyId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/frequencies/{frequencyId}';
+};
+
+export type RemoveGroupFrequencyResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveGroupFrequencyResponse = RemoveGroupFrequencyResponses[keyof RemoveGroupFrequencyResponses];
+
+export type ChangeGroupFrequencyData = {
+    body: ChangeGroupFrequencyRequest;
+    path: {
+        groupId: string;
+        frequencyId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/frequencies/{frequencyId}';
+};
+
+export type ChangeGroupFrequencyResponses = {
+    /**
+     * OK
+     */
+    200: GroupFrequencyResponse;
+};
+
+export type ChangeGroupFrequencyResponse = ChangeGroupFrequencyResponses[keyof ChangeGroupFrequencyResponses];
+
+export type ReorderGroupFrequenciesData = {
+    body: ReorderGroupFrequenciesRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/frequencies/order';
+};
+
+export type ReorderGroupFrequenciesResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupFrequencyResponse>;
+};
+
+export type ReorderGroupFrequenciesResponse = ReorderGroupFrequenciesResponses[keyof ReorderGroupFrequenciesResponses];
+
 export type EnterPreviousCallsignData = {
     body: EnterPreviousCallsignRequest;
     path: {
@@ -1167,6 +1242,24 @@ export type InviteGroupManagerResponses = {
 };
 
 export type InviteGroupManagerResponse = InviteGroupManagerResponses[keyof InviteGroupManagerResponses];
+
+export type AddGroupFrequencyData = {
+    body: GroupFrequencyRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/frequencies';
+};
+
+export type AddGroupFrequencyResponses = {
+    /**
+     * Created
+     */
+    201: GroupFrequencyResponse;
+};
+
+export type AddGroupFrequencyResponse = AddGroupFrequencyResponses[keyof AddGroupFrequencyResponses];
 
 export type UnsuspendUserData = {
     body?: never;

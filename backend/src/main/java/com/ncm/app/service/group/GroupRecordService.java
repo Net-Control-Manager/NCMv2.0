@@ -37,7 +37,7 @@ public class GroupRecordService {
   private final GroupManagerRepository groupManagerRepository;
   private final GroupLogoRepository groupLogoRepository;
   private final GroupTypeService groupTypeService;
-  private final GroupFrequencyService groupFrequencyService;
+  private final GroupFrequencyRecordService groupFrequencyRecordService;
   private final GroupMapper groupMapper;
   private final AdminActionService adminActionService;
 
@@ -61,7 +61,7 @@ public class GroupRecordService {
     groupRepository.save(group);
     groupManagerRepository.save(new GroupManager(group.getId(), user.id(), user.id()));
     List<GroupFrequencyResponse> frequencies =
-        groupFrequencyService.addFrequencies(group.getId(), user, request.frequencies());
+        groupFrequencyRecordService.addFrequencies(group.getId(), user, request.frequencies());
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_CREATED, group.getId());
     return groupMapper.toResponse(group, type.getName(), frequencies, null);
   }
@@ -131,7 +131,7 @@ public class GroupRecordService {
     return groupMapper.toResponse(
         group,
         type.getName(),
-        groupFrequencyService.findFrequencies(group.getId()),
+        groupFrequencyRecordService.findFrequencies(group.getId()),
         groupLogoRepository.findVersion(group.getId()).orElse(null));
   }
 }

@@ -36,4 +36,12 @@ public class GroupFrequency {
     this.frequency = frequency;
     this.position = position;
   }
+
+  public void changeFrequency(BandFrequency frequency) {
+    this.frequency = frequency;
+  }
+
+  public void moveTo(int position) {
+    this.position = position;
+  }
 }

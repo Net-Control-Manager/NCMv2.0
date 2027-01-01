@@ -1889,3 +1889,18 @@
   - `AC2_theListSaysWhichGroupsHaveALogo`, `GroupsPage.test.tsx` and the made-up Groups of other tests: `hasLogo` became `logoVersion`. Otherwise My Groups would go on showing a replaced logo.
   - `GroupInvitationServiceIntegrationTest` uses `WaitingRequests`, which has its helper for requests at the same time. Its checks are the same.
 - Reused: `requireManager`, `lockActiveGroup`, `ConflictException`, the checks of `CreateGroupRequest`.
+
+## 2027-01-01 07:24 — T2 (sprint A3.3)
+- Result: done (AC3 and its part of AC6 and AC8 on the server). Green: the backend's `clean verify`, 1830 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 512 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 21 passed. The local stack is rebuilt.
+- What changed: `GroupFrequencyController` with four endpoints below `/api/v1/groups/{groupId}/frequencies`. `GroupFrequencyService` is now what Users do, and `GroupFrequencyRecordService` is its old part without the check of the caller.
+- For the next agents:
+  - `addGroupFrequency` (`POST`) takes `bandId`, `frequency` and optionally `backupFrequency`, and answers 201 with the saved one.
+  - `changeGroupFrequency` (`PUT …/{frequencyId}`) takes the same and `version`, and answers the saved one with its new version.
+  - `removeGroupFrequency` (`DELETE …/{frequencyId}?version=`) answers 204.
+  - `reorderGroupFrequencies` (`PUT …/order`) takes `frequencies`: all of them in the new order, each with `id` and `version`. It answers the whole list. The moved ones have a new version, so use this answer for the next change. Send one request when the order is final, not one per step: nginx allows 60 changes per minute and address.
+  - Errors: 409 `CONFLICT`, 422 `BAND_UNKNOWN` and `TOO_MANY_FREQUENCIES`, 400 with `fieldErrors`, and 404 both for the Group and for a frequency that someone else removed. Load the Group again after a 404: if that works, only the frequency is gone.
+  - `getBands` has only the User's own and the default Bands. Add the Bands of the Group's frequencies (`bandId`, `bandName`) to the choice, or a row with the Band of another manager shows nothing.
+- Proved, and restored: with eleven rules broken on purpose, 11 of 16 tests failed, among them the test of each rule. That a custom Band of another Group is refused first wasn't noticed; its test checks it now.
+- Existing tests changed: none. Two made-up bodies were added to `GroupEndpointAccessIntegrationTest`'s list.
+- ⚠️ Owner (for review): if an answer gets lost while a frequency is added, trying again adds it twice. Recommended: leave it, because the manager sees both and can remove one.
+- Reused: `lockAsManager`, `GroupVersions`, `WaitingRequests`, `BandFrequency`.

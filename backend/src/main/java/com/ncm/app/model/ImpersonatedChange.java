@@ -18,6 +18,7 @@ public enum ImpersonatedChange {
   STATION_DETAILS("Station details"),
   GROUP_CREATED("Group created"),
   GROUP_INFORMATION_CHANGED("Group's information changed"),
+  GROUP_FREQUENCIES_CHANGED("Group's frequencies changed"),
   GROUP_LOGO_CHANGED("Group's logo changed"),
   GROUP_LOGO_REMOVED("Group's logo removed"),
   GROUP_MANAGER_ADDED("Manager of a Group added"),
