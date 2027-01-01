@@ -19,6 +19,14 @@
   cursor: pointer;
 }
 
+/* In a table with cards: many short columns, and on a phone as few lines of buttons as possible. */
+.compact {
+  padding-inline: var(--space-2);
+  overflow-wrap: normal;
+  text-align: start;
+  white-space: normal;
+}
+
 .button:hover {
   text-decoration: underline;
 }
@@ -30,6 +38,15 @@
 }
 
 @container (width < 54rem) {
+  .compact {
+    font-size: var(--font-size-small);
+    white-space: nowrap;
+  }
+
+  .compact .arrow:empty {
+    display: none;
+  }
+
   /* Only for screen readers: it says what a value is. */
   .unsorted {
     position: absolute;

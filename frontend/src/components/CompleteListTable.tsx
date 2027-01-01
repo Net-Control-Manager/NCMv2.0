@@ -1,6 +1,6 @@
 import { type ColumnSort, sortFn_text, useTable } from '@tanstack/react-table';
 import { TABLE_FEATURES, type TableColumn } from '../lib/tableFeatures';
-import styles from './ListTable.module.css';
+import styles from './CompleteListTable.module.css';
 import { SortableTable } from './SortableTable';
 import { StatusMessage } from './StatusMessage';
 
@@ -43,8 +43,8 @@ export function CompleteListTable<Row extends { id: string | number }>({
 
   return (
     <div className={styles.list}>
-      <SortableTable label={label} table={table} hasCards={hasCards} />
       <StatusMessage>{rows.length === 0 && emptyText}</StatusMessage>
+      <SortableTable label={label} table={table} hasCards={hasCards} />
     </div>
   );
 }

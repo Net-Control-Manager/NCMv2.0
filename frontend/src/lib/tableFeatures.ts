@@ -18,6 +18,7 @@ export interface ColumnMeta {
   /**
    * Where the value stands on the card of its row, in a table that shows cards on a phone:
    * the first line has a title, a text beside it, one that takes the rest, and one at the end.
+   * A title never wraps, so it must be short.
    */
   cardPlace?: 'title' | 'beside' | 'rest' | 'end' | 'secondLine' | 'thirdLine';
   /** A short name in front of the value on the card. Screen readers read the column's title. */

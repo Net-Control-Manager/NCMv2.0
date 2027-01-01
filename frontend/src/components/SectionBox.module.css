@@ -27,3 +27,9 @@
 .content {
   padding: var(--space-3);
 }
+
+@media (width < 30rem) {
+  .content {
+    padding: var(--space-2);
+  }
+}

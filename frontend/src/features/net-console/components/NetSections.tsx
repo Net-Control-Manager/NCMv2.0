@@ -1,6 +1,8 @@
 import { useNetSection } from '../hooks/useNetSection';
 import { useScrollToSection } from '../hooks/useScrollToSection';
 import { ComingLaterSection } from './ComingLaterSection';
+import { StationsSection } from './StationsSection';
+import { TimelineSection } from './TimelineSection';
 
 /** All sections stay in the page, so changing between them loads nothing (spec A2B.1 AC8). */
 export function NetSections() {
@@ -9,16 +11,8 @@ export function NetSections() {
 
   return (
     <div ref={ref}>
-      <ComingLaterSection
-        title="Active Stations"
-        content="The Stations of this net"
-        isHidden={current !== 'stations'}
-      />
-      <ComingLaterSection
-        title="Net Timeline"
-        content="What happened in this net"
-        isHidden={current !== 'timeline'}
-      />
+      <StationsSection isHidden={current !== 'stations'} />
+      <TimelineSection isHidden={current !== 'timeline'} />
       <ComingLaterSection
         title="Net Map"
         content="The Stations on a map"

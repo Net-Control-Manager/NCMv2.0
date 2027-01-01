@@ -76,3 +76,48 @@ test('A2B1_AC8_onAPhoneAChosenSectionComesIntoView', async ({ page }) => {
 
   await expect(title).toBeInViewport();
 });
+
+test('A2B1_AC10_sortingByKeyboardAsksTheServerNothing', async ({ page }) => {
+  await page.goto(PAGE);
+  await expect(page.getByRole('timer')).toContainText('UTC');
+  await expect(page.getByRole('switch', { name: 'Night mode' })).toBeEnabled();
+  await page.waitForLoadState('networkidle');
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  const stations = page.getByRole('table', { name: 'Active Stations' });
+  await expect(stations.getByRole('row')).toHaveCount(11);
+
+  await stations.getByRole('button', { name: 'Callsign' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+
+  await expect(stations.getByRole('columnheader', { name: 'Callsign' })).toHaveAttribute(
+    'aria-sort',
+    'descending',
+  );
+  await expect(stations.getByRole('row').nth(1)).toContainText('N0KKK');
+  await expect(page).toHaveURL(PAGE);
+  expect(requests).toEqual([]);
+});
+
+test('A2B1_AC11_onAPhoneAStationIsACardOfThreeLines', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(PAGE);
+  const stations = page.getByRole('table', { name: 'Active Stations' });
+  const card = stations.getByRole('row', { name: /N0GGG/ });
+  /** How far down on the card each text stands. */
+  const lineOf = async (text: string) =>
+    Math.round((await card.getByText(text, { exact: true }).boundingBox())?.y ?? NaN);
+
+  expect(await lineOf('N0GGG')).toBe(await lineOf('Gray'));
+  expect(await lineOf('N0GGG')).toBe(await lineOf('Specimen'));
+  expect(await lineOf('LSN')).toBeGreaterThan(await lineOf('Gray'));
+  expect(await lineOf('LSN')).toBe(await lineOf('ROUTINE'));
+  const times = await card.getByRole('time').all();
+  expect(times).toHaveLength(2);
+  expect((await times[0]?.boundingBox())?.y).toBeGreaterThan(await lineOf('ROUTINE'));
+  expect((await times[0]?.boundingBox())?.y).toBe((await times[1]?.boundingBox())?.y);
+
+  await stations.getByRole('button', { name: 'First Name' }).click();
+  await expect(stations.getByRole('row').nth(1)).toContainText('Alex');
+});

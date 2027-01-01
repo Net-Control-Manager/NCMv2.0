@@ -8,6 +8,15 @@
   display: none;
 }
 
+/* Tables with cards have many short columns. */
+.onCard {
+  padding-inline: var(--space-2);
+}
+
+.title {
+  white-space: nowrap;
+}
+
 /* Only what is longer than this breaks inside a word, such as a long email address. */
 .content {
   max-width: var(--size-table-cell);
@@ -37,7 +46,7 @@
   }
 }
 
-/* The places on a card. The even numbers between the lines are its line breaks (TableRow). */
+/* The places on a card. Between the lines are its line breaks, 5 and 7 (TableRow). */
 @container (width < 54rem) {
   .onCard {
     display: flex;
@@ -46,29 +55,30 @@
     padding: 0;
   }
 
-  .title,
-  .beside,
-  .rest,
-  .end {
+  .title {
     order: 1;
+    font-weight: var(--font-weight-strong);
   }
 
-  .title,
-  .end {
-    font-weight: var(--font-weight-strong);
+  .beside {
+    order: 2;
   }
 
   /* A long text wraps in its own place, so the end stays at the end. */
   .rest {
     flex: 1 1 0;
+    order: 3;
   }
 
   .end {
+    order: 4;
     margin-inline-start: auto;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-strong);
   }
 
   .secondLine {
-    order: 3;
+    order: 6;
   }
 
   .secondLine ~ .secondLine::before {
@@ -76,6 +86,7 @@
   }
 
   .thirdLine {
-    order: 5;
+    order: 8;
+    margin-inline-end: var(--space-2);
   }
 }

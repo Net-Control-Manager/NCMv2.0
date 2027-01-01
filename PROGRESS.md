@@ -1522,3 +1522,12 @@
 - Proved, and restored: with the computer's own time in the clock, two clock tests failed. Without hiding the sections, ten tests failed.
 - Looked at in screenshots: the page at 1280 and 375 pixels in Day mode, and at 320 in Night mode.
 - Reused: `Icon`, `ComingLater`, `TextField`, `Button`, `HiddenText`, `useSystemInfo`.
+
+## 2026-12-31 23:21 — T7 (sprint A2B.1)
+- Result: done (AC10, AC11). Green: the backend's `verify`, the frontend's build, lint and 390 tests, `npm run e2e` 27 passed, `npm run e2e:setup` 19 passed.
+- What changed: Stations and Timeline with the rows of the design, sorted in the browser, and as cards on a phone. `DateTime` can show 24 hours.
+- Checked from 320 to 1400 pixels in steps of 40: no table is wider than its box. At first nine columns were, at 1280 pixels, so tables with cards now have narrower columns.
+- Proved, and restored: when missing values were not sorted last, the test for it failed.
+- Looked at in screenshots: Stations at 1280, 950, 375 and 320 pixels, Timeline at 1280 and 375, in one of the two modes each.
+- No existing test changed.
+- Reused: `CompleteListTable`, `SectionBox`, `DateTime`, `Button`, `Icon`.

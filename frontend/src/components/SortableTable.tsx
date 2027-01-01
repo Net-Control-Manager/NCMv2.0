@@ -34,7 +34,7 @@ export function SortableTable<Row extends object, Values extends FieldValues>({
       <thead role="rowgroup" className={styles.head}>
         <tr role="row" className={styles.headRow}>
           {headers.map((header) => (
-            <TableHeader key={header.id} header={header} />
+            <TableHeader key={header.id} header={header} isCompact={hasCards} />
           ))}
           {rowActions && (
             <th role="columnheader" className={styles.actionsHeader}>

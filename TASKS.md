@@ -16,7 +16,7 @@ Unattended work until the sprint is complete, including the review and its fixes
 **Step 2: Net Console**
 - [x] **T5.** Table for complete lists, cards on a phone, decision 0005 *(AC10, AC11)*
 - [x] **T6.** Frame of the page, clock, sections *(AC7, AC8)*
-- [ ] **T7.** Stations and Timeline *(AC10, AC11)*
+- [x] **T7.** Stations and Timeline *(AC10, AC11)*
 - [ ] **T8.** Dialogs *(AC9, AC12)*
 
 **Step 3: Finish**
