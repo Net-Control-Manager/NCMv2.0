@@ -1,7 +1,9 @@
 package com.ncm.app.service.group;
 
+import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.group.GroupLogoRepository;
+import com.ncm.app.dao.group.GroupManagerInvitationRepository;
 import com.ncm.app.dao.group.GroupManagerRepository;
 import com.ncm.app.dao.group.GroupRepository;
 import com.ncm.app.dto.group.ChangeGroupInformationRequest;
@@ -35,6 +37,7 @@ public class GroupRecordService {
 
   private final GroupRepository groupRepository;
   private final GroupManagerRepository groupManagerRepository;
+  private final GroupManagerInvitationRepository groupManagerInvitationRepository;
   private final GroupLogoRepository groupLogoRepository;
   private final GroupTypeService groupTypeService;
   private final GroupFrequencyRecordService groupFrequencyRecordService;
@@ -85,6 +88,23 @@ public class GroupRecordService {
     group.describe(Texts.stripToNull(request.website()), Texts.stripToNull(request.description()));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_INFORMATION_CHANGED, groupId);
     return toResponse(groupRepository.saveAndFlush(group), type);
+  }
+
+  /**
+   * A3.3 AC7: nothing is erased but the invitations, which don't come back if an Admin restores the
+   * Group. Returns the other active managers.
+   */
+  @Transactional
+  List<AccountName> markDeleted(UUID groupId, AccountName deletedBy) {
+    Group group = lockGroup(groupId);
+    List<AccountName> others =
+        groupManagerRepository.findActiveUserIds(groupId).stream()
+            .filter(userId -> !userId.equals(deletedBy.id()))
+            .map(userId -> new AccountName(AccountKind.USER, userId))
+            .toList();
+    groupManagerInvitationRepository.deleteAllOfGroup(groupId);
+    group.markDeleted();
+    return others;
   }
 
   /**

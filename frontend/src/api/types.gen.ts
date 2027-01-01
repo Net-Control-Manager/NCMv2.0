@@ -489,6 +489,21 @@ export type GroupSummaryResponse = {
     logoVersion?: string;
 };
 
+export type GroupManagerResponse = {
+    id: string;
+    callsign?: string;
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    isYou: boolean;
+};
+
+export type ManagerInvitationResponse = {
+    id: string;
+    email: string;
+    expiresAt: string;
+};
+
 export type DefaultOrCustomEntryResponse = {
     id: string;
     name: string;
@@ -574,6 +589,24 @@ export type GroupInvitationResponse = {
     groupCallsign: string;
     expiresAt: string;
 };
+
+export type DeleteGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}';
+};
+
+export type DeleteGroupResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteGroupResponse = DeleteGroupResponses[keyof DeleteGroupResponses];
 
 export type GetGroupData = {
     body?: never;
@@ -1224,6 +1257,24 @@ export type CreateGroupResponses = {
 };
 
 export type CreateGroupResponse = CreateGroupResponses[keyof CreateGroupResponses];
+
+export type GetManagerInvitationsData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/manager-invitations';
+};
+
+export type GetManagerInvitationsResponses = {
+    /**
+     * OK
+     */
+    200: Array<ManagerInvitationResponse>;
+};
+
+export type GetManagerInvitationsResponse = GetManagerInvitationsResponses[keyof GetManagerInvitationsResponses];
 
 export type InviteGroupManagerData = {
     body: InviteManagerRequest;
@@ -2030,6 +2081,24 @@ export type GetSessionResponses = {
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
 
+export type GetGroupManagersData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/managers';
+};
+
+export type GetGroupManagersResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupManagerResponse>;
+};
+
+export type GetGroupManagersResponse = GetGroupManagersResponses[keyof GetGroupManagersResponses];
+
 export type GetGroupTypesData = {
     body?: never;
     path?: never;
@@ -2211,6 +2280,44 @@ export type GetGroupInvitationsResponses = {
 };
 
 export type GetGroupInvitationsResponse = GetGroupInvitationsResponses[keyof GetGroupInvitationsResponses];
+
+export type RemoveGroupManagerData = {
+    body?: never;
+    path: {
+        groupId: string;
+        managerId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/managers/{managerId}';
+};
+
+export type RemoveGroupManagerResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveGroupManagerResponse = RemoveGroupManagerResponses[keyof RemoveGroupManagerResponses];
+
+export type WithdrawManagerInvitationData = {
+    body?: never;
+    path: {
+        groupId: string;
+        invitationId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/manager-invitations/{invitationId}';
+};
+
+export type WithdrawManagerInvitationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type WithdrawManagerInvitationResponse = WithdrawManagerInvitationResponses[keyof WithdrawManagerInvitationResponses];
 
 export type ReleaseUserStationData = {
     body?: never;

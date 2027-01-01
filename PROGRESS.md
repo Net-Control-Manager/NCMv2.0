@@ -1904,3 +1904,27 @@
 - Existing tests changed: none. Two made-up bodies were added to `GroupEndpointAccessIntegrationTest`'s list.
 - ⚠️ Owner (for review): if an answer gets lost while a frequency is added, trying again adds it twice. Recommended: leave it, because the manager sees both and can remove one.
 - Reused: `lockAsManager`, `GroupVersions`, `WaitingRequests`, `BandFrequency`.
+
+## 2027-01-01 07:41 — T3 (sprint A3.3)
+- Result: done (AC4, AC5, AC7 and AC8 on the server). Green: `./mvnw clean verify` as one command, 1855 backend tests (3 of them skipped) and 512 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 21 passed. The local stack is rebuilt and has V42.
+- What changed: `GroupManagerController`, `GroupManagerService`, `GroupDeletionService`, the email `group-deleted-notice`, its limit, and migration V42. `GroupInvitationService` now also checks after the lock that the inviting User still manages the Group.
+- For the next agent (T4 to T7), together with the notes of T1 and T2:
+  - `getGroupManagers`: `id`, `isYou`, and either `callsign`, `firstName` and `lastName` or `email`. The names can be missing, also with a callsign. The first manager comes first.
+  - `removeGroupManager` (`DELETE …/managers/{managerId}`, 204) also works for leaving, with the own `id`. Errors: 422 `LAST_MANAGER`, and 404 if that manager or the own access is gone. After leaving, go to `/groups` and load the list again.
+  - `getManagerInvitations`: `id`, `email`, `expiresAt`. `withdrawManagerInvitation` (`DELETE …/manager-invitations/{invitationId}`, 204, or 404 if it is gone). Adding is `inviteGroupManager` of A3.2.
+  - After removing someone, the page should suggest a look at the open invitations: those that the removed manager sent to others still work.
+  - `deleteGroup` (`DELETE /api/v1/groups/{groupId}`, 204). Errors: 403 `RECENT_PASSWORD_REQUIRED` or `RECENT_CODE_REQUIRED`, which `useRecentLogin` handles, 403 `IMPERSONATION_REFUSED`, and 404.
+  - Every endpoint of the Group answers 404 `NOT_FOUND` to anyone who doesn't manage it. An `id` in the address that isn't a UUID is answered with 400 and not 404, so the page must show "not found" for that too.
+  - Values that are empty come as `null`, also `logoVersion`, `website` and `backupFrequency`, though the generated types say that they are missing.
+- For A3.4 and A3.5: start every change with `GroupAccessService.lockAsManager` inside its transaction, and every read with `requireManager`. `GroupEndpointAccessIntegrationTest` then needs only a right body for each new endpoint that takes one. nginx limits everything below `/api/v1/groups/` already.
+- For A3.7: `GroupRecordService`, `GroupFrequencyRecordService` and `GroupManagerRecordService` don't check the caller and can be used by Admins. They expect a User where a custom Group Type, a Band or "added by" belongs to someone. `markDeleted` keeps everything but the invitations.
+- Proved, and restored: with 18 rules broken on purpose in two rounds, 14 and 9 of 25 tests failed, among them the tests of each rule.
+- Existing tests changed: `AC25_theLimitsAreTheApprovedOnes` has the new limit, because AC7 adds an email.
+- Not checked: how the new email looks, real emails, Linux, random orders. T7 should do the last two.
+- ⚠️ Owner (for review):
+  1. The invitation of someone who was removed stops working, but stays in the list for up to 7 days. Recommended: keep it. Deleting it would show the managers that person's email address, which §5.3 hides from them.
+  2. Someone who is removed from a Group isn't told by email, because the spec has an email only for a deletion. Recommended: leave it for now.
+  3. Invitations that a removed manager sent to others still work, and the other managers can withdraw them. Recommended: keep it, because most of them are wanted.
+  4. The email about a deletion doesn't say which Group it was. Recommended: keep it, as decided in A3.2. My Groups shows which ones are left.
+  5. Suspended managers don't get that email, and the limit of 10 per hour is mine.
+- Reused: `lockActiveGroup`, `userWithRecentLogin`, `BackgroundEmailService`, `EmailLimitService`, `WaitingRequests`.

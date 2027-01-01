@@ -38,7 +38,7 @@ class EmailLimitServiceIntegrationTest extends IntegrationTest {
   void AC25_theLimitsAreTheApprovedOnes() {
     assertThat(LimitedEmail.values())
         .extracting(LimitedEmail::getMaxPerHour)
-        .containsExactly(3, 3, 3, 10, 3, 3, 3, 20);
+        .containsExactly(3, 3, 3, 10, 3, 3, 3, 20, 10);
   }
 
   @ParameterizedTest

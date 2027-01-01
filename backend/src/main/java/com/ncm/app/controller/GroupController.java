@@ -4,6 +4,7 @@ import com.ncm.app.dto.group.ChangeGroupInformationRequest;
 import com.ncm.app.dto.group.CreateGroupRequest;
 import com.ncm.app.dto.group.GroupResponse;
 import com.ncm.app.dto.group.GroupSummaryResponse;
+import com.ncm.app.service.group.GroupDeletionService;
 import com.ncm.app.service.group.GroupService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 class GroupController {
 
   private final GroupService groupService;
+  private final GroupDeletionService groupDeletionService;
 
   @GetMapping
   List<GroupSummaryResponse> getGroups() {
@@ -50,5 +53,12 @@ class GroupController {
   GroupResponse changeGroupInformation(
       @PathVariable UUID groupId, @Valid @RequestBody ChangeGroupInformationRequest request) {
     return groupService.changeInformation(groupId, request);
+  }
+
+  /** Needs a recent login. */
+  @DeleteMapping("/{groupId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteGroup(@PathVariable UUID groupId) {
+    groupDeletionService.deleteGroup(groupId);
   }
 }

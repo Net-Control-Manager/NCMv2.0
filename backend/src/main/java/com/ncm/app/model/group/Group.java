@@ -60,4 +60,8 @@ public class Group {
     this.website = website;
     this.description = description;
   }
+
+  public void markDeleted() {
+    this.isDeleted = true;
+  }
 }

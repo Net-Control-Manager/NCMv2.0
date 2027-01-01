@@ -53,6 +53,16 @@ public class GroupService {
         groupId, AccountSessions.requireCurrentAccount(), request);
   }
 
+  /**
+   * The first step of {@link GroupDeletionService#deleteGroup}, which has no transaction itself.
+   * Returns the other active managers.
+   */
+  @Transactional
+  List<AccountName> markDeleted(UUID groupId) {
+    groupAccessService.lockAsManager(groupId);
+    return groupRecordService.markDeleted(groupId, AccountSessions.requireCurrentAccount());
+  }
+
   /** The last step of {@link GroupLogoService#changeLogo}, which has no transaction itself. */
   @Transactional
   void saveLogo(UUID groupId, byte[] logo, UUID seenVersion) {

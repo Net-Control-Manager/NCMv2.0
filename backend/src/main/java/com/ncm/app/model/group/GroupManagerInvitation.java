@@ -25,5 +25,11 @@ public class GroupManagerInvitation {
 
   private Instant expiresAt;
 
+  /**
+   * Whether it stopped working before that, because its receiver stopped managing the Group. The
+   * managers aren't told (spec A3.3 §6).
+   */
+  private boolean isEnded;
+
   protected GroupManagerInvitation() {}
 }

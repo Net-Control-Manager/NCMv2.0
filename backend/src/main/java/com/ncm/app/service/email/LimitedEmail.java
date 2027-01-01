@@ -20,7 +20,9 @@ public enum LimitedEmail {
   /** Per User who gets it, because they were added by their callsign and not by their address. */
   GROUP_MANAGER_NOTICE(3),
   /** Per User who sends one of the two above (spec A3.2 AC12). */
-  GROUP_INVITATIONS_BY_USER(20);
+  GROUP_INVITATIONS_BY_USER(20),
+  /** Per User who gets it (spec A3.3 AC7). */
+  GROUP_DELETED_NOTICE(10);
 
   private final int maxPerHour;
 }

@@ -8,7 +8,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
 - [x] **T1.** Endpoints for information and logo (AC2, AC6, AC8).
 - [x] **T2.** Endpoints for frequencies (AC3).
-- [ ] **T3.** Endpoints for managers and deletion, with its email (AC4, AC5, AC7).
+- [x] **T3.** Endpoints for managers and deletion, with its email (AC4, AC5, AC7).
 - [ ] **T4.** Frame of the page; move the shared part of `NetSections` and `useNetSection` to `components/` and `hooks/`, as UI.md §8 asks (AC1). Add to `docs/UI.md` §5: a section may have a path of its own if the spec gives one.
 - [ ] **T5.** Information with frequencies edited in the row (AC2, AC3, AC6).
 - [ ] **T6.** Managers and deletion (AC4, AC5, AC7).

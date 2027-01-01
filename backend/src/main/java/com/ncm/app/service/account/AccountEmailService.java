@@ -122,6 +122,11 @@ public class AccountEmailService {
     send(email, "group-manager-notice", Map.of(GROUPS_PAGE, groupsPage()));
   }
 
+  /** Spec A3.3 AC7. */
+  public void sendGroupDeletedNotice(String email) {
+    send(email, "group-deleted-notice", Map.of(GROUPS_PAGE, groupsPage()));
+  }
+
   public void sendAdminInvitation(AccountName invited, String email) {
     SecretValue link =
         oneUseLinkService.createLink(LinkPurpose.ADMIN_INVITATION, invited.toString());

@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 public class GroupInvitationService {
 
   private final GroupAccessService groupAccessService;
+  private final GroupManagerService groupManagerService;
   private final GroupManagerRecordService groupManagerRecordService;
   private final UserAccountService userAccountService;
   private final AccountEmailService accountEmailService;
@@ -72,7 +73,7 @@ public class GroupInvitationService {
    */
   private void inviteByEmail(UUID groupId, AccountName inviter, String email) {
     Counted counted = countWithinLimits(inviter, LimitedEmail.GROUP_INVITATION, email);
-    runCounted(counted, () -> groupManagerRecordService.saveInvitation(groupId, email, inviter));
+    runCounted(counted, () -> groupManagerService.saveInvitation(groupId, email));
     sendInBackground(counted, () -> accountEmailService.sendGroupInvitation(email));
   }
 
@@ -88,7 +89,7 @@ public class GroupInvitationService {
     groupManagerRecordService.requireNotManager(groupId, manager);
     Counted counted =
         countWithinLimits(inviter, LimitedEmail.GROUP_MANAGER_NOTICE, manager.id().toString());
-    runCounted(counted, () -> groupManagerRecordService.addManager(groupId, manager, inviter));
+    runCounted(counted, () -> groupManagerService.addManager(groupId, manager));
     sendInBackground(
         counted,
         () -> accountEmailService.sendGroupManagerNotice(userAccountService.getEmail(manager)));
