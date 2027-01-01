@@ -2283,3 +2283,8 @@
   1. The limit of 200,000 characters for pasting counts what the other program adds, such as styles, or pictures that are written into the HTML. So a normal text with such a picture can be refused. The message then suggests pasting a smaller part or pasting without formatting. Recommended: keep the limit, and try it once with a long Word document. A higher limit lets a text made on purpose stop the page for longer.
   2. Within the limit, such a text can still stop the page for about 5 seconds, because the browser itself is slow with it. Nothing typed is lost. Recommended: accept it.
 - Reused: `BusinessRuleException`, `StatusMessage`, `loadPages` from `routes.test.tsx`, `collectBrowserErrors`, `paste`.
+
+## 2027-01-01 16:14 — T0 (sprint A3.7)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.7_2027-01-01` from `develop` (15bbb89), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.7. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.

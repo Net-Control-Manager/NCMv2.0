@@ -1,17 +1,21 @@
-# TASKS — Sprint A3.5_2027-01-01: Preambles and Closings
+# TASKS — Sprint A3.7_2027-01-01: Admin: Group Management
 
-**Spec:** `docs/specs/M.A3/A3.5-flow-create-edit-preamble-closing.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.5_2027-01-01`
-Do tasks in order. One task = one commit, prefixed with `A3.5:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
-Only new dependencies: jsoup in T1, Tiptap in T2.
+**Spec:** `docs/specs/M.A3/A3.7-admin-group-management.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.7_2027-01-01`
+Do tasks in order. One task = one commit, prefixed with `A3.7:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
+No new dependencies.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [x] **T1.** Endpoints for both, with jsoup's `Safelist` (AC4, AC6).
-- [x] **T2.** `RichTextField` and `RichText` with Tiptap and `injectCSS: false`; its styles in a `.module.css` (AC3, AC5).
-- [x] **T3.** Section and dialogs (AC1, AC2).
-- [x] **T4.** Final check: a test per criterion, screenshots, documents, statuses
-- [x] **T5.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [x] **T6.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
+- [ ] **T1.** Search and details (AC1, AC3).
+- [ ] **T2.** Changes, managers, restore (AC2, AC4, AC6).
+- [ ] **T3.** Default types and bands (AC5, AC6).
+- [ ] **T4.** List and menu (AC1, AC7).
+- [ ] **T5.** Group page, reusing the sections of A3.3 to A3.5 in read-only mode (AC2 to AC4).
+- [ ] **T6.** Page for types and bands (AC5).
+- [ ] **T7.** Finish M.A3: statuses, and remove the follow-up "Groups needs its page in the admin portal" from TASKS.md.
+- [ ] **T8.** Final check: a test per criterion, screenshots, documents, statuses
+- [ ] **T9.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [ ] **T10.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
