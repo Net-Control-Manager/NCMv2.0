@@ -168,6 +168,20 @@ class GroupTextServiceIntegrationTest extends IntegrationTest {
   }
 
   @Test
+  void AC4_aTextThatCannotBeReadIsRefusedAndNotStored() throws Exception {
+    UUID id = add("Weekly", "<p>Hello</p>");
+
+    for (String broken : List.of("<template><svg>".repeat(50), "<ul><h3><p><u><br>".repeat(48))) {
+      create(login, "New", broken)
+          .andExpect(status().isUnprocessableContent())
+          .andExpect(jsonPath("$.code").value("TEXT_NOT_READABLE"));
+      change(login, id, 0, "Weekly", broken).andExpect(status().isUnprocessableContent());
+    }
+    list().andExpect(jsonPath("$", hasSize(1)));
+    assertThat(storedText(id)).isEqualTo("<p>Hello</p>");
+  }
+
+  @Test
   void AC2_aWrongNameOrAMissingValueIsRefused() throws Exception {
     UUID id = add("Weekly", "<p>Hello</p>");
 

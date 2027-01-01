@@ -1,8 +1,10 @@
 package com.ncm.app.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 
+import com.ncm.app.exception.BusinessRuleException;
 import java.time.Duration;
 import java.util.Random;
 import java.util.stream.Collectors;
@@ -16,6 +18,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 class RichTextsTest {
 
   private static final int MOST_CHARACTERS = 20_000;
+
+  private static final String[] PARTS =
+      ("<p> </p> <strong> </strong> <em> </em> <u> </u> <ul> </ul> <li> </li> <ol> </ol> <h3>"
+              + " </h3> <br> x &amp; &#1; <table> <td> </table> <b> </b> <div> </div> <svg>"
+              + " </svg> <math> <mtext> <a> </a> <select> <button> </button> <style> </style>"
+              + " <!-- --> <template> </template>")
+          .split(" ");
 
   /** Everything that the editor can write, in the form in which it writes it. */
   @Test
@@ -77,21 +86,35 @@ class RichTextsTest {
   /** Always the same made-up texts, so that the test can't fail by chance. */
   @Test
   void AC4_cleaningAgainChangesNothingWhateverTheOrderOfTheElements() {
-    String[] parts =
-        ("<p> </p> <strong> </strong> <em> </em> <u> </u> <ul> </ul> <li> </li> <ol> </ol> <h3>"
-                + " </h3> <br> x &amp; &#1; <table> <td> </table> <b> </b> <div> </div> <svg>"
-                + " </svg> <math> <mtext> <a> </a> <select> <button> </button> <style> </style>"
-                + " <!-- --> <template> </template>")
-            .split(" ");
     Random random = new Random(7);
 
     for (int text = 0; text < 20_000; text++) {
-      String html =
-          random
-              .ints(1 + random.nextInt(25), 0, parts.length)
-              .mapToObj(part -> parts[part])
-              .collect(Collectors.joining());
-      assertIsClean(RichTexts.clean(html));
+      assertIsClean(RichTexts.clean(madeUpHtml(random, 25)));
+    }
+  }
+
+  /** jsoup itself fails on these: they are nested too deeply, with wrong end tags. */
+  @ParameterizedTest
+  @CsvSource({"<template><svg>, 50", "<ul><h3><p><u><br>, 48"})
+  void AC4_aTextThatCannotBeReadIsRefusedWithAReason(String part, int count) {
+    assertThatExceptionOfType(BusinessRuleException.class)
+        .isThrownBy(() -> RichTexts.clean(part.repeat(count)))
+        .satisfies(refusal -> assertThat(refusal.getCode()).isEqualTo("TEXT_NOT_READABLE"))
+        .withNoCause();
+  }
+
+  /** Always the same made-up texts, which reach the deepest nesting. */
+  @Test
+  void AC4_repeatedPartsAreCleanedOrRefusedButNeverFail() {
+    Random random = new Random(7);
+
+    for (int text = 0; text < 20_000; text++) {
+      String html = madeUpHtml(random, 6).repeat(1 + random.nextInt(150));
+      try {
+        assertIsClean(RichTexts.clean(html));
+      } catch (BusinessRuleException refusal) {
+        assertThat(refusal.getCode()).isEqualTo("TEXT_NOT_READABLE");
+      }
     }
   }
 
@@ -156,6 +179,13 @@ class RichTextsTest {
   void AC4_aTextWithSomethingToReadIsNotEmpty() {
     assertThat(RichTexts.hasContent("<p></p><ul><li><p>one</p></li><li><p>two</p></li></ul>"))
         .isTrue();
+  }
+
+  private static String madeUpHtml(Random random, int mostParts) {
+    return random
+        .ints(1 + random.nextInt(mostParts), 0, PARTS.length)
+        .mapToObj(part -> PARTS[part])
+        .collect(Collectors.joining());
   }
 
   private static void assertIsClean(String cleaned) {

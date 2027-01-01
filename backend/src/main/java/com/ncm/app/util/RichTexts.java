@@ -1,7 +1,9 @@
 package com.ncm.app.util;
 
+import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.util.validators.PlainTextValidator;
 import java.util.regex.Pattern;
+import org.jsoup.helper.ValidationException;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.TextNode;
 import org.jsoup.parser.Parser;
@@ -61,7 +63,13 @@ public final class RichTexts {
     node.text(HALF_CHARACTER.matcher(text).replaceAll(""));
   }
 
+  /** jsoup fails on some texts with wrong end tags that are nested deeper than its limit. */
   private static Document parse(String html) {
-    return Parser.htmlParser().setMaxDepth(MAX_DEPTH).parseInput(html, "");
+    try {
+      return Parser.htmlParser().setMaxDepth(MAX_DEPTH).parseInput(html, "");
+    } catch (ValidationException | IndexOutOfBoundsException _) {
+      throw new BusinessRuleException(
+          "TEXT_NOT_READABLE", "NCM can't read the formatting of this text. Simplify it.");
+    }
   }
 }
