@@ -13,7 +13,7 @@ function open(path: string) {
   renderWithQueryClient(<RouterProvider router={router} />);
 }
 
-test.each([
+const PUBLIC_PAGES = [
   ['/', 'Welcome to Net Control Manager 2.0'],
   ['/login', 'Log in'],
   ['/admin/login', 'Admin login'],
@@ -27,12 +27,34 @@ test.each([
   ['/nets/sample', 'NCM Development Chat (2025-11-02 @ 13:42 CDT)'],
   ['/account', 'Log in'],
   ['/account/confirm-email#a-token', 'Change your email address'],
-])('%s shows the page "%s"', async (path, title) => {
+] as const;
+
+test.each(PUBLIC_PAGES)('%s shows the page "%s"', async (path, title) => {
   visitorIs('GUEST');
 
   open(path);
 
   expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+});
+
+test.each(PUBLIC_PAGES)('A2B1_AC1_%s has the NCM header', async (path, title) => {
+  visitorIs('GUEST');
+
+  open(path);
+
+  await screen.findByRole('heading', { level: 1, name: title });
+  const header = within(screen.getByRole('banner'));
+  expect(header.getByRole('navigation', { name: 'NCM pages' })).toBeInTheDocument();
+});
+
+test('A2B1_AC1_anAddressThatDoesNotExistHasTheNcmHeaderToo', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  visitorIs('GUEST');
+
+  open('/nowhere');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('This page could not be loaded.');
+  expect(screen.getByRole('navigation', { name: 'NCM pages' })).toBeInTheDocument();
 });
 
 test('AC14_aLoggedInUserReachesTheirAccountFromTheHeader', async () => {

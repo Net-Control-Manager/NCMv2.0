@@ -9,6 +9,7 @@ const PAIRS: [string, string, number][] = [
   ['text', 'background', TEXT],
   ['text', 'surface', TEXT],
   ['text', 'band', TEXT],
+  ['text', 'band-border', TEXT],
   ['text', 'button-quiet-hover', TEXT],
   ['text-muted', 'background', TEXT],
   ['text-muted', 'surface', TEXT],
@@ -22,6 +23,7 @@ const PAIRS: [string, string, number][] = [
   ['focus', 'background', SHAPE],
   ['focus', 'surface', SHAPE],
   ['focus', 'band', SHAPE],
+  ['focus', 'band-border', SHAPE],
   ['field-border', 'surface', SHAPE],
   ['field-border', 'background', SHAPE],
   ['field-border', 'band', SHAPE],
@@ -35,6 +37,7 @@ const PAIRS: [string, string, number][] = [
 /** What the header shows in the colors of Night mode, on its own background. */
 const ON_HEADER: [string, number][] = [
   ['text', TEXT],
+  ['text-muted', TEXT],
   ['danger', TEXT],
   ['focus', SHAPE],
   ['field-border', SHAPE],

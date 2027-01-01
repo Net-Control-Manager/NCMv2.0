@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { collectBrowserErrors } from './browserErrors';
 import { expectToFitAPhone, openMenuOnAPhone } from './fitsAPhone';
 
 const PUBLIC_PAGES = [
@@ -71,6 +72,18 @@ test('A21_AC22_everyPublicPageFitsAPhoneInDayAndNightMode', async ({ page }) => 
     await expect(page.getByRole('switch', { name: 'Night mode' })).toBeEnabled();
     await expectToFitAPhone(page);
   }
+});
+
+test('A2B1_AC13_everyPublicPageLoadsWithoutBrowserErrors', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  for (const path of PUBLIC_PAGES) {
+    await page.goto('about:blank');
+    await page.goto(path, { waitUntil: 'networkidle' });
+    await expect(
+      page.getByRole('switch', { name: 'Night mode', includeHidden: true }),
+    ).toBeEnabled();
+  }
+  expect(errors).toEqual([]);
 });
 
 test('A25_AC13_theSignInPopupFitsAPhoneInDayAndNightMode', async ({ page }) => {
@@ -169,11 +182,7 @@ test('A2B1_AC5_theTileOfTheHomePageOpensTheSignInPopup', async ({ page }) => {
 });
 
 test('loads without browser errors', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
 
   await browseHomePage(page);
   await page.getByRole('switch', { name: 'Night mode' }).click();

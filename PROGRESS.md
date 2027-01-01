@@ -1549,3 +1549,25 @@
 - Also changed: on a phone, a very long last name on a Station's card starts a new line at the left. Before, its second line was indented. A name without any space or hyphen made the page wider than the phone, and doesn't any more. The new browser test fails with the old CSS.
 - No existing test changed.
 - Reused: `CompleteListTable`, `netConsole.spec.ts`.
+
+## 2027-01-01 00:14 — T10 (sprint A2B.1)
+- Result: done. AC1 to AC14 each have a named test. Green: `./mvnw verify` as one command on this computer, 1472 backend tests (3 of them skipped) and 433 frontend tests, `npm run e2e` 33 passed, `npm run e2e:setup` 19 passed.
+- Linux: `./mvnw verify` passed in a Linux container (UTC, clean clone), with the same numbers, and the API client was up to date. The clone had the code of this commit. Earlier tries failed because of the container, not NCM: it had no `unzip` and no `libatomic1`, and the tests need `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` there.
+- What changed:
+  - The page for an address that doesn't exist, or that can't be loaded, now has the NCM header. AC1 asks for it on every page, and this one had none.
+  - Tests that were missing: every public page has the header (AC1); each Station with a name of normal length has at most three lines at 320 pixels (AC11); every section fits a phone in both modes, no public page makes the browser report an error, and three more color pairs (AC13).
+  - An unused icon is gone. Specs A1, A2.2 and A2.5 have a short note where they still described the old header or home page.
+  - Statuses: the spec is "Built, review open".
+- Proved, and restored: without the change, the test for the unknown address failed. With a blocked picture on the pages, both tests for browser errors failed, and with the longest name included, the test for three lines failed.
+- Existing tests changed: none of their checks. `collectBrowserErrors` is now shared by two browser tests, and the list of public pages in `routes.test.tsx` has a name.
+- Looked at in screenshots, with made-up answers of the API: admin pages with a table at 1280, 375 and 320 pixels, compared with the version before this sprint, the admin bar at 320, Edit and Reports in Night mode, and the login, sign-up and account pages. Apart from the bar, font and colors, the admin tables look the same.
+- Searched for leftovers: unused colors, icons, files, exports and CSS classes, real callsigns and names, and "Net Dashboard". Nothing else was found.
+- Not checked: Firefox, Safari, a real phone, a real screen reader.
+- ⚠️ Owner:
+  1. Please look at the home page, `/nets/sample` and the admin portal in Night mode. No design exists for Night mode, so the colors are chosen by Claude.
+  2. Please read `docs/UI.md`. Every later agent follows it.
+  3. An address that doesn't exist says "This page could not be loaded. NCM may have been updated." That was so before, and it's misleading. Recommended: a text of its own, such as "This page doesn't exist", with a link to the home page.
+  4. The new font is a little wider. In the admin table of Stations at 1280 pixels, the three buttons of a row now stand in three lines instead of two. Recommended: leave it, or make the side menu narrower later.
+  5. `/nets/sample` is open to everyone who knows the address, also on a public server, until M.A4 replaces it. It holds only made-up data.
+  6. CI on GitHub hasn't run for this branch yet. Push it, and merge only when CI is green and the review is done.
+- Reused: `expectToFitAPhone`, `PUBLIC_PAGES`, `SiteHeader`.

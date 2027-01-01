@@ -29,7 +29,7 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A2B - General UI Development
 | Code  | Feature                 | Status  | Notes |
 |-------|-------------------------|---------|-------|
-| A2B.1 | General UI Development  | in progress |       |
+| A2B.1 | General UI Development  | in progress | Built; the review is open |
 
 ## M.A3 - Groups
 | Code | Feature                                  | Status  | Notes                                 |

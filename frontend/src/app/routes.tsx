@@ -4,13 +4,20 @@ import { HomePage } from '../features/home/components/HomePage';
 import { AppLayout } from './AppLayout';
 import { PageError } from './PageError';
 import { ProtectedRoute } from './ProtectedRoute';
+import { SiteHeader } from './SiteHeader';
 
 /** Every page but the home page, and the admin portal's layout, is loaded when it is first opened, so NCM starts faster. */
 export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     hydrateFallbackElement: <LoadingPage />,
-    errorElement: <PageError />,
+    // Also for an address that doesn't exist. It replaces the layout, so it needs the header itself.
+    errorElement: (
+      <>
+        <SiteHeader />
+        <PageError />
+      </>
+    ),
     children: [
       { path: '/', element: <HomePage /> },
       {

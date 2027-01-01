@@ -1,6 +1,6 @@
 # Spec: A2B.1 - General UI Development
 
-**Status:** In progress
+**Status:** Built, review open
 **Milestone:** A2B.1
 **Last Updated:** 2026-12-31
 
@@ -147,3 +147,6 @@ Approved with the sprint plan (owner, 2026-12-31).
 - The rule for the callsign is `isOwnCallsign` in `closeNetRule.ts`, for M.A4. Spaces inside a callsign are not ignored.
 - The dark red frame is `#651313` as designed in Day mode, and a lighter red in Night mode, where the dark one can't be seen.
 - "Net Operators" has made-up people instead of the real ones in the design. The roles and the choices of permissions are those of the design.
+
+**Final check (T10)**
+- The page for an address that doesn't exist, or that can't be loaded, has the NCM header too. Before, it had only the button "Load again", and no way back to the home page.

@@ -1,4 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
+import { collectBrowserErrors } from './browserErrors';
+import { expectToFitAPhone } from './fitsAPhone';
 
 const PAGE = '/nets/sample';
 const SECTIONS = [
@@ -8,16 +10,6 @@ const SECTIONS = [
   ['Weather', '#weather', 'Weather Conditions'],
   ['Net Info', '#net-info', 'Net Information'],
 ] as const;
-
-/** Everything that the browser complains about, such as content that our security headers block. */
-function collectBrowserErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-  return errors;
-}
 
 function sectionLink(page: Page, name: string) {
   return page.getByRole('navigation', { name: 'Sections of the net' }).getByRole('link', { name });
@@ -57,6 +49,18 @@ test('A2B1_AC8_changingSectionsWorksByKeyboardAndAsksTheServerNothing', async ({
   await expect(page.getByRole('heading', { name: 'Weather Conditions' })).toBeVisible();
 
   expect(requests).toEqual([]);
+});
+
+test('A2B1_AC13_everySectionFitsAPhoneInDayAndNightModeWithoutErrors', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  for (const [, hash, title] of SECTIONS) {
+    await page.goto('/login');
+    await page.goto(PAGE + hash);
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Night mode' })).toBeEnabled();
+    await expectToFitAPhone(page);
+  }
+  expect(errors).toEqual([]);
 });
 
 test('A2B1_AC7_theClockFollowsTheServer', async ({ page }) => {
@@ -132,6 +136,25 @@ test('A2B1_AC11_aLongNameOnACardStartsANewLineAtTheLeft', async ({ page }) => {
 
   expect(lastName?.y).toBeGreaterThan(callsign?.y ?? NaN);
   expect(lastName?.x).toBe(callsign?.x);
+});
+
+test('A2B1_AC11_everyStationWithANameOfNormalLengthHasThreeLinesOnASmallPhone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(PAGE);
+  const cards = page.getByRole('table', { name: 'Active Stations' }).getByRole('row');
+  await expect(cards).toHaveCount(11);
+
+  const heights = await cards.evaluateAll((rows) =>
+    rows
+      .filter((row) => /N0/.test(row.textContent) && !row.textContent.includes('Longerlastname'))
+      .map((row) => row.getBoundingClientRect().height),
+  );
+
+  // Three lines of 24 pixels, and the space around them. A fourth line would need 96.
+  expect(heights).toHaveLength(9);
+  expect(Math.max(...heights)).toBeLessThan(96);
 });
 
 const DIALOGS = [
