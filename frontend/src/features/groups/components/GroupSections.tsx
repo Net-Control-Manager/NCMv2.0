@@ -3,6 +3,7 @@ import { ComingLaterSection } from '../../../components/ComingLaterSection';
 import { useScrollToSection } from '../../../hooks/useScrollToSection';
 import type { GroupSectionId } from '../groupSections';
 import { GroupInformationSection } from './GroupInformationSection';
+import { GroupManagersSection } from './GroupManagersSection';
 
 interface GroupSectionsProps {
   group: GroupResponse;
@@ -16,11 +17,7 @@ export function GroupSections({ group, current }: GroupSectionsProps) {
   return (
     <div ref={ref}>
       <GroupInformationSection group={group} isHidden={current !== 'information'} />
-      <ComingLaterSection
-        title="Group Managers"
-        content="Who manages the Group"
-        isHidden={current !== 'managers'}
-      />
+      <GroupManagersSection group={group} isHidden={current !== 'managers'} />
       <ComingLaterSection
         title="Net Templates"
         content="Starting settings for the nets of the Group"

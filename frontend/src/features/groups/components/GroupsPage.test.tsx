@@ -10,6 +10,7 @@ import {
 import { press } from '../../../testing/form';
 import { answer, visitorIs } from '../../../testing/mockedApi';
 import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
+import type { GoneGroupState } from '../goneGroup';
 import { GroupsPage } from './GroupsPage';
 
 vi.mock('../../../api');
@@ -30,9 +31,9 @@ beforeEach(() => {
   vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
 });
 
-function openPage() {
+function openPage(state?: GoneGroupState) {
   const router = createMemoryRouter([{ path: '/groups', element: <GroupsPage /> }], {
-    initialEntries: ['/groups'],
+    initialEntries: [{ pathname: '/groups', state }],
   });
   renderWithQueryClient(<RouterProvider router={router} />);
 }
@@ -65,6 +66,13 @@ test('A32_AC2_anErrorIsShownInsteadOfTheGroups', async () => {
   openPage();
 
   expect(await screen.findByRole('alert')).toHaveTextContent('NCM could not be reached.');
+});
+
+test('A33_AC5_AC7_myGroupsSaysWhichGroupIsGoneAndPutsTheFocusThere', async () => {
+  openPage({ goneGroup: 'Example SKYWARN is deleted.' });
+
+  const message = await screen.findByText('Example SKYWARN is deleted.');
+  expect(message.parentElement).toHaveFocus();
 });
 
 test('A32_AC11_withoutInvitationsThePageDoesNotMentionThem', async () => {

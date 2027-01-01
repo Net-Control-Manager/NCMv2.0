@@ -5,6 +5,7 @@ import { Page } from '../../../components/Page';
 import { StatusMessage } from '../../../components/StatusMessage';
 import type { CreatedGroup } from '../../../hooks/useCreateGroup';
 import { useDialogAddress } from '../../../hooks/useDialogAddress';
+import { GoneGroupMessage } from './GoneGroupMessage';
 import { GroupInvitations } from './GroupInvitations';
 import { GroupList } from './GroupList';
 
@@ -31,6 +32,7 @@ export function GroupsPage() {
       <div>
         {/* Once the dialog is closed, because screen readers ignore the page behind it. */}
         <StatusMessage>{!isOpen && created && `${created.name} is created.`}</StatusMessage>
+        {!created && <GoneGroupMessage />}
         <GroupInvitations />
       </div>
       <GroupList />

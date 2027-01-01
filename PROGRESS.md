@@ -1956,3 +1956,16 @@
 - Existing tests changed: none.
 - Looked at: the section with an open row, errors, the question, the new order, a conflict and the question before leaving, at 1280, 375 and 320 pixels in Day and Night mode.
 - Reused: `Form`, `SuggestionField`, `SelectField`, `LogoField`, `LeaveQuestion`, `useStayOnPage`, `useFocusAfterEditing`, `useChangeGroupLogo`, the rules of `groupRules.ts`.
+
+## 2027-01-01 08:22 — T6 (sprint A3.3)
+- Result: done (AC4, AC5, AC7 and AC8 in the browser). Green: `npm run build`, `npm run lint`, 573 frontend tests, `npm run e2e` 48 passed, `npm run e2e:setup` 22 passed. The backend didn't change.
+- What changed: the section "Group Managers" with the managers, adding one, and the open invitations. "Delete this Group" stands at the end of "Group Information".
+- After removing someone, the page suggests looking at the open invitations, if there are any. Who leaves or deletes a Group gets to My Groups, which says so. That text is in the browser's history entry and not in the address.
+- The only manager can't press "Leave this Group" and reads why. If the other managers are suspended, only NCM knows that and refuses it, and the page shows NCM's text.
+- While an Admin acts as the User, "Delete this Group" can't be pressed and says why. NCM refuses it too (T3).
+- Errors about a row stand above the list and not in a dialog, because the row may be gone by then.
+- New browser test with the real NCM, in `e2e/empty-stack/groups.spec.ts`: a logo, frequencies, two managers, withdrawing, removing, leaving, a conflict, and deleting with the email. The only made-up answer is the one that asks for the password, because a real one needs 10 minutes of waiting. The check of the logs also looks for the new names, addresses and the website.
+- Proved, and restored: with seven rules broken one after the other, the test of each failed.
+- Existing tests changed: none. `GroupsPage.test.tsx` has one more.
+- Looked at: the section, its questions, deleting, and an Admin who acts as the User, at 1280, 375 and 320 pixels in Day and Night mode, and the email about the deletion as it arrived in the stand-in, as a picture and as text.
+- Reused: `SensitiveActionDialog`, `useSensitiveAction`, `ManagerField`, `useAddGroupManager`, `managerSchema`, `SectionBox`, `DateTime`.

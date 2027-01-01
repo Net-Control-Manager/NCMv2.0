@@ -123,6 +123,178 @@ test('A32_AC2_AC3_AC9_AC10_AC11_aGroupWithALogoAndTwoMoreManagers', async ({ pag
   expect(errors.filter((error) => !error.includes('422'))).toEqual([]);
 });
 
+/** Needs the claimed callsign of the test above. */
+test('A33_AC2_AC3_AC4_AC5_AC6_AC7_AC8_aGroupIsChangedByTwoManagersAndDeleted', async ({
+  page,
+  browser,
+}) => {
+  // Two people sign up, and each waits for the login limit.
+  test.setTimeout(150_000);
+  const errors = collectBrowserErrors(page);
+  const newPage = async () => (await browser.newContext(test.info().project.use)).newPage();
+  const otherInbox = newInbox();
+  const password = newPassword();
+  const name = rememberPrivate('Madeup Hills SKYWARN');
+  const otherName = rememberPrivate('Madeup Hills Weather Watch');
+  const website = rememberPrivate('https://madeup-hills.example.org');
+  const managers = page.getByRole('list', { name: 'Group Managers' });
+  await signUpWithout2fa(page, newInbox(), password);
+  const other = await newPage();
+  await signUpWithout2fa(other, otherInbox);
+
+  async function inviteAndAccept() {
+    await page.getByLabel('Callsign or email address').fill(otherInbox.address);
+    await page.getByRole('button', { name: 'Add manager' }).click();
+    await expect(page.getByText(`is on its way to ${otherInbox.address}.`)).toBeVisible();
+    expect((await otherInbox.nextEmail()).text_body).toContain('/groups');
+    await other.goto('/groups');
+    await other.getByRole('button', { name: /^Accept/ }).click();
+    await expect(other.getByText(/^You now manage/)).toBeVisible();
+  }
+
+  await test.step('a new Group opens from My Groups', async () => {
+    await page.goto('/groups?create-group');
+    await page.getByLabel('Group name').fill(name);
+    await page.getByLabel('Callsign', { exact: true }).fill(GROUP_CALLSIGN);
+    await page.getByLabel('Group Type').fill('SKYWARN');
+    await page.getByRole('button', { name: 'Create Group' }).click();
+    await page.getByRole('link', { name: `Manage Group: ${name}` }).click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  });
+
+  await test.step('a logo is uploaded, shown and removed', async () => {
+    const logo = page.getByRole('region', { name: 'Logo' });
+    await logo.getByLabel('New logo').setInputFiles(LOGO);
+    await logo.getByRole('button', { name: 'Save logo' }).click();
+    await expect(logo.getByText('The new logo is saved.')).toBeVisible();
+    await expect
+      .poll(() => logo.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBe(100);
+    await logo.getByRole('button', { name: 'Remove logo' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove logo' }).click();
+    await expect(logo.getByText('The logo is removed.')).toBeVisible();
+  });
+
+  await test.step('frequencies are added, changed, reordered and removed in the row', async () => {
+    const frequencies = page.getByRole('region', { name: 'Group frequencies' });
+    const rows = frequencies.getByRole('listitem');
+    for (const frequency of ['146.520 MHz', '146.550 MHz']) {
+      await frequencies.getByRole('button', { name: 'Add Frequency' }).click();
+      await frequencies.getByLabel('Band').selectOption({ index: 1 });
+      await frequencies.getByLabel('Frequency', { exact: true }).fill(frequency);
+      await frequencies.getByRole('button', { name: 'Save frequency' }).click();
+      await expect(rows.last()).toContainText(frequency);
+      await expect(frequencies.getByRole('button', { name: 'Add Frequency' })).toBeFocused();
+    }
+    await rows.first().getByRole('button', { name: /^Edit/ }).click();
+    await frequencies.getByLabel('Backup (optional)').fill('Simplex');
+    await frequencies.getByRole('button', { name: 'Save frequency' }).click();
+    await expect(rows.first()).toContainText('Backup: Simplex');
+    await frequencies.getByRole('button', { name: 'Change the order' }).click();
+    await frequencies.getByRole('button', { name: /^Move down: 146.520/ }).click();
+    await frequencies.getByRole('button', { name: 'Save order' }).click();
+    await expect(frequencies.getByText('The new order is saved.')).toBeVisible();
+    await page.reload();
+    await expect(rows.last()).toContainText('Backup: Simplex');
+    await rows
+      .first()
+      .getByRole('button', { name: /^Remove/ })
+      .click();
+    await rows
+      .first()
+      .getByRole('button', { name: /^Yes, remove/ })
+      .click();
+    await expect(frequencies.getByText(/^146.550 MHz .* is removed.$/)).toBeVisible();
+    await expect(rows).toHaveCount(1);
+  });
+
+  await test.step('managers are added and removed, and an invitation is withdrawn', async () => {
+    const unwanted = rememberPrivate('unwanted@example.com');
+    await page.getByRole('link', { name: 'Group Managers' }).click();
+    await expect(page.getByText('To leave, add another manager first.')).toBeVisible();
+    await page.getByLabel('Callsign or email address').fill(CLAIMED);
+    await page.getByRole('button', { name: 'Add manager' }).click();
+    await expect(managers.getByText('Robin Example')).toBeVisible();
+    await page.getByLabel('Callsign or email address').fill(unwanted);
+    await page.getByRole('button', { name: 'Add manager' }).click();
+    await page.getByRole('button', { name: `Withdraw the invitation to ${unwanted}` }).click();
+    await page.getByRole('button', { name: 'Withdraw invitation' }).click();
+    await expect(page.getByText('There are no open invitations.')).toBeVisible();
+    await page.getByRole('button', { name: `Remove ${CLAIMED}` }).click();
+    await page.getByRole('button', { name: 'Remove manager' }).click();
+    await expect(page.getByText(`${CLAIMED} no longer manages the Group.`)).toBeVisible();
+  });
+
+  await test.step('someone who leaves does not find the Group any more', async () => {
+    await inviteAndAccept();
+    await other.getByRole('link', { name: `Manage Group: ${name}` }).click();
+    await expect(other).toHaveURL(/\/groups\/[\w-]+$/);
+    const groupPage = new URL(other.url()).pathname;
+    await other.getByRole('link', { name: 'Group Managers' }).click();
+    await other.getByRole('button', { name: 'Leave this Group' }).click();
+    await other.getByRole('button', { name: 'Leave Group' }).click();
+    await expect(other.getByText(`You no longer manage ${name}.`)).toBeVisible();
+    await expect(other).toHaveURL('/groups');
+    for (const section of ['', '/managers', '/templates', '/nowhere']) {
+      await other.goto(groupPage + section);
+      await expect(other.getByRole('heading', { name: "This page doesn't exist" })).toBeVisible();
+    }
+  });
+
+  await test.step('two managers who save at the same time do not overwrite each other', async () => {
+    await inviteAndAccept();
+    await other.getByRole('link', { name: `Manage Group: ${name}` }).click();
+    await page.getByRole('link', { name: 'Group Information' }).click();
+    await page.getByLabel('Group name').fill('Lost name');
+    await page.getByLabel('Website').fill(website);
+    await other.getByLabel('Group name').fill(otherName);
+    await other.getByRole('button', { name: 'Save information' }).click();
+    await expect(other.getByText('The information is saved.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Save information' }).click();
+    await expect(page.getByText(/Another manager changed the Group first/)).toBeVisible();
+    await expect(page.getByText(`Group name: ${otherName}`)).toBeVisible();
+    await expect(page.getByLabel('Website')).toHaveValue(website);
+    await page.getByLabel('Group name').fill(otherName);
+    await page.getByRole('button', { name: 'Save information' }).click();
+    await expect(page.getByText('The information is saved.')).toBeVisible();
+    await other.reload();
+    await expect(other.getByLabel('Website')).toHaveValue(website);
+  });
+
+  await test.step('the Group is deleted after a login, and the other manager gets an email', async () => {
+    // Waiting 10 minutes takes too long, so the first answer is the one the API would give then.
+    // The password and the second request are real.
+    await page.route(
+      /\/api\/v1\/groups\/[\w-]+$/,
+      (route) =>
+        route.request().method() === 'DELETE'
+          ? route.fulfill({
+              status: 403,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({ code: 'RECENT_PASSWORD_REQUIRED', detail: 'Log in again.' }),
+            })
+          : route.fallback(),
+      { times: 1 },
+    );
+    await page.getByRole('button', { name: 'Delete this Group' }).click();
+    await page.getByRole('button', { name: 'Delete Group' }).click();
+    const proof = page.getByRole('dialog', { name: "Confirm it's you" });
+    await proof.getByLabel('Password').fill(password);
+    await proof.getByRole('button', { name: 'Continue' }).click();
+
+    await expect(page.getByText(`${otherName} is deleted.`)).toBeVisible();
+    await expect(page).toHaveURL('/groups');
+    await expect(page.getByText("You don't manage a Group yet.")).toBeVisible();
+    expect((await otherInbox.nextEmail()).subject).toContain('deleted');
+    await other.reload();
+    await expect(other.getByRole('heading', { name: "This page doesn't exist" })).toBeVisible();
+  });
+
+  // The browser itself reports the conflict (409) and the old login (403). Nothing else may be wrong.
+  expect(errors.filter((error) => !/409|403/.test(error))).toEqual([]);
+});
+
 /** The last test of this file, because the requests of the one above count too. */
 test('A32_AC3_AC7_changesAndLogosAreLimitedPerAddressAndThePageCanSayWhy', async ({ request }) => {
   const group = '/api/v1/groups/00000000-0000-0000-0000-000000000000';

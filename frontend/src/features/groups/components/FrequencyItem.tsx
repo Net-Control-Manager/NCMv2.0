@@ -1,7 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import type { GroupFrequencyResponse } from '../../../api';
-import { ButtonRow } from '../../../components/ButtonRow';
-import styles from './FrequencyItem.module.css';
+import { RowListItem } from './RowListItem';
 
 interface FrequencyItemProps {
   ref?: Ref<HTMLLIElement>;
@@ -13,20 +12,13 @@ interface FrequencyItemProps {
 }
 
 /** The row of one frequency of a Group. */
-export function FrequencyItem({ ref, frequency, editor, children }: FrequencyItemProps) {
+export function FrequencyItem({ frequency, children, ...rowProps }: FrequencyItemProps) {
   const { bandName, backupFrequency } = frequency;
 
   return (
-    <li ref={ref} className={styles.item}>
-      {editor || (
-        <div className={styles.row}>
-          <p className={styles.text}>
-            <strong>{frequency.frequency}</strong> · {bandName}
-            {backupFrequency && ` · Backup: ${backupFrequency}`}
-          </p>
-          <ButtonRow>{children}</ButtonRow>
-        </div>
-      )}
-    </li>
+    <RowListItem {...rowProps} actions={children}>
+      <strong>{frequency.frequency}</strong> · {bandName}
+      {backupFrequency && ` · Backup: ${backupFrequency}`}
+    </RowListItem>
   );
 }

@@ -8,6 +8,7 @@ import { useUnsavedWork } from '../../../hooks/useUnsavedWork';
 import { frequencyName } from '../frequencyTexts';
 import { useFrequencyOrder } from '../hooks/useFrequencyOrder';
 import { FrequencyItem } from './FrequencyItem';
+import { RowList } from './RowList';
 import styles from './GroupFrequencies.module.css';
 
 interface FrequencyOrderProps {
@@ -33,7 +34,7 @@ export function FrequencyOrder({ group, onSaved, onCancel }: FrequencyOrderProps
 
   return (
     <div className={styles.list}>
-      <ol className={styles.rows}>
+      <RowList label="Group frequencies">
         {rows.map((frequency, index) => (
           <FrequencyItem key={frequency.id} frequency={frequency}>
             <Button
@@ -59,7 +60,7 @@ export function FrequencyOrder({ group, onSaved, onCancel }: FrequencyOrderProps
             </Button>
           </FrequencyItem>
         ))}
-      </ol>
+      </RowList>
       <StatusMessage>
         {movedPlace > 0 &&
           isChanged &&

@@ -4,7 +4,7 @@ import { useFrequencyEditor } from '../hooks/useFrequencyEditor';
 import { EditableFrequency } from './EditableFrequency';
 import { FrequencyEditor } from './FrequencyEditor';
 import { FrequencyListActions } from './FrequencyListActions';
-import styles from './GroupFrequencies.module.css';
+import { RowList } from './RowList';
 
 interface FrequencyListProps {
   group: GroupResponse;
@@ -35,7 +35,7 @@ export function FrequencyList({
   return (
     <>
       {frequencies.length === 0 && !editor.isAtEnd && <p>No frequencies yet.</p>}
-      <ol className={styles.rows} aria-label="Group frequencies">
+      <RowList label="Group frequencies">
         {frequencies.map((frequency) => (
           <EditableFrequency
             key={frequency.id}
@@ -51,7 +51,7 @@ export function FrequencyList({
             }}
           />
         ))}
-      </ol>
+      </RowList>
       {editor.isAtEnd && fields}
       <FrequencyListActions
         count={frequencies.length}

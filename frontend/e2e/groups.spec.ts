@@ -35,6 +35,13 @@ const ANSWERS = {
     })),
     version: 0,
   },
+  [`groups/${GROUP_ID}/managers`]: [
+    { id: 'me', isYou: true, callsign: 'N0AAA', firstName: 'ROBIN', lastName: 'EXAMPLE' },
+    { id: 'other', isYou: false, email: `${'long.address.'.repeat(4)}of.someone@example.com` },
+  ],
+  [`groups/${GROUP_ID}/manager-invitations`]: [
+    { id: 'made-up', email: 'invited@example.com', expiresAt: '2031-05-05T05:05:05Z' },
+  ],
   'group-types': [{ id: 'made-up', name: 'Example type', isDefault: true }],
   bands: [{ id: 'made-up', name: '2 m', isDefault: true }],
 };
@@ -184,4 +191,18 @@ test('A33_AC3_pressingEnterTwiceRemovesNothing', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Edit 443.125 MHz (2 m)' })).toBeFocused();
   await expect(remove).toBeVisible();
   expect(requests).not.toContain('DELETE');
+});
+
+test('A33_AC4_theManagersFitAPhoneInDayAndNightModeWithoutErrors', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}/managers`);
+  await expect(page.getByText('invited@example.com')).toBeVisible();
+
+  await expectToFitAPhone(page);
+
+  await page.getByRole('button', { name: /^Withdraw/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Withdraw this invitation?' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Withdraw/ })).toBeFocused();
+  expect(errors).toEqual([]);
 });

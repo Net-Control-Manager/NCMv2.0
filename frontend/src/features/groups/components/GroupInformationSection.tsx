@@ -1,5 +1,6 @@
 import type { GroupResponse } from '../../../api';
 import { SectionBox } from '../../../components/SectionBox';
+import { DeleteGroupPart } from './DeleteGroupPart';
 import { GroupFrequencies } from './GroupFrequencies';
 import { GroupInformationForm } from './GroupInformationForm';
 import { GroupLogoPart } from './GroupLogoPart';
@@ -20,6 +21,9 @@ export function GroupInformationSection({ group, isHidden }: GroupInformationSec
       </GroupPart>
       <GroupPart title="Group frequencies">
         <GroupFrequencies group={group} />
+      </GroupPart>
+      <GroupPart title="Delete this Group">
+        <DeleteGroupPart group={group} />
       </GroupPart>
     </SectionBox>
   );
