@@ -531,3 +531,66 @@ test('A35_AC3_AC5_aTextCopiedFromWordLosesItsStylesAndTheBrowserBlocksNothing', 
   expect(outside).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+/** Browsers read these too, though no program is known to write them. */
+const RARE_HTML =
+  '<base href="https://example.org/"><p/style="color:red">one</p><p title="x"style="color:red">two</p>' +
+  '</template><base href="https://example.org/"><svg><style>p{color:red}</style></svg>' +
+  '<template><p style="color:red">three</p></template><p style="font-weight:bold">four</p>';
+
+for (const type of ['paste', 'drop'] as const) {
+  test(`A35_AC5_rareFormsOfHtmlCauseNoReportsAfterA_${type}`, async ({ page }) => {
+    const errors = collectBrowserErrors(page);
+    const { text } = await openNewPreamble(page);
+    await text.focus();
+
+    await text.evaluate(
+      (element, [eventType, html]) => {
+        const content = new DataTransfer();
+        content.setData('text/html', html);
+        const { x, y } = element.getBoundingClientRect();
+        const options = { bubbles: true, cancelable: true };
+        element.dispatchEvent(
+          eventType === 'paste'
+            ? new ClipboardEvent('paste', { ...options, clipboardData: content })
+            : new DragEvent('drop', {
+                ...options,
+                dataTransfer: content,
+                clientX: x + 20,
+                clientY: y + 20,
+              }),
+        );
+      },
+      [type, RARE_HTML] as const,
+    );
+
+    await expect(text).toContainText('one');
+    await expect(text.locator('strong')).toHaveText('four');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('A35_AC5_pastingAScreenshotChangesNothingAndTheBrowserBlocksNothing', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const errors = collectBrowserErrors(page);
+  const { text } = await openNewPreamble(page);
+  await text.focus();
+  await page.keyboard.type('typed');
+  await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(20, 20);
+    canvas.getContext('2d')?.fillRect(0, 0, 9, 9);
+    const picture = await canvas.convertToBlob();
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]);
+  });
+
+  await page.keyboard.press('Control+v');
+  await page.keyboard.type(' on');
+
+  await expect(text).toHaveText('typed on');
+  // The browser would paste into a hidden box for 50 ms, and report the picture then.
+  await page.waitForTimeout(200);
+  expect(errors).toEqual([]);
+});

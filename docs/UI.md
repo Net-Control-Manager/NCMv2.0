@@ -176,7 +176,8 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - While something is dragged, Escape must not close the dialog around it. `useKeepDialogOpen` does this.
 - Third-party code in the built pages needs its license text in `public/licenses.txt`. Packages that write a `<style>` element don't work with NCM's security rules; setting `style` on an element does.
 - `RichTextField` and `RichText` load the code of the editor (Tiptap) themselves, when they are on the page. Don't import `components/richTextParts.ts` or Tiptap anywhere else, or it comes with pages that don't need it. Turn on other formatting only in `components/richTextExtensions.ts` **and** in `RichTexts` of the backend, which removes what it doesn't know.
-- Parsing HTML with inline styles makes the browser report them as blocked, even if they are never shown. `components/pastedHtml.ts` renames them first, so that copies from Word and Google Docs cause no reports.
+- Reading HTML with inline styles through `innerHTML` makes the browser report them as blocked, even if they are never shown. A document of `DOMParser` doesn't, except for `<template>` and `<base>`. `components/pastedHtml.ts` reads pasted HTML there first and renames the styles, so that copies from Word and Google Docs cause no reports.
+- Limit the length of a pasted text before anything reads it, as `components/refusedPaste.ts` does. The browser itself needs minutes for some long texts that were made on purpose.
 - `RichTextField` reads its value only when it opens. After a `form.reset` it needs a new `key`.
 - If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.

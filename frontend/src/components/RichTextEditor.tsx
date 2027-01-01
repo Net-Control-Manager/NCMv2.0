@@ -1,8 +1,10 @@
 import { EditorContent, useEditor } from '@tiptap/react';
-import { type Ref, useEffect, useImperativeHandle } from 'react';
+import { type Ref, useCallback, useEffect, useImperativeHandle } from 'react';
+import { useFocusByLabel } from '../hooks/useFocusByLabel';
 import { withoutAttributes } from '../lib/richText';
 import type { FieldInputProps } from './Field';
 import { withRenamedStyles } from './pastedHtml';
+import { refusePaste } from './refusedPaste';
 import contentStyles from './RichTextContent.module.css';
 import styles from './RichTextEditor.module.css';
 import { RICH_TEXT_OPTIONS } from './richTextExtensions';
@@ -13,6 +15,7 @@ export interface RichTextEditorProps {
   initialHtml: string;
   onChange: (html: string) => void;
   onBlur: () => void;
+  onPasteTooLong: () => void;
   labelId: string;
   inputProps: FieldInputProps;
   ref: Ref<{ focus: () => void }>;
@@ -23,6 +26,7 @@ export function RichTextEditor({
   initialHtml,
   onChange,
   onBlur,
+  onPasteTooLong,
   labelId,
   inputProps: { id, readOnly, ...inputProps },
   ref,
@@ -34,6 +38,10 @@ export function RichTextEditor({
     enableInputRules: ['bulletList', 'orderedList'],
     enablePasteRules: false,
     editorProps: {
+      handleDOMEvents: {
+        paste: (_view, event) => refusePaste(event, event.clipboardData, onPasteTooLong),
+        drop: (_view, event) => refusePaste(event, event.dataTransfer, onPasteTooLong),
+      },
       transformPastedHTML: withRenamedStyles,
       attributes: {
         id,
@@ -56,7 +64,11 @@ export function RichTextEditor({
   useEffect(() => {
     editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
-  useImperativeHandle(ref, () => ({ focus: () => editor.commands.focus() }), [editor]);
+  const focus = useCallback(() => {
+    editor.commands.focus();
+  }, [editor]);
+  useImperativeHandle(ref, () => ({ focus }), [focus]);
+  useFocusByLabel(labelId, focus);
 
   return (
     <div

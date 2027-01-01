@@ -6,7 +6,10 @@ import { MAX_RICH_TEXT_CHARACTERS, richTextRule } from '../lib/richText';
 import { paste, press } from '../testing/form';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
 import { Form } from './Form';
+import { MAX_PASTED_CHARACTERS } from './refusedPaste';
 import { RichTextField } from './RichTextField';
+// Loaded before the tests: the first time, it can take longer than a test waits.
+import './richTextParts';
 
 const schema = z.object({ text: richTextRule('Enter the text.') });
 type Save = (values: z.infer<typeof schema>) => Promise<void>;
@@ -135,6 +138,59 @@ test('A35_AC3_formattingThatGoogleDocsWritesAsAStyleStays', async () => {
     onSave,
     '<h3>Top</h3><p><strong><em><u>all</u></em></strong> none<strong> bold</strong></p>',
   );
+});
+
+/** Some programs copy only the cells. */
+test('A35_AC3_cellsWithoutTheirTableBecomeLinesToo', async () => {
+  const { editor, onSave } = await openEditor();
+
+  paste(editor, { 'text/html': '<td style="font-weight:700">one</td><td>two</td>' });
+
+  await expectSaved(onSave, '<p><strong>one</strong></p><p>two</p>');
+});
+
+/** A web page could put this on the clipboard. Whoever pastes it must not lose what they typed. */
+test('A35_AC3_aPastedTextMadeOnPurposeDoesNotFreezeThePage', async () => {
+  const { editor, onSave } = await openEditor('<p>typed</p>');
+
+  paste(editor, { 'text/html': '<a'.repeat(MAX_PASTED_CHARACTERS / 2) });
+
+  await expectSaved(onSave, '<p>typed</p>');
+});
+
+test.each(['text/html', 'text/plain'])('A35_AC3_far too much %s is refused', async (type) => {
+  const { editor, onSave } = await openEditor('<p>typed</p>');
+
+  paste(editor, { [type]: 'x'.repeat(MAX_PASTED_CHARACTERS + 1) });
+
+  const message = /^That is too much to paste at once/;
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(editor).toHaveTextContent(/^typed$/);
+  paste(editor, { [type]: 'un' });
+  await waitFor(() => {
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+  await expectSaved(onSave, '<p>untyped</p>');
+});
+
+/** Otherwise the editor has the browser paste it into the page, which NCM's security rules block. */
+test('A35_AC5_aPictureFromTheClipboardNeverGetsIntoThePage', async () => {
+  const { editor } = await openEditor('<p>typed</p>');
+
+  paste(editor, {});
+
+  expect(editor.parentElement?.children).toHaveLength(1);
+  expect(editor).toHaveTextContent(/^typed$/);
+});
+
+test('A35_AC3_aClickOnTheLabelGivesTheEditorTheFocus', async () => {
+  const { editor } = await openEditor('<p>typed</p>');
+
+  fireEvent.click(screen.getByText('Text'));
+
+  await waitFor(() => {
+    expect(editor).toHaveFocus();
+  });
 });
 
 test('A35_AC3_signsInAPlainTextAreNoFormatting', async () => {

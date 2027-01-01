@@ -1,19 +1,35 @@
 import type { TagParseRule } from '@tiptap/pm/model';
 
 const STYLE_COPY = 'data-pasted-style';
-const STYLE_ELEMENT = /<style\b[\s\S]*?(?:<\/style\s*>|$)/gi;
-const START_TAG = /<[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi;
-const STYLE_ATTRIBUTE = /\sstyle\s*=/gi;
+/** The only two that the browser would report also in a document of `DOMParser`. */
+const REPORTED_TAG = /<(\/?)(base|template)/gi;
+const CELLS_WITHOUT_TABLE = /^(?:\s|<meta\s[^>]*>)*<t(?:[dhr]|body|head|foot)\b/i;
+
+/** What holds no formatted text, and what a second reading could understand in another way. */
+const LEFT_OUT =
+  'link, meta, title, style, script, noscript, object, svg, math, iframe, noembed, noframes, plaintext, xmp';
 
 /**
  * Renames the styles in HTML from the clipboard before the editor reads it. NCM's security rules
  * would block them, and the browser would report each one. The editor decides what stays; this is
  * no protection.
+ *
+ * Those rules don't apply to a document of `DOMParser`, and it loads nothing.
  */
-export const withRenamedStyles = (html: string) =>
-  html
-    .replace(STYLE_ELEMENT, '')
-    .replace(START_TAG, (tag) => tag.replace(STYLE_ATTRIBUTE, ` ${STYLE_COPY}=`));
+export function withRenamedStyles(html: string): string {
+  const harmless = html.replace(REPORTED_TAG, '<$1x-$2');
+  const complete = CELLS_WITHOUT_TABLE.test(harmless) ? `<table>${harmless}` : harmless;
+  const { body } = new DOMParser().parseFromString(complete, 'text/html');
+
+  body.querySelectorAll(LEFT_OUT).forEach((element) => {
+    element.remove();
+  });
+  body.querySelectorAll('[style]').forEach((element) => {
+    element.setAttribute(STYLE_COPY, element.getAttribute('style') ?? '');
+    element.removeAttribute('style');
+  });
+  return body.innerHTML;
+}
 
 const hasPastedStyle = (element: HTMLElement, style: RegExp) =>
   style.test(element.getAttribute(STYLE_COPY) ?? '');

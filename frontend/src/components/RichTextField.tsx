@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useController } from 'react-hook-form';
 import { useRichTextParts } from '../hooks/useRichTextParts';
 import { MAX_RICH_TEXT_CHARACTERS } from '../lib/richText';
@@ -22,6 +23,7 @@ const inWords = (count: number) => count.toLocaleString('en-US');
 export function RichTextField({ name, label }: RichTextFieldProps) {
   const { field } = useController<Record<string, string>>({ name });
   const { data: parts, isError } = useRichTextParts();
+  const [wasPasteTooLong, setWasPasteTooLong] = useState(false);
   const length = field.value.length;
   const isTooLong = length > MAX_RICH_TEXT_CHARACTERS;
 
@@ -35,8 +37,14 @@ export function RichTextField({ name, label }: RichTextFieldProps) {
               initialHtml={field.value}
               labelId={labelIdOf(inputProps.id)}
               inputProps={inputProps}
-              onChange={field.onChange}
+              onChange={(html) => {
+                setWasPasteTooLong(false);
+                field.onChange(html);
+              }}
               onBlur={field.onBlur}
+              onPasteTooLong={() => {
+                setWasPasteTooLong(true);
+              }}
             />
           ) : (
             <RichTextPartsMissing hasFailed={isError} />
@@ -47,7 +55,11 @@ export function RichTextField({ name, label }: RichTextFieldProps) {
         {inWords(length)} of {inWords(MAX_RICH_TEXT_CHARACTERS)} characters, with formatting
       </p>
       {/* Not the count itself, or a screen reader would read it out after each letter. */}
-      <StatusMessage>{isTooLong && 'The text is too long now.'}</StatusMessage>
+      <StatusMessage>
+        {wasPasteTooLong
+          ? 'That is too much to paste at once. Paste a smaller part, or paste it without formatting.'
+          : isTooLong && 'The text is too long now.'}
+      </StatusMessage>
     </div>
   );
 }
