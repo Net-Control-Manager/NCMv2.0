@@ -2153,3 +2153,25 @@
 - For T8: fix findings 1 and 2 together, with one blocker for the page that asks an open dialog first.
 - `./mvnw verify` wasn't run, because only documents changed.
 - ⚠️ Owner: nothing new to decide. T6 saw the two questions of React Router as a risk for later upgrades; it is a fault today (finding 1).
+
+## 2027-01-01 13:13 — T8 (sprint A3.4)
+- Result: done, and with it the sprint. All 5 findings in `REVIEW.md` are fixed, none was rejected. Green: `./mvnw clean verify` as one command, 1932 backend tests (3 of them skipped) and 671 frontend tests, `npm run e2e` 56 passed, `npm run e2e:setup` 23 passed. The API client didn't change, and there is no migration. The local stack is rebuilt.
+- What changed (details are beside each finding):
+  - Questions about unsaved work (1, 2): `UnsavedWorkGuard` has the only blocker of a page and always asks an open dialog first. Back closes only the dialog if the dialog has no address. The console message about two blockers is gone.
+  - Frequency rows (3): Bands and rows now use the same `useFieldArray`. The cause was `setValue`, which leaves the fields of removed rows in the form.
+  - Leaving while a Net Template is saved (4): nobody is brought back.
+  - Limit of 200 (5): requests of the same User that save new names take turns, always after the lock of the Group. The fixed order of saving from T2 isn't needed any more and is gone.
+- For A3.5: a page with a dialog that has a form needs an `UnsavedWorkGuard` around both, and the dialog uses `useCloseQuestion` with `hasAddress`. The Group page has the guard already. Never add a second `useStayOnPage`. `FieldRows` gets its rows from outside. The rules are in `docs/UI.md` §5, §8 and §9.
+- Proved, and restored: 12 parts of fixes 1 and 2 were broken one by one. The tests noticed 11, and the last one (Back while an unchanged dialog saves) got a test that fails without it. The tests of 3, 4 and 5 failed without their fixes too.
+- Tried in Chromium with made-up answers, and not kept as tests: links, Back, Forward, a jump of two steps, Escape, "×" and reload on My Groups, the Group page, the editor, the sign-in popup and the email editor. Nothing typed was lost.
+- Existing tests changed, no check removed:
+  - `CreateGroupDialog.test.tsx` and `RollCallDialog.test.tsx`: the page around the dialog has the guard or says `hasAddress`, because both are required now.
+  - `Form.test.tsx`: its rows come from outside `FieldRows`.
+  - `NetTemplateServiceIntegrationTest`: two tests share helpers with the new one. One of them counts the Bands of its User instead of all that aren't default ones.
+  - `NetTemplatePage.test.tsx`: the helper that reads the chosen Bands also works if there are none.
+  - `vitest.setup.ts` and `e2e/browserErrors.ts` are stricter: they also fail on the router's warning about two blockers.
+- Not checked: Firefox, Safari, a real phone, a screen reader, and Linux and random orders of the backend tests after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review). Nothing blocks the merge.
+  1. Questions without typed text, such as "Delete this Roll Call?" or "Remove the logo?", stay open if someone presses Back, while the section behind them changes. Nothing is lost, and the answer still does what the question says. Recommended: a small task that closes them with Back too. I left it, because it concerns older pages as well. Found by reading.
+  2. Whoever leaves the page while a Group is being deleted is probably taken to My Groups when the answer comes, as in finding 4. Recommended: keep it, because the message there says that the Group is gone. Found by reading.
+- Reused: `useStayOnPage`, `LeaveQuestion`, `WaitingRequests`, the pattern of the lock in `StationRepository.lockCallsign`.
