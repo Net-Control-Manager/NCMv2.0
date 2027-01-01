@@ -1578,3 +1578,24 @@
 - ⚠️ Owner (for review):
   1. ARCHITECTURE §9.2 says open dialogs are kept in component state, but the spec and `docs/UI.md` put them in the address. Recommended: one sentence in §9.2 that allows it (finding 3).
   2. The menu of the NCM header is built by hand, although ARCHITECTURE §9.5 asks for Radix. Recommended: accept it, because one markup serves computer and phone (finding 9).
+
+## 2027-01-01 00:47 — T12 (sprint A2B.1)
+- Result: done, and with it the sprint. Of the 11 findings in `REVIEW.md`, 9 are fixed, none was rejected, and 3 and 9 wait for the owner. Green: `./mvnw verify` as one command, 1472 backend tests (3 of them skipped) and 447 frontend tests, the frontend's `verify` alone, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed. The API client is up to date.
+- What changed (each outcome is beside its finding):
+  - `/licenses.txt` with the credit for the icons and the license of the font (1).
+  - The secret of an emailed link is taken out of the address before the router exists, and is only in memory (6).
+  - A dialog opens once, also after two fast clicks, and a dialog name that the page doesn't have no longer blocks it (5, 8).
+  - The clock is right after a slow answer, and after the computer's clock is corrected (7).
+  - Placeholder color, mouse pointer of disabled buttons, no loose dot for a missing value, and room for the Admin banner when scrolling (2, 4, 10, 11).
+- Proved: for each of the 9 fixes, at least one new test failed on the old code. The tests of `linkToken.ts` itself are new with that file; for finding 6, the browser test failed first. For finding 11, the sample entry was added first, so that the test failed because of the dot.
+- Existing tests: no check changed. `vitest.setup.ts` has a stand-in for `ResizeObserver`, which jsdom doesn't have. The sample Timeline has one more entry.
+- Looked at in screenshots: the Timeline at 375 pixels in Day mode, and Close Net at 1280 in Night mode.
+- Not checked: Firefox, Safari, a real phone, a real screen reader. `./mvnw verify` on Linux was not run again after these fixes; CI does that.
+- ⚠️ Owner (for review):
+  1. **Finding 3.** ARCHITECTURE §9.2 keeps open dialogs and the selected tab in component state, but the spec and `docs/UI.md` keep them in the address. Recommended: add to §9.2 "A dialog or section that opens without input from the visitor is in the address instead (`docs/UI.md` §5)." Otherwise a later agent may build the dialogs of M.A4 without addresses.
+  2. **Finding 9.** The menu of the NCM header is built by hand, but ARCHITECTURE §9.5 asks for Radix. Recommended: accept it, with a line in the spec's §6, because one markup serves the row on a computer and the menu on a phone.
+  3. **Licenses of the other libraries.** React, Leaflet, Radix and the others also ask for their license text to be passed on, and the build leaves it out. That was so before this sprint. Recommended: add their texts to `/licenses.txt` before NCM goes public.
+  4. **Where the license file is named.** It is named only in the code of each page, because a visible text needs your decision. Recommended: a small "Licenses" link at the bottom of the home page.
+  5. **Emailed link on a bad connection.** If its page can't be loaded, "Load again" then says "This link doesn't work", though the link still works when opened from the email again. Before, "Load again" kept the link, but the secret stayed in the browser's history. I chose the safer way. Recommended: keep it, and give that page a clearer text later.
+  6. **A rare case that is left.** If someone opens a second emailed link in the same tab while the page "could not be loaded" is shown, its secret stays in that tab's history. Recommended: leave it, because it needs a loading error and two links, and the secret stays in that browser.
+- Reused: `tokens.css`, `useSystemInfo`, `useDialogAddress`, `useLinkToken`, and the license text that was beside the font.

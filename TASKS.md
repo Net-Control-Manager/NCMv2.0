@@ -23,7 +23,7 @@ Unattended work until the sprint is complete, including the review and its fixes
 - [x] **T9.** `docs/UI.md` and the documents that point to it *(AC14)*
 - [x] **T10.** Final check: a test per criterion, screenshots, documents, statuses
 - [x] **T11.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [ ] **T12.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
+- [x] **T12.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
@@ -42,6 +42,7 @@ Unattended work until the sprint is complete, including the review and its fixes
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
 4. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
 5. Update `minimatch`, which only the build tools use and which never reaches visitors (approved on 2026-12-30, not done yet). `npm audit fix` would install 11.0.31 of 2026-12-29, and every version without the known faults is less than 7 days old. Recommended: run `npm audit fix` from 2027-01-05 on, and check that only `minimatch`, `@isaacs/nonrecursive-glob-match` and `brace-expansion` change in the lock file. A trial on a copy changed only these three, and `npm audit` then found nothing. Three moderate problems are known now, in `minimatch` up to 11.0.24 and in `@isaacs/nonrecursive-glob-match` up to 1.1.10: a harmful file pattern can make them very slow or use much memory.
+6. Findings 3 and 9 of `REVIEW.md` (A2B.1): one sentence in ARCHITECTURE §9.2 about addresses of dialogs and sections, and whether the header's hand-built menu is accepted. The details are in PROGRESS.md, T12 of sprint A2B.1.
 
 ## Postponed fixes
 Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.

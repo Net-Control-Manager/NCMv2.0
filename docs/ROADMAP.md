@@ -1,10 +1,10 @@
 # Net Control Manager - Roadmap
 
 ## Current Focus
-**Milestone:** M.A2B - General UI Development
-**Feature:** A2B.1
-**Spec:** `docs/specs/M.A2B/A2B.1-general-ui-development.md`
-**Sprint Tasks:** `TASKS.md`
+**Milestone:** M.A3 - Groups
+**Feature:** A3.1 is next. A2B.1 is done.
+**Spec:** the sprints and their order are in `docs/specs/M.A3/A3-sprint-plan.md`
+**Sprint Tasks:** `TASKS.md`, set up at the start of each sprint
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
 
@@ -29,7 +29,7 @@ Status Key:  `planned -> specced -> in progress -> done` (`later` = not schedule
 ## M.A2B - General UI Development
 | Code  | Feature                 | Status  | Notes |
 |-------|-------------------------|---------|-------|
-| A2B.1 | General UI Development  | in progress | Built; the review is open |
+| A2B.1 | General UI Development  | done | Built, reviewed and review fixes done. Two review findings wait for the owner (TASKS.md) |
 
 ## M.A3 - Groups
 | Code | Feature                                  | Status  | Notes                                 |

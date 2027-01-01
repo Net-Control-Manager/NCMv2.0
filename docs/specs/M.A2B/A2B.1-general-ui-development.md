@@ -1,8 +1,8 @@
 # Spec: A2B.1 - General UI Development
 
-**Status:** Built, review open
+**Status:** Done
 **Milestone:** A2B.1
-**Last Updated:** 2026-12-31
+**Last Updated:** 2027-01-01
 
 ## 1. Purpose
 This milestone sets up the general UIs that NCM is built upon in future milestones.  We are building these UIs now to guide the development process moving forward.  Updates will need to be made to these UIs when the backend development of the respective features arrives.
@@ -127,7 +127,7 @@ Approved with the sprint plan (owner, 2026-12-31).
 
 **Net Console (T6)**
 - The clock shows 24 hours, as in the design, and names both times: "local time" and "UTC". While the time isn't known, it shows dashes and says why.
-- The server's time comes with the answer that also has NCM's version. NCM keeps only the difference to the computer's clock, worked out when the answer arrives. The browser asks again when someone returns to the page, so a corrected computer clock is noticed.
+- The server's time comes with the answer that also has NCM's version. NCM keeps only the difference to the computer's clock, worked out when the answer arrives. The browser asks again when someone returns to the page, or when the computer's clock is corrected while the page is open.
 - Controls that don't work yet name the notice "Sample data" as their reason, also for screen readers.
 - Filter and column choice are only at Stations and Timeline. The design has them at Map, Weather and Net Info too, but there is nothing to filter there yet.
 - On a phone the five entries of each group stand in two rows, because five in one row are too narrow for a finger.
@@ -146,7 +146,14 @@ Approved with the sprint plan (owner, 2026-12-31).
 - "Close Net" opens with the text of the design. The sample net says which callsign is "yours", because nobody is signed in there. Below the field stands why the button is disabled.
 - The rule for the callsign is `isOwnCallsign` in `closeNetRule.ts`, for M.A4. Spaces inside a callsign are not ignored.
 - The dark red frame is `#651313` as designed in Day mode, and a lighter red in Night mode, where the dark one can't be seen.
+- Opening a dialog takes the names of other dialogs out of the address. Otherwise a name that the page doesn't have would block it.
 - "Net Operators" has made-up people instead of the real ones in the design. The roles and the choices of permissions are those of the design.
 
 **Final check (T10)**
 - The page for an address that doesn't exist, or that can't be loaded, has the NCM header too. Before, it had only the button "Load again", and no way back to the home page.
+
+**Fixes after the review (T12)**
+- `/licenses.txt` has the credit for the icons and the license of the font. Every page names it in its code, and no page shows a link to it.
+- NCM takes the secret of an emailed link out of the address when it starts, before anything else can copy it, and keeps it only in memory. If the page then can't be loaded, "Load again" can't bring the secret back, so the person opens the link from the email again. It isn't used up by that.
+- While an Admin acts as a User, everything that NCM scrolls to stops below the banner.
+- The Timeline has one more made-up entry than the design, "Announcement sent", which names no Station.
