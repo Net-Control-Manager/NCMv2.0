@@ -13,7 +13,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T5.** Information with frequencies edited in the row (AC2, AC3, AC6).
 - [x] **T6.** Managers and deletion (AC4, AC5, AC7).
 - [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
-- [ ] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [x] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner

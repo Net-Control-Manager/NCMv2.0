@@ -1993,3 +1993,10 @@
   4. "This page doesn't exist" is also what someone sees who was removed from a Group while its page was open. What they had typed is gone then. Recommended: keep it, because AC8 wants no hint that the Group still exists.
   5. The name of a left or deleted Group stays in this browser's history entry for the message on My Groups. It is not in the address and never sent. Recommended: keep it.
 - Reused: the Linux recipe of sprint A3.1.
+
+## 2027-01-01 09:19 — T8 (sprint A3.3)
+- Result: done. Findings only, no code changed. `REVIEW.md` has 3 findings: 2 medium, 1 low, all in the pages. All 8 criteria are implemented and tested.
+- Findings: a logo of another manager can be replaced or removed without a word; what someone types while a form is being saved is lost; the message about a left or deleted Group comes back later, also for the next person in the same tab.
+- Checked in a separate clone: 12 rules broken on the server, each noticed by a test; five requests at once without a deadlock; temporary tests of the pages. On the local stack: the limits and headers of nginx.
+- Not run: `./mvnw verify` and the browser tests, because only documents changed.
+- ⚠️ Owner: nothing to decide. Finding 3 disagrees with point 5 of T7 (the name of the Group in the history entry) and recommends showing the message only once.
