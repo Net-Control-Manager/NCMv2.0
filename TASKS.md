@@ -9,7 +9,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T1.** Endpoints for both, with jsoup's `Safelist` (AC4, AC6).
 - [x] **T2.** `RichTextField` and `RichText` with Tiptap and `injectCSS: false`; its styles in a `.module.css` (AC3, AC5).
 - [x] **T3.** Section and dialogs (AC1, AC2).
-- [ ] **T4.** Final check: a test per criterion, screenshots, documents, statuses
+- [x] **T4.** Final check: a test per criterion, screenshots, documents, statuses
 - [ ] **T5.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T6.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 

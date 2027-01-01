@@ -2228,3 +2228,25 @@
 - Existing tests changed, no check removed: `e2e/groups.spec.ts` has more made-up answers. The A3.4 test in `e2e/empty-stack/groups.spec.ts` creates its Group with a helper that the new test uses too.
 - Not checked: a real phone, a screen reader, Firefox, Safari.
 - Reused: `SectionBox`, `CompleteListTable`, `useAskedRemoval`, `useCloseQuestion`, `useGroupChange`, `explainConflict`, `useDialogAddress`, `RichTextField`, `RichText`, `madeUpText`.
+
+## 2027-01-01 14:53 — T4 (sprint A3.5)
+- Result: done. Green on `61cd103`, and after it only documents changed: `./mvnw clean verify` (2000 backend tests, 3 of them skipped, and 703 frontend tests), `./mvnw verify` in a Linux container with a clean clone (the same numbers), the backend tests in two random orders (17 and 48), `npm run e2e` 59 passed, `npm run e2e:setup` 24 passed. The API client is up to date. The local stack is rebuilt.
+- The editor's file is 369 kB now, or 114 kB as it is sent. The main file of all pages is 657 kB (198 kB). It was 653 kB after A3.4, and the build already warned about its size then.
+- What changed: documents only. The spec's §6 has what was decided while building, and the statuses say "Built, review open". T5 and T6 stay open.
+- Tests per criterion. The names have the number, such as `A35_AC1` in the frontend and `AC4` in the backend:
+  - AC1: `GroupTextsSection.test.tsx`, both `groups.spec.ts`
+  - AC2: `GroupTextsSection.test.tsx`, `RichTextField.test.tsx`, `GroupTextServiceIntegrationTest`, both `groups.spec.ts`
+  - AC3: `RichTextField.test.tsx`, both `groups.spec.ts`
+  - AC4: `RichTextsTest`, `GroupTextServiceIntegrationTest`, `RichTextField.test.tsx`, `e2e/empty-stack/groups.spec.ts`
+  - AC5: `RichText.test.tsx`, `RichTextField.test.tsx`, both `groups.spec.ts`
+  - AC6: `GroupTextServiceIntegrationTest`, `GroupTextsSection.test.tsx`, `e2e/empty-stack/groups.spec.ts`. What an Admin does as the User: `A27_AC12_whatAnAdminDoesAsTheUserIsRecorded`
+  - Access to every endpoint: `GroupEndpointAccessIntegrationTest`
+- Not checked: Firefox, Safari, a real phone, a screen reader.
+- ⚠️ Owner (for review):
+  1. The 20,000 characters include the formatting, so a text with much formatting has a little less room. Recommended: keep it. That is still many pages to read aloud.
+  2. There is no button for a list inside a list, because Tab leads out of the editor. Such lists come only from pasted texts. Recommended: keep it until managers ask for it.
+  3. Variables such as `{group}` don't work in Preambles and Closings, because the spec names none. Recommended: decide it when nets show these texts.
+  4. The tables show only the name and the day, not the beginning of the text. Recommended: keep it, because names tell them apart.
+  5. Tiptap brings two small menu packages that NCM doesn't use. They aren't in the built pages. Recommended: accept them.
+  6. The limit of 25 for each kind and the refusal of empty texts are in the T1 entry. Recommended: keep both.
+- For A3.7: `GroupTextRecordService.findTexts(kind, groupId)` doesn't check who asks, so the Admin's service must do that first. `RichText` shows a text read-only. `EntryList` and `EntryFormDialog` can be used for an Admin's tables too, if the Admin may change entries.
