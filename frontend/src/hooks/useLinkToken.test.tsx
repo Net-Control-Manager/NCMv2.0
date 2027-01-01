@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { routes } from '../app/routes';
+import { readLinkToken, takeLinkTokenFromAddress } from '../lib/linkToken';
 import { press } from '../testing/form';
 import { visitorIs } from '../testing/mockedApi';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
@@ -54,6 +55,17 @@ async function addressesInHistory(router: Router) {
   }
   return addresses;
 }
+
+test('AC6_thePageGetsTheSecretThatWasTakenFromTheAddressAndOnlyOnce', async () => {
+  window.history.replaceState(null, '', '/signup/confirm#the-secret');
+  takeLinkTokenFromAddress();
+  const router = createMemoryRouter(routes, { initialEntries: ['/signup/confirm'] });
+  renderWithQueryClient(<RouterProvider router={router} />);
+
+  expect(await screen.findByLabelText('New password')).toBeInTheDocument();
+  expect(readLinkToken()).toBe('');
+  expect(router.state.location.hash).toBe('');
+});
 
 test('AC6_aLinkWithASecretKeepsTheRestOfItsAddress', async () => {
   const router = openLink('?signin');

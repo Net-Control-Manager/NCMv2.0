@@ -169,6 +169,22 @@ test('A2B1_AC6_noHistoryEntryHoldsTheSecretOfALink', async ({ page }) => {
   await expect(page).toHaveURL('/login');
 });
 
+test('A2B1_AC6_noHistoryEntryHoldsTheSecretOfALinkAfterALoadingError', async ({ page }) => {
+  const addresses = () => page.evaluate(() => window.navigation.entries().map(({ url }) => url));
+  await page.route('**/assets/ConfirmSignUpPage-*.js', (route) => route.abort());
+  await page.goto('/signup/confirm#made-up');
+  await expect(page.getByRole('alert')).toHaveText(/This page could not be loaded/);
+  expect((await addresses()).join()).not.toContain('made-up');
+
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL('/signup/confirm?signin');
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL('/');
+
+  expect((await addresses()).join()).not.toContain('made-up');
+});
+
 test('A2B1_licensesOfTheIconsAndTheFontAreDelivered', async ({ page, request }) => {
   await page.goto('/login');
   const address = await page.locator('link[rel="license"]').getAttribute('href');

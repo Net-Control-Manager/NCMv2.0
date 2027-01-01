@@ -132,6 +132,7 @@ Sections, their links and their addresses exist only in the Net Console so far: 
 ## 9. Hints
 - Import small pictures with `?no-inline`, as in `app/Logo.tsx`. Otherwise Vite puts them into the code, and the browser blocks them.
 - A hidden section must not do work that only counts when it is seen. Hide with the `hidden` attribute, so the keyboard and screen readers don't reach it either.
+- A page that opens from an emailed link reads its secret with `useLinkToken`, and its address must be in `LINK_PAGES` of `lib/linkToken.ts`. NCM then takes the secret out of the address before anything else can copy it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.
 
 ## 10. Checklist for a new page
