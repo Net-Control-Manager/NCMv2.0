@@ -12,7 +12,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T4.** Group, managers, frequencies, logo table and `GroupAccessService` *(AC3 to AC5)*
 - [x] **T5.** Preambles, closings, roll calls, net templates *(AC3, AC4)*
 - [x] **T6.** POI tables and `util/validators/GeoJsonValidator` *(AC6)*
-- [ ] **T7.** Final check: a test per criterion, screenshots, documents, statuses
+- [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
 - [ ] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 

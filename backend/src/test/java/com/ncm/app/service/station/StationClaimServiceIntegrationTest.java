@@ -93,6 +93,7 @@ class StationClaimServiceIntegrationTest extends IntegrationTest {
 
   @BeforeEach
   void addLicensesAndUser() throws Exception {
+    jdbcTemplate.update("DELETE FROM login_attempt");
     testGeocoding.setKeys();
     testGeocoding.everythingIsFound();
     testLicenses.save(amateur(HAM, "W1TST"));

@@ -1660,3 +1660,22 @@
 - For M.A6: call `GeoJsonValidator` before storing a POI. PostgreSQL also refuses the character `\u0000` in a JSON text, which the validator lets through, so that would be an unexpected error instead of a clear answer.
 - ⚠️ Owner (for review): the limits for POIs (icon 64 KiB, GeoJSON 100,000 characters, name of a POI Type 50) are mine, until M.A6 is designed.
 - Reused: the way of the other validators, Jackson, `TestGroups`.
+
+## 2027-01-01 02:17 — T7 (sprint A3.1)
+- Result: done. AC1 to AC8 each have a named test. Green: `./mvnw clean verify` as one command on this computer, 1586 backend tests (3 of them skipped) and 449 frontend tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed.
+- Where the tests are:
+  - AC1, AC2: `DefaultOrCustomEntryRepositoryIntegrationTest`. AC1 also: `GroupTablesIntegrationTest`, with every link of every table.
+  - AC3, AC4: `GroupRepositoryIntegrationTest`, `GroupEntryRepositoryIntegrationTest`, and for types and bands the class of AC1.
+  - AC5: `GroupAccessServiceIntegrationTest`, `GroupRepositoryIntegrationTest`. AC6: `GeoJsonValidatorTest`, `GroupTablesIntegrationTest`.
+  - AC7: `StationsPanel.test.tsx` (`A31_AC7_…`). AC8: `ClaimDuringUpdateIntegrationTest`.
+- Linux: `./mvnw verify` passed in a Linux container (UTC, clean clone) on `fc9602a`, with 1586 backend tests, and the API client was up to date. The two lines of test cleanup below came after it.
+- Random orders: 62 passed at once, 31 and 93 failed. Both failures were older tests that depended on what ran before them, not faults in NCM. After the fix, 31 and 93 passed in the same order, and 124 too.
+- Existing tests changed, only their cleanup and none of their checks:
+  - `ImpersonationIntegrationTest` left its made-up map requests behind, which `GeocodingServiceIntegrationTest` then counted.
+  - `StationClaimServiceIntegrationTest` now also deletes failed login attempts before each test, because other classes leave some.
+- VS Code's Java extension broke three builds by writing into `backend/target` ("Unresolved compilation problem", or no tests run). `./mvnw clean …` helps each time.
+- The development stack has the migrations V36 to V39. The FCC data was kept.
+- Looked at in screenshots: the claim dialog at 1280, 375 and 320 pixels in Day and Night mode.
+- Not checked: Firefox, Safari, a real phone, a claim with a real license.
+- ⚠️ Owner (for review): the points of T1, T4, T5 and T6 above. Nothing blocks A3.2.
+- Reused: the Linux recipe of sprint A2B.1, `TestGeocoding.reset`.
