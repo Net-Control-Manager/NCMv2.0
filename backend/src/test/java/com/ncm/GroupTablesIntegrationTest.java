@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ncm.app.util.validators.GeoJsonValidator;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -117,6 +119,49 @@ class GroupTablesIntegrationTest extends IntegrationTest {
         .hasMessageContaining("group_poi_geo_json_check");
   }
 
+  /** As many of them as the validator accepts, because the database counts the written-out text. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "0",
+        "-1e98",
+        "1e-98",
+        "-0.00",
+        "1E+2",
+        "true",
+        "{}",
+        "[[]]",
+        "{\"\": 0}",
+        "\"\"",
+        "\"\\u0001\\b\\/\\\\u0000\\\"\"",
+        "\"\\ud83d\\ude00\"",
+        "\"\ud83d\ude00\u007f\uffff\""
+      })
+  void AC6_theDatabaseStoresWhatTheValidatorAccepts(String value) {
+    UUID groupId = testGroups.add("Test Club");
+    UUID typeId = addPoiType(groupId, new byte[1]);
+    int most = 1;
+    while (most < 100_000 && GeoJsonValidator.isValid(pointWith(value, most + 100))) {
+      most += 100;
+    }
+    String longest = pointWith(value, most);
+
+    assertThat(most).isGreaterThan(100);
+    assertThatCode(() -> addPoi(groupId, typeId, longest)).doesNotThrowAnyException();
+  }
+
+  /** Why the validator refuses them. */
+  @ParameterizedTest
+  @ValueSource(strings = {"1e200000", "\"\\u0000\"", "\"\\ud800\""})
+  void AC6_theDatabaseCannotStoreWhatTheValidatorRefuses(String value) {
+    UUID groupId = testGroups.add("Test Club");
+    UUID typeId = addPoiType(groupId, new byte[1]);
+
+    assertThat(GeoJsonValidator.isValid(pointWith(value, 1))).isFalse();
+    assertThatThrownBy(() -> addPoi(groupId, typeId, pointWith(value, 1)))
+        .isInstanceOf(DataAccessException.class);
+  }
+
   @Test
   void AC1_aPoiHasATypeOfItsOwnGroup() {
     UUID groupId = testGroups.add("Test Club");
@@ -125,6 +170,11 @@ class GroupTablesIntegrationTest extends IntegrationTest {
     assertThatThrownBy(() -> addPoi(groupId, foreignType, POINT))
         .isInstanceOf(DataIntegrityViolationException.class)
         .hasMessageContaining("group_poi_type_fkey");
+  }
+
+  private static String pointWith(String value, int times) {
+    String list = "[" + (value + ",").repeat(times - 1) + value + "]";
+    return POINT.replace("{\"name\"", "{\"note\": " + list + ", \"name\"");
   }
 
   private void savePicture(String column, UUID groupId, byte[] picture) {

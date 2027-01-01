@@ -70,9 +70,72 @@ class GeoJsonValidatorTest {
   }
 
   @Test
-  void A31_AC6_refusesMoreTextAfterTheObjectAndEndlessNesting() {
+  void A31_AC6_refusesMoreTextAroundTheObjectAndEndlessNesting() {
     assertRefused(POINT + "{}");
+    assertRefused("\uFEFF" + POINT);
     assertRefused("[".repeat(100_000));
+  }
+
+  /** PostgreSQL writes the first ones out, and refuses the others. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "1e131000",
+        "1e-16000",
+        "1e100",
+        "0e999",
+        "1e200000",
+        "1e999999999",
+        "-1e99999999999"
+      })
+  void A31_AC6_refusesANumberThatIsHugeWhenWrittenOut(String number) {
+    assertRefused(POINT.replace("-94.38", number));
+    assertRefusedAnywhere(number);
+  }
+
+  @Test
+  void A31_AC6_refusesANumberWithMoreThan100Digits() {
+    assertThat(GeoJsonValidator.isValid(withNote("1".repeat(100)))).isTrue();
+    assertRefusedAnywhere("1".repeat(101));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"\\u0000", "\\ud800", "\\udc00", "\\udc00\\ud800"})
+  void A31_AC6_refusesCharactersThatTheDatabaseCannotStore(String character) {
+    assertRefusedAnywhere("\"" + character + "\"");
+    assertRefused(POINT.replace("\"name\"", "\"" + character + "\": 1, \"name\""));
+  }
+
+  /** Also if the other half is there, but written in the other way. */
+  @Test
+  void A31_AC6_refusesAHalfCharacterThatIsNotEscaped() {
+    String half = String.valueOf((char) 0xD83D);
+
+    assertRefusedAnywhere("\"" + half + "\"");
+    assertRefusedAnywhere("\"" + half + "\\ude00\"");
+  }
+
+  @Test
+  void A31_AC6_refusesATooLongTextAlsoIfItIsOnlySpaces() {
+    assertThat(GeoJsonValidator.isValid(POINT + " ".repeat(100_000 - POINT.length()))).isTrue();
+    assertRefused(POINT + " ".repeat(100_001 - POINT.length()));
+  }
+
+  /** The text itself is short enough, but not what the database makes of it. */
+  @Test
+  void A31_AC6_refusesATextThatIsTooLongWhenStored() {
+    assertRefused(withNote("[" + "1e99,".repeat(1_000) + "0]"));
+    assertRefused(withNote("[" + "0,".repeat(40_000) + "0]"));
+  }
+
+  /** In a property, and in one that a second one with the same name replaces. */
+  private static void assertRefusedAnywhere(String value) {
+    assertRefused(withNote(value));
+    assertRefused(withNote(value + ", \"note\": 1"));
+  }
+
+  private static String withNote(String value) {
+    return POINT.replace("{\"name\"", "{\"note\": " + value + ", \"name\"");
   }
 
   /** Also checks that the test changed something. */
