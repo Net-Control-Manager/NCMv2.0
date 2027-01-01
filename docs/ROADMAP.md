@@ -2,8 +2,8 @@
 
 ## Current Focus
 **Milestone:** M.A3 - Groups
-**Feature:** A3.2 is next. A3.1 is done.
-**Spec:** the sprints and their order are in `docs/specs/M.A3/A3-sprint-plan.md`
+**Feature:** A3.2 - Flow: Create a Group
+**Spec:** `docs/specs/M.A3/A3.2-flow-create-group.md`; the sprints and their order are in `docs/specs/M.A3/A3-sprint-plan.md`
 **Sprint Tasks:** `TASKS.md`, set up at the start of each sprint
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
@@ -37,7 +37,7 @@ Sprint plan: `docs/specs/M.A3/A3-sprint-plan.md`
 | Code | Feature                                  | Status  | Notes                                 |
 |------|------------------------------------------|---------|---------------------------------------|
 | A3.1 | Groups Backend                           | done | Built, reviewed and review fixes done. Tables and access check only: the endpoints come with A3.2 |
-| A3.2 | Flow: Create a Group                     | specced |                                       |
+| A3.2 | Flow: Create a Group                     | in progress |                                       |
 | A3.3 | Flow: Edit a Group                       | specced |                                       |
 | A3.4 | Flow: Create/Edit Net Template           | specced |                                       |
 | A3.5 | Flow: Create/Edit Group Preamble/Closing | specced |                                       |

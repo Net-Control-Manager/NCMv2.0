@@ -1700,3 +1700,8 @@
 - Not checked: Linux and random orders after these fixes. CI runs the tests on Linux.
 - ⚠️ Owner (for review): a POI can't hold a number with more than 100 digits. This limit is mine, like the others for POIs, until M.A6 is designed.
 - Reused: `runAtOnce`, `TestLogin.runWithCode`, `AccountSessions.startImpersonation`, Jackson.
+
+## 2027-01-01 03:01 — T0 (sprint A3.2)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.2_2027-01-01` from `develop` (4ae2fd2), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.2. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.
