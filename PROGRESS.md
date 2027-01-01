@@ -1900,7 +1900,7 @@
   - `reorderGroupFrequencies` (`PUT …/order`) takes `frequencies`: all of them in the new order, each with `id` and `version`. It answers the whole list. The moved ones have a new version, so use this answer for the next change. Send one request when the order is final, not one per step: nginx allows 60 changes per minute and address.
   - Errors: 409 `CONFLICT`, 422 `BAND_UNKNOWN` and `TOO_MANY_FREQUENCIES`, 400 with `fieldErrors`, and 404 both for the Group and for a frequency that someone else removed. Load the Group again after a 404: if that works, only the frequency is gone.
   - `getBands` has only the User's own and the default Bands. Add the Bands of the Group's frequencies (`bandId`, `bandName`) to the choice, or a row with the Band of another manager shows nothing.
-- Proved, and restored: with eleven rules broken on purpose, 11 of 16 tests failed, among them the test of each rule. That a custom Band of another Group is refused first wasn't noticed; its test checks it now.
+- Proved, and restored: with nine rules broken on purpose, 10 of 16 tests failed, among them the tests of eight rules. That a custom Band of another Group is refused first wasn't noticed; its test checks it now.
 - Existing tests changed: none. Two made-up bodies were added to `GroupEndpointAccessIntegrationTest`'s list.
 - ⚠️ Owner (for review): if an answer gets lost while a frequency is added, trying again adds it twice. Recommended: leave it, because the manager sees both and can remove one.
 - Reused: `lockAsManager`, `GroupVersions`, `WaitingRequests`, `BandFrequency`.
@@ -1918,7 +1918,7 @@
   - Values that are empty come as `null`, also `logoVersion`, `website` and `backupFrequency`, though the generated types say that they are missing.
 - For A3.4 and A3.5: start every change with `GroupAccessService.lockAsManager` inside its transaction, and every read with `requireManager`. `GroupEndpointAccessIntegrationTest` then needs only a right body for each new endpoint that takes one. nginx limits everything below `/api/v1/groups/` already.
 - For A3.7: `GroupRecordService`, `GroupFrequencyRecordService` and `GroupManagerRecordService` don't check the caller and can be used by Admins. They expect a User where a custom Group Type, a Band or "added by" belongs to someone. `markDeleted` keeps everything but the invitations.
-- Proved, and restored: with 18 rules broken on purpose in two rounds, 14 and 9 of 25 tests failed, among them the tests of each rule.
+- Proved, and restored: with 19 rules broken on purpose in two rounds, 14 and 9 of 25 tests failed, among them the tests of each rule.
 - Existing tests changed: `AC25_theLimitsAreTheApprovedOnes` has the new limit, because AC7 adds an email.
 - Not checked: how the new email looks, real emails, Linux, random orders. T7 should do the last two.
 - ⚠️ Owner (for review):
