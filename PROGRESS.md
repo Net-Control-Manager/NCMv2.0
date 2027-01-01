@@ -1451,3 +1451,9 @@
   - `UserHelpIntegrationTest`, `UserManagementServiceIntegrationTest` and `ImpersonationIntegrationTest` delete their Stations. Leftover ones made `TemporaryStationServiceIntegrationTest` and `StationClaimServiceIntegrationTest` fail in two random orders. CI hadn't shown this yet.
 - Proved: with GitHub's likely order, both test classes failed before the change and passed after it. In the log class, a different test failed than on GitHub, for the same reason. The random orders 11 and 22 failed before the last point and passed after it.
 - Reused: `SystemLogWriter.storeWaitingLines`, `TestStations.deleteAll`.
+
+## 2026-12-31 — sprint A2.5 + A2.6 + A2.7 closed
+- Result: done. CI is green on `5a13101`, and the owner's tests in the browser look good. The owner approved setting A2.5, A2.6 and A2.7 to done.
+- Not fully tested: claims. The owner's claim with a real license was refused, and the accepted form of the address is unclear to users. The FCC data is loaded in the development database. The likely cause, not confirmed: more than the street line was entered, or a word was written differently than on the license.
+- Only documents changed, so `./mvnw verify` wasn't repeated.
+- ⚠️ Owner: the address of a claim is now the first follow-up in TASKS.md. A2.3 and A2.4 stay "in progress", because their checks are open.

@@ -91,7 +91,7 @@ Approved with the plan (owner, 2026-12-29).
    - "Douglas & Tudor, Lee's Summit" is found as a crossing.
    - A what3words error may mean that your plan doesn't include converting words to coordinates.
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
-4. Push, and check that CI is green.
+4. ~~Push, and check that CI is green.~~ Done on 2026-12-31.
 5. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
 6. Update `minimatch`, which only the build tools use and which never reaches visitors (approved on 2026-12-30, not done yet). `npm audit fix` would install 11.0.31 of 2026-12-29, and every version without the known faults is less than 7 days old. Recommended: run `npm audit fix` from 2027-01-05 on, and check that only `minimatch`, `@isaacs/nonrecursive-glob-match` and `brace-expansion` change in the lock file. A trial on a copy changed only these three, and `npm audit` then found nothing. Three moderate problems are known now, in `minimatch` up to 11.0.24 and in `@isaacs/nonrecursive-glob-match` up to 1.1.10: a harmful file pattern can make them very slow or use much memory.
 
@@ -107,6 +107,7 @@ Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start the
 ## Follow-ups
 Carry this section, "Postponed fixes" and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
+- Early in the next sprint: claim a Station with a real FCC license. The owner tried on 2026-12-31 and could not find the accepted form of the address. NCM compares only the street line of the license, so a city, state or ZIP makes the claim fail, and so does "Street" where the FCC has "St". The dialog doesn't say this. Decide with the owner: a clearer text and an example in the dialog, or a more tolerant comparison (spec A2.5 AC2).
 - Early in the next sprint: a claim locks the Station and then deletes its sign-ins, but the weekly update deletes the sign-ins of an ended Station before it writes the Station. On the same Station at the same moment, PostgreSQL may end one of them with an error. Only read in the code. Fix: lock the Station first in `StationRecordService.deactivate` and `activate` too, and test both at once.
 - During each sprint: run `./mvnw verify` on Linux too, not only at the end. A test that failed only there made CI red (2026-12-30). Also run the backend tests in a few random orders, because GitHub's order differs (2026-12-31): `./mvnw -pl backend test -Dsurefire.runOrder=random -Dsurefire.runOrder.random.seed=<number>`.
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
