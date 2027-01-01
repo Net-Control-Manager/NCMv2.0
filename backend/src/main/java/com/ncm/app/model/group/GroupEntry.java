@@ -29,4 +29,12 @@ public abstract class GroupEntry {
     this.groupId = groupId;
     this.name = name;
   }
+
+  protected void rename(String name) {
+    this.name = name;
+  }
+
+  public void markDeleted() {
+    isDeleted = true;
+  }
 }

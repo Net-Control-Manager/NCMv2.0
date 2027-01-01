@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.Getter;
+import org.hibernate.annotations.BatchSize;
 
 /** Callsigns that a Group puts into a net as pre-listed stations (spec A3.1 §3.1). */
 @Entity
@@ -24,12 +25,19 @@ public class RollCall extends GroupEntry {
   @CollectionTable(name = "roll_call_callsign", joinColumns = @JoinColumn(name = "roll_call_id"))
   @OrderColumn(name = "position")
   @Column(name = "callsign")
+  @BatchSize(size = 50)
   private List<String> callsigns = new ArrayList<>();
 
   protected RollCall() {}
 
   public RollCall(UUID groupId, String name, List<String> callsigns) {
     super(groupId, name);
+    this.callsigns.addAll(callsigns);
+  }
+
+  public void change(String name, List<String> callsigns) {
+    rename(name);
+    this.callsigns.clear();
     this.callsigns.addAll(callsigns);
   }
 }

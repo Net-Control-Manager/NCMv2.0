@@ -26,7 +26,10 @@ public enum ImpersonatedChange {
   GROUP_MANAGER_REMOVED("Manager of a Group removed"),
   GROUP_INVITATION_WITHDRAWN("Invitation to a Group withdrawn"),
   GROUP_INVITATION_ACCEPTED("Invitation to a Group accepted"),
-  GROUP_INVITATION_DECLINED("Invitation to a Group declined");
+  GROUP_INVITATION_DECLINED("Invitation to a Group declined"),
+  ROLL_CALL_CREATED("Roll Call created"),
+  ROLL_CALL_CHANGED("Roll Call changed"),
+  ROLL_CALL_DELETED("Roll Call deleted");
 
   private final String label;
 }

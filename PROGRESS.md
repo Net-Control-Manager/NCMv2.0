@@ -2024,3 +2024,20 @@
 - Result: done. Setup only.
 - What changed: branch `sprint/A3.4_2027-01-01` from `develop` (6b2188f), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.4. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
 - No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 10:17 — T1 (sprint A3.4)
+- Result: done (AC7, AC8 and AC9 for Roll Calls on the server). Green: the backend's `clean verify`, 1893 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 585 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The local stack is rebuilt. No migration was needed.
+- What changed: `RollCallController` with four endpoints below `/api/v1/groups/{groupId}/roll-calls`, `RollCallService` (who may) and `RollCallRecordService` (what is stored, for A3.7 too).
+- For the next agents:
+  - `getRollCalls`: all of them, by name, each with `id`, `name`, `callsigns` in their order, and `version`.
+  - `createRollCall` (`POST`, 201) and `changeRollCall` (`PUT …/{rollCallId}?version=`) take `name` and `callsigns` and answer the saved Roll Call. `deleteRollCall` (`DELETE …/{rollCallId}?version=`) answers 204.
+  - After deleting one, load the Net Templates again too: those that used it have none and a new version.
+  - Errors: 400 with `fieldErrors` (`name`, `callsigns` if there are more than 200, `callsigns[3]` for a wrong one), 404 for the Group or a Roll Call that is gone, 409 `CONFLICT`, 422 `CALLSIGN_TWICE` and `TOO_MANY_ROLL_CALLS`.
+- Choices: a callsign is 3 to 20 letters, digits and hyphens, because every Station of NCM has that form. So foreign and special event callsigns work, and `W1AW/4` doesn't. Deleting also compares the version, as in A3.3. A Group has at most 50 Roll Calls.
+- A list that is far too long is cut before it is checked (`LongLists`). Otherwise one request of 1 MB could ask for an answer with hundreds of thousands of errors.
+- Proved, and restored: with seven rules broken, the test of each failed (twice the same callsign, versions, Net Templates of a deleted one, the lock, another Group, the cut list, the access check).
+- Existing tests changed: none of their checks. `GroupEndpointAccessIntegrationTest` has the bodies of the new endpoints.
+- ⚠️ Owner (for review):
+  1. The limit of 50 Roll Calls for one Group is mine.
+  2. Callsigns with a slash, such as `W1AW/4`, are refused, because no Station in NCM can have one. Recommended: keep it until M.A4 decides how such a station checks in.
+- Reused: `GroupAccessService.lockAsManager`, `GroupVersions`, `Callsigns.normalize`, `WaitingRequests`. `TemporaryCallsignValidator` now uses the new `StationCallsignValidator` for its first half.

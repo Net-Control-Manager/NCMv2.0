@@ -43,8 +43,8 @@ public class AdminActionService {
     recordIfImpersonated(change.getLabel() + ": " + stationId);
   }
 
-  public void recordIfImpersonated(ImpersonatedChange change, UUID groupId) {
-    recordIfImpersonated(change.getLabel() + ": " + groupId);
+  public void recordIfImpersonated(ImpersonatedChange change, UUID changedId) {
+    recordIfImpersonated(change.getLabel() + ": " + changedId);
   }
 
   private void recordIfImpersonated(String detail) {

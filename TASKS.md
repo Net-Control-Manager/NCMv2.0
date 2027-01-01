@@ -6,7 +6,7 @@ Only new dependency: dnd-kit, in T3.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [ ] **T1.** Roll call endpoints (AC7 to AC9).
+- [x] **T1.** Roll call endpoints (AC7 to AC9).
 - [ ] **T2.** Template endpoints with net types and bands (AC3, AC4, AC8, AC9).
 - [ ] **T3.** `RollCallDialog` with dnd-kit (AC7).
 - [ ] **T4.** Section with both tables (AC1, AC8).

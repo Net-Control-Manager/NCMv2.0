@@ -49,4 +49,8 @@ public class NetTemplate extends GroupEntry {
     this.defaultNetName = defaultNetName;
     this.netTypeId = netTypeId;
   }
+
+  public void removeRollCall() {
+    rollCallId = null;
+  }
 }

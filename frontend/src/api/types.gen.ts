@@ -34,6 +34,18 @@ export type GroupResponse = {
     logoVersion?: string;
 };
 
+export type RollCallRequest = {
+    name?: string;
+    callsigns: Array<string>;
+};
+
+export type RollCallResponse = {
+    id: string;
+    name: string;
+    callsigns: Array<string>;
+    version: number;
+};
+
 export type ChangeGroupFrequencyRequest = {
     bandId: string;
     frequency?: string;
@@ -643,6 +655,48 @@ export type ChangeGroupInformationResponses = {
 };
 
 export type ChangeGroupInformationResponse = ChangeGroupInformationResponses[keyof ChangeGroupInformationResponses];
+
+export type DeleteRollCallData = {
+    body?: never;
+    path: {
+        groupId: string;
+        rollCallId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/roll-calls/{rollCallId}';
+};
+
+export type DeleteRollCallResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteRollCallResponse = DeleteRollCallResponses[keyof DeleteRollCallResponses];
+
+export type ChangeRollCallData = {
+    body: RollCallRequest;
+    path: {
+        groupId: string;
+        rollCallId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/roll-calls/{rollCallId}';
+};
+
+export type ChangeRollCallResponses = {
+    /**
+     * OK
+     */
+    200: RollCallResponse;
+};
+
+export type ChangeRollCallResponse = ChangeRollCallResponses[keyof ChangeRollCallResponses];
 
 export type RemoveGroupLogoData = {
     body?: never;
@@ -1257,6 +1311,42 @@ export type CreateGroupResponses = {
 };
 
 export type CreateGroupResponse = CreateGroupResponses[keyof CreateGroupResponses];
+
+export type GetRollCallsData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/roll-calls';
+};
+
+export type GetRollCallsResponses = {
+    /**
+     * OK
+     */
+    200: Array<RollCallResponse>;
+};
+
+export type GetRollCallsResponse = GetRollCallsResponses[keyof GetRollCallsResponses];
+
+export type CreateRollCallData = {
+    body: RollCallRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/roll-calls';
+};
+
+export type CreateRollCallResponses = {
+    /**
+     * Created
+     */
+    201: RollCallResponse;
+};
+
+export type CreateRollCallResponse = CreateRollCallResponses[keyof CreateRollCallResponses];
 
 export type GetManagerInvitationsData = {
     body?: never;
