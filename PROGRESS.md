@@ -2124,3 +2124,24 @@
 - What changed: `useLinkToken` keeps the state of the history entry. The new test `AC6_closingADialogOpenedWhileTheSecretIsBeingRemovedLeavesNoExtraHistoryEntry` fails without this, with the same extra entry as in the Linux run.
 - Changed existing test: `AC6_aDialogOpenedWhileTheSecretIsBeingRemovedDoesNotKeepIt` shares its page with the new test now. What it checks is the same.
 - Reused: `useDialogAddress`, the helpers of the test.
+
+## 2027-01-01 12:24 — T6 (sprint A3.4)
+- Result: done. Green on `10ce331`, and after it only documents changed: `./mvnw clean verify` (1931 backend tests, 3 of them skipped, and 656 frontend tests), the same `verify` in a Linux container with a clean clone, `npm run e2e` 54 passed, `npm run e2e:setup` 23 passed. The API client is up to date. The local stack is rebuilt.
+- The first Linux run, on `6d55750`, failed in one old test. The entry above has the cause and the fix. On `6d55750` the backend tests also passed in two random orders (17 and 48). The backend didn't change after that.
+- Tests per criterion. The names have the number, such as `A34_AC1` in the frontend and `AC2` in the backend:
+  - AC1: `NetTemplatesSection.test.tsx`, `e2e/groups.spec.ts`, `e2e/empty-stack/groups.spec.ts`
+  - AC2: `NetTemplatePage.test.tsx`, `RollCallDialog.test.tsx`, `NetTemplateServiceIntegrationTest`, both `groups.spec.ts`
+  - AC3: `NetTemplatePage.test.tsx`, `NetTemplateServiceIntegrationTest`, `DefaultNetNameValidatorTest`, `e2e/groups.spec.ts`
+  - AC4, AC5, AC6: `NetTemplatePage.test.tsx`, `NetTemplateServiceIntegrationTest`, both `groups.spec.ts`
+  - AC7: `RollCallDialog.test.tsx`, `RollCallServiceIntegrationTest`, `StationCallsignValidatorTest`, `e2e/empty-stack/groups.spec.ts`
+  - AC8: `NetTemplatesSection.test.tsx`, `NetTemplatePage.test.tsx`, `NetTemplateServiceIntegrationTest`, `RollCallServiceIntegrationTest`, `e2e/empty-stack/groups.spec.ts`
+  - AC9: `NetTemplatesSection.test.tsx`, `NetTemplatePage.test.tsx`, `RollCallDialog.test.tsx`, both integration tests, `e2e/empty-stack/groups.spec.ts`
+  - Access to every endpoint: `GroupEndpointAccessIntegrationTest`
+- Not checked: a real phone, a screen reader, Firefox, Safari, touch in the section and the editor.
+- ⚠️ Owner (for review):
+  - The order of the frequencies of a Net Template can't be changed, so a new primary frequency must be typed anew. The spec names no such change. Recommended: add "Up" and "Down" later, as the callsigns of a Roll Call have, if managers miss it.
+  - Choosing a Band that already has a row adds no second row. Opening a saved Net Template adds no rows for its Bands without a frequency.
+  - After a conflict, a new row with only a Band and nothing typed can disappear.
+  - If an Admin removes a Band or Net Type (A3.7), the editor still offers it when the Group uses it elsewhere, and NCM then refuses it with a message. The API doesn't say that it was removed. To decide with A3.7.
+  - After saving, the editor goes back to the list, which shows the message once. An existing Roll Call can be changed only in the section, not in the editor.
+- For T7: a dialog with its own question inside a page with one makes React Router write "A router only supports one blocker at a time" to the console in tests. `useCloseQuestion` (T3) relies on the router asking only the newest one, which React Router doesn't promise. Tests cover it, but an upgrade of React Router could change it.
