@@ -11,7 +11,7 @@ Frontend paths are below `frontend/src/`. Findings 1 to 4 were shown in Chromium
 ## Findings
 
 ### 1. Medium: Back loses a typed Roll Call without a question, if the dialog was opened by its address
-- **Where:** `hooks/useCloseQuestion.ts:26`, `components/UnsavedWorkGuard.tsx:22`
+- **Where:** `hooks/useCloseQuestion.ts:24`, `components/UnsavedWorkGuard.tsx:22`
 - **Rule:** AC2; `docs/UI.md` §5 (a dialog also opens by its address and after a reload); the spec's §6 ("Closing with changes asks first").
 - **What happens:**
   1. Open a new Net Template, press "Create New Roll Call", and reload the page. The dialog is open again, because it has an address.
@@ -27,7 +27,7 @@ Frontend paths are below `frontend/src/`. Findings 1 to 4 were shown in Chromium
   - Add tests that open the dialog by its address, in the editor and in the section.
 
 ### 2. Medium: after Back, the dialog of a Roll Call stays open over another section
-- **Where:** `features/groups/components/RollCallList.tsx:30` and `:88`, `hooks/useCloseQuestion.ts:57`
+- **Where:** `features/groups/components/RollCallList.tsx:25` and `:92`, `hooks/useCloseQuestion.ts:58`
 - **Rule:** `docs/UI.md` §5 ("The Back button closes a dialog"); the spec's §6.
 - **What happens:** open Group Information, go to Net Templates, press "Edit" on a Roll Call, then press Back.
   - Without changes, the page behind changes to Group Information, and the dialog stays open over it.
@@ -37,7 +37,7 @@ Frontend paths are below `frontend/src/`. Findings 1 to 4 were shown in Chromium
 - **Suggested fix:** for a dialog without an address, let Back close only the dialog and stay in the section, with the question first if something was changed. That fits what the spec says for a page with unsaved work. Build it together with finding 1, and add a test for each of the two cases.
 
 ### 3. Medium: the editor can break completely after Bands and rows are removed
-- **Where:** `features/groups/hooks/useBandRows.ts:12`, together with `components/FieldRows.tsx:39`
+- **Where:** `features/groups/hooks/useBandRows.ts:10`, together with `components/FieldRows.tsx:35`
 - **Rule:** AC5; nothing typed may get lost.
 - **What happens:** choose three Bands, remove two of them, press "Add Frequency", and remove the first row. The editor is replaced by an error page, and everything typed in it is gone. In other orders, a row that was removed comes back empty.
 - **How far it reaches:** only if the buttons are pressed without getting the focus. With a normal mouse or the keyboard it doesn't happen: 2,508 random orders with the focus were all right, and so were six tries with a real mouse in Chromium. Some screen readers and voice control may press a button without giving it the focus. I didn't try a real one. It also shows that the rows are right only by luck.
@@ -53,7 +53,7 @@ Frontend paths are below `frontend/src/`. Findings 1 to 4 were shown in Chromium
 - **Suggested fix:** go to the list only if the editor is still open. Add a test with a late answer.
 
 ### 5. Low: the limit of 200 own Bands and Net Types can be exceeded with requests at once
-- **Where:** `backend/src/main/java/com/ncm/app/service/net/NetChoiceService.java:99`
+- **Where:** `backend/src/main/java/com/ncm/app/service/net/NetChoiceService.java:94`
 - **Rule:** the limit in the spec's §6.
 - **What happens:** the lock is on the Group, but the limit counts for the User. Two requests for two Groups of the same User both count before the other has saved.
 - **Evidence:** a User with 150 Bands sent two Net Templates with 50 new ones each. Both got 201, and the User had 250.
