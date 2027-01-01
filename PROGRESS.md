@@ -2063,7 +2063,7 @@
 - Reused: `BandRepository.findActiveForGroup`, now also with the Bands of Net Templates, `GroupVersions`, `LongLists`, `WaitingRequests`. What `GroupTypeService` did for a typed name is now `findOrAddByName`, shared by Group Types, Net Types and Bands.
 
 ## 2027-01-01 10:54 — T3 (sprint A3.4)
-- Result: done (AC5, and AC9 for Roll Calls in the dialog). Green: `./mvnw clean verify` as one command, 1931 backend tests (3 of them skipped) and 606 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- Result: done (AC7, and AC9 for Roll Calls, in the dialog). Green: `./mvnw clean verify` as one command, 1931 backend tests (3 of them skipped) and 606 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The backend and the API client didn't change. The local stack is rebuilt.
 - What changed: `RollCallDialog` in `features/groups`, for creating and editing a Roll Call. No page opens it before T4, so no end-to-end test uses it yet.
 - **dnd-kit**, the only new package of this sprint: `@dnd-kit/core` 6.3.1 (December 5, 2024) and `@dnd-kit/sortable` 10.0.0 (December 4, 2024), both exact. They bring `@dnd-kit/utilities` 3.2.2 (2023) and `@dnd-kit/accessibility` 3.1.1 (2024). MIT, no install scripts. `npm audit` has nothing about them, only the two moderate problems of build tools that were known before. Their license text is in `/licenses.txt`.
 - The Content-Security-Policy is unchanged. I built a temporary page with the dialog, served it with NCM's real nginx headers and used it in Chromium: nothing was blocked. dnd-kit sets styles only through `element.style`, which the policy allows.
