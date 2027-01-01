@@ -1825,3 +1825,11 @@
 - Not checked: Firefox, Safari, a real phone with a real photo, real emails, a screen reader.
 - ⚠️ Owner (for review): the points of T2 to T6 above. Nothing blocks A3.3.
 - Reused: the Linux recipe of sprint A3.1.
+
+## 2027-01-01 05:12 — T8 (sprint A3.2)
+- Result: done. Review only, no code changed. `REVIEW.md` has 6 findings: 1 high, 1 medium, 4 low.
+- The high one must be fixed before the merge: uploads of logos wait for each other without an end, so one User can block all of NCM with small files. Proved with the real Tomcat.
+- The others: changes after a lost answer are dropped without a word; a refused manager counts toward the limits; 20 managers and a logo can go over nginx's limit; invisible characters pass as plain text; three rules of the dialog have no test.
+- Checked: 21 rules broken on purpose in a copy of the repository, hostile pictures, spellings of addresses at nginx, the way back after the login. The copy is deleted.
+- `./mvnw verify` wasn't run, because only documents changed.
+- ⚠️ Owner: nothing new. The changed e2e test of T5 is justified by AC11.

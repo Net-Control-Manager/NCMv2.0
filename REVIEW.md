@@ -1,83 +1,97 @@
-# Review: sprint/A3.1_2027-01-01 (Groups Backend)
+# Review: sprint/A3.2_2027-01-01 (Create a Group)
 
-**Reviewed:** 2027-01-01, `git diff develop...b6ece72`, all files
-**Against:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/DOMAIN.md`, spec A3.1, the sprint plan, and §4 and §5 of specs A3.2 to A3.5 and A3.7
+**Reviewed:** 2027-01-01, `git diff develop...67d1046`
+**Against:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/UI.md`, `docs/decisions/`, spec A3.2 and the sprint plan
 
 ## Verdict
-No fault that a visitor can reach today. All 8 criteria are implemented. There are 4 findings: 2 medium, 2 low. Three of them are missing tests for code that is right. None needs the owner, and none needs a new migration.
+All 13 criteria are implemented and have named tests. There are 6 findings: 1 high, 1 medium, 4 low. The high one must be fixed before the merge: one logged-in User can stop NCM for everyone with small logo files. I found no way to see or change Groups, logos or invitations of others. No finding needs the owner.
 
-**After T9 (2027-01-01):** all 4 findings were confirmed and are fixed, none was rejected. The outcome is beside each finding.
-
-Java paths are below `backend/src/main/java/com/ncm/app/` unless they start with `backend/`.
+Java paths are below `backend/src/main/java/com/ncm/app/`, and page paths below `frontend/src/`.
 
 ## Findings
 
-### 1. Medium: a small, hostile GeoJSON passes the validator and makes PostgreSQL use 1 GB of memory
-- **Where:** `util/validators/GeoJsonValidator.java:22-48`, with the CHECK in `backend/src/main/resources/db/migration/V39__create_group_pois.sql:22-23`
-- **Rule:** AC6 and spec §5.1 (the validation is built now); security first.
-- **What happens:** the validator looks at neither the size nor the numbers. PostgreSQL writes `1e131000` out as 131,001 digits when the CHECK measures `length(geo_json::text)`. So the limit of 100,000 characters causes the load instead of preventing it.
-  - Coordinates with 11,000 such numbers are about 99 KB. The validator accepts them. In the development database, the same conversion took a second and ended with "string buffer exceeds maximum allowed length (1073741823 bytes)".
-  - 2,000 such numbers (18 KB) became a text of 262 MB.
-- **Also accepted by the validator, but refused by PostgreSQL:** `1e200000` and `1e999999999` ("value overflows numeric format"), and the half character `\ud800`. They would be an unexpected error (500) instead of a clear answer. PROGRESS.md (T6) notes this only for `\u0000`.
-- **Also accepted:** a text of 20 MB.
-- **How serious:** nothing calls the validator yet, so it can't be used against NCM today. M.A6 would rely on it.
-- **Evidence:** the validator with a temporary test; PostgreSQL with single SELECTs that stored nothing.
-- **Suggested fix:** in the validator, refuse a text over 100,000 characters before parsing, every number that isn't finite as a `double` or is absurdly long when written out (coordinates need nothing beyond a few hundred), and texts with `\u0000` or half characters. Check the whole document, not only the coordinates, because a number in `properties` does the same. Add a test for each. No migration: the CHECK can stay as a last barrier.
-- **Outcome (T9):** fixed in cad266a. The validator now refuses a text over 100,000 characters before parsing it, a number with more than 100 digits when written out, `\u0000` and half characters, in every part of the document. It also refuses a text that would be over 100,000 characters as PostgreSQL writes it. A test stores the longest accepted lists of 13 kinds of values in the real database. On the old validator, 31 of the 91 test runs failed.
+### 1. High: waiting logo uploads block all of NCM
+- **Where:** `service/group/GroupLogoImages.java:52-53` (the file is read, then the request waits without an end), `:43` (`MAX_SCANS = 50`), `docker/nginx/ncm.conf.template:90-94`
+- **Rule:** AC7, spec §6 ("small files that break these rules could keep the server busy"); security first.
+- **What happens:** files are decoded one at a time, and every other upload waits as long as it takes. Each one holds one of Tomcat's 200 threads (the default, nothing else is set) and up to 5 MB of memory. When all threads wait, NCM answers nobody.
+- **How to do it:** a JPG with 25 megapixels and exactly 50 passes is allowed. Mine has 145 KB and took 5.6 seconds to decode; the slowest photo in PROGRESS.md (T3) took 1.2. nginx lets one address send 60 per minute, which is about 336 seconds of work per minute. By calculation the threads of NCM are used up after 3 to 4 minutes, from one address and with one account. Several addresses are faster.
+- **Evidence:** a temporary test with the real Tomcat and database. While 205 such uploads waited, `GET /api/v1/session` took 19.3 seconds. It was answered only because 5 uploads were finished by then. With a steady supply it would not be answered at all.
+- **Suggested fix:**
+  1. Let only a few uploads wait, for a short time (`tryAcquire` with a limit), and do it **before** the file is read. Refuse the others with a clear text, such as "NCM is busy with other logos. Try again in a moment." The dialog already offers to try again.
+  2. Make the worst file cheaper: limit passes times pixels, and not only the passes. Photos have about ten passes.
+  3. Give the logo a stricter limit of its own in nginx. Nobody needs 60 logos per minute.
+  4. Tests: a full queue is refused at once, and the refused file is not read.
 
-### 2. Medium: no test notices if the lock on a callsign's earlier holder is removed
-- **Where:** `service/station/StationRecordService.java:41` (`lockActiveByCallsign`); missing in `backend/src/test/java/com/ncm/app/service/station/ClaimDuringUpdateIntegrationTest.java`
-- **Rule:** AC8; CLAUDE.md, "every acceptance criterion has a named test".
-- **What happens:** the code is right. With `findActiveByCallsign` in its place, all existing Station tests still pass, but a real deadlock is back.
-- **How to reproduce:** Station 5 is active as W1OLD and signed in. Station 7 is deactivated, and its license now has W1OLD. Run `findOrActivateStation` for 7 and a claim of 5 at once, the update first. Without the lock PostgreSQL reports "deadlock detected". With it, the claim is refused with "This Station has just ended".
-- **Suggested fix:** add this case to `ClaimDuringUpdateIntegrationTest`, in both orders. It fits `runAtOnce` as it is.
-- **Outcome (T9):** fixed in b3f2394, in both orders. Without the lock both new tests fail. With the update first, PostgreSQL reports "deadlock detected". The Stations have other numbers than in the example above.
+### 2. Medium: after a lost answer, changes to the form are silently dropped
+- **Where:** `hooks/useCreateGroup.ts:19-25`
+- **Rule:** AC3 ("creates the Group with all its information").
+- **What happens:** the answer to "Create Group" gets lost, though NCM created the Group. The User sees "NCM could not be reached", corrects for example the website or a frequency, and tries again. The dialog finds the Group by name and callsign, uses it, and reports success. The correction is never sent. Until A3.3 is built, the User can neither see nor repair this.
+- **Evidence:** a temporary test: the only website sent was the old one, and the dialog closed as if all was saved.
+- **Related:** if name or callsign is changed before the next try, a second Group is created.
+- **Suggested fix:** the decision in §6 (never twice) stays. Remember what was sent in the lost try. If the Group is found and the form differs from that, say so in the second step of the dialog: "Your Group was already created with what you entered first. Your later changes aren't saved." Add a test.
 
-### 3. Low: the lock in `updateDetailsAndLocation` has no test either
-- **Where:** `service/station/StationRecordService.java:91`
-- **Rule:** AC8.
-- **What happens:** the code is right. With `findById` in its place, all Station tests pass. The weekly update uses this path for a changed address, and without the lock it could again fail with a version conflict during a claim. The existing test covers only `updateDetails`.
-- **Suggested fix:** run `AC8_aChangedLicenseIsCopiedAlthoughAClaimChangesTheStationToo` for this method too.
-- **Outcome (T9):** fixed in b3f2394, as suggested. With `findById` the new test fails.
+### 3. Low: a refused manager counts toward the limits
+- **Where:** `service/group/GroupInvitationService.java:74-75` and `:89-91`
+- **Rule:** spec §6, "Limits": "Refused invitations and emails that fail don't count."
+- **What happens:** the invitation is counted first and then saved. If saving is refused, nobody takes the count back. Two requests with the same callsign at once answer 204 and 409 and send one email, but count as 2 of 20 for the User and 2 of 3 for the receiver. The same happens if the Group is deleted in that moment.
+- **Evidence:** the existing test for two at once, with a look at `email_limit`: 2 and 2 instead of 1 and 1.
+- **Suggested fix:** take both counts back if saving fails, as `EmailLimitService.send` does for a failed email. Add the count to `AC9_theSameCallsignTwiceAtOnceIsAddedOnce`.
 
-### 4. Low: the access check has no test for an Admin who acts as a User
-- **Where:** `backend/src/test/java/com/ncm/app/service/group/GroupAccessServiceIntegrationTest.java`
-- **Rule:** AC5; spec A2.7 AC10. Every later sprint relies on this check.
-- **What happens:** the code is right, as a temporary test showed. Acting as a manager passes. Acting as another User gets the 404. After 30 minutes, or if the User is suspended, the access rule refuses it. Nothing in the repository checks this for Groups.
-- **Suggested fix:** one test for the first two cases. The time limit has its own tests in A2.7.
-- **Outcome (T9):** fixed in 76814df, as suggested. If the check asks for the Admin instead of the User, the new test fails.
+### 4. Low: the most that the dialog allows can go over nginx's limit
+- **Where:** `lib/groupRules.ts:6` (`MAX_NEW_MANAGERS = 20`), `docker/nginx/ncm.conf.template:84-94`
+- **Rule:** AC3, AC12.
+- **What happens:** a Group with a logo and 20 managers needs 22 changes in a row. nginx lets 21 through at once and then one per second. If NCM answers them all within about a second, the last manager fails with "NCM could not be reached", which isn't true. "Try again" then works. People behind one shared address reach the limit sooner.
+- **Evidence:** 22 requests in a row to the local stack: 21 reached NCM, the last got 429.
+- **Suggested fix:** raise `burst` for the location of Groups and invitations to 40, as for signing in with a callsign. The logo gets its own limit with finding 1.
+
+### 5. Low: the check for plain text lets invisible characters through
+- **Where:** `util/validators/PlainTextValidator.java:11-13`
+- **Rule:** its own purpose: "only characters that a person can have typed on purpose", because others "can hide something in a list".
+- **What happens:** in Java, `\p{Cntrl}` means only the ASCII control characters. Accepted are a name made only of zero-width spaces (U+200B), which looks empty, characters that turn the direction of the text around (U+202E), and the control characters U+0080 to U+009F. An invited person sees this name when deciding whether to accept.
+- **Evidence:** the same pattern tried directly in Java.
+- **Suggested fix:** also refuse U+0080 to U+009F, U+2028, U+2029 and the direction characters, and need at least one visible character in a line. Don't refuse all of `\p{Cf}`: the joiner U+200D belongs to some emojis and scripts.
+
+### 6. Low: three rules of the dialog have no test that notices when they break
+- **Where:** `hooks/useCreateGroup.ts:21-24` (the callsign is compared too), `components/FieldRows.tsx:63` (the most rows), `components/NewGroupOutcome.tsx:24` (focus in the second step)
+- **Rule:** CLAUDE.md, tests for what the spec decides (§6, "Never twice" and "At most 20 at once").
+- **What happens:** the code is right. I removed each of the three, and all tests of the dialog, the page, the routes and the query client still passed.
+- **Suggested fix:** one check for each: a new Group with the same name and another callsign isn't taken; "Add Manager" can't be used after 20 rows; the focus is in the second step.
 
 ## For the owner
-Nothing new. The points for review in PROGRESS.md (T1, T4, T5, T6) are reasonable, and nothing found here speaks against them.
+Nothing new. I agree with the recommendations in PROGRESS.md (T2 to T6).
+
+- **Changed e2e test** `AC14_aNewPasswordEndsTheLoginsInOtherBrowsers`: justified. AC11 and §5.3 need the way from the email to My Groups through the login, and §6 records the rule for all pages. No spec says that a normal login ends at the home page. A2.2 AC10 is about signing up, and that is unchanged. What the test checks about the password is the same.
 
 ## Tried and found correct
-**Criteria**
-- AC1, AC2, AC4, AC5, AC6, AC8: I broke 9 rules in a copy of the repository. 7 were noticed by the named tests: the access rule, deleted Groups, blocked accounts, deleted entries, empty coordinates, the lock on the license's own Station, and the lock before deactivating and copying details. The other 2 are findings 2 and 3.
-- AC3: read. The tests change the order and read it again from the database.
-- AC7: read. The text has everything the criterion asks for, and is the same for every callsign.
+**Broken on purpose, in a copy**
+- Server: 10 rules. All were noticed: suspended Users by callsign, address and end date when accepting, types of other Users, reading a logo without managing the Group, the longest side, separate limits for callsign and address, capitals in an address, the order of frequencies, the callsign as typed, the check of the website.
+- Pages: 11 rules. 8 were noticed; the other 3 are finding 6.
 
-**Locks**
-- Order everywhere: callsign, then Stations from the oldest, then the account. Claims, releases, sign-ins, changes by Admins, the link to a previous Station and the weekly update all keep it. Nobody asks for the callsign lock while holding a Station.
-- No stale data: each method reads the Station with the lock itself, in its own short transaction, and sessions don't stay open between transactions (`open-in-view: false`).
-- The lock that sign-ins now also take in `findOrActivateStation` is short: no address is looked up during it.
+**Access and privacy**
+- Every new endpoint checks the login in its service. Read in the code and tests: guest, other User, Admin, deleted Group, suspended account, and an Admin acting as a User, whose changes are recorded.
+- An invitation follows the present address of the account. After a change of address the old one no longer works (temporary test). Accounts exist only after their address is confirmed.
+- By email, NCM never looks up an account, and the email is sent in the background. Answer and work are the same.
+- The log of a new Group has only IDs. No address of a request holds a name, callsign or email address.
 
-**Access check**
-- The same 404 for another User, another Group's manager, a deleted Group and an unknown one. Guests and Admins get the same refusal whether or not the Group exists (spec §6).
+**Logo**
+- PNG files with 4 GB packed into hidden text or a color profile, in 4 MB: done in 2 ms, nothing is unpacked. PNG with 25 megapixels and 16 bits, also interlaced: about 0.4 seconds.
+- A waiting upload holds no database connection. Errors release the next one.
+- The logo is always a PNG made by NCM, with `nosniff` and `no-store` (headers read on the local stack for a refused request; the settings are the same for a logo).
 
-**Migrations V36 to V39**
-- `ncm_app` can read and write rows in all 16 tables and can't empty them with TRUNCATE.
-- All 28 links exist. The ones that lists need have an index. Those without one (who added something, the type of a Group, the band of a frequency) point to rows that are never erased.
-- The tables match the plan and DOMAIN.md. By reading §4 and §5 of A3.2 to A3.5 and A3.7, I found nothing that needs a rebuild: invitations get their own table in A3.2, a removed default entry keeps its place, and a restored Group keeps its managers. M.A6 has no spec yet, so only its data model could be compared.
+**nginx**
+- `group%73`, `//groups` and `%6cogo` get the same limits. `/groups/`, `;x` and capitals don't reach the endpoints. The security headers are there on the new locations, and the other limits are unchanged.
 
-**GeoJSON**
-- Refused: NaN, Infinity, 5,000 levels of nesting, numbers of more than 1,000 digits, comments. If a key is there twice, validator and PostgreSQL both take the last one.
+**Way back after the login**
+- It is kept in the history entry, not in the address, and only pages that need a User's login set it. `//groups`, `///account`, `/\groups` and `/%2Fgroups` match no page, so they lead nowhere. Pages of emailed links aren't among them, and their secret is gone from the address before the router starts. The Admin login ignores it.
 
-**Older tests**
-- Only setup and cleanup changed in `ImpersonationIntegrationTest` and `StationClaimServiceIntegrationTest`. No check was loosened.
-
-**Code rules**
-- No layer broken, no entity leaves a service, no needless code beyond what the plan asks for.
+**Dialog and pages**
+- Back button while the Group is being created, with success and with failure afterwards: nothing is lost or created twice.
+- `routes.test.tsx`: only the loading beforehand is new. No check and no waiting time was changed.
+- Screenshots: the filled dialog and My Groups at 1280 pixels (Day), the question at 375 (Day), the errors, the second step and My Groups at 320 (Night). Nothing sticks out, and the texts are readable.
+- Sizes of classes, components and methods, thin controllers, emails after the commit, tokens only in the CSS: as the rules ask.
 
 ## Not checked
-- The full `./mvnw verify`, the browser tests, Linux and random orders: the results in PROGRESS.md are the builder's. I ran the Station, Group, GeoJSON and type tests only.
-- The claim dialog in a browser, and a claim with a real license.
+- The complete `./mvnw verify`, `npm run e2e` and `npm run e2e:setup`: this commit changes only documents. I ran only the tests named above.
+- Real emails, a real phone photo, a screen reader, Firefox and Safari.
+- The other screenshots.
+- How long the slowest allowed JPG with many details takes. It may be longer than the 5.6 seconds in finding 1.
