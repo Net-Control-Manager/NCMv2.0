@@ -35,8 +35,37 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
       """)
   boolean isSuspendedOrDeleted(@Param("id") UUID id);
 
-  /** Also finds suspended and deleted accounts. */
-  Page<UserAccount> findByEmailContaining(String partOfEmail, Pageable pageable);
+  /** Whether any User has this Station as their ham or GMRS Station. */
+  @Query(
+      """
+      SELECT count(user) > 0 FROM UserAccount user
+      WHERE user.hamStationId = :stationId OR user.gmrsStationId = :stationId
+      """)
+  boolean isClaimed(@Param("stationId") long stationId);
+
+  /**
+   * Finds accounts by part of their address or of the callsign of a Station.
+   *
+   * @param status the name of a {@code UserStatus}, or null for all
+   */
+  @Query(
+      """
+      SELECT user FROM UserAccount user
+      WHERE (locate(:partOfEmail, user.email) > 0
+          OR EXISTS (
+            SELECT station.id FROM Station station
+            WHERE station.id IN (user.hamStationId, user.gmrsStationId)
+              AND locate(:partOfCallsign, station.callsign) > 0))
+        AND (:status IS NULL
+          OR :status = 'ACTIVE' AND NOT user.isSuspended AND NOT user.isDeleted
+          OR :status = 'SUSPENDED' AND user.isSuspended
+          OR :status = 'DELETED' AND user.isDeleted)
+      """)
+  Page<UserAccount> search(
+      @Param("partOfEmail") String partOfEmail,
+      @Param("partOfCallsign") String partOfCallsign,
+      @Param("status") String status,
+      Pageable pageable);
 
   /**
    * Saves a new account and returns 1, or returns 0 if any account has its address. One statement,

@@ -1,0 +1,48 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--size-control);
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  border: var(--size-border) solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--color-button-quiet-hover);
+}
+
+.count {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-button-danger);
+  color: var(--color-button-danger-text);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-strong);
+}
+
+/* Radix measures how much room there is. */
+.popup {
+  z-index: var(--layer-dialog);
+  display: grid;
+  gap: var(--space-2);
+  width: var(--size-form);
+  max-width: var(--radix-popover-content-available-width);
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: var(--size-border) solid var(--color-field-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dialog);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-base);
+}

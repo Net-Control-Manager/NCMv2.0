@@ -1,0 +1,40 @@
+.card,
+.problem {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--size-border) solid var(--color-panel-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.problem {
+  border-color: var(--color-danger);
+}
+
+.link {
+  color: var(--color-text);
+}
+
+/* Makes the whole card a link, while a screen reader reads only its text. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.value {
+  font-size: var(--font-size-title);
+  font-weight: 700;
+}
+
+.problem .value {
+  color: var(--color-danger);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}

@@ -1,0 +1,36 @@
+.controls {
+  display: flex;
+  align-items: start;
+  gap: var(--space-1);
+}
+
+.info {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.info:hover {
+  background: var(--color-button-quiet-hover);
+}
+
+.sign {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  border-radius: var(--radius-full);
+  background: var(--color-button);
+  color: var(--color-button-text);
+  font-weight: var(--font-weight-strong);
+}
+
+.explanation {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--font-size-small);
+}

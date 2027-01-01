@@ -99,6 +99,7 @@ public class LicenseRepository {
         .map(Timestamp::toInstant);
   }
 
+  /** Admins haven't been told yet that this file is old. */
   public void saveFileDate(LicenseType type, Instant fileDate) {
     jdbcClient
         .sql(
@@ -106,11 +107,40 @@ public class LicenseRepository {
             INSERT INTO fcc_license_import (license_type, file_date, imported_at)
             VALUES (:type, :fileDate, :now)
             ON CONFLICT (license_type) DO UPDATE
-              SET file_date = EXCLUDED.file_date, imported_at = EXCLUDED.imported_at
+              SET file_date = EXCLUDED.file_date, imported_at = EXCLUDED.imported_at,
+                is_age_notice_sent = false
             """)
         .param("type", type.name())
         .param("fileDate", Timestamp.from(fileDate))
         .param("now", Timestamp.from(Instant.now()))
+        .update();
+  }
+
+  /** The date of the last imported file, if it is older and Admins haven't been told so. */
+  public Optional<Instant> findUnreportedFileDate(LicenseType type, Instant olderThan) {
+    return jdbcClient
+        .sql(
+            """
+            SELECT file_date FROM fcc_license_import
+            WHERE license_type = :type AND file_date < :olderThan AND NOT is_age_notice_sent
+            """)
+        .param("type", type.name())
+        .param("olderThan", Timestamp.from(olderThan))
+        .query(Timestamp.class)
+        .optional()
+        .map(Timestamp::toInstant);
+  }
+
+  /** Does nothing if a newer file was imported in the meantime. */
+  public void markAgeNoticeSent(LicenseType type, Instant fileDate) {
+    jdbcClient
+        .sql(
+            """
+            UPDATE fcc_license_import SET is_age_notice_sent = true
+            WHERE license_type = :type AND file_date = :fileDate
+            """)
+        .param("type", type.name())
+        .param("fileDate", Timestamp.from(fileDate))
         .update();
   }
 

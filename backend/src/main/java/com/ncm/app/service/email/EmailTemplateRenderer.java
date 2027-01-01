@@ -21,14 +21,16 @@ class EmailTemplateRenderer {
 
   static final String TEMPLATE_INVALID = "EMAIL_TEMPLATE_INVALID";
   static final String VALUE_MISSING = "EMAIL_TEMPLATE_VALUE_MISSING";
-  static final String LAYOUT_BODY_MISSING = "EMAIL_LAYOUT_BODY_MISSING";
 
   private static final String BODY = "body";
   private static final String SUBJECT = "subject";
   private static final String HIDDEN = "[hidden]";
 
   private static final TemplateText SAMPLE =
-      new TemplateText("Sample", "<p>sample</p>", "<p>sample</p>");
+      new TemplateText(
+          "Subject of the email",
+          "<p>The content of the email appears here.</p>",
+          "The content of the email appears here.");
 
   private static final Compilers REVEALING = compilers(SecretValue::value);
   private static final Compilers HIDING = compilers(secret -> HIDDEN);
@@ -62,18 +64,24 @@ class EmailTemplateRenderer {
         HIDING.html().compile(template);
       } catch (MustacheException exception) {
         throw new BusinessRuleException(TEMPLATE_INVALID, exception.getMessage());
+      } catch (StringIndexOutOfBoundsException exception) {
+        // The library's answer to a tag without a name.
+        throw new BusinessRuleException(TEMPLATE_INVALID, "There is a {{ }} without a name.");
       }
     }
   }
 
-  /** Refuses a layout that would lose or escape the body, or that can't render (A1.3 AC9). */
-  void requireUsableLayout(LayoutText layout) {
+  /**
+   * Shows the layout around a made-up email. Refuses a layout that would lose or escape the body,
+   * or that can't render (A1.3 AC9).
+   */
+  EmailBody renderSampleEmail(LayoutText layout) {
     EmailBody rendered = render(SAMPLE, layout, Map.of());
     if (!rendered.htmlBody().contains(SAMPLE.html())
         || !rendered.textBody().contains(SAMPLE.text())) {
-      throw new BusinessRuleException(
-          LAYOUT_BODY_MISSING, "Both layouts must contain the email's content: {{{body}}}.");
+      throw EmailTemplateRules.layoutBodyMissing();
     }
+    return rendered;
   }
 
   private static String execute(

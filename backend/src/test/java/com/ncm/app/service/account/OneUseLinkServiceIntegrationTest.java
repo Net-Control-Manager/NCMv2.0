@@ -227,7 +227,10 @@ class OneUseLinkServiceIntegrationTest extends IntegrationTest {
   }
 
   private void expireLinks() {
-    jdbcTemplate.update("UPDATE one_use_link SET expires_at = now() WHERE holder = ?", holder);
+    jdbcTemplate.update(
+        "UPDATE one_use_link SET expires_at = ? WHERE holder = ?",
+        Timestamp.from(Instant.now()),
+        holder);
   }
 
   private Instant storedExpiry() {

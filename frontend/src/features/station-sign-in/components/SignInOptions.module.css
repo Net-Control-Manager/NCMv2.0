@@ -1,0 +1,19 @@
+.options {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.withAndWithoutAccount {
+  display: grid;
+  grid-template-columns: 5fr 3fr;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border: solid var(--color-field-border);
+  border-width: var(--size-border) 0;
+}
+
+@media (width < 40rem) {
+  .withAndWithoutAccount {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,11 @@
+.page {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+}

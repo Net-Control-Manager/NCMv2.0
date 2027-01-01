@@ -10,4 +10,5 @@ public record EmailLogFilter(
     String templateKey,
     UUID bulkBatchId,
     Instant createdFrom,
-    Instant createdUntil) {}
+    Instant createdUntil,
+    String text) {}

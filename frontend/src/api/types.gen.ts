@@ -4,6 +4,22 @@ export type ClientOptions = {
     baseUrl: 'http://localhost' | (string & {});
 };
 
+export type EnterPreviousCallsignRequest = {
+    callsign: string;
+    version: number;
+};
+
+export type ChangeStationNamesRequest = {
+    changedFirstName?: string;
+    changedLastName?: string;
+    version: number;
+};
+
+export type TypeStationLocationRequest = {
+    location: string;
+    version: number;
+};
+
 export type UpdateExternalServiceKeyRequest = {
     value: string;
 };
@@ -12,6 +28,37 @@ export type ExternalServiceKeyStatusResponse = {
     name: 'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS' | 'TOMTOM_API_KEY' | 'WHAT3WORDS_API_KEY';
     isSet: boolean;
     updatedAt?: string;
+};
+
+export type UpdateEmailTemplateRequest = {
+    subjectTemplate: string;
+    htmlTemplate: string;
+    textTemplate: string;
+    version?: number;
+};
+
+export type EmailTemplateResponse = {
+    templateKey: string;
+    description: string;
+    subjectTemplate: string;
+    htmlTemplate: string;
+    textTemplate: string;
+    placeholders: Array<string>;
+    version: number;
+    updatedAt: string;
+};
+
+export type UpdateEmailLayoutRequest = {
+    htmlLayout: string;
+    textLayout: string;
+    version?: number;
+};
+
+export type EmailLayoutResponse = {
+    htmlLayout: string;
+    textLayout: string;
+    version: number;
+    updatedAt: string;
 };
 
 export type ChangeAdminRequest = {
@@ -27,6 +74,31 @@ export type AdminResponse = {
     lastName?: string;
     phoneNumber?: string;
     isSetupComplete: boolean;
+    isOwner: boolean;
+};
+
+export type ChangeStationDetailsRequest = {
+    changedFirstName?: string;
+    changedLastName?: string;
+    district?: string;
+    email?: string;
+    phoneNumber?: string;
+    credentials?: string;
+    version: number;
+};
+
+export type StationDetailsResponse = {
+    id: number;
+    callsign: string;
+    licenseFirstName?: string;
+    licenseLastName?: string;
+    changedFirstName?: string;
+    changedLastName?: string;
+    district?: string;
+    email?: string;
+    phoneNumber?: string;
+    credentials?: string;
+    version: number;
 };
 
 export type ChangePreferencesRequest = {
@@ -45,6 +117,14 @@ export type ChangePhoneNumberRequest = {
 
 export type ChangePasswordRequest = {
     newPassword: string;
+};
+
+export type ChooseStationRequest = {
+    stationId: number;
+};
+
+export type StationSignInRequest = {
+    callsign: string;
 };
 
 export type SignUpRequest = {
@@ -70,16 +150,35 @@ export type PasswordResetResponse = {
     account: 'GUEST' | 'STATION' | 'USER' | 'ADMIN';
 };
 
+export type ClaimedStationResponse = {
+    id: number;
+    callsign: string;
+    kind: 'HAM' | 'GMRS';
+    isDeactivated: boolean;
+};
+
 export type UserResponse = {
     id: string;
     email: string;
     phoneNumber?: string;
     isSuspended: boolean;
     isDeleted: boolean;
+    hasAuthenticatorApp: boolean;
+    usesEmailCodes: boolean;
+    stations: Array<ClaimedStationResponse>;
+};
+
+export type ChangeEmailRequest = {
+    newEmail: string;
+};
+
+export type RemoveAuthenticatorAppRequest = {
+    isIdentityChecked?: boolean;
 };
 
 export type UserSearchRequest = {
-    email: string;
+    text: string;
+    status?: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
 };
 
 export type PageMetadata = {
@@ -91,6 +190,74 @@ export type PageMetadata = {
 
 export type PagedModelUserResponse = {
     content: Array<UserResponse>;
+    page: PageMetadata;
+};
+
+export type SystemLogSearchRequest = {
+    text: string;
+    level?: 'ERROR' | 'WARN' | 'INFO';
+};
+
+export type PagedModelSystemLogSummaryResponse = {
+    content: Array<SystemLogSummaryResponse>;
+    page: PageMetadata;
+};
+
+export type SystemLogSummaryResponse = {
+    id: number;
+    loggedAt: string;
+    level: 'ERROR' | 'WARN' | 'INFO';
+    source: string;
+    firstLine: string;
+};
+
+export type SystemErrorSearchRequest = {
+    text: string;
+    kind?: 'ADDRESS_LOOKUP_FAILED' | 'LICENSE_UNUSABLE' | 'STATION_UPDATE_FAILED' | 'LICENSE_IMPORT_FAILED' | 'EMAIL_FAILED' | 'UNEXPECTED_ERROR';
+    isSolved?: boolean;
+};
+
+export type PagedModelSystemErrorSummaryResponse = {
+    content: Array<SystemErrorSummaryResponse>;
+    page: PageMetadata;
+};
+
+export type SystemErrorSummaryResponse = {
+    id: number;
+    kind: 'ADDRESS_LOOKUP_FAILED' | 'LICENSE_UNUSABLE' | 'STATION_UPDATE_FAILED' | 'LICENSE_IMPORT_FAILED' | 'EMAIL_FAILED' | 'UNEXPECTED_ERROR';
+    subject: string;
+    occurrences: number;
+    lastAt: string;
+    isSolved: boolean;
+};
+
+export type ResetStationLocationRequest = {
+    version: number;
+};
+
+export type StationSearchRequest = {
+    text: string;
+    kind?: 'HAM' | 'GMRS' | 'TEMPORARY';
+    status?: 'ACTIVE' | 'DEACTIVATED' | 'REPLACED';
+    isLocationMissing?: boolean;
+};
+
+export type ListedStationResponse = {
+    id: string;
+    callsign: string;
+    kind: 'HAM' | 'GMRS' | 'TEMPORARY';
+    firstName?: string;
+    lastName?: string;
+    licenseFirstName?: string;
+    licenseLastName?: string;
+    status: 'ACTIVE' | 'DEACTIVATED' | 'REPLACED';
+    isLocationMissing: boolean;
+    isClaimed: boolean;
+    version: number;
+};
+
+export type PagedModelListedStationResponse = {
+    content: Array<ListedStationResponse>;
     page: PageMetadata;
 };
 
@@ -110,8 +277,62 @@ export type StationTokenResponse = {
     lastUsedAt: string;
 };
 
-export type ChangeEmailRequest = {
-    newEmail: string;
+export type EmailBody = {
+    subject: string;
+    htmlBody: string;
+    textBody: string;
+};
+
+export type EmailTemplateSearchRequest = {
+    text: string;
+};
+
+export type EmailTemplateSummaryResponse = {
+    templateKey: string;
+    description: string;
+    subjectTemplate: string;
+    updatedAt: string;
+};
+
+export type PagedModelEmailTemplateSummaryResponse = {
+    content: Array<EmailTemplateSummaryResponse>;
+    page: PageMetadata;
+};
+
+export type EmailLogSearchCriteria = {
+    recipient?: string;
+    status?: string;
+    templateKey?: string;
+    bulkBatchId?: string;
+    createdFrom?: string;
+    createdUntil?: string;
+    text?: string;
+};
+
+export type EmailLogSummaryResponse = {
+    id: string;
+    createdAt: string;
+    status: string;
+    sender: string;
+    toAddresses: Array<string>;
+    subject: string;
+    templateKey?: string;
+    bulkBatchId?: string;
+};
+
+export type PagedModelEmailLogSummaryResponse = {
+    content: Array<EmailLogSummaryResponse>;
+    page: PageMetadata;
+};
+
+export type AdminSearchRequest = {
+    text: string;
+    isSetupComplete?: boolean;
+};
+
+export type PagedModelAdminResponse = {
+    content: Array<AdminResponse>;
+    page: PageMetadata;
 };
 
 export type InviteAdminRequest = {
@@ -120,6 +341,24 @@ export type InviteAdminRequest = {
 
 export type ConfirmEmailChangeRequest = {
     token: string;
+};
+
+export type AdminActionSearchRequest = {
+    text: string;
+};
+
+export type AdminActionResponse = {
+    id: string;
+    happenedAt: string;
+    action: string;
+    admin: string;
+    subject: string;
+    detail?: string;
+};
+
+export type PagedModelAdminActionResponse = {
+    content: Array<AdminActionResponse>;
+    page: PageMetadata;
 };
 
 export type AdminSetupResponse = {
@@ -153,9 +392,19 @@ export type TwoFactorCodeRequest = {
     code: string;
 };
 
+export type ClaimStationRequest = {
+    callsign: string;
+    address: string;
+};
+
 export type SystemInfoResponse = {
     name: string;
     version: string;
+};
+
+export type ImpersonationResponse = {
+    userEmail: string;
+    secondsLeft: number;
 };
 
 export type SessionResponse = {
@@ -163,7 +412,154 @@ export type SessionResponse = {
     owedStep: 'NONE' | 'ADMIN_SETUP' | 'SECOND_FACTOR';
     secondStepMethods: Array<'TOTP' | 'RECOVERY_CODE' | 'EMAIL'>;
     areEmailCodesBlocked: boolean;
+    stationCallsign?: string;
+    impersonation?: ImpersonationResponse;
 };
+
+export type SystemLogResponse = {
+    id: number;
+    loggedAt: string;
+    level: 'ERROR' | 'WARN' | 'INFO';
+    source: string;
+    text: string;
+};
+
+export type SystemErrorResponse = {
+    id: number;
+    kind: 'ADDRESS_LOOKUP_FAILED' | 'LICENSE_UNUSABLE' | 'STATION_UPDATE_FAILED' | 'LICENSE_IMPORT_FAILED' | 'EMAIL_FAILED' | 'UNEXPECTED_ERROR';
+    subject: string;
+    detail: string;
+    occurrences: number;
+    firstAt: string;
+    lastAt: string;
+};
+
+export type StationLocationResponse = {
+    latitude?: number;
+    longitude?: number;
+    gridSquare?: string;
+    what3words?: string;
+    county?: string;
+    city?: string;
+    state?: string;
+    zip?: string;
+    isLocationTyped: boolean;
+    mapTileUrl: string;
+};
+
+export type EmailAttachmentSummary = {
+    fileName: string;
+    contentType: string;
+    sizeBytes: number;
+};
+
+export type EmailLogResponse = {
+    id: string;
+    createdAt: string;
+    status: string;
+    statusChangedAt: string;
+    sender: string;
+    toAddresses: Array<string>;
+    ccAddresses: Array<string>;
+    bccAddresses: Array<string>;
+    replyTo?: string;
+    subject: string;
+    htmlBody?: string;
+    textBody?: string;
+    templateKey?: string;
+    attachments: Array<EmailAttachmentSummary>;
+    providerEmailId?: string;
+    failureReason?: string;
+    bulkBatchId?: string;
+};
+
+export type DashboardResponse = {
+    users: number;
+    newUsers: number;
+    activeStations: number;
+    newActiveStations: number;
+    stationsWithoutLocation: number;
+    stationSignIns: number;
+    newStationSignIns: number;
+    emailsSent: number;
+    emailsFailed: number;
+    openErrors: number;
+    missingKeys: Array<'SMTP2GO_API_KEY' | 'SMTP2GO_SENDER_ADDRESS' | 'TOMTOM_API_KEY' | 'WHAT3WORDS_API_KEY'>;
+    amateurFileDate?: string;
+    gmrsFileDate?: string;
+};
+
+export type EnterPreviousCallsignData = {
+    body: EnterPreviousCallsignRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/previous-callsign';
+};
+
+export type EnterPreviousCallsignResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type EnterPreviousCallsignResponse = EnterPreviousCallsignResponses[keyof EnterPreviousCallsignResponses];
+
+export type ChangeStationNamesData = {
+    body: ChangeStationNamesRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/names';
+};
+
+export type ChangeStationNamesResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ChangeStationNamesResponse = ChangeStationNamesResponses[keyof ChangeStationNamesResponses];
+
+export type GetStationLocationData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/location';
+};
+
+export type GetStationLocationResponses = {
+    /**
+     * OK
+     */
+    200: StationLocationResponse;
+};
+
+export type GetStationLocationResponse = GetStationLocationResponses[keyof GetStationLocationResponses];
+
+export type TypeStationLocationData = {
+    body: TypeStationLocationRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/location';
+};
+
+export type TypeStationLocationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TypeStationLocationResponse = TypeStationLocationResponses[keyof TypeStationLocationResponses];
 
 export type UpdateKeyData = {
     body: UpdateExternalServiceKeyRequest;
@@ -182,6 +578,74 @@ export type UpdateKeyResponses = {
 };
 
 export type UpdateKeyResponse = UpdateKeyResponses[keyof UpdateKeyResponses];
+
+export type GetEmailTemplateData = {
+    body?: never;
+    path: {
+        templateKey: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/email-templates/{templateKey}';
+};
+
+export type GetEmailTemplateResponses = {
+    /**
+     * OK
+     */
+    200: EmailTemplateResponse;
+};
+
+export type GetEmailTemplateResponse = GetEmailTemplateResponses[keyof GetEmailTemplateResponses];
+
+export type UpdateEmailTemplateData = {
+    body: UpdateEmailTemplateRequest;
+    path: {
+        templateKey: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/email-templates/{templateKey}';
+};
+
+export type UpdateEmailTemplateResponses = {
+    /**
+     * OK
+     */
+    200: EmailTemplateResponse;
+};
+
+export type UpdateEmailTemplateResponse = UpdateEmailTemplateResponses[keyof UpdateEmailTemplateResponses];
+
+export type GetEmailLayoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/email-layout';
+};
+
+export type GetEmailLayoutResponses = {
+    /**
+     * OK
+     */
+    200: EmailLayoutResponse;
+};
+
+export type GetEmailLayoutResponse = GetEmailLayoutResponses[keyof GetEmailLayoutResponses];
+
+export type UpdateEmailLayoutData = {
+    body: UpdateEmailLayoutRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/email-layout';
+};
+
+export type UpdateEmailLayoutResponses = {
+    /**
+     * OK
+     */
+    200: EmailLayoutResponse;
+};
+
+export type UpdateEmailLayoutResponse = UpdateEmailLayoutResponses[keyof UpdateEmailLayoutResponses];
 
 export type RemoveAdminData = {
     body?: never;
@@ -218,6 +682,60 @@ export type ChangeAdminResponses = {
 };
 
 export type ChangeAdminResponse = ChangeAdminResponses[keyof ChangeAdminResponses];
+
+export type ReleaseStationData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/account/stations/{id}';
+};
+
+export type ReleaseStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ReleaseStationResponse = ReleaseStationResponses[keyof ReleaseStationResponses];
+
+export type GetStationDetailsData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/account/stations/{id}';
+};
+
+export type GetStationDetailsResponses = {
+    /**
+     * OK
+     */
+    200: StationDetailsResponse;
+};
+
+export type GetStationDetailsResponse = GetStationDetailsResponses[keyof GetStationDetailsResponses];
+
+export type ChangeStationDetailsData = {
+    body: ChangeStationDetailsRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/account/stations/{id}';
+};
+
+export type ChangeStationDetailsResponses = {
+    /**
+     * OK
+     */
+    200: StationDetailsResponse;
+};
+
+export type ChangeStationDetailsResponse = ChangeStationDetailsResponses[keyof ChangeStationDetailsResponses];
 
 export type ChangePreferencesData = {
     body: ChangePreferencesRequest;
@@ -267,6 +785,38 @@ export type ChangePasswordResponses = {
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
 
+export type ChooseStationData = {
+    body: ChooseStationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/current-station';
+};
+
+export type ChooseStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ChooseStationResponse = ChooseStationResponses[keyof ChooseStationResponses];
+
+export type SignInTemporaryStationData = {
+    body: StationSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/station/temporary-sign-in';
+};
+
+export type SignInTemporaryStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SignInTemporaryStationResponse = SignInTemporaryStationResponses[keyof SignInTemporaryStationResponses];
+
 export type SignOutStationData = {
     body?: never;
     path?: never;
@@ -282,6 +832,22 @@ export type SignOutStationResponses = {
 };
 
 export type SignOutStationResponse = SignOutStationResponses[keyof SignOutStationResponses];
+
+export type SignInStationData = {
+    body: StationSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/station/sign-in';
+};
+
+export type SignInStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SignInStationResponse = SignInStationResponses[keyof SignInStationResponses];
 
 export type RequestSignUpLinkData = {
     body: SignUpRequest;
@@ -373,6 +939,22 @@ export type SendLoginCodeResponses = {
 
 export type SendLoginCodeResponse = SendLoginCodeResponses[keyof SendLoginCodeResponses];
 
+export type StopImpersonationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/impersonation/stop';
+};
+
+export type StopImpersonationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type StopImpersonationResponse = StopImpersonationResponses[keyof StopImpersonationResponses];
+
 export type UnsuspendUserData = {
     body?: never;
     path: {
@@ -427,6 +1009,74 @@ export type RestoreUserResponses = {
 
 export type RestoreUserResponse = RestoreUserResponses[keyof RestoreUserResponses];
 
+export type SendUserPasswordResetLinkData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/password-reset-link';
+};
+
+export type SendUserPasswordResetLinkResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type StartImpersonationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/impersonate';
+};
+
+export type StartImpersonationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type StartImpersonationResponse = StartImpersonationResponses[keyof StartImpersonationResponses];
+
+export type RequestUserEmailChangeData = {
+    body: ChangeEmailRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/email-change';
+};
+
+export type RequestUserEmailChangeResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type RemoveUserAuthenticatorAppData = {
+    body: RemoveAuthenticatorAppRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/authenticator-app/remove';
+};
+
+export type RemoveUserAuthenticatorAppResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveUserAuthenticatorAppResponse = RemoveUserAuthenticatorAppResponses[keyof RemoveUserAuthenticatorAppResponses];
+
 export type SearchUsersData = {
     body: UserSearchRequest;
     path?: never;
@@ -455,6 +1105,129 @@ export type SearchUsersResponses = {
 };
 
 export type SearchUsersResponse = SearchUsersResponses[keyof SearchUsersResponses];
+
+export type SearchSystemLogData = {
+    body: SystemLogSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/system-log-lines/search';
+};
+
+export type SearchSystemLogResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelSystemLogSummaryResponse;
+};
+
+export type SearchSystemLogResponse = SearchSystemLogResponses[keyof SearchSystemLogResponses];
+
+export type SolveSystemErrorData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/system-errors/{id}/solve';
+};
+
+export type SolveSystemErrorResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SolveSystemErrorResponse = SolveSystemErrorResponses[keyof SolveSystemErrorResponses];
+
+export type SearchSystemErrorsData = {
+    body: SystemErrorSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/system-errors/search';
+};
+
+export type SearchSystemErrorsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelSystemErrorSummaryResponse;
+};
+
+export type SearchSystemErrorsResponse = SearchSystemErrorsResponses[keyof SearchSystemErrorsResponses];
+
+export type ResetStationLocationData = {
+    body: ResetStationLocationRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/stations/{id}/location/reset';
+};
+
+export type ResetStationLocationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ResetStationLocationResponse = ResetStationLocationResponses[keyof ResetStationLocationResponses];
+
+export type SearchStationsData = {
+    body: StationSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/stations/search';
+};
+
+export type SearchStationsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelListedStationResponse;
+};
+
+export type SearchStationsResponse = SearchStationsResponses[keyof SearchStationsResponses];
 
 export type SearchStationTokensData = {
     body: StationTokenSearchRequest;
@@ -499,6 +1272,98 @@ export type StartLicenseImportResponses = {
     202: unknown;
 };
 
+export type PreviewEmailTemplateData = {
+    body: UpdateEmailTemplateRequest;
+    path: {
+        templateKey: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/email-templates/{templateKey}/preview';
+};
+
+export type PreviewEmailTemplateResponses = {
+    /**
+     * OK
+     */
+    200: EmailBody;
+};
+
+export type PreviewEmailTemplateResponse = PreviewEmailTemplateResponses[keyof PreviewEmailTemplateResponses];
+
+export type SearchEmailTemplatesData = {
+    body: EmailTemplateSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/email-templates/search';
+};
+
+export type SearchEmailTemplatesResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelEmailTemplateSummaryResponse;
+};
+
+export type SearchEmailTemplatesResponse = SearchEmailTemplatesResponses[keyof SearchEmailTemplatesResponses];
+
+export type SearchEmailLogData = {
+    body: EmailLogSearchCriteria;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/email-log/search';
+};
+
+export type SearchEmailLogResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelEmailLogSummaryResponse;
+};
+
+export type SearchEmailLogResponse = SearchEmailLogResponses[keyof SearchEmailLogResponses];
+
+export type PreviewEmailLayoutData = {
+    body: UpdateEmailLayoutRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/email-layout/preview';
+};
+
+export type PreviewEmailLayoutResponses = {
+    /**
+     * OK
+     */
+    200: EmailBody;
+};
+
+export type PreviewEmailLayoutResponse = PreviewEmailLayoutResponses[keyof PreviewEmailLayoutResponses];
+
 export type RequestAdminEmailChangeData = {
     body: ChangeEmailRequest;
     path: {
@@ -514,6 +1379,35 @@ export type RequestAdminEmailChangeResponses = {
      */
     202: unknown;
 };
+
+export type SearchAdminsData = {
+    body: AdminSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/admins/search';
+};
+
+export type SearchAdminsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelAdminResponse;
+};
+
+export type SearchAdminsResponse = SearchAdminsResponses[keyof SearchAdminsResponses];
 
 export type InviteAdminData = {
     body: InviteAdminRequest;
@@ -544,6 +1438,35 @@ export type ConfirmAdminEmailChangeResponses = {
 };
 
 export type ConfirmAdminEmailChangeResponse = ConfirmAdminEmailChangeResponses[keyof ConfirmAdminEmailChangeResponses];
+
+export type SearchAdminActionsData = {
+    body: AdminActionSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/admin-actions/search';
+};
+
+export type SearchAdminActionsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelAdminActionResponse;
+};
+
+export type SearchAdminActionsResponse = SearchAdminActionsResponses[keyof SearchAdminActionsResponses];
 
 export type StartTotpData = {
     body?: never;
@@ -689,6 +1612,38 @@ export type TurnOnEmailCodesResponses = {
 
 export type TurnOnEmailCodesResponse = TurnOnEmailCodesResponses[keyof TurnOnEmailCodesResponses];
 
+export type GetStationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/stations';
+};
+
+export type GetStationsResponses = {
+    /**
+     * OK
+     */
+    200: Array<ClaimedStationResponse>;
+};
+
+export type GetStationsResponse = GetStationsResponses[keyof GetStationsResponses];
+
+export type ClaimStationData = {
+    body: ClaimStationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/stations';
+};
+
+export type ClaimStationResponses = {
+    /**
+     * Created
+     */
+    201: ClaimedStationResponse;
+};
+
+export type ClaimStationResponse = ClaimStationResponses[keyof ClaimStationResponses];
+
 export type RequestEmailChangeData = {
     body: ChangeEmailRequest;
     path?: never;
@@ -751,6 +1706,42 @@ export type GetSessionResponses = {
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
 
+export type GetSystemLogLineData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/system-log-lines/{id}';
+};
+
+export type GetSystemLogLineResponses = {
+    /**
+     * OK
+     */
+    200: SystemLogResponse;
+};
+
+export type GetSystemLogLineResponse = GetSystemLogLineResponses[keyof GetSystemLogLineResponses];
+
+export type GetSystemErrorData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/system-errors/{id}';
+};
+
+export type GetSystemErrorResponses = {
+    /**
+     * OK
+     */
+    200: SystemErrorResponse;
+};
+
+export type GetSystemErrorResponse = GetSystemErrorResponses[keyof GetSystemErrorResponses];
+
 export type ListKeyStatusesData = {
     body?: never;
     path?: never;
@@ -767,21 +1758,55 @@ export type ListKeyStatusesResponses = {
 
 export type ListKeyStatusesResponse = ListKeyStatusesResponses[keyof ListKeyStatusesResponses];
 
-export type ListAdminsData = {
+export type GetLoggedEmailData = {
     body?: never;
-    path?: never;
+    path: {
+        id: string;
+    };
     query?: never;
-    url: '/api/v1/admin/admins';
+    url: '/api/v1/admin/email-log/{id}';
 };
 
-export type ListAdminsResponses = {
+export type GetLoggedEmailResponses = {
     /**
      * OK
      */
-    200: Array<AdminResponse>;
+    200: EmailLogResponse;
 };
 
-export type ListAdminsResponse = ListAdminsResponses[keyof ListAdminsResponses];
+export type GetLoggedEmailResponse = GetLoggedEmailResponses[keyof GetLoggedEmailResponses];
+
+export type GetDashboardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/dashboard';
+};
+
+export type GetDashboardResponses = {
+    /**
+     * OK
+     */
+    200: DashboardResponse;
+};
+
+export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
+
+export type GetOwnAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/admins/own';
+};
+
+export type GetOwnAdminResponses = {
+    /**
+     * OK
+     */
+    200: AdminResponse;
+};
+
+export type GetOwnAdminResponse = GetOwnAdminResponses[keyof GetOwnAdminResponses];
 
 export type DeleteAccountData = {
     body?: never;
@@ -814,6 +1839,25 @@ export type GetAccountResponses = {
 };
 
 export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type ReleaseUserStationData = {
+    body?: never;
+    path: {
+        id: string;
+        stationId: number;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{id}/stations/{stationId}';
+};
+
+export type ReleaseUserStationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ReleaseUserStationResponse = ReleaseUserStationResponses[keyof ReleaseUserStationResponses];
 
 export type RevokeStationTokenData = {
     body?: never;

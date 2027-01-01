@@ -8,6 +8,7 @@ import {
   deleteAccount,
   enterSecondFactor,
   getAccount,
+  getStations,
   logIn,
   requestEmailChange,
   startEmailCodes,
@@ -18,7 +19,7 @@ import {
   turnOnTotp,
 } from '../../../api';
 import { fill, press } from '../../../testing/form';
-import { answer, visitorIs } from '../../../testing/mockedApi';
+import { adminActsAs, answer, visitorIs } from '../../../testing/mockedApi';
 import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
 import { AccountDeletedPage } from './AccountDeletedPage';
 import { AccountPage } from './AccountPage';
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   visitorIs('USER');
   vi.mocked(getAccount).mockResolvedValue(answer(ACCOUNT));
+  vi.mocked(getStations).mockResolvedValue(answer([]));
   vi.mocked(logIn).mockResolvedValue(OK);
   vi.mocked(enterSecondFactor).mockResolvedValue(OK);
   vi.mocked(changePassword).mockResolvedValue(OK);
@@ -83,6 +85,16 @@ async function typeNewPassword() {
 function inDialog(name: string) {
   return within(screen.getByRole('dialog', { name }));
 }
+
+test('A27_AC11_anAdminWhoActsAsTheUserSeesOnlyWhatTheyMayChange', async () => {
+  adminActsAs('user@example.com');
+  renderWithQueryClient(<AccountPage />);
+
+  expect(await screen.findByRole('region', { name: 'Phone number' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Email address' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Password' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
+});
 
 test('AC14_changesThePassword', async () => {
   await openPage();
@@ -247,6 +259,7 @@ test('AC16_deletingSaysWhatHappensAndEndsOnAPageThatSaysItAgain', async () => {
   const router = await openPage();
   press('Delete account');
   const dialog = await screen.findByRole('dialog', { name: 'Delete your account?' });
+  expect(dialog).toHaveTextContent('Your Stations are released');
   expect(dialog).toHaveTextContent('NCM keeps your account');
   expect(dialog).toHaveTextContent('only an Admin can restore');
   expect(dialog).toHaveTextContent(`${EMAIL} can't be used to sign up again`);

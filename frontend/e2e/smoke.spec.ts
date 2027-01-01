@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { expectToFitAPhone } from './fitsAPhone';
 
 const PUBLIC_PAGES = [
@@ -13,8 +13,14 @@ const PUBLIC_PAGES = [
   '/admin/invitation#made-up',
 ];
 
-test('AC8_showsTheVersion', async ({ page }) => {
+/** A guest first sees the sign-in popup (spec A2.5 AC13), with the page behind it out of reach. */
+async function browseHomePage(page: Page) {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Browse NCM' }).click();
+}
+
+test('AC8_showsTheVersion', async ({ page }) => {
+  await browseHomePage(page);
 
   await expect(page.getByRole('heading', { name: 'NCM', exact: true })).toBeVisible();
   await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
@@ -40,7 +46,7 @@ test('AC9_servesHttp2', async ({ page }) => {
 });
 
 test('AC10_dayNightToggleSwitchesColorsAndIsRemembered', async ({ page }) => {
-  await page.goto('/');
+  await browseHomePage(page);
   const html = page.locator('html');
   const body = page.locator('body');
   await expect(html).toHaveAttribute('data-theme', 'day');
@@ -57,10 +63,34 @@ test('AC10_dayNightToggleSwitchesColorsAndIsRemembered', async ({ page }) => {
 
 test('A21_AC22_everyPublicPageFitsAPhoneInDayAndNightMode', async ({ page }) => {
   for (const path of PUBLIC_PAGES) {
-    await page.goto(path);
+    await (path === '/' ? browseHomePage(page) : page.goto(path));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Night mode' })).toBeEnabled();
     await expectToFitAPhone(page);
+  }
+});
+
+test('A25_AC13_theSignInPopupFitsAPhoneInDayAndNightMode', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await browseHomePage(page);
+  for (const theme of ['day', 'night']) {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    const popup = page.getByRole('dialog', { name: 'Welcome to NCM!' });
+    await popup.getByRole('button', { name: 'About non-ham callsigns' }).click();
+
+    const { scrollWidth, clientWidth } = await popup.evaluate((element) => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    for (const option of await popup.getByRole('heading', { level: 3 }).all()) {
+      await option.scrollIntoViewIfNeeded();
+      await expect(option).toBeInViewport({ ratio: 1 });
+    }
+
+    await popup.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('switch', { name: 'Night mode' }).click();
   }
 });
 
@@ -71,7 +101,7 @@ test('loads without browser errors', async ({ page }) => {
   });
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('/');
+  await browseHomePage(page);
   await page.getByRole('switch', { name: 'Night mode' }).click();
   await expect(page.getByText(/^Version/)).toBeVisible();
 

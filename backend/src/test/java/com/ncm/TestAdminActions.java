@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Reads the record of Admin actions, which nothing in the app does yet. */
+/** Reads the record of Admin actions by what was changed. */
 @Component
 @RequiredArgsConstructor
 public class TestAdminActions {
@@ -16,6 +16,11 @@ public class TestAdminActions {
 
   /** What was done to this Admin, User or station token, oldest first. */
   public List<String> on(UUID subjectId) {
+    return on(subjectId.toString());
+  }
+
+  /** For what has no UUID. */
+  public List<String> on(String subjectId) {
     return jdbcTemplate.queryForList(
         "SELECT concat_ws(' by ', kind, admin_id) FROM admin_action WHERE subject_id = ? ORDER BY id",
         String.class,

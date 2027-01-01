@@ -5,6 +5,8 @@ import styles from './DialogWindow.module.css';
 export interface DialogWindowProps {
   title: string;
   description: string;
+  /** For a dialog with choices side by side. */
+  isWide?: boolean;
   children: ReactNode;
 }
 
@@ -13,14 +15,14 @@ export interface DialogWindowProps {
  * stray tap would lose what someone typed. The backdrop is our own element because Radix's adds a
  * `<style>` to the page, which our Content-Security-Policy blocks.
  */
-export function DialogWindow({ title, description, children }: DialogWindowProps) {
+export function DialogWindow({ title, description, isWide, children }: DialogWindowProps) {
   // Asked before anything is on the screen: a field with autoFocus takes the focus right after.
   const [opener] = useState(() => document.activeElement);
 
   return (
     <div className={styles.backdrop}>
       <RadixDialog.Content
-        className={styles.dialog}
+        className={[styles.dialog, isWide && styles.wide].filter(Boolean).join(' ')}
         onCloseAutoFocus={(event) => {
           // Radix returns the focus only to its own trigger button, which we do not use.
           event.preventDefault();

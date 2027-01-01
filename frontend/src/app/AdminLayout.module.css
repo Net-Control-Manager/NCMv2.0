@@ -1,0 +1,60 @@
+/* The top bar and the side menu stay in place, and only the page scrolls. */
+.frame {
+  display: grid;
+  grid-template: 'top top' auto 'side body' minmax(0, 1fr) / var(--size-side-menu) minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: top;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--size-border) solid var(--color-field-border);
+  background: var(--color-surface);
+}
+
+.logo {
+  margin-right: auto;
+  color: var(--color-text);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-strong);
+  text-decoration: none;
+}
+
+.menuButton {
+  display: none;
+}
+
+.sideMenu {
+  grid-area: side;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-2);
+  border-right: var(--size-border) solid var(--color-field-border);
+  background: var(--color-surface);
+}
+
+.body {
+  grid-area: body;
+  overflow-y: auto;
+}
+
+/* No room for a menu beside the page: it opens with a button, together with the links of the top
+   bar, and the whole page scrolls. */
+@media (width < 60rem) {
+  .frame {
+    display: block;
+    height: auto;
+  }
+
+  .menuButton {
+    display: block;
+  }
+
+  .links,
+  .sideMenu {
+    display: none;
+  }
+}

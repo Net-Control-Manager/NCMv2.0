@@ -2,16 +2,19 @@ package com.ncm.app.service.account;
 
 import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
+import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dao.account.AccountEmailRepository;
 import com.ncm.app.dao.account.AdminAccountRepository;
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.AdminResponse;
+import com.ncm.app.dto.account.AdminSearchRequest;
 import com.ncm.app.dto.account.ChangeAdminRequest;
 import com.ncm.app.dto.account.CompleteAdminSetupRequest;
 import com.ncm.app.dto.account.UsedLink;
 import com.ncm.app.dto.login.RecoveryCodesResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.exception.PermissionDeniedException;
 import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.model.account.AdminAccount;
 import com.ncm.app.model.account.LinkPurpose;
@@ -21,12 +24,18 @@ import com.ncm.app.util.EmailAddresses;
 import com.ncm.app.util.PhoneNumbers;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The stored data of Admin accounts. Doesn't check who is calling: the services that use it do. */
+/**
+ * The stored data of Admin accounts. The services that use it check who is calling. Only the
+ * protection of owners is here, next to the changes, so no caller can forget it.
+ */
 @Service
 @RequiredArgsConstructor
 public class AdminAccountService {
@@ -35,6 +44,7 @@ public class AdminAccountService {
   static final String PASSWORD_REQUIRED = "PASSWORD_REQUIRED";
   static final String LAST_ACTIVE_ADMIN = "LAST_ACTIVE_ADMIN";
   static final String ADMIN_SETUP_OPEN = "ADMIN_SETUP_OPEN";
+  static final String ADMIN_IS_OWNER = "ADMIN_IS_OWNER";
 
   private final AdminAccountRepository adminAccountRepository;
   private final AccountEmailRepository accountEmailRepository;
@@ -49,7 +59,7 @@ public class AdminAccountService {
   public void createFirstAdmin(String email, String passwordHash) {
     AdminAccount firstAdmin =
         adminAccountRepository.save(
-            new AdminAccount(EmailAddresses.normalize(email), passwordHash));
+            AdminAccount.firstAdmin(EmailAddresses.normalize(email), passwordHash));
     adminActionService.recordFirstAdmin(firstAdmin.getId());
   }
 
@@ -72,8 +82,15 @@ public class AdminAccountService {
   }
 
   @Transactional(readOnly = true)
-  public List<AdminResponse> listAdmins() {
-    return adminAccountRepository.findActiveSortedByEmail().stream().map(this::toResponse).toList();
+  public Page<AdminResponse> searchAdmins(AdminSearchRequest request, Pageable pageable) {
+    return adminAccountRepository
+        .searchActive(request.text().strip(), request.isSetupComplete(), pageable)
+        .map(this::toResponse);
+  }
+
+  @Transactional(readOnly = true)
+  public AdminResponse getAdmin(AccountName account) {
+    return toResponse(findAdmin(account));
   }
 
   /**
@@ -90,7 +107,7 @@ public class AdminAccountService {
             .map(AdminAccountService::nameOf)
             .filter(admin -> !totpService.isOn(admin))
             .orElseThrow(AdminAccountService::emailInUse);
-    adminActionService.recordAction(AdminActionKind.ADMIN_INVITED, invited.id());
+    adminActionService.recordAction(AdminActionKind.ADMIN_INVITED, invited.id().toString());
     return invited;
   }
 
@@ -110,17 +127,17 @@ public class AdminAccountService {
 
   @Transactional
   public AdminResponse changeDetails(AccountName account, ChangeAdminRequest request) {
-    AdminAccount admin = findAdmin(account);
+    AdminAccount admin = findAdminToChange(account);
     admin.changeName(request.firstName(), request.lastName());
     admin.changePhoneNumber(PhoneNumbers.normalize(request.phoneNumber()));
-    adminActionService.recordAction(AdminActionKind.ADMIN_DETAILS_CHANGED, account.id());
+    adminActionService.recordAction(AdminActionKind.ADMIN_DETAILS_CHANGED, account.id().toString());
     return toResponse(admin);
   }
 
   /** An Admin whose setup is open can't confirm a new address: remove them and invite it. */
   @Transactional(readOnly = true)
   public void requireEmailChangeAllowed(AccountName account, String newEmail) {
-    findAdmin(account);
+    findAdminToChange(account);
     if (!totpService.isOn(account)) {
       throw new BusinessRuleException(
           ADMIN_SETUP_OPEN,
@@ -134,7 +151,9 @@ public class AdminAccountService {
   /** Nothing changes until this link is confirmed, but it cancels the earlier one. */
   @Transactional
   public SecretValue createEmailChangeLink(AccountName account, String newEmail) {
-    adminActionService.recordAction(AdminActionKind.ADMIN_EMAIL_CHANGE_REQUESTED, account.id());
+    findAdminToChange(account);
+    adminActionService.recordAction(
+        AdminActionKind.ADMIN_EMAIL_CHANGE_REQUESTED, account.id().toString());
     return oneUseLinkService.createAdminEmailChangeLink(account, newEmail);
   }
 
@@ -154,17 +173,22 @@ public class AdminAccountService {
 
   /**
    * Keeps the data, because audits name the Admin. An Admin whose setup is open can't manage
-   * anything yet, so they don't count as the last active one (AC6).
+   * anything yet, so they don't count as the last active one (AC6). Owners stay (spec A2.7 AC28).
    */
   @Transactional
   public void removeAdmin(AccountName account) {
-    if (adminAccountRepository.lockActiveWithCompletedSetup().equals(List.of(account.id()))) {
+    List<UUID> activeAdmins = adminAccountRepository.lockActiveWithCompletedSetup();
+    AdminAccount admin = findAdmin(account);
+    if (admin.isOwner()) {
+      throw new BusinessRuleException(ADMIN_IS_OWNER, "An owner can't be removed.");
+    }
+    if (activeAdmins.equals(List.of(account.id()))) {
       throw new BusinessRuleException(
           LAST_ACTIVE_ADMIN, "The last active Admin can't be removed. Add another one first.");
     }
-    findAdmin(account).markDeleted();
+    admin.markDeleted();
     cancelLinks(account);
-    adminActionService.recordAction(AdminActionKind.ADMIN_REMOVED, account.id());
+    adminActionService.recordAction(AdminActionKind.ADMIN_REMOVED, account.id().toString());
   }
 
   /**
@@ -230,6 +254,15 @@ public class AdminAccountService {
   private static BusinessRuleException emailInUse() {
     return new BusinessRuleException(
         UserAccountService.EMAIL_IN_USE, "An Admin already has this email address.");
+  }
+
+  /** Refuses an owner, unless they are logged in themselves (spec A2.7 AC28). */
+  private AdminAccount findAdminToChange(AccountName account) {
+    AdminAccount admin = findAdmin(account);
+    if (admin.isOwner() && !account.equals(AccountSessions.requireCurrentAccount())) {
+      throw new PermissionDeniedException("Only owners themselves can change their account.");
+    }
+    return admin;
   }
 
   private AdminAccount findAdmin(AccountName account) {

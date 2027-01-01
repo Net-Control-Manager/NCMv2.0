@@ -8,6 +8,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -100,7 +101,9 @@ class SecurityConfiguration {
         .requestMatchers(ADMIN_SETUP_PATHS)
         .access(LoginRules.account(AccountKind.ADMIN))
         .requestMatchers(ACCOUNT_PATHS)
-        .access(LoginRules.account(AccountKind.USER))
+        .access(
+            AuthorizationManagers.anyOf(
+                LoginRules.account(AccountKind.USER), LoginRules.impersonation()))
         .anyRequest()
         .permitAll();
   }
@@ -132,14 +135,21 @@ class SecurityConfiguration {
 
   /**
    * What happens to the session at every login. The old session ends, so logging in as an Admin
-   * also ends a User's session in the same browser (spec A2.2 AC4).
+   * also ends a User's session in the same browser (spec A2.2 AC4). So does the browser's sign-in
+   * with a callsign (spec A2.5 AC12).
    */
   @Bean
-  SessionAuthenticationStrategy loginSessionStrategy(CsrfTokenRepository csrfTokenRepository) {
+  SessionAuthenticationStrategy loginSessionStrategy(
+      CsrfTokenRepository csrfTokenRepository,
+      SessionAuthenticationStrategy stationSignOutAtLogin) {
     SessionFixationProtectionStrategy newSession = new SessionFixationProtectionStrategy();
     newSession.setMigrateSessionAttributes(false);
     return new CompositeSessionAuthenticationStrategy(
-        List.of(newSession, new IdleLimitStrategy(), newCsrfToken(csrfTokenRepository)));
+        List.of(
+            stationSignOutAtLogin,
+            newSession,
+            new IdleLimitStrategy(),
+            newCsrfToken(csrfTokenRepository)));
   }
 
   private static CsrfAuthenticationStrategy newCsrfToken(CsrfTokenRepository csrfTokenRepository) {

@@ -1,39 +1,80 @@
-# TASKS — Sprint A2.3-A2.4_2026-12-28: FCC Licenses, Stations and Geocoding
+# TASKS — Sprint A2.5-A2.7_2026-12-29: Station Claim, Station Management and Admin Portal
 
-**Specs:** `docs/specs/M.A2/A2.3-fcc-license-data-import.md`, `docs/specs/M.A2/A2.4-fcc-station-sync.md` (acceptance criteria in §4 and owner decisions in §5 of each)  **Branch:** `sprint/A2.3-A2.4_2026-12-28`
-Do tasks in order. One task = one commit, prefixed `A2.3:` or `A2.4:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or the API (T4 to T6).
-Criteria belong to the feature named in the step's heading.
-"Prove" = break the guardrail on purpose, confirm the failure, remove the breakage, record it in PROGRESS.md. Never commit the breakage. To prove: the exchange without its transaction, the 10% limit, the import lock, a logged TomTom address.
-No test contacts the FCC, TomTom or what3words.
-Nothing from this sprint is deployed until both features are done.
-Unattended work until the sprint is complete is approved by the owner (2026-12-28), within CLAUDE.md. A new dependency is allowed only if a specification can't be met without it, and it is well-vetted for security and follows industry best practice. The default is to add none. Record each one, with the reason, in PROGRESS.md.
+**Specs:** `docs/specs/M.A2/A2.5-user-station-claim.md`, `A2.6-user-station-management.md`, `A2.7-admin-portal.md` (acceptance criteria in §4 and owner decisions in §5 of each)  **Branch:** `sprint/A2.5-A2.7_2026-12-29`
+Do tasks in order. One task = one commit, prefixed with its feature (`A2.5:`, `A2.6:`, `A2.7:`; T1 with `A2.4:`). Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or the API.
+Criteria belong to the feature named in the step's heading, unless the task names another.
+No test or development stack contacts the FCC, TomTom, what3words or OpenStreetMap, or sends a real email.
+Unattended work until the sprint is complete, including the review and its fixes, is approved by the owner (2026-12-29), within CLAUDE.md. Approved new dependencies: `@tanstack/react-table` 9.x (exact version, at least 7 days old, no open advisory), `leaflet`, `@types/leaflet`, `@radix-ui/react-popover`. No others. (`react-leaflet` was approved too, and removed on 2026-12-30.)
 
-- [x] **T0. Sprint setup.** Branch, specs, TASKS.md, approved document changes, ROADMAP status, PROGRESS entry.
+"Prove" (break it on purpose, see the test fail, restore): address check of a claim, end of sign-ins on a claim, 7-day end, unique temporary callsign, owner protection, impersonation limits and its record, a personal value in the system log, a script in an email preview.
+Never commit the breakage. Record each proof in PROGRESS.md.
 
-**Step 1: FCC licenses (A2.3)**
-- [x] **T1. Callsign validator** and the build rule. *(AC1, AC2)*
-- [x] **T2. License tables and file reading.** *(AC5, AC7, AC8)* First check the field positions against the FCC's PDF.
-- [x] **T3. Import with backup.** *(AC4 to AC6, AC9, AC10, AC14)*
-- [x] **T4. Weekly task, startup import, Admin endpoint.** *(AC3, AC11 to AC13)* Includes the email to Admins about a failed import *(AC15)*. Then one real import on the local stack.
+- [x] **T0. Setup.** Branch, criteria and decisions in the specs, TASKS.md, approved documents, ROADMAP, PROGRESS
 
-**Step 2: Keys and validators (A2.4)**
-- [x] **T5. TomTom and what3words keys** in backend and page. *(AC1)*
-- [x] **T6. Grid square, what3words and phone validators**, and the phone rule for accounts. *(AC2 to AC4)*
+**Step 1: Carried-over fixes**
+- [x] **T1.** Lookups without a what3words key, missing county, old FCC file *(A2.3 AC16; A2.4 AC17, AC20)*
 
-**Step 3: Geocoding (A2.4)**
-- [x] **T7. Grid square calculation.** *(AC7, AC8)*
-- [x] **T8. TomTom client.** *(AC11, AC12)*
-- [x] **T9. what3words client and full conversion.** *(AC7, AC10, AC12)*
-- [x] **T10. Location Router**, with cross streets. *(AC9)*
+**Step 2: Station claim (A2.5)**
+- [x] **T2.** Tokens linked to Stations, temporary Stations *(AC18 to AC20)*
+- [x] **T3.** Current Station, one identity per browser *(AC9, AC11, AC12)*
+- [x] **T4.** Sign-in endpoints and limits *(AC14 to AC16)*
+- [x] **T5.** Claim, release, switch: backend *(AC1 to AC8, AC10)*
+- [x] **T6.** Sign-in popup, header, sign-out *(AC13, AC17)*
+- [x] **T7.** Stations on the account page *(AC1, AC5, AC7, AC8, AC10)*
 
-**Step 4: Stations (A2.4)**
-- [x] **T11. Station table and User links** (`hibernate-spatial` was added in T7). *(AC5, AC6)*
-- [x] **T12. New Station import.** *(AC13 to AC16)*
-- [x] **T13. Weekly Station update.** *(AC17 to AC21)*
-- [x] **T14. Emails to Admins about locations.** *(AC22, AC23)*
-- [x] **T15. Final check.** Every criterion has a test, log check, docs, statuses, and an opt-in `RealGeocodingTest` like `RealEmailTest`.
-- [x] **T16. Review** of the whole sprint by a fresh agent, which writes findings to `REVIEW.md` and changes no code.
-- [x] **T17. Review fixes** by another fresh agent. A finding that contradicts a spec, an owner decision or a known fact is not followed; it is recorded as rejected, with the reason. Changes to business rules wait for the owner.
+**Step 3: Station management (A2.6)**
+- [x] **T8.** Replaced Stations *(AC1 to AC4)*
+- [x] **T9.** Editing one's Stations *(AC5 to AC8)*
+
+**Step 4: Portal base (A2.7)**
+- [x] **T10.** Portal frame, menu, keys page moved *(AC1, AC29)*
+- [x] **T11.** Shared table, decision 0004 *(AC2)*
+- [x] **T12.** Owners, Admin Users page, wider record of Admin actions *(AC3, AC28)*
+
+**Step 5: Logs and errors**
+- [x] **T13.** System log and its page, with live refresh *(AC20, AC21, AC24)*
+- [x] **T14.** Errors, their page, notifications *(AC21 to AC24)*
+- [x] **T15.** Admin Actions page *(AC24)*
+
+**Step 6: Emails**
+- [x] **T16.** Template rules and endpoints *(AC25, AC26)*
+- [x] **T17.** Safe email frame, editor page, email log page *(AC24, AC25, AC27)*
+
+**Step 7: Users and Stations**
+- [x] **T18.** Users page and actions *(AC4 to AC8)*
+- [x] **T19.** Impersonation *(AC9 to AC13)*
+- [x] **T20.** Stations page, sign-ins, location actions *(AC14 to AC16, AC18)*
+- [x] **T21.** Location dialog with map *(AC17)*
+- [x] **T22.** Dashboard *(AC19)*
+
+**Step 8: Finish**
+- [x] **T23.** Final check: a test per criterion, log check, documents, statuses
+- [x] **T24.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [x] **T25.** Fixes by another fresh agent. A finding that contradicts a spec or your decision is rejected, with the reason
+- [x] **T26. Report** for the owner as a PDF: what happened in the sprint, and the next steps.
+
+## How it is built
+Approved with the plan (owner, 2026-12-29).
+
+**Station sign-in and identity**
+- `StationTokenService`, `StationCookie`: a token now points to a Station or a temporary Station instead of a callsign text. No public endpoint has issued a token yet, so the migration may empty that table.
+- `StationImportService.importStation` stays the only way to create a licensed Station. Claims check the address before calling it, so a wrong guess costs no lookup.
+- New `CurrentStationService` (AC9), used by `SessionService`. Attempt limit: reuse the pattern of `LoginPauseService`.
+
+**Database:** new migrations from V23 on.
+- `station`: FRN, own name columns beside the FCC's, `replaced_by_station_id`
+- `temporary_station`, `system_log`, `system_error`
+- `admin_account.is_owner`. Migration: the recorded first Admin, or the only active Admin. This install has one Admin, so that is you
+- `admin_action.subject_id` becomes text, because Stations and templates have no UUID
+- `email_template`: sample values, used for the preview and the check on saving
+
+**Impersonation:** built on Spring Security's switch-user authority, inside `AccountSessions` and `AccessRules`. `user()` accepts it; `userWithRecentLogin()` and the confirmation of an email change never do. Each request also checks that the Admin still exists, because removing an Admin ends only sessions under the Admin's own name.
+
+**Frontend:** `AdminLayout` beside `AppLayout`, shared table in `components/`, one feature folder per page. Reuse `Dialog`, `Panel`, `Form`, `useSensitiveAction`, `RecentLoginDialog`.
+
+**Security headers (nginx)**
+- Email preview: a frame in the page would inherit NCM's rules and lose the email's styling, so it gets its own sandboxed document with stricter rules. T17 proves this in a real browser before building the editor.
+- Map: only OpenStreetMap's image address is added to the allowed sources. Map images send only NCM's domain as referrer, which OpenStreetMap requires.
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
@@ -50,31 +91,15 @@ Unattended work until the sprint is complete is approved by the owner (2026-12-2
    - "Douglas & Tudor, Lee's Summit" is found as a crossing.
    - A what3words error may mean that your plan doesn't include converting words to coordinates.
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
-4. Push, and check that CI is green.
-5. Confirm how the weekly update treats a lookup that finds only a part of a location (spec A2.4 §6, T13). The criteria say only what happens if geocoding "fails". Built like this:
-   - **Changed address:** the change is aborted if no coordinates are found, or if a part that the Station already has (county, what3words address, grid square) would become empty.
-   - **New Station:** it keeps whatever was found.
-   - **Cross street:** a missing one never counts, because a Station has no such field.
-   - **No location yet:** this also means a Station without a what3words address. It is looked up again every week, but not if the license has only a PO box.
-   - **Emails:** they list aborted changes and Stations without coordinates, not a missing what3words address alone.
-6. Confirm what happens if the FCC gives the same license (same FCC ID) a new callsign. The spec describes only a new holder. Built: the Station gets the new callsign, and everyone signed in with the old one is signed out.
-7. Decide whether NCM catches up on a missed weekly run (review finding 4). If the server is off or restarts on Monday around 01:00 Central, the week is lost: ended licenses keep an active Station and their callsign tokens until the next Monday, and nobody is told. Until you decide, an Admin can start a run with `POST /api/v1/admin/fcc-license-imports`.
-   - **A (recommended):** NCM remembers when the last whole run ended. When it starts, it runs at once if one was missed.
-   - **B:** NCM only emails the Admins that a run was missed.
-   - **C:** nothing changes.
-8. Decide about weekly lookups while the what3words key is missing. Every Station with a street address then has no what3words address, so it is looked up again each week, with up to two TomTom requests per Station. Nothing changes if you enter both keys together.
-   - **A (recommended):** no repeated lookup while the what3words key is missing, if the Station already has coordinates.
-   - **B:** leave it, and always enter both keys.
-9. Decide about a new address without a county. If a Station has a county and TomTom gives none for its new address, the change is aborted every week and the Station stays in the weekly email. First check with `RealGeocodingTest` (2) whether TomTom gives a county in Puerto Rico; other territories need a separate check.
-   - **A (recommended):** accept an empty county for a new address if its coordinates were found. A county that belongs to the old address would be wrong anyway. This changes the rule in 5.
-   - **B:** keep aborting the change.
-10. Decide whether NCM reports an old FCC file. A file that isn't newer is skipped, and only the log says so. If the FCC stops publishing, or once gives a file a date far in the future, the licenses silently become outdated.
-    - **A (recommended):** an email to the Admins when the last imported file is more than three weeks old.
-    - **B:** leave it.
-11. Check this computer. Java itself crashed five times in builds (once on 2026-12-28, four times on 2026-12-29 from 02:11 to 02:25), each time at a different place inside its own compiler, not in NCM's code. Repeating the command worked in the end. The cause isn't known: run the Windows Memory Diagnostic, and update the JDK. The reports `hs_err_pid*.log` are in the repository folder and ignored by Git.
+4. ~~Push, and check that CI is green.~~ Done on 2026-12-31.
+5. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
+6. Update `minimatch`, which only the build tools use and which never reaches visitors (approved on 2026-12-30, not done yet). `npm audit fix` would install 11.0.31 of 2026-12-29, and every version without the known faults is less than 7 days old. Recommended: run `npm audit fix` from 2027-01-05 on, and check that only `minimatch`, `@isaacs/nonrecursive-glob-match` and `brace-expansion` change in the lock file. A trial on a copy changed only these three, and `npm audit` then found nothing. Three moderate problems are known now, in `minimatch` up to 11.0.24 and in `@isaacs/nonrecursive-glob-match` up to 1.1.10: a harmful file pattern can make them very slow or use much memory.
+
+## Found by the final check, for the review (T24)
+1. An email address could reach the backend's own log. Fixed in T25 (`5c19cd4`), see finding 2 in `REVIEW.md`.
 
 ## Postponed fixes
-Postponed by the owner on 2026-12-28. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.
+Postponed by the owner on 2026-12-28, and again on 2026-12-29. **Don't start these until the owner says so.** Fix 1 and 2 are needed before NCM goes public.
 1. **Login pause and IPv6 (A2.1 AC14).** The pause counts wrong passwords per internet address. With IPv6, one home connection usually has a huge number of addresses, so someone can change address after every 5 guesses and avoid the pause. nginx's login limit has the same gap. Recommended fix: count all IPv6 addresses of one connection (the first 64 bits) as one, in the pause and in nginx. People on the same connection then share a pause for the same account, as they already do with IPv4. Nothing changes for IPv4. This changes a business rule, so the owner confirms it first and it goes into spec A2.1.
 2. **Login at the moment of a password change.** A login with the old password that is being checked at the very moment of a password change or reset can still start a session. It matters only for accounts without 2FA, and the time for it is a fraction of a second. Recommended fix: a number in the account that goes up with each new password and is compared with the session.
 3. **Callsign in the record of Admin actions (A2.2 AC26).** When an Admin revokes a station token, the record holds only the token's ID, and the token itself is deleted. So nobody can see later which callsign it had. Recommended fix: store the callsign in the record. Callsigns are public in the FCC database, but AC26, the spec and the rule in ARCHITECTURE §8 say the record holds no personal data, so the owner first confirms that a callsign is allowed there. Records made before the fix can't be completed.
@@ -82,9 +107,10 @@ Postponed by the owner on 2026-12-28. **Don't start these until the owner says s
 ## Follow-ups
 Carry this section, "Postponed fixes" and any open "Needs owner" items into the next sprint's TASKS.md; they are not recorded anywhere else.
 
+- Early in the next sprint: claim a Station with a real FCC license. The owner tried on 2026-12-31 and could not find the accepted form of the address. NCM compares only the street line of the license, so a city, state or ZIP makes the claim fail, and so does "Street" where the FCC has "St". The dialog doesn't say this. Decide with the owner: a clearer text and an example in the dialog, or a more tolerant comparison (spec A2.5 AC2).
+- Early in the next sprint: a claim locks the Station and then deletes its sign-ins, but the weekly update deletes the sign-ins of an ended Station before it writes the Station. On the same Station at the same moment, PostgreSQL may end one of them with an error. Only read in the code. Fix: lock the Station first in `StationRecordService.deactivate` and `activate` too, and test both at once.
+- During each sprint: run `./mvnw verify` on Linux too, not only at the end. A test that failed only there made CI red (2026-12-30). Also run the backend tests in a few random orders, because GitHub's order differs (2026-12-31): `./mvnw -pl backend test -Dsurefire.runOrder=random -Dsurefire.runOrder.random.seed=<number>`.
 - First feature that uses bulk sends: decide whether a batch stopped by an error must report what was already sent.
-- A2.7: check a template's value names when an Admin saves it. A misspelled name is found only when an email is sent. This needs a list of each template's allowed values. Also turn `{{>name}}` (including another template) into a clear error: today it gives a 500, on saving a layout and on sending a template.
-- A2.7: authorization on `EmailTemplateService` and `EmailLogService` when their admin endpoints are added.
 - Production deployment: the Let's Encrypt private key must be readable by nginx, which runs as user 101.
 - `@hey-api/openapi-ts` update: remove the npm `overrides` block in `frontend/package.json` once it ships patched `cross-spawn`, `semver` and `js-yaml`. Dependabot won't update overrides.
 - `@hey-api/openapi-ts` update: if it starts failing on a missing input file, remove the file check in `frontend/openapi-ts.config.ts` (R4).
@@ -96,21 +122,15 @@ Carry this section, "Postponed fixes" and any open "Needs owner" items into the 
 - Production deployment: nginx's port-80 server must serve `/.well-known/acme-challenge/` instead of redirecting it, or Let's Encrypt renewal fails.
 - Production deployment: `docker-compose.prod.yml` was rehearsed locally with a self-signed certificate (2026-12-28). It has never run on the server with a real domain and certificate.
 - Production deployment: check that nginx sees each visitor's real address, over IPv4 and IPv6. If Docker shows them all as one address, the login pause and the login limit apply to everyone together (A2.1 AC14).
-- A2.5: issue callsign tokens with `StationTokenService.signIn` after checking who may use the callsign, and limit how often that endpoint can be called. Build the home page sign-in popup (`signin-popup.png`) and a sign-out button for stations, call `endAll` when a User claims a Station, and link tokens to Stations.
-- A2.5: decide what a callsign sign-in does while a User or Admin is logged in in the same browser.
-- A2.7: pages for the Admin endpoints from T18 (Admins, Users, station tokens). Until then, Admins are invited through the API.
-- A2.7, **before NCM goes public** (owner's decision, 2026-12-28): an Admin can turn off the authenticator app of a User who lost both the app and the recovery codes. The Admin first checks who the User is and needs a 2FA code from the last 10 minutes. The User's sessions end, the User is told by email, and the action is recorded with the Admin who did it.
-- A2.7: a page for the record of Admin actions (A2.2 AC26). It joins two tables: `admin_action` in `ncm`, and `external_service_key_change` in `ncm_config`. Until then they can only be read in the database.
-- A2.7: changes to email templates and the email layout must be recorded too. No endpoint calls them yet. `AdminActionRecordTest` fails if a new endpoint for Admins records nothing.
 - A5: column order as a User preference.
-- A2.5: `StationImportService.importStation` creates or finds the Station of a callsign, and doesn't check who asks. It can take several seconds, because it looks up the address, and must not run in a transaction. Limit how often its endpoint can be called: each new Station uses TomTom and what3words requests.
 - When there are thousands of Stations: measure how long the weekly update takes, above all if TomTom doesn't answer (up to 10 seconds per request, one Station after the other). No import can start meanwhile.
-- A2.5: temporary Stations get their own table, tied to the session token (owner, 2026-12-28). Decide what a net or timeline entry refers to after one is erased, because timeline entries are never changed or deleted.
-- A2.5: decide whether a User's link to a deactivated Station ends too. (Its callsign tokens are revoked in this sprint.) The link can't give access to the new holder's Station, because it points to the FCC ID.
-- A2.5: custom callsigns for unlicensed Stations. Decide whether one may look like an FCC callsign.
-- A2.7: a page to start an import and see its result, and a way to solve Stations whose location can't be found.
 - A5: when someone types a location on a net page, the browser needs a backend address (endpoint) to send it to. Decide who may use it and how often, because one conversion uses up to three TomTom requests and one what3words request. Build it with the toast for a failed conversion.
 - A5.6: when a Station without a valid location is added to a net, the Net Operators get a warning toast. `importStation` already tells the caller.
+- Around milestone C: permanent non-ham Stations that an Admin sets up and links to a User (spec A2.5 §3.4).
+- Before the first production migration: decide the limit of 1,000 new Stations with an address lookup in 24 hours (A2.5 AC16), because many Stations may be created at once then.
+- A4: net history follows the link from a replaced Station to the one that replaced it (A2.6 AC2).
+- A4: net numbers on the admin dashboard.
+- M.A3: "Groups" needs its page in the admin portal; the menu already shows it.
 
 ## Blocked
 - (none)

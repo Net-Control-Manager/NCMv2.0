@@ -30,11 +30,15 @@ public interface EmailLogRepository extends JpaRepository<EmailLog, UUID> {
         AND (CAST(:#{#filter.recipient} AS text) IS NULL OR EXISTS (
              SELECT 1 FROM unnest(l.to_addresses || l.cc_addresses || l.bcc_addresses) AS address
              WHERE lower(address) = lower(CAST(:#{#filter.recipient} AS text))))
+        AND (CAST(:#{#filter.text} AS text) IS NULL
+             OR position(lower(CAST(:#{#filter.text} AS text)) IN lower(concat_ws(' ',
+                l.subject, l.template_key,
+                array_to_string(l.to_addresses || l.cc_addresses || l.bcc_addresses, ' ')))) > 0)
       """;
 
-  /** Newest first. A recipient matches To, Cc or Bcc, ignoring case. */
+  /** A recipient matches To, Cc or Bcc, ignoring case. */
   @Query(
-      value = "SELECT l.* " + SEARCH_FILTERS + " ORDER BY l.created_at DESC, l.id",
+      value = "SELECT l.* " + SEARCH_FILTERS,
       countQuery = "SELECT count(*) " + SEARCH_FILTERS,
       nativeQuery = true)
   Page<EmailLog> searchEmailLogs(@Param("filter") EmailLogFilter filter, Pageable pageable);

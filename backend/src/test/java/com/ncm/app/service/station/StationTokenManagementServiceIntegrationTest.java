@@ -19,12 +19,14 @@ import com.ncm.app.config.security.AccountName;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -41,6 +43,7 @@ class StationTokenManagementServiceIntegrationTest extends IntegrationTest {
   private final TestStations testStations;
   private final TestLogin testLogin;
   private final TestAdminActions testAdminActions;
+  private final JdbcTemplate jdbcTemplate;
 
   private Cookie cookie;
 
@@ -49,16 +52,38 @@ class StationTokenManagementServiceIntegrationTest extends IntegrationTest {
       MockMvc mockMvc,
       TestStations testStations,
       TestLogin testLogin,
-      TestAdminActions testAdminActions) {
+      TestAdminActions testAdminActions,
+      JdbcTemplate jdbcTemplate) {
     this.mockMvc = mockMvc;
     this.testStations = testStations;
     this.testLogin = testLogin;
     this.testAdminActions = testAdminActions;
+    this.jdbcTemplate = jdbcTemplate;
   }
 
   @BeforeEach
   void logInAnAdmin() throws Exception {
     cookie = testLogin.signInWithCode(admin);
+  }
+
+  @AfterEach
+  void deleteStations() {
+    testStations.deleteAll();
+  }
+
+  @Test
+  void A25_AC20_revokingTheTokenOfATemporaryStationEndsTheStationToo() throws Exception {
+    Cookie station = testStations.signInTemporarily("EMCOMM");
+
+    search(cookie, "COMM", "?sort=callsign")
+        .andExpect(jsonPath("$.page.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].callsign").value("EMCOMM"));
+    revoke(cookie, idOf("EMCOMM")).andExpect(status().isNoContent());
+
+    assertVisitor(station, "GUEST");
+    assertThat(
+            jdbcTemplate.queryForObject("SELECT is_deleted FROM temporary_station", Boolean.class))
+        .isTrue();
   }
 
   @Test

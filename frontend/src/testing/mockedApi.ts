@@ -11,8 +11,22 @@ export function visitorIs(
   owedStep: SessionResponse['owedStep'] = 'NONE',
   secondStepMethods: SessionResponse['secondStepMethods'] = [],
   areEmailCodesBlocked = false,
+  stationCallsign?: string,
 ) {
   vi.mocked(getSession).mockResolvedValue(
-    answer({ visitor, owedStep, secondStepMethods, areEmailCodesBlocked }),
+    answer({ visitor, owedStep, secondStepMethods, areEmailCodesBlocked, stationCallsign }),
+  );
+}
+
+/** The session of an Admin who acts as this User (spec A2.7 AC10). */
+export function adminActsAs(userEmail: string) {
+  vi.mocked(getSession).mockResolvedValue(
+    answer({
+      visitor: 'USER',
+      owedStep: 'NONE',
+      secondStepMethods: [],
+      areEmailCodesBlocked: false,
+      impersonation: { userEmail, secondsLeft: 1_800 },
+    }),
   );
 }

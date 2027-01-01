@@ -14,7 +14,7 @@ export function AccountDeletedPage() {
     <Page title="Account deleted">
       <Panel
         title="Your account is deleted"
-        description="You are logged out everywhere. NCM keeps the account's data, and an Admin can restore the account. We are sending you an email about this."
+        description="You are logged out everywhere. NCM keeps the account's data, except the claim of its Stations, and an Admin can restore the account. We are sending you an email about this."
       >
         <ButtonRow>
           <ButtonLink to="/">Go to the home page</ButtonLink>

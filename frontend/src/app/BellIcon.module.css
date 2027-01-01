@@ -1,0 +1,8 @@
+.icon {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  fill: none;
+  stroke: currentcolor;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}

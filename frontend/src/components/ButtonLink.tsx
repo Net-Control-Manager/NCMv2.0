@@ -6,13 +6,18 @@ import styles from './ButtonLink.module.css';
 interface ButtonLinkProps {
   to: string;
   variant?: 'primary' | 'secondary';
+  onClick?: () => void;
   children: ReactNode;
 }
 
 /** A link to another page that looks like a `Button`. */
-export function ButtonLink({ to, variant = 'primary', children }: ButtonLinkProps) {
+export function ButtonLink({ to, variant = 'primary', onClick, children }: ButtonLinkProps) {
   return (
-    <Link to={to} className={[buttonStyles.button, buttonStyles[variant], styles.link].join(' ')}>
+    <Link
+      to={to}
+      onClick={onClick}
+      className={[buttonStyles.button, buttonStyles[variant], styles.link].join(' ')}
+    >
       {children}
     </Link>
   );

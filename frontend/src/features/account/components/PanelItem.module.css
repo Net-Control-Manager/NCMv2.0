@@ -1,0 +1,21 @@
+.item {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: var(--size-border) solid var(--color-field-border);
+  text-align: center;
+}
+
+.item:last-child {
+  padding-bottom: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.explanation {
+  margin: 0;
+  color: var(--color-text-muted);
+}

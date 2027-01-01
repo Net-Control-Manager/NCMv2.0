@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -17,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ncm.app.dto.SecretValue;
 import com.ncm.app.dto.account.AcceptAdminInvitationRequest;
 import com.ncm.app.dto.account.AdminResponse;
+import com.ncm.app.dto.account.AdminSearchRequest;
 import com.ncm.app.service.account.AdminInvitationService;
 import com.ncm.app.service.account.AdminManagementService;
 import java.util.List;
@@ -27,6 +27,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,7 +45,7 @@ class AdminControllerTest {
   private static final String ADMINS = "/api/v1/admin/admins";
   private static final UUID ID = UUID.randomUUID();
   private static final AdminResponse ADMIN =
-      new AdminResponse(ID, "admin@example.com", "Ada", "Lovelace", null, true);
+      new AdminResponse(ID, "admin@example.com", "Ada", "Lovelace", null, true, false);
 
   private final MockMvc mockMvc;
 
@@ -54,14 +58,20 @@ class AdminControllerTest {
   }
 
   @Test
-  void AC6_listsAdmins() throws Exception {
-    when(adminManagementService.listAdmins()).thenReturn(List.of(ADMIN));
+  void A27_AC2_givesOnePageOfTheAdminsThatMatch() throws Exception {
+    Pageable secondPage = PageRequest.of(1, 5, Sort.by("lastName").descending());
+    when(adminManagementService.searchAdmins(new AdminSearchRequest("ada", true), secondPage))
+        .thenReturn(new PageImpl<>(List.of(ADMIN), secondPage, 6));
 
     mockMvc
-        .perform(get(ADMINS))
+        .perform(
+            json(
+                post(ADMINS + "/search?page=1&size=5&sort=lastName,desc"),
+                "{\"text\": \"ada\", \"isSetupComplete\": true}"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].id").value(ID.toString()))
-        .andExpect(jsonPath("$[0].isSetupComplete").value(true));
+        .andExpect(jsonPath("$.content[0].id").value(ID.toString()))
+        .andExpect(jsonPath("$.content[0].isSetupComplete").value(true))
+        .andExpect(jsonPath("$.page.totalPages").value(2));
   }
 
   @Test
@@ -96,6 +106,7 @@ class AdminControllerTest {
   @CsvSource(
       delimiter = '|',
       value = {
+        "/search | {} | text",
         "/invitations | {\"email\": \"typo.example.com\"} | email",
         "/invitations | {} | email",
         "/00000000-0000-0000-0000-000000000000/email-change | {\"newEmail\": \"typo\"} | newEmail",

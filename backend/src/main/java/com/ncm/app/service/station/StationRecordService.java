@@ -3,9 +3,12 @@ package com.ncm.app.service.station;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.location.LocationDto;
 import com.ncm.app.dto.station.StationResponse;
+import com.ncm.app.exception.ConflictException;
 import com.ncm.app.exception.NotFoundException;
+import com.ncm.app.model.AdminActionKind;
 import com.ncm.app.model.license.License;
 import com.ncm.app.model.station.Station;
+import com.ncm.app.service.adminaction.AdminActionService;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +24,7 @@ class StationRecordService {
   private final StationLicenseService stationLicenseService;
   private final StationTokenService stationTokenService;
   private final StationMapper stationMapper;
+  private final AdminActionService adminActionService;
 
   /**
    * AC14, AC18: the active Station with the license's callsign, unless it belongs to an earlier
@@ -36,6 +40,7 @@ class StationRecordService {
     }
     Optional<Station> own = stationRepository.findById(license.fccId());
     own.ifPresent(station -> {
+      requireNotReplaced(station);
       holder.ifPresent(this::deactivate);
       activate(station, license.callsign());
     });
@@ -64,16 +69,10 @@ class StationRecordService {
         });
   }
 
-  /**
-   * AC18: also signs everyone out who used its callsign. Does nothing if the Station was
-   * deactivated in the meantime, because its callsign may then have a new holder.
-   */
+  /** AC18: also signs everyone out who is signed in as this Station, but not its new holder. */
   @Transactional
   void deactivateStation(long id) {
-    Station station = requireStation(id);
-    if (!station.isDeactivated()) {
-      deactivate(station);
-    }
+    deactivate(requireStation(id));
   }
 
   /** AC17: for a license whose address didn't change, or has no location. */
@@ -82,18 +81,63 @@ class StationRecordService {
     requireStation(license.fccId()).copyDetails(license);
   }
 
-  /** AC17. */
+  /** AC17. An Admin may have typed a location during the lookup: that one stays. */
   @Transactional
   void updateDetailsAndLocation(License license, LocationDto location) {
     Station station = requireStation(license.fccId());
+    if (!station.keepsTypedLocation(license)) {
+      changeLocation(station, location);
+    }
+    station.copyDetails(license);
+  }
+
+  /**
+   * Spec A2.7 AC15.
+   *
+   * @param version of the Station that the Admin saw
+   */
+  @Transactional
+  void resetLocation(License license, LocationDto location, long version) {
+    Station station = lockUnchangedStation(license.fccId(), version);
     station.copyDetails(license);
     changeLocation(station, location);
+    recordAction(AdminActionKind.STATION_LOCATION_RESET, station);
+  }
+
+  /**
+   * Spec A2.7 AC16.
+   *
+   * @param license the Station's own, if NCM has it
+   * @param version of the Station that the Admin saw
+   */
+  @Transactional
+  void typeLocation(long id, Optional<License> license, LocationDto location, long version) {
+    Station station = lockUnchangedStation(id, version);
+    license.ifPresent(station::copyDetails);
+    station.typeLocation(
+        location.latLong(), location.county(), location.gridSquare(), location.what3words());
+    recordAction(AdminActionKind.STATION_LOCATION_TYPED, station);
   }
 
   /** AC23: these Stations won't be in the next daily email. */
   @Transactional
   void clearLocationNotices(List<Long> ids) {
+    stationRepository.lockStations(ids);
     stationRepository.clearLocationNotices(ids);
+  }
+
+  private Station lockUnchangedStation(long id, long version) {
+    Station station =
+        stationRepository
+            .lockActiveStation(id)
+            .orElseThrow(() -> new NotFoundException("There is no active Station with this ID."));
+    StationVersions.requireUnchanged(station, version);
+    return station;
+  }
+
+  /** Without the location. */
+  private void recordAction(AdminActionKind kind, Station station) {
+    adminActionService.recordAction(kind, String.valueOf(station.getId()));
   }
 
   private Station requireStation(long id) {
@@ -102,20 +146,24 @@ class StationRecordService {
         .orElseThrow(() -> new NotFoundException("This Station doesn't exist."));
   }
 
+  /** Spec A2.6 AC3: it was replaced after the caller had looked for the license. */
+  private static void requireNotReplaced(Station station) {
+    if (station.isReplaced()) {
+      throw new ConflictException("This callsign has just been replaced. Please try again.");
+    }
+  }
+
   /** AC18. Writes at once, because the database allows only one active Station per callsign. */
   private void deactivate(Station station) {
     station.deactivate();
-    stationTokenService.endAll(station.getCallsign());
+    stationTokenService.endAll(station.getId());
     stationRepository.flush();
   }
 
-  /**
-   * Nobody stays signed in with a callsign that this Station no longer has. If it was deactivated,
-   * those tokens ended then, and new ones belong to the callsign's new holder.
-   */
+  /** Nobody stays signed in with a callsign that this Station no longer has. */
   private void activate(Station station, String callsign) {
-    if (!station.isDeactivated() && !station.getCallsign().equals(callsign)) {
-      stationTokenService.endAll(station.getCallsign());
+    if (!station.getCallsign().equals(callsign)) {
+      stationTokenService.endAll(station.getId());
     }
     station.activate(callsign);
   }

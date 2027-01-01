@@ -1104,3 +1104,356 @@
 - ⚠️ Owner: TASKS.md, "Needs owner" 7 to 11 are new: a missed weekly run, weekly lookups without a what3words key, a new address without a county, an old FCC file, and the Java crashes.
 - Not checked: a real import with an unreadable license (the current files have none), a real key database that doesn't answer (only simulated), a hostile zip with a huge list of members, real answers of TomTom and what3words, production.
 - Reused: the staging tables and `COPY` of the import, `LICENSE_DAMAGED`, `ConflictException`, `ExceptionSummary`, the test stand-ins.
+
+## 2026-12-29 13:53 — T0 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (documents only, no tests run).
+- What changed: sprint branch; acceptance criteria and owner decisions in the three specs; new TASKS.md; ROADMAP focus. All approved by the owner with the sprint plan.
+- Owner-approved document changes: ARCHITECTURE §1, §8, §9.3, §9.7 and P7; DOMAIN (temporary and replaced Stations, open question 2); PRODUCT (claim method); specs A2.2 §3.4, A2.3 AC16, A2.4 AC17 and AC20.
+- "Needs owner" of the last sprint: 5 and 6 are confirmed; 8, 9 and 10 are built in T1; 7 is not built (A2.4 §5, decision 13). 1 to 4 and 11 are still open.
+- Vanity callsigns: read-only counts in the local license data show that only 22 of 160,154 people whose vanity license names a previous callsign still have that one active. So spec A2.6 no longer has a third claim.
+- ⚠️ Owner: email bounces (TASKS.md, "Needs owner" 6).
+
+## 2026-12-29 14:08 — T1 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1100 backend tests (3 of them skipped), 184 frontend tests. No page or endpoint changed, so the browser tests weren't run.
+- What changed: a Station with coordinates isn't looked up again without a what3words key; a changed address may have no county; a daily check tells Admins once when a license file is more than three weeks old (V23, `LicenseAgeNoticeService`).
+- Reused: `AdminNoticeService`, `LicenseRepository`, the pattern of `StationNoticeTask`.
+- Two of the three verify runs failed in `GeocodingLogIntegrationTest`, which this task didn't change. It is not a leak: the database pool writes "currently being filled" every 30 seconds, and the test forbids the word "filled" (from `filled.count.soap`). The third run passed without a change.
+- ⚠️ Owner: may that test look for `filled.count` instead of `filled`? It would still find the made-up address. I left it alone, because tests aren't loosened without approval.
+
+## 2026-12-29 14:21 — T2 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1141 backend tests (3 of them skipped), 184 frontend tests. The API is unchanged, so the browser tests weren't run.
+- What changed: a station token belongs to a Station or a temporary Station (V24, which empties `station_token`); temporary Stations with their form check, 7-day end and hourly cleanup. `StationRecordService` no longer needs its special cases for a callsign's new holder.
+- Proved, and restored: without the check of the 7 days in the token query, `AC20_itEndsExactlySevenDaysAfterItWasCreatedAlsoWithoutTheCleanup` failed. Without the unique index, three AC19 tests failed, also the one with two simultaneous requests.
+- Existing tests: the token tests now use real Stations, and AC21 (A2.2) checks the Station's ID instead of a callsign. Their other checks are the same.
+- Left for T4 and T6: no endpoint creates a temporary Station yet.
+- Reused: `CallsignValidator`, `Callsigns`, `StationCookie`, the insert pattern of `UserAccountRepository`.
+- Builds: `GeocodingLogIntegrationTest` failed once more for the reason given under T1. Java crashed several times, also with `TieredStopAtLevel=1`, and in two crashes inside its garbage collector instead of its compiler. That makes a hardware fault more likely (TASKS.md, "Needs owner" 5).
+- ⚠️ Owner: a non-ham callsign is also refused if it has the form of an FCC callsign once its hyphens are removed, for example `W1-AW`. AC18 refuses forms that look like an FCC callsign; decision 4 named only the whole callsign and its parts.
+
+## 2026-12-29 14:31 — T3 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1152 backend tests (3 of them skipped), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: `CurrentStationService` decides which Station a request acts as (AC9, AC11); the session answer has `stationCallsign`; a login ends the browser's callsign sign-in (AC12, first half).
+- Existing test: `AC22_aLoginGoesBeforeTheStationWhichIsBackAfterTheLogout` (A2.2) checked the opposite of the approved AC12. It is now `A25_AC12_loggingInEndsTheStationWhichIsNotBackAfterTheLogout`.
+- Left for T4: refusing a callsign sign-in while logged in (AC12, second half). Left for T5: claiming, and the saved choice between two Stations (AC10).
+- Development stack: rebuilt, volumes kept, V23 and V24 applied. It has no Stations. Its email log has 5 rows; the newest is from 12:38, before this sprint, so nothing was sent.
+- Reused: `AccessRules.user()`, `loginSessionStrategy`, `TestLogin`, `AuthenticatorApp`.
+
+## 2026-12-29 14:55 — T4 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1172 backend tests (3 of them skipped), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed. After the browser tests, only a test and documents changed.
+- What changed: the two public sign-in endpoints (AC14, AC15, AC18), refused while logged in (AC12, second half); a claimed Station is refused, also if the claim happens at the same moment; the limit of address lookups (`NCM_STATION_LOOKUPS_PER_DAY`, AC16); nginx's own limit for both paths.
+- nginx, tried on the rebuilt development stack with 60 requests at once to both paths, without a CSRF token, so nobody was signed in: 41 reached the backend and 19 got 429. Signing out, the login and the session answer weren't limited at that moment.
+- Left for T5: the nginx limit for claims (AC16). A claim must lock the Station with `StationRepository.lockActiveStation`. Left for T6: the pages.
+- Both endpoints are on the lists of `EndpointProtectionTest` (public) and `AdminActionRecordTest` (not an Admin action, because they refuse whoever is logged in).
+- Verify had to be repeated: `OneUseLinkServiceIntegrationTest` failed twice, because the database's clock is about 1 ms ahead (measured), and one more failed run wasn't examined, because its output was lost.
+- Development stack: rebuilt, volumes kept. Email log 5 rows and no Stations, before and after.
+- ⚠️ Owner: TASKS.md, "Needs owner" 7 (two tests that depend on timing) is new, and 5 (Java crashes) has news.
+- Reused: `importStation`, `TemporaryStationService`, `AccountSessions`, the settings pattern of `EmailLogSettings`, nginx's login limit.
+
+## 2026-12-29 15:15 — T5 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (backend). `./mvnw verify` green: 1223 backend tests (3 of them skipped), 184 frontend tests. `npm run e2e` 10 passed, `npm run e2e:setup` 14 passed.
+- What changed: Users claim, release and switch between their Stations (AC1 to AC8, AC10); V25 saves the choice; deleting an account releases its Stations; nginx limits claims together with callsign sign-ins (AC16, last part).
+- Proved, and restored: without the address check, nine tests failed, among them AC2 to AC5. Without ending the sign-ins, both AC6 tests failed. Without locking the Station, the AC6 test with a sign-in at the same moment failed, and so did the one with an account deleted during its claim.
+- In those runs `neitherTheCallsignNorTheAddressIsLogged` failed too, only because the test tool prints the requests of failed tests. NCM's own log had none of these values.
+- nginx, tried on the rebuilt development stack with 60 claims at once, without a login or CSRF token: 41 reached the backend and 19 got 429. Reading and releasing Stations weren't limited at that moment.
+- Left for T7: the account page. Left for T9: erasing changed names, which don't exist yet.
+- Development stack: rebuilt, volumes kept, V25 applied. No Stations and 5 rows in the email log, as before, so nothing was sent.
+- Reused: `importStation`, `StationTokenService.endAll`, `lockActiveStation`, the attempt counter of the login pause, the existing test helpers. The test helper that waits for a lock moved to `TestStations`.
+
+## 2026-12-29 15:21 — two tests that depended on timing
+- Result: done. The owner approved it on 2026-12-29 ("Needs owner" 7, now removed). `./mvnw verify` green: 1223 backend tests (3 of them skipped), 184 frontend tests. Only tests changed.
+- What changed: `GeocodingLogIntegrationTest` looks for `filled.count` instead of "filled", which the database pool also writes. `OneUseLinkServiceIntegrationTest` lets links expire at the app's current time instead of the database's.
+- Proved, and restored: with the three words written to the log, all three tests of the first class failed. Without the check of the expiry time, `aLinkWorksOnlyForItsLifetime` failed for all three kinds of links.
+- From now on, a failure of these tests is a real one.
+
+## 2026-12-29 15:39 — T6 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC13, AC17). `./mvnw verify` green: 1223 backend tests (3 of them skipped), 201 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 16 passed. After verify, only browser tests, their configuration and documents changed; lint and type checks ran again.
+- What changed: the sign-in popup of `signin-popup.png`, its button in the header, and the callsign with a "Sign out" button for signed-in stations.
+- Looked at in screenshots: the popup in Day and Night mode, at computer and phone width. The header of a signed-in station only in Day mode at phone width, with a made-up session answer.
+- Existing tests changed, because of the approved AC13: a guest now meets the popup first on the home page. So four browser tests choose "Browse NCM" first, and `AC11_aUserCanLogOut` expects the popup's "Log In" with a capital I.
+- New browser tests: a licensed and a non-ham sign-in, only in the empty stack. Its log check now also looks for both callsigns.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- Reused: `Dialog`, `Form`, `TextField`, `ButtonLink`, `useForgetLogin`. They got small options: a wide dialog, a form with its button beside the field, a field with a hidden label.
+
+## 2026-12-29 15:50 — T7 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC1, AC5, AC7, AC8, AC10 on the page). `./mvnw verify` green: 1223 backend tests (3 of them skipped), 208 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed.
+- What changed: the panel "Your Stations" on the account page, to claim, switch and release. The texts about deleting an account now mention the Stations.
+- New browser test in the empty stack: a wrong and a right claim, the end of a callsign sign-in in another browser, switching, and releasing. Its log check now also looks for the callsigns and PO boxes used there.
+- Looked at in screenshots: the panel in Day and Night mode at computer width and in Night mode at phone width, the address dialog in Day mode at phone width, and the release dialog in Night mode at computer width. The API's answers were made up for that, because nothing may be claimed on the development stack.
+- Existing test: the one for the deletion dialog now also expects the text about the Stations.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: TASKS.md, "Needs owner" 7 is new: the text of the email about a deleted account.
+- Not checked: a claim with a real FCC license, on any stack.
+- Reused: `CallsignField`, `Dialog`, `SensitiveActionDialog`. The layout of a 2FA method is now the shared `PanelItem`.
+
+## 2026-12-29 16:02 — T8 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC1 to AC4). `./mvnw verify` green: 1235 backend tests (3 of them skipped), 208 frontend tests. No page and no endpoint changed, so the browser tests weren't run.
+- What changed: a claim of the license that replaced the User's ham license moves the claim, contact details and credentials to the new Station, and the old one points to it (V26). Old callsigns find the new Station. The weekly update never activates a replaced Station again.
+- One earlier verify run failed, because a new test used a callsign that isn't an amateur one. The test was corrected.
+- Existing tests: only the made-up licenses changed, because a license now has an FRN.
+- Left for T9: moving changed names and the district.
+- Reused: `linkStation`, `StationTokenService.endAll`, `eraseUserDetails`, `TestStations.awaitAWaitingLock`.
+
+## 2026-12-29 16:21 — T9 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC5 to AC8, and the rest of AC1: changed names and the district). `./mvnw verify` green: 1250 backend tests (3 of them skipped), 208 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed, each after a failed run (below). No page in this sprint.
+- What changed: Users read and change names, district, email, phone and credentials of their own Stations through the API (V27). Releasing a Station and deleting the account erase these too.
+- Failed browser tests, both before any change of a page, and not explained:
+  - `AC10_dayNightToggleSwitchesColorsAndIsRemembered` didn't find the popup within 30 seconds, right after the stack was rebuilt. nginx answered every session request with 200. Afterwards it passed 10 times in a row, and in the whole set.
+  - The sign-up test failed once in the empty stack with "SyntaxError: Unexpected token 'const'" inside Playwright, while filling in a field. The next run passed.
+- Existing tests: the ones for releasing and replacing a Station now also check the names and the district.
+- Development stack: rebuilt, volumes kept, V26 and V27 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `ValidPhoneNumber`, `PhoneNumbers`, `EmailAddresses`, `AccountSessions`, the version check pattern of `EmailTemplateService`.
+
+## 2026-12-29 16:30 — T10 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC1, AC29). `./mvnw verify` green: 1250 backend tests (3 of them skipped), 217 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed.
+- What changed: the admin portal has a top bar and a side menu, which opens as a dialog on a phone. The keys page moved to `/admin/config/keys` and shows the keys as rows. After logging in, an Admin comes to `/admin`.
+- Looked at in screenshots, with made-up answers of the API: the keys page in Day and Night mode at computer and phone width, and the phone menu in both modes.
+- Existing tests: three used the old address of the keys page (AC29). Their checks are the same.
+- Left for T12: the link "Your account". Left for T14: the notifications popup. Both are shown as "coming later". On a phone the top bar needs four lines until then.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: there is no design for the portal and no image of the logo, so the look is mine and the logo is the text "NCM Admin".
+- Reused: `Dialog`, `Button`, `ButtonLink`, `Form`, `TextField`, `ThemeToggle`, `LogOutButton`, `ProtectedRoute`.
+
+## 2026-12-29 16:55 — T11 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC2). `./mvnw verify` green: 1255 backend tests (3 of them skipped), 232 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed.
+- What changed: the shared table `ListTable`, with sorting, search, filters and paging by the API, and editing in the row. Decision 0004. Its first user is the new Admin Users page, which finds Admins and edits their name and phone number.
+- New dependency (approved): `@tanstack/react-table` 9.3.1, published 2026-10-12, with 4 small packages behind it. No install scripts, no advisories, signatures and origin confirmed by npm. The newest version was 4 days old, so not that one.
+- Looked at in screenshots, with made-up answers of the API: the page with a row being edited, in Day and Night mode at computer and phone width.
+- Existing tests: `GET /admin/admins` became a search with pages (AC2), so the tests that read the list use that. One test of guests at a protected address uses the keys instead.
+- One earlier `e2e:setup` run failed, because my new step left the test on the wrong page.
+- Left for T12: inviting, changing the address, removing. Left for T13: refreshing by itself.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- Reused: `Form`, `TextField`, `useSchemaForm`, `useSensitiveAction`, `SortRules`, the search pattern of `UserController`.
+
+## 2026-12-29 17:16 — T12 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC3, AC28, and the link "Your account" of AC1). `./mvnw verify` green: 1265 backend tests (3 of them skipped), 244 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 17 passed.
+- What changed: owners (V28), protected in the service and by the database. Admins are invited, changed and removed on the Admin Users page. An Admin has an account page. The record of Admin actions takes any kind of ID. On a phone the top bar takes two lines, and its links are in the menu.
+- Proved by breaking it on purpose, each restored afterwards:
+  - Owner protection: without the check on changes, 3 tests of `AdminOwnerIntegrationTest` failed (200 instead of 403). Without the check on removals, 2 failed, and the database still refused the removal.
+  - AC3: a made-up Admin endpoint without a record and without a recent code failed both rules of `AdminActionRecordTest`.
+- The migration was tried by hand on six made-up databases, not by a test in the repository: first Admin recorded, no record with one active Admin, no record with two, first Admin removed, setup still open, and empty. On the development stack your Admin account is now the owner.
+- Looked at in screenshots, with made-up answers of the API: both pages in Day and Night mode at computer and phone width. The invitation, the removal and the phone menu each in some of these combinations.
+- Existing tests: the record's test that nothing can be changed sets another value now, because the ID is a text. The browser test for Admins uses the page instead of the API. Test Admins stop being owners before they are marked removed.
+- Two earlier `e2e:setup` runs failed because of my new test steps: two status lines on the page, and a check that ran before the removal had finished.
+- Development stack: rebuilt, volumes kept, V28 applied. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: README.md, "Owners", has the database command to add an owner.
+- Reused: `ListTable`, `SensitiveActionDialog` (now shared), `useSensitiveAction`, the endpoints of A2.2. The form for a new address is now shared by both account pages.
+
+## 2026-12-29 17:43 — T13 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC20, and AC21 and AC24 for the system log). `./mvnw verify` green: 1280 backend tests (3 of them skipped), 248 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed.
+- What changed: NCM's log lines are also stored in the database for 90 days (V29), written in the background. The new page System Activities (`/admin/logs/system`) shows them and refreshes every 10 seconds.
+- Proved by breaking it on purpose, each restored afterwards. In `SystemLogServiceIntegrationTest`:
+  - With the text of libraries stored, both tests for AC21 failed: a database error brought an email address into the table.
+  - With the messages of exceptions stored, one failed.
+  - With only the logger's name checked, one failed: Spring's base classes log with the names of our classes.
+- The log check of the empty stack now also looks for all its passwords, codes, addresses and callsigns in `system_log`.
+- Looked at in screenshots, with made-up answers of the API: the page and an opened line, each in Day and Night mode at computer and phone width.
+- Two earlier verify runs failed: my new test read an older line than it meant, and my own development server held a file that the build replaces.
+- Existing tests: the menu has one link more (AC1). `AdminActionRecordTest` lists the new search.
+- Left for T14, T15 and T17: the refresh on the other three log pages.
+- Development stack: rebuilt, volumes kept, V29 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `ListTable`, `TableSearch`, `TableFilter`, `Dialog`, `SortRules`, `ExceptionSummary`, the pattern of the nightly jobs. The format of times is now the shared `DateTime`.
+
+## 2026-12-29 17:57 — T14 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC22, AC23, and AC21 and AC24 for the errors). `./mvnw verify` green: 1297 backend tests (3 of them skipped), 254 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed.
+- What changed: errors are stored (V30) and counted when they repeat. The new page Errors (`/admin/logs/error`) shows them, and an Admin can mark one as solved. The top bar has a bell with the number of open errors and the latest ten.
+- New dependency (approved): `@radix-ui/react-popover` 1.4.1, published 2026-12-17, with its Radix parts and Floating UI, all from 2026-12-07 to 12-18. No advisories, signatures and origin confirmed by npm.
+- Looked at in screenshots, with made-up answers of the API: the page, the bell's popup, an opened error and the question before solving, each in Day and Night mode at computer and phone width.
+- Existing tests:
+  - The menu and the top bar have the errors and the bell now (AC22, AC23).
+  - `AdminActionRecordTest` lists the new search.
+  - The test of the error handler passes one more argument to its constructor.
+  - Tests of emails, imports and Station updates also check the recorded error.
+  - The log check of the empty stack also looks in `system_error`. It leaves out callsigns there, because an error names its Station.
+- Development stack: rebuilt, volumes kept, V30 applied. No Stations and 5 rows in the email log, as before.
+- For T20: report an error with `SystemErrorRecorder.recordError(kind, subject, detail)`.
+- Reused: `ListTable`, `TableSearch`, `TableFilter`, `SensitiveActionDialog`, `useAdminAction`, `LongText`, `WaitingRecords`, `LIVE_REFRESH`.
+
+## 2026-12-29 18:08 — T15 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC24 for the Admin Actions). `./mvnw verify` green: 1303 backend tests (3 of them skipped), 256 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed.
+- What changed: the new page Admin Actions (`/admin/logs/admin-actions`) shows every recorded action with the Admin's name, also for removed Admins. The changes to service keys come from the other database.
+- Looked at in screenshots, with made-up answers of the API: the page in Day and Night mode at computer and phone width.
+- One earlier `e2e:setup` run failed, because my new step matched two rows while the old list was still shown. Only that browser test changed after the verify run; it was linted and run again.
+- Existing tests: the menu has one link more (AC1). `AdminActionRecordTest` lists the new search. The browser test for Admins got new steps.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- Noticed, not changed: since T14 the script that every visitor of the public site loads is 26 kB larger (207 kB compressed, was 180). `AdminLayout` isn't loaded on demand like the pages, so the bell's popup is in it. Loading `AdminLayout` on demand in `routes.tsx` should solve it.
+- Left for T17: the Emails page, the last of the four log pages.
+- Reused: `ListTable`, `TableSearch`, `LIVE_REFRESH`, `SortRules`, the two existing records of actions.
+
+## 2026-12-29 18:17 — Fix after T15 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. `./mvnw verify` green: 1303 backend tests (3 of them skipped), 256 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed. The verify run also covers the browser test that T15 changed last.
+- What changed: the admin portal's layout is loaded on demand. The script that every visitor of the public site loads is 181 kB compressed again (was 207).
+- Development stack: rebuilt, volumes kept.
+- Reused: the way `routes.tsx` loads its pages.
+
+## 2026-12-29 18:28 — T16 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC26, and the API part of AC25). `./mvnw verify` green: 1359 backend tests (3 of them skipped), 256 frontend tests. `npm run e2e` 11 passed, `npm run e2e:setup` 18 passed.
+- What changed: endpoints to find, read, preview and save the email templates and the layout. Each template now has sample values and required values (V31). Saving needs a recent 2FA code and is recorded with the Admin. No template's text changed; a test previews and saves each one as it is.
+- Found while testing: the Mustache library crashes on `{{}}` and shows an unclosed `{{name` as text. Both are refused now.
+- Existing tests:
+  - The template tests of A1.3 log in as an Admin now, because the methods are protected (AC25). The one that lists templates uses the search with pages (AC2).
+  - The preview test takes its sample value from the test template instead of passing it.
+  - `AdminActionRecordTest` lists the new search and the two previews.
+- Development stack: rebuilt, volumes kept, V31 applied.
+- Left for T17: the pages.
+- Reused: `EmailTemplateRenderer`, `SortRules`, `AdminActionService`, the version check of A1.3.
+
+## 2026-12-29 18:50 — T17 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC25, AC27, and AC24 for the emails, so AC24 is complete). `./mvnw verify` green: 1362 backend tests (3 of them skipped), 267 frontend tests. `npm run e2e` 14 passed, `npm run e2e:setup` 18 passed.
+- What changed: the pages Email Templates (list, editor with preview, layout) and Emails (search, opened email). Emails are shown in a sandboxed frame with rules of its own in nginx.
+- Proved in Chromium under NCM's real nginx headers, before building the pages: `frontend/e2e/emailFrame.spec.ts` shows an email that tries scripts, remote content, redirects, links and forms. Nothing runs, leaves the browser or moves the portal. Broken on purpose, by changing the frame page on its way to the browser:
+  - Without the frame's strict rules, 10 requests went to the other server, and the test failed. Scripts still didn't run, because the inner sandbox stops them on its own.
+  - With a loose inner sandbox, the test failed because the email was gone from the frame, with and without the strict rules.
+- Not tested: the frame in Firefox and Safari. The tests run only in Chromium.
+- Looked at in screenshots, with made-up answers of the API: the list, the editor, a mistake, the layout, the email log and an opened email, each in Day and Night mode at computer and phone width. The question before leaving only at computer width.
+- Two earlier `e2e:setup` runs failed because of my new test steps: a check of the page behind an open dialog, and a click on an email's link, which the browser reports as refused. Only that browser test changed after the verify run; it was linted and run again.
+- Existing tests:
+  - Tests that read the email log do it as an Admin now, through `TestEmailLog`, because the log is protected (AC24).
+  - The menu has two links more (AC1). `AdminActionRecordTest` lists the new search.
+- Development stack: rebuilt, volumes kept.
+- Reused: `ListTable`, `TableSearch`, `TableFilter`, `LIVE_REFRESH`, `Form`, `useAdminAction`, `useStayOnPage` (now also for changes that may not exist), `LongText`. The label, hint and error of `TextField` are now in `Field`, shared with the new `TextAreaField`.
+
+## 2026-12-29 19:15 — T18 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC4 to AC8, and AC3 for these changes). `./mvnw verify` green: 1383 backend tests (3 of them skipped), 274 frontend tests. `npm run e2e` 14 passed, `npm run e2e:setup` 18 passed.
+- What changed: the page Users (`/admin/users`) with search by email address or callsign, a status filter, and a dialog with everything an Admin can do: reset link, email change, removing the authenticator app, releasing a Station, suspending and restoring. Two new email templates and a field for details in the record of Admin actions (V32).
+- Looked at in screenshots, with made-up answers of the API: the list, the dialog, and the dialogs for the email address, the app and a Station, each in Day and Night mode at computer and phone width.
+- Two earlier `e2e:setup` runs failed: one because the browser test didn't compile, one because my new step matched two texts on the page.
+- Existing tests:
+  - The search for Users has the field `text` instead of `email`, because it finds callsigns too (AC4). The tests of A2.2 AC7 use it.
+  - `AC26_aRecordHoldsOnlyIdsTheKindAndTheTime` lists the new field `detail` and has "FixedTexts" in its name. It still holds no personal data (AC8 needs to say which Station).
+  - The browser test for suspending a User uses the page instead of the API (AC4).
+  - The menu has one link more (AC1).
+- Development stack: rebuilt, volumes kept, V32 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `ListTable`, `TableSearch`, `TableFilter`, `SensitiveActionDialog`, `useAdminAction`, `EmailAddressDialog` (was `AdminEmailDialog`), `ClaimRecordService`, `EmailLimitService`, `BackgroundEmailService`.
+
+## 2026-12-29 19:38 — T19 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC9 to AC13). `./mvnw verify` green: 1414 backend tests (3 of them skipped), 283 frontend tests. `npm run e2e` 14 passed, `npm run e2e:setup` 18 passed.
+- What changed: an Admin can act as a User for at most 30 minutes, from the Users page. A banner on every page names the User and has a button to stop. New email `impersonation-notice` (V33).
+- Proved by breaking it on purpose, one at a time. Each time tests failed, and the code was restored:
+  - A change without its record: the build test and `AC12_everyChangeIsRecordedWithTheAdmin`.
+  - A longer time limit: `AC10_itEndsAfter30MinutesHoweverActiveTheAdminIs`.
+  - The role of a User given to the impersonator: 12 tests, most of them for AC11.
+  - The session not stored under the Admin's name: `AC13_endingTheAdminsSessionsEndsItWithoutALoginLeft`.
+  - No check of the two accounts on each request: three tests for AC13.
+  - The 8 hours counted for the User instead of the Admin: `AC10_theLimitsOfTheAdminsSessionKeepRunning`.
+- Browser test: an Admin starts, changes the User's phone number and stops. The User gets the email, and the Admin Actions show all three.
+- Looked at in screenshots, with made-up answers of the API: the banner on the home and account page, also scrolled, and the dialogs, each in Day and Night mode at computer and phone width. The scrolled page only in two of the four.
+- One earlier `e2e:setup` run failed, because my new step matched two elements. Only one backend test changed after the browser tests, and the verify run covers it.
+- Existing tests: `AdminActionRecordTest` checks the same as before. What it shares with the new build test is now in `EndpointCalls`.
+- Not tested in a browser: the end by itself after 30 minutes. Tests of the API and of the banner cover it, with a changed clock.
+- Development stack: rebuilt, volumes kept, V33 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `AccountSessions`, `AccessRules`, `BlockedAccountService`, `AdminActionService`, `UserHelpService`, `UserActionButton`, `useSensitiveAction`.
+
+## 2026-12-29 20:17 — T20 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC14, AC15, AC16, AC18, and AC3 for these changes). `./mvnw verify` green: 1432 backend tests (3 of them skipped), 291 frontend tests. `npm run e2e` 14 passed, `npm run e2e:setup` 18 passed.
+- What changed: the page Stations (`/admin/stations`) with licensed and temporary Stations, names edited in the row, and a dialog to type a location, reset it or enter a previous callsign. The page Callsign sign-ins (`/admin/stations/sign-ins`) searches and revokes. V34 stores whether a location was typed.
+- The weekly update would have replaced a typed location without a what3words address, and would have looked up an address again every week that an Admin had already corrected. Both have a test now.
+- Browser test: an Admin finds a signed-in Station, changes its name, types its location and ends its sign-in. The typed location is on the list of values that the log check looks for.
+- Two earlier `e2e:setup` runs failed because my new step searched for a name that it then changed. The search finds the name on the license too now, which an Admin needs anyway.
+- Looked at in screenshots, with made-up answers of the API: the list, a row being edited, and all dialogs and the sign-ins, each in Day and Night mode at computer and phone width. The title "Location" broke into two lines at 1280 pixels; T21 fixes it.
+- Existing tests:
+  - The browser test of the first Admin has 90 seconds instead of 30. It goes through most of the portal and took 28.5 seconds after T19. It checks everything it did before.
+  - The menu has one link more (AC1). `AdminActionRecordTest` lists the new search.
+- The refusal `PREVIOUS_STATION_CLAIMED` says "the previous callsign" instead of "your", because Admins see it too.
+- Development stack: rebuilt, volumes kept, V34 applied. No Stations and 5 rows in the email log, as before.
+- Reused: `ClaimRecordService.replaceStation` (its second half is shared now), `LicenseAddressService`, `LocationRouter`, `StationTokenManagementService`, `ListTable`, `useRowEditor`, `useSensitiveAction`. `UserActionButton` is now the shared `SensitiveActionButton`.
+
+## 2026-12-29 20:37 — T21 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC17). `./mvnw verify` green: 1441 backend tests (3 of them skipped), 293 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 18 passed.
+- What changed: a dialog on the Stations page with everything NCM knows about a location, and a map with a marker. The map's server is the setting `NCM_MAP_TILE_SERVER`.
+- New dependencies, all approved: `leaflet` 1.9.4 (2023-05), `react-leaflet` 5.0.0 (2024-12-14), `@types/leaflet` 1.9.23 (2026-11-25). They bring `@react-leaflet/core` 3.0.0 and `@types/geojson`. `npm audit` found nothing, and `npm audit signatures` reported no problem.
+- Proved in Chromium under NCM's real nginx headers (`frontend/e2e/stationMap.spec.ts`): the marker and the map's images appear, no rule is violated, nothing is loaded before the dialog opens, and the images are requested with only NCM's domain as the referrer. With the old Content-Security-Policy the same test failed, because the images were blocked. `/email-frame.html` is unchanged.
+- Not tested: real images of OpenStreetMap, and Firefox and Safari. The tests answer the requests themselves.
+- Looked at in screenshots, with made-up answers and images: the list, the dialog with a map and without a location, each in Day and Night mode at computer and phone width.
+- Two problems on the way: Java crashed once while the image of the backend was built (exit code 134, as in "Needs owner" 5), and one `e2e:setup` run failed because I ran another browser test at the same time, which deleted its list of values. Both were repeated and passed.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: `react-leaflet` has the license Hippocratic 2.1, which isn't a usual open-source license: it forbids uses that violate human rights. It is approved and nothing about NCM seems to conflict with it. If you don't want such a license, Leaflet alone (BSD) can do the same with a little more code.
+- Reused: `Dialog`, `ProblemMessage`, `StationMapper`, `StationLocationService`.
+
+## 2026-12-29 20:51 — T22 (sprint A2.5 + A2.6 + A2.7)
+- Result: done (AC19). `./mvnw verify` green: 1448 backend tests (3 of them skipped), 303 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 18 passed.
+- What changed: `/admin` is the dashboard. It shows the numbers of AC19 and the age of the FCC data, with "Import now". Accounts store when they were created (V35).
+- Existing tests changed, because `/admin` no longer leads to the keys page (AC19): `AdminLayout.test.tsx`, `AdminLoginPage.test.tsx` and `adminSetup.spec.ts` (address after logging in, and Dashboard is no longer "coming later").
+- The first run after `verify` failed: Java crashed while the backend image was built, and PostgreSQL crashed in the test stack, both with a segmentation fault. The browser tests and screenshots were repeated without a change to the code, and passed.
+- Not tested: the time the page takes with 800,000 licenses (it never reads those tables), a refused import on the page (the refusal itself is tested in the backend), and a real import.
+- Looked at in screenshots, with made-up answers: numbers with and without problems, and a started import, each in Day and Night mode at computer and phone width.
+- Development stack: rebuilt, volumes kept, V35 applied. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: see "Needs owner" 5: PostgreSQL crashed on this computer too. Back up the development data.
+- Reused: `AdminPage`, `Panel`, `DateTime`, `StatusMessage`, `ProblemMessage`, `LicenseRepository.findFileDate`, `ExternalServiceKeyService.listKeyStatuses`. The titles of the service keys are shared now (`serviceKeyTitles.ts`).
+
+## 2026-12-29 21:15 — T23 (sprint A2.5 + A2.6 + A2.7)
+- Result: done, with one open finding for the review (below). `./mvnw verify` green: 1455 backend tests (3 of them skipped), 305 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 19 passed.
+- Criteria: a script found a named test for each one of A2.3 AC16, A2.4 AC17 and AC20, A2.5 AC1 to AC20, A2.6 AC1 to AC8 and A2.7 AC1 to AC29. I compared the test names with each criterion, and read the tests themselves only where a name left a doubt.
+- Added:
+  - A2.5 AC16: nginx limits sign-ins and claims, but not reading one's own Stations. No test covered nginx's part.
+  - A2.6 AC1: two simultaneous claims of the same two Stations lock the older one first.
+  - A2.6 AC1 and A2.7 AC28: `OlderDataMigrationIntegrationTest` runs V26 and V28 on older data in a second database. There was no way to test migrations before.
+  - A2.7 AC4: the end of a suspension on the Users page. A2.7 AC19: a refused "Import now".
+- Proved by breaking it on purpose, and restored: the other lock order, V26 without GMRS licenses, V28 with several Admins or without looking at the record. The new tests failed.
+- "To prove" in TASKS.md: all eight are recorded, in T2 (7 days, unique callsign), T5 (address check, end of sign-ins), T12 (owners), T13 (system log), T17 (script in an email) and T19 (impersonation).
+- Logs: I searched the output of the full test run, and `system_log`, `system_error` and the container logs of the browser tests' stack, for email addresses, phone numbers, codes, passwords, keys, addresses and locations. The only hit is an email address in the output of the test run.
+- ⚠️ That hit is a real gap in the backend's own log, and small: TASKS.md, "Found by the final check". Not fixed, because an existing test would have to change.
+- Looked at in screenshots, with made-up answers of the API, each in Day and Night mode at computer and phone width: the header of a signed-in station, the Stations panel, its address dialog with a refusal and its release dialog, the dialogs of Admin Users, "Confirm it's you", "Leave without saving?" and the scrolled impersonation banner. No layout faults.
+- Documents: ROADMAP and the three specs say "Built", with the review open. Sentences in §6 of A2.5 and A2.7 that announced work of later tasks now say what was built. `.env.example` has every new setting; README and ARCHITECTURE needed no change.
+- Development stack: rebuilt, volumes kept, all 35 migrations applied. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: "Needs owner" 5 is more serious now. Five `e2e:setup` runs failed before the sixth passed, without a change to the code: Java crashed while the image was built, Node crashed while the image was built, the running backend crashed in its garbage collector, and twice PostgreSQL found damaged pages in a new database.
+- Not tested: Firefox, Safari, a real phone, a screen reader, real emails, real answers of the FCC, TomTom, what3words and OpenStreetMap, many Stations, production.
+- Reused: `TestStations`, `DatabaseMigration.ncmFlyway`, `transactionTemplate` with a held lock as in the A2.6 AC4 test.
+
+## 2026-12-30 20:15 — A2.7, map without react-leaflet
+- Result: done. `./mvnw verify` green: 1455 backend tests (3 of them skipped), 308 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 19 passed.
+- What changed: `react-leaflet` and `@react-leaflet/core` (both Hippocratic 2.1) are removed, approved by the owner on 2026-12-30. Leaflet alone draws the same map. Nothing was added or updated.
+- The three components stay, because ARCHITECTURE §9.7 asks for one component per layer. Two small hooks replace the library: `useLeafletMap` creates and removes the map, `useMapLayer` one layer.
+- One difference: if the location changes while the map is open, the map now moves there. Before, only the marker moved.
+- New tests under React's StrictMode (`LocationMap.test.tsx`): one marker and one credit, a changed location, and removal. The second one failed with my first version, which made a new map for each location. No existing test changed.
+- This computer: the owner removed a faulty memory stick on 2026-12-30, and 24 GB remain. The earlier "Needs owner" 5 is closed. A fresh `npm ci`, a clean `./mvnw clean verify` and a build of the images without the cache passed before the change. Nothing crashed in any run of this task. A full dump of the development database, thrown away at once, read all of its tables without an error, and PostgreSQL counts no damaged page. Indexes weren't checked.
+- Looked at in screenshots, with made-up answers and images: the dialog with the map, in Day and Night mode at computer and phone width.
+- Development stack: rebuilt, volumes kept.
+- Not tested: real images of OpenStreetMap, Firefox, Safari.
+- ⚠️ Owner: `npm audit` reports `minimatch`, a build tool ("Needs owner" 6).
+- Reused: the marker, credit and settings of T21, and its browser test.
+
+## 2026-12-30 20:24 — A2.7, red CI
+- Result: done. `./mvnw verify` green on this computer: 1455 backend tests (3 of them skipped), 308 frontend tests. Not run on Linux or in CI yet.
+- Cause: a race in `GeocodingLogIntegrationTest`, not a fault in NCM. Since T13 and T14, log lines and errors wait in memory until a job stores them. This test logs everything, so the database driver printed the waiting ones of earlier tests, also "Geocoding failed", into its log.
+- What changed: the test has everything that waits stored before it raises the log level. No check was loosened: every assertion and the list of private values are as before.
+- Proved, and restored: a waiting line and a waiting error each made the test fail every time without the fix. With both waiting, it passes with the fix. When NCM logged an address on purpose, all three tests failed.
+- Other tests: only `EmailContentMaskingTest` also raises a log level, and only for the logger of web requests, so it can't have this problem.
+- `ci.yml`: "Show container logs" runs only if `.env` exists. Otherwise its own error hid the real one.
+- Reused: `SystemErrorRecorder.storeWaitingErrors`, `SystemLogWriter.storeWaitingLines`.
+
+## 2026-12-30 21:30 — T25 (sprint A2.5 + A2.6 + A2.7)
+- Result: done, except finding 6 (below). `./mvnw verify` green for each commit that changes code; the last one: 1472 backend tests (3 of them skipped), 308 frontend tests. `npm run e2e` 17 passed, `npm run e2e:setup` 19 passed.
+- What changed: findings 1 to 5 of `REVIEW.md`, one commit each. The outcome is beside each finding. Findings and fixes were approved by the owner on 2026-12-30.
+- Proved, and restored:
+  - Finding 1: with the old code, saved details stayed on the Station after a release by the User, by an Admin and by deleting the account. With the reverse lock order, the test of the order failed.
+  - Finding 2: without the driver's setting, all five new tests failed, and the address was in the log.
+  - Finding 3: a change with `adminInSetup()` instead of a recent code passed the old test and fails the new one.
+  - Finding 4: the new tests failed before the change.
+- Existing test changed, approved by the owner: `AC21_theAddressInAnErrorOfTheDatabaseIsNotStored` now requires that the address isn't in the error or the log.
+- Locks: the daily email about Stations without a location now also locks its Stations oldest first, so it can't block a deletion of an account that locks two.
+- Not done: finding 6. The owner approved `npm audit fix`, but it would install `minimatch` 11.0.31, one day old, and every version without the fault is younger than 7 days. `package.json` and the lock file are unchanged.
+- This computer: VS Code's Java extension builds into the same `target` folder. Once this left a broken generated file, and once `clean` failed. Nothing crashed. A clean build helped; I ran single tests in a copy of the repository.
+- Development stack: rebuilt, volumes kept. No Stations and 5 rows in the email log, as before.
+- ⚠️ Owner: "Needs owner" 6. Also, only read in the code and not tried: a claim locks the Station and then deletes its sign-ins, while the weekly update deletes the sign-ins of an ended Station and then changes the Station. If both hit the same Station at the same moment, PostgreSQL may end one of them. This is older than T25, and wasn't changed.
+- Reused: `StationRepository.lockStation`, `TestStations.awaitWaitingLocks`, `EndpointCalls`.
+
+## 2026-12-30 21:39 — T26 (sprint A2.5 + A2.6 + A2.7)
+- Result: done. The report for the owner is a PDF outside the repository. Only documents changed in this commit, so `./mvnw verify` wasn't repeated for it.
+- Linux: `./mvnw verify` passed on `50a1878` in a Linux container (UTC, clean clone): 1472 backend tests (3 of them skipped), the frontend's build, tests and lint, and the API client was up to date.
+- ⚠️ Owner: CI on GitHub hasn't confirmed the fix yet. Push the branch, and merge only when CI is green. The possible lock problem between a claim and the weekly update is now the first follow-up in TASKS.md.
+
+## 2026-12-31 20:50 — A2.7, red CI again
+- Result: done. `./mvnw clean verify` green on this computer: 1472 backend tests (3 of them skipped), 308 frontend tests. The backend tests also passed in five random orders. Not run on Linux or in CI yet.
+- Cause: tests that depended on which tests ran before them, not a fault in NCM. Maven runs the test classes in the order of the file system, so GitHub's order differs from this computer's.
+- What changed, only in tests:
+  - `SystemLogServiceIntegrationTest` has all waiting lines stored first. `SystemLogWriterTest` fills the queue of 2,000 lines on purpose, and then the lines of the next test were lost.
+  - `EmailTemplateEditingIntegrationTest` looks only at the layout changes of its own Admin. `EmailTemplateServiceIntegrationTest` also changes the one layout. It still requires exactly one record.
+  - `UserHelpIntegrationTest`, `UserManagementServiceIntegrationTest` and `ImpersonationIntegrationTest` delete their Stations. Leftover ones made `TemporaryStationServiceIntegrationTest` and `StationClaimServiceIntegrationTest` fail in two random orders. CI hadn't shown this yet.
+- Proved: with GitHub's likely order, both test classes failed before the change and passed after it. In the log class, a different test failed than on GitHub, for the same reason. The random orders 11 and 22 failed before the last point and passed after it.
+- Reused: `SystemLogWriter.storeWaitingLines`, `TestStations.deleteAll`.
+
+## 2026-12-31 — sprint A2.5 + A2.6 + A2.7 closed
+- Result: done. CI is green on `5a13101`, and the owner's tests in the browser look good. The owner approved setting A2.5, A2.6 and A2.7 to done.
+- Not fully tested: claims. The owner's claim with a real license was refused, and the accepted form of the address is unclear to users. The FCC data is loaded in the development database. The likely cause, not confirmed: more than the street line was entered, or a word was written differently than on the license.
+- Only documents changed, so `./mvnw verify` wasn't repeated.
+- ⚠️ Owner: the address of a claim is now the first follow-up in TASKS.md. A2.3 and A2.4 stay "in progress", because their checks are open.

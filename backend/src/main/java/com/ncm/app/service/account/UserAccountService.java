@@ -12,16 +12,16 @@ import com.ncm.app.dto.account.UserResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.NotFoundException;
 import com.ncm.app.model.AdminActionKind;
+import com.ncm.app.model.ImpersonatedChange;
 import com.ncm.app.model.account.LinkPurpose;
 import com.ncm.app.model.account.UserAccount;
 import com.ncm.app.service.adminaction.AdminActionService;
 import com.ncm.app.service.login.EmailCodeService;
+import com.ncm.app.service.station.ClaimRecordService;
 import com.ncm.app.util.EmailAddresses;
 import com.ncm.app.util.PhoneNumbers;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +38,8 @@ public class UserAccountService {
   private final OneUseLinkService oneUseLinkService;
   private final EmailCodeService emailCodeService;
   private final AdminActionService adminActionService;
+  private final ClaimRecordService claimRecordService;
+  private final UserListService userListService;
 
   @Transactional(readOnly = true)
   public SignUpAddressStatus getSignUpStatus(String email) {
@@ -102,6 +104,7 @@ public class UserAccountService {
   public AccountResponse changePhoneNumber(AccountName account, String phoneNumber) {
     UserAccount user = findUser(account);
     user.changePhoneNumber(PhoneNumbers.normalize(phoneNumber));
+    adminActionService.recordIfImpersonated(ImpersonatedChange.PHONE_NUMBER);
     return userAccountMapper.toResponse(user);
   }
 
@@ -110,6 +113,7 @@ public class UserAccountService {
   public AccountResponse changeDarkMode(AccountName account, boolean isDarkMode) {
     UserAccount user = findUser(account);
     user.changeDarkMode(isDarkMode);
+    adminActionService.recordIfImpersonated(ImpersonatedChange.NIGHT_MODE);
     return userAccountMapper.toResponse(user);
   }
 
@@ -140,19 +144,15 @@ public class UserAccountService {
     cancelLinksAndCode(account);
   }
 
-  /** AC16: keeps all data, also the 2FA settings, so a restored account is as safe as before. */
+  /**
+   * AC16: keeps the account's data, also the 2FA settings, so a restored account is as safe as
+   * before. Only its Stations are released (spec A2.5 AC7).
+   */
   @Transactional
   public void deleteUser(AccountName account) {
+    claimRecordService.releaseAllStations(account);
     findUser(account).markDeleted();
     cancelLinksAndCode(account);
-  }
-
-  /** AC7: also finds suspended and deleted Users. */
-  @Transactional(readOnly = true)
-  public Page<UserResponse> searchUsers(String partOfEmail, Pageable pageable) {
-    return userAccountRepository
-        .findByEmailContaining(EmailAddresses.normalize(partOfEmail), pageable)
-        .map(userAccountMapper::toUserResponse);
   }
 
   @Transactional
@@ -160,16 +160,16 @@ public class UserAccountService {
     UserAccount user = findUser(account);
     user.suspend();
     cancelLinksAndCode(account);
-    adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, account.id());
-    return userAccountMapper.toUserResponse(user);
+    adminActionService.recordAction(AdminActionKind.USER_SUSPENDED, account.id().toString());
+    return userListService.getUser(user);
   }
 
   @Transactional
   public UserResponse unsuspendUser(AccountName account) {
     UserAccount user = findUser(account);
     user.unsuspend();
-    adminActionService.recordAction(AdminActionKind.USER_UNSUSPENDED, account.id());
-    return userAccountMapper.toUserResponse(user);
+    adminActionService.recordAction(AdminActionKind.USER_UNSUSPENDED, account.id().toString());
+    return userListService.getUser(user);
   }
 
   /** The 2FA settings were kept, so they protect the account again. */
@@ -177,8 +177,8 @@ public class UserAccountService {
   public UserResponse restoreUser(AccountName account) {
     UserAccount user = findUser(account);
     user.restore();
-    adminActionService.recordAction(AdminActionKind.USER_RESTORED, account.id());
-    return userAccountMapper.toUserResponse(user);
+    adminActionService.recordAction(AdminActionKind.USER_RESTORED, account.id().toString());
+    return userListService.getUser(user);
   }
 
   /** Only after a right code from an email to this User's address (AC12). */
@@ -203,7 +203,7 @@ public class UserAccountService {
     oneUseLinkService.cancelLink(LinkPurpose.PASSWORD_RESET, account.toString());
   }
 
-  private static BusinessRuleException emailInUse() {
+  static BusinessRuleException emailInUse() {
     return new BusinessRuleException(EMAIL_IN_USE, "This email address already has an account.");
   }
 

@@ -1,11 +1,11 @@
-import type { RouteObject } from 'react-router';
+import { type RouteObject } from 'react-router';
 import { LoadingPage } from '../components/LoadingPage';
 import { SystemInfoPage } from '../features/system/components/SystemInfoPage';
 import { AppLayout } from './AppLayout';
 import { PageError } from './PageError';
 import { ProtectedRoute } from './ProtectedRoute';
 
-/** Every page but the home page is loaded when it is first opened, so NCM starts faster. */
+/** Every page but the home page, and the admin portal's layout, is loaded when it is first opened, so NCM starts faster. */
 export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
@@ -99,11 +99,110 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+    ],
+  },
+  {
+    element: <ProtectedRoute account="ADMIN" />,
+    hydrateFallbackElement: <LoadingPage />,
+    errorElement: <PageError />,
+    children: [
       {
-        element: <ProtectedRoute account="ADMIN" />,
+        lazy: async () => ({
+          Component: (await import('./AdminLayout')).AdminLayout,
+        }),
         children: [
           {
-            path: '/admin/external-service-keys',
+            path: '/admin',
+            lazy: async () => ({
+              Component: (await import('../features/dashboard/components/DashboardPage'))
+                .DashboardPage,
+            }),
+          },
+          {
+            path: '/admin/account',
+            lazy: async () => ({
+              Component: (await import('../features/admin-account/components/AdminAccountPage'))
+                .AdminAccountPage,
+            }),
+          },
+          {
+            path: '/admin/users',
+            lazy: async () => ({
+              Component: (await import('../features/users/components/UsersPage')).UsersPage,
+            }),
+          },
+          {
+            path: '/admin/stations',
+            lazy: async () => ({
+              Component: (await import('../features/stations/components/StationsPage'))
+                .StationsPage,
+            }),
+          },
+          {
+            path: '/admin/stations/sign-ins',
+            lazy: async () => ({
+              Component: (await import('../features/stations/components/StationSignInsPage'))
+                .StationSignInsPage,
+            }),
+          },
+          {
+            path: '/admin/logs/system',
+            lazy: async () => ({
+              Component: (await import('../features/system-log/components/SystemLogPage'))
+                .SystemLogPage,
+            }),
+          },
+          {
+            path: '/admin/logs/email',
+            lazy: async () => ({
+              Component: (await import('../features/email-log/components/EmailLogPage'))
+                .EmailLogPage,
+            }),
+          },
+          {
+            path: '/admin/logs/error',
+            lazy: async () => ({
+              Component: (await import('../features/system-errors/components/SystemErrorsPage'))
+                .SystemErrorsPage,
+            }),
+          },
+          {
+            path: '/admin/logs/admin-actions',
+            lazy: async () => ({
+              Component: (await import('../features/admin-actions/components/AdminActionsPage'))
+                .AdminActionsPage,
+            }),
+          },
+          {
+            path: '/admin/config/emails',
+            lazy: async () => ({
+              Component: (await import('../features/email-templates/components/EmailTemplatesPage'))
+                .EmailTemplatesPage,
+            }),
+          },
+          {
+            path: '/admin/config/emails/layout',
+            lazy: async () => ({
+              Component: (await import('../features/email-templates/components/EmailLayoutPage'))
+                .EmailLayoutPage,
+            }),
+          },
+          {
+            path: '/admin/config/emails/:templateKey',
+            lazy: async () => ({
+              Component: (await import('../features/email-templates/components/EmailTemplatePage'))
+                .EmailTemplatePage,
+            }),
+          },
+          {
+            path: '/admin/config/users',
+            lazy: async () => ({
+              Component: (await import('../features/admin-users/components/AdminUsersPage'))
+                .AdminUsersPage,
+            }),
+          },
+          {
+            path: '/admin/config/keys',
             lazy: async () => ({
               Component: (
                 await import('../features/external-service-keys/components/ExternalServiceKeysPage')

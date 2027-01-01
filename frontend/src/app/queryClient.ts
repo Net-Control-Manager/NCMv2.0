@@ -2,9 +2,11 @@ import { hashKey, MutationCache, QueryCache, QueryClient } from '@tanstack/react
 import type { SessionResponse } from '../api';
 import { ACCOUNT_QUERY_KEY } from '../hooks/useAccount';
 import { SESSION_QUERY_KEY } from '../hooks/useSession';
+import { PORTAL_QUERY_KEY } from '../lib/portalQueries';
 import { readProblem } from '../lib/problem';
 
-const LOGIN_ENDED_CODES = ['UNAUTHORIZED', 'SECOND_FACTOR_REQUIRED'];
+/** The last one: an Admin's time to act as a User may be over. */
+const LOGIN_ENDED_CODES = ['UNAUTHORIZED', 'SECOND_FACTOR_REQUIRED', 'IMPERSONATION_REFUSED'];
 const MAX_RETRIES = 3;
 
 export function createQueryClient() {
@@ -16,12 +18,12 @@ export function createQueryClient() {
     }
   }
 
-  /** So the next User in this browser never sees the last one's account. */
+  /** So the next User or Admin in this browser never sees the last one's account. */
   function forgetOldAccount(answer: unknown, { queryHash }: { queryHash: string }) {
     if (queryHash !== hashKey(SESSION_QUERY_KEY)) return;
-    if ((answer as SessionResponse).visitor !== 'USER') {
-      queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY });
-    }
+    const { visitor } = answer as SessionResponse;
+    if (visitor !== 'USER') queryClient.removeQueries({ queryKey: ACCOUNT_QUERY_KEY });
+    if (visitor !== 'ADMIN') queryClient.removeQueries({ queryKey: PORTAL_QUERY_KEY });
   }
 
   const queryClient = new QueryClient({

@@ -69,6 +69,7 @@ class FirstAdminServiceIntegrationTest extends IntegrationTest {
         .satisfies(admin -> {
           assertThat(admin.getEmail()).isEqualTo(EMAIL);
           assertThat(admin.getPasswordHash()).startsWith("{bcrypt}");
+          assertThat(admin.isOwner()).as("A2.7 AC28").isTrue();
         });
     mockMvc
         .perform(

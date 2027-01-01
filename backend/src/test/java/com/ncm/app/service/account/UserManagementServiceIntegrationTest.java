@@ -4,6 +4,7 @@ import static com.ncm.CsrfToken.csrfToken;
 import static com.ncm.TestAdminActions.by;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -14,14 +15,17 @@ import com.ncm.IntegrationTest;
 import com.ncm.TestAdminActions;
 import com.ncm.TestAdmins;
 import com.ncm.TestLogin;
+import com.ncm.TestStations;
 import com.ncm.TestUsers;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.model.account.LinkPurpose;
+import com.ncm.app.model.license.LicenseType;
 import com.ncm.app.service.login.EmailCodeService;
 import com.ncm.app.service.login.TotpService;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,6 +59,7 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
   private final TestAdmins testAdmins;
   private final TestUsers testUsers;
   private final TestLogin testLogin;
+  private final TestStations testStations;
   private final TestAdminActions testAdminActions;
   private final JdbcTemplate jdbcTemplate;
 
@@ -72,6 +77,7 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
       TestAdmins testAdmins,
       TestUsers testUsers,
       TestLogin testLogin,
+      TestStations testStations,
       TestAdminActions testAdminActions,
       JdbcTemplate jdbcTemplate) {
     this.mockMvc = mockMvc;
@@ -82,6 +88,7 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
     this.testAdmins = testAdmins;
     this.testUsers = testUsers;
     this.testLogin = testLogin;
+    this.testStations = testStations;
     this.testAdminActions = testAdminActions;
     this.jdbcTemplate = jdbcTemplate;
   }
@@ -91,6 +98,11 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
     admin = testAdmins.add("admin-" + marker + "@example.com", PASSWORD);
     cookie = testLogin.signInWithCode(admin);
     user = testUsers.add(email, PASSWORD);
+  }
+
+  @AfterEach
+  void deleteStations() {
+    testStations.deleteAll();
   }
 
   @Test
@@ -106,6 +118,44 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
         .andExpect(jsonPath("$.content[0].isSuspended").value(false))
         .andExpect(jsonPath("$.content[1].isSuspended").value(true))
         .andExpect(jsonPath("$.content[2].isDeleted").value(true));
+  }
+
+  @Test
+  void A27_AC4_anAdminFindsAUserByPartOfACallsign() throws Exception {
+    String callsign = "W" + marker.substring(0, 8).toUpperCase();
+    testStations.claim(user, testStations.add(callsign));
+    testStations.claim(user, testStations.add("G" + callsign, LicenseType.GMRS));
+    testUsers.add("b-" + marker + "@example.com", PASSWORD);
+
+    search(callsign.toLowerCase(), "")
+        .andExpect(jsonPath("$.page.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].email").value(email))
+        .andExpect(jsonPath("$.content[0].stations[0].callsign").value(callsign))
+        .andExpect(jsonPath("$.content[0].stations[1].kind").value("GMRS"));
+  }
+
+  @Test
+  void A27_AC4_usersAreFilteredByStatus() throws Exception {
+    testUsers.suspend(testUsers.add("b-" + marker + "@example.com", PASSWORD));
+    testUsers.delete(testUsers.add("c-" + marker + "@example.com", PASSWORD));
+
+    assertOnlyUserWith("ACTIVE", "a-");
+    assertOnlyUserWith("SUSPENDED", "b-");
+    assertOnlyUserWith("DELETED", "c-");
+  }
+
+  @Test
+  void A27_AC4_theListShowsWhich2faAUserHas() throws Exception {
+    search(marker, "")
+        .andExpect(jsonPath("$.content[0].hasAuthenticatorApp").value(false))
+        .andExpect(jsonPath("$.content[0].usesEmailCodes").value(false));
+    AuthenticatorApp app = new AuthenticatorApp(totpService.startSetup(user, email).secret());
+    totpService.confirmSetup(user, app.code());
+    userAccountService.turnOnEmailCodes(user);
+
+    search(marker, "")
+        .andExpect(jsonPath("$.content[0].hasAuthenticatorApp").value(true))
+        .andExpect(jsonPath("$.content[0].usesEmailCodes").value(true));
   }
 
   @Test
@@ -256,7 +306,7 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC7_onlyAdminsCanSearchAndNeedNoRecentCode() throws Exception {
-    String json = "{\"email\": \"\"}";
+    String json = "{\"text\": \"\"}";
 
     send(USERS + "search", json).andExpect(status().isUnauthorized());
     send(USERS + "search", json, testLogin.signIn(user)).andExpect(status().isForbidden());
@@ -273,7 +323,14 @@ class UserManagementServiceIntegrationTest extends IntegrationTest {
   }
 
   private ResultActions search(String text, String query) throws Exception {
-    return send(USERS + "search" + query, "{\"email\": \"%s\"}".formatted(text), cookie);
+    return send(USERS + "search" + query, "{\"text\": \"%s\"}".formatted(text), cookie);
+  }
+
+  private void assertOnlyUserWith(String status, String startOfEmail) throws Exception {
+    String json = "{\"text\": \"%s\", \"status\": \"%s\"}".formatted(marker, status);
+    send(USERS + "search", json, cookie)
+        .andExpect(jsonPath("$.page.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].email").value(startsWith(startOfEmail)));
   }
 
   private ResultActions change(String action) throws Exception {

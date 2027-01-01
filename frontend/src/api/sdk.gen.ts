@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { AcceptAdminInvitationData, AcceptAdminInvitationResponses, ChangeAdminData, ChangeAdminResponses, ChangePasswordData, ChangePasswordResponses, ChangePhoneNumberData, ChangePhoneNumberResponses, ChangePreferencesData, ChangePreferencesResponses, CompletePasswordResetData, CompletePasswordResetResponses, CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, ConfirmAdminEmailChangeData, ConfirmAdminEmailChangeResponses, ConfirmEmailChangeData, ConfirmEmailChangeResponses, DeleteAccountData, DeleteAccountResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetAccountData, GetAccountResponses, GetSessionData, GetSessionResponses, GetSystemInfoData, GetSystemInfoResponses, InviteAdminData, InviteAdminResponses, ListAdminsData, ListAdminsResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, RemoveAdminData, RemoveAdminResponses, RequestAdminEmailChangeData, RequestAdminEmailChangeResponses, RequestAdminResetLinkData, RequestAdminResetLinkResponses, RequestEmailChangeData, RequestEmailChangeResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, RequestUserResetLinkData, RequestUserResetLinkResponses, RestoreUserData, RestoreUserResponses, RevokeStationTokenData, RevokeStationTokenResponses, SearchStationTokensData, SearchStationTokensResponses, SearchUsersData, SearchUsersResponses, SendLoginCodeData, SendLoginCodeResponses, SignOutStationData, SignOutStationResponses, StartEmailCodesData, StartEmailCodesResponses, StartLicenseImportData, StartLicenseImportResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, SuspendUserData, SuspendUserResponses, TurnOffEmailCodesData, TurnOffEmailCodesResponses, TurnOffTotpData, TurnOffTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, UnsuspendUserData, UnsuspendUserResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
+import type { AcceptAdminInvitationData, AcceptAdminInvitationResponses, ChangeAdminData, ChangeAdminResponses, ChangePasswordData, ChangePasswordResponses, ChangePhoneNumberData, ChangePhoneNumberResponses, ChangePreferencesData, ChangePreferencesResponses, ChangeStationDetailsData, ChangeStationDetailsResponses, ChangeStationNamesData, ChangeStationNamesResponses, ChooseStationData, ChooseStationResponses, ClaimStationData, ClaimStationResponses, CompletePasswordResetData, CompletePasswordResetResponses, CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, ConfirmAdminEmailChangeData, ConfirmAdminEmailChangeResponses, ConfirmEmailChangeData, ConfirmEmailChangeResponses, DeleteAccountData, DeleteAccountResponses, EnterPreviousCallsignData, EnterPreviousCallsignResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetAccountData, GetAccountResponses, GetDashboardData, GetDashboardResponses, GetEmailLayoutData, GetEmailLayoutResponses, GetEmailTemplateData, GetEmailTemplateResponses, GetLoggedEmailData, GetLoggedEmailResponses, GetOwnAdminData, GetOwnAdminResponses, GetSessionData, GetSessionResponses, GetStationDetailsData, GetStationDetailsResponses, GetStationLocationData, GetStationLocationResponses, GetStationsData, GetStationsResponses, GetSystemErrorData, GetSystemErrorResponses, GetSystemInfoData, GetSystemInfoResponses, GetSystemLogLineData, GetSystemLogLineResponses, InviteAdminData, InviteAdminResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, PreviewEmailLayoutData, PreviewEmailLayoutResponses, PreviewEmailTemplateData, PreviewEmailTemplateResponses, ReleaseStationData, ReleaseStationResponses, ReleaseUserStationData, ReleaseUserStationResponses, RemoveAdminData, RemoveAdminResponses, RemoveUserAuthenticatorAppData, RemoveUserAuthenticatorAppResponses, RequestAdminEmailChangeData, RequestAdminEmailChangeResponses, RequestAdminResetLinkData, RequestAdminResetLinkResponses, RequestEmailChangeData, RequestEmailChangeResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, RequestUserEmailChangeData, RequestUserEmailChangeResponses, RequestUserResetLinkData, RequestUserResetLinkResponses, ResetStationLocationData, ResetStationLocationResponses, RestoreUserData, RestoreUserResponses, RevokeStationTokenData, RevokeStationTokenResponses, SearchAdminActionsData, SearchAdminActionsResponses, SearchAdminsData, SearchAdminsResponses, SearchEmailLogData, SearchEmailLogResponses, SearchEmailTemplatesData, SearchEmailTemplatesResponses, SearchStationsData, SearchStationsResponses, SearchStationTokensData, SearchStationTokensResponses, SearchSystemErrorsData, SearchSystemErrorsResponses, SearchSystemLogData, SearchSystemLogResponses, SearchUsersData, SearchUsersResponses, SendLoginCodeData, SendLoginCodeResponses, SendUserPasswordResetLinkData, SendUserPasswordResetLinkResponses, SignInStationData, SignInStationResponses, SignInTemporaryStationData, SignInTemporaryStationResponses, SignOutStationData, SignOutStationResponses, SolveSystemErrorData, SolveSystemErrorResponses, StartEmailCodesData, StartEmailCodesResponses, StartImpersonationData, StartImpersonationResponses, StartLicenseImportData, StartLicenseImportResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, StopImpersonationData, StopImpersonationResponses, SuspendUserData, SuspendUserResponses, TurnOffEmailCodesData, TurnOffEmailCodesResponses, TurnOffTotpData, TurnOffTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, TypeStationLocationData, TypeStationLocationResponses, UnsuspendUserData, UnsuspendUserResponses, UpdateEmailLayoutData, UpdateEmailLayoutResponses, UpdateEmailTemplateData, UpdateEmailTemplateResponses, UpdateKeyData, UpdateKeyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -18,8 +18,59 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
+export const enterPreviousCallsign = <ThrowOnError extends boolean = true>(options: Options<EnterPreviousCallsignData, ThrowOnError>): RequestResult<EnterPreviousCallsignResponses, unknown, ThrowOnError> => (options.client ?? client).put<EnterPreviousCallsignResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/stations/{id}/previous-callsign',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const changeStationNames = <ThrowOnError extends boolean = true>(options: Options<ChangeStationNamesData, ThrowOnError>): RequestResult<ChangeStationNamesResponses, unknown, ThrowOnError> => (options.client ?? client).put<ChangeStationNamesResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/stations/{id}/names',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getStationLocation = <ThrowOnError extends boolean = true>(options: Options<GetStationLocationData, ThrowOnError>): RequestResult<GetStationLocationResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetStationLocationResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/stations/{id}/location', ...options });
+
+export const typeStationLocation = <ThrowOnError extends boolean = true>(options: Options<TypeStationLocationData, ThrowOnError>): RequestResult<TypeStationLocationResponses, unknown, ThrowOnError> => (options.client ?? client).put<TypeStationLocationResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/stations/{id}/location',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const updateKey = <ThrowOnError extends boolean = true>(options: Options<UpdateKeyData, ThrowOnError>): RequestResult<UpdateKeyResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateKeyResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/external-service-keys/{name}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getEmailTemplate = <ThrowOnError extends boolean = true>(options: Options<GetEmailTemplateData, ThrowOnError>): RequestResult<GetEmailTemplateResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetEmailTemplateResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/email-templates/{templateKey}', ...options });
+
+export const updateEmailTemplate = <ThrowOnError extends boolean = true>(options: Options<UpdateEmailTemplateData, ThrowOnError>): RequestResult<UpdateEmailTemplateResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateEmailTemplateResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/email-templates/{templateKey}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getEmailLayout = <ThrowOnError extends boolean = true>(options?: Options<GetEmailLayoutData, ThrowOnError>): RequestResult<GetEmailLayoutResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetEmailLayoutResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/email-layout', ...options });
+
+export const updateEmailLayout = <ThrowOnError extends boolean = true>(options: Options<UpdateEmailLayoutData, ThrowOnError>): RequestResult<UpdateEmailLayoutResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateEmailLayoutResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/email-layout',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -31,6 +82,19 @@ export const removeAdmin = <ThrowOnError extends boolean = true>(options: Option
 
 export const changeAdmin = <ThrowOnError extends boolean = true>(options: Options<ChangeAdminData, ThrowOnError>): RequestResult<ChangeAdminResponses, unknown, ThrowOnError> => (options.client ?? client).put<ChangeAdminResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/admins/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const releaseStation = <ThrowOnError extends boolean = true>(options: Options<ReleaseStationData, ThrowOnError>): RequestResult<ReleaseStationResponses, unknown, ThrowOnError> => (options.client ?? client).delete<ReleaseStationResponses, unknown, ThrowOnError>({ url: '/api/v1/account/stations/{id}', ...options });
+
+export const getStationDetails = <ThrowOnError extends boolean = true>(options: Options<GetStationDetailsData, ThrowOnError>): RequestResult<GetStationDetailsResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetStationDetailsResponses, unknown, ThrowOnError>({ url: '/api/v1/account/stations/{id}', ...options });
+
+export const changeStationDetails = <ThrowOnError extends boolean = true>(options: Options<ChangeStationDetailsData, ThrowOnError>): RequestResult<ChangeStationDetailsResponses, unknown, ThrowOnError> => (options.client ?? client).put<ChangeStationDetailsResponses, unknown, ThrowOnError>({
+    url: '/api/v1/account/stations/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -65,7 +129,34 @@ export const changePassword = <ThrowOnError extends boolean = true>(options: Opt
     }
 });
 
+export const chooseStation = <ThrowOnError extends boolean = true>(options: Options<ChooseStationData, ThrowOnError>): RequestResult<ChooseStationResponses, unknown, ThrowOnError> => (options.client ?? client).put<ChooseStationResponses, unknown, ThrowOnError>({
+    url: '/api/v1/account/current-station',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const signInTemporaryStation = <ThrowOnError extends boolean = true>(options: Options<SignInTemporaryStationData, ThrowOnError>): RequestResult<SignInTemporaryStationResponses, unknown, ThrowOnError> => (options.client ?? client).post<SignInTemporaryStationResponses, unknown, ThrowOnError>({
+    url: '/api/v1/station/temporary-sign-in',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const signOutStation = <ThrowOnError extends boolean = true>(options?: Options<SignOutStationData, ThrowOnError>): RequestResult<SignOutStationResponses, unknown, ThrowOnError> => (options?.client ?? client).post<SignOutStationResponses, unknown, ThrowOnError>({ url: '/api/v1/station/sign-out', ...options });
+
+export const signInStation = <ThrowOnError extends boolean = true>(options: Options<SignInStationData, ThrowOnError>): RequestResult<SignInStationResponses, unknown, ThrowOnError> => (options.client ?? client).post<SignInStationResponses, unknown, ThrowOnError>({
+    url: '/api/v1/station/sign-in',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const requestSignUpLink = <ThrowOnError extends boolean = true>(options: Options<RequestSignUpLinkData, ThrowOnError>): RequestResult<RequestSignUpLinkResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestSignUpLinkResponses, unknown, ThrowOnError>({
     url: '/api/v1/sign-up/link',
@@ -114,14 +205,76 @@ export const requestAdminResetLink = <ThrowOnError extends boolean = true>(optio
 
 export const sendLoginCode = <ThrowOnError extends boolean = true>(options?: Options<SendLoginCodeData, ThrowOnError>): RequestResult<SendLoginCodeResponses, unknown, ThrowOnError> => (options?.client ?? client).post<SendLoginCodeResponses, unknown, ThrowOnError>({ url: '/api/v1/login/email-code', ...options });
 
+export const stopImpersonation = <ThrowOnError extends boolean = true>(options?: Options<StopImpersonationData, ThrowOnError>): RequestResult<StopImpersonationResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StopImpersonationResponses, unknown, ThrowOnError>({ url: '/api/v1/impersonation/stop', ...options });
+
 export const unsuspendUser = <ThrowOnError extends boolean = true>(options: Options<UnsuspendUserData, ThrowOnError>): RequestResult<UnsuspendUserResponses, unknown, ThrowOnError> => (options.client ?? client).post<UnsuspendUserResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/users/{id}/unsuspend', ...options });
 
 export const suspendUser = <ThrowOnError extends boolean = true>(options: Options<SuspendUserData, ThrowOnError>): RequestResult<SuspendUserResponses, unknown, ThrowOnError> => (options.client ?? client).post<SuspendUserResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/users/{id}/suspend', ...options });
 
 export const restoreUser = <ThrowOnError extends boolean = true>(options: Options<RestoreUserData, ThrowOnError>): RequestResult<RestoreUserResponses, unknown, ThrowOnError> => (options.client ?? client).post<RestoreUserResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/users/{id}/restore', ...options });
 
+export const sendUserPasswordResetLink = <ThrowOnError extends boolean = true>(options: Options<SendUserPasswordResetLinkData, ThrowOnError>): RequestResult<SendUserPasswordResetLinkResponses, unknown, ThrowOnError> => (options.client ?? client).post<SendUserPasswordResetLinkResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/users/{id}/password-reset-link', ...options });
+
+export const startImpersonation = <ThrowOnError extends boolean = true>(options: Options<StartImpersonationData, ThrowOnError>): RequestResult<StartImpersonationResponses, unknown, ThrowOnError> => (options.client ?? client).post<StartImpersonationResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/users/{id}/impersonate', ...options });
+
+export const requestUserEmailChange = <ThrowOnError extends boolean = true>(options: Options<RequestUserEmailChangeData, ThrowOnError>): RequestResult<RequestUserEmailChangeResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestUserEmailChangeResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/users/{id}/email-change',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const removeUserAuthenticatorApp = <ThrowOnError extends boolean = true>(options: Options<RemoveUserAuthenticatorAppData, ThrowOnError>): RequestResult<RemoveUserAuthenticatorAppResponses, unknown, ThrowOnError> => (options.client ?? client).post<RemoveUserAuthenticatorAppResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/users/{id}/authenticator-app/remove',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const searchUsers = <ThrowOnError extends boolean = true>(options: Options<SearchUsersData, ThrowOnError>): RequestResult<SearchUsersResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchUsersResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/users/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const searchSystemLog = <ThrowOnError extends boolean = true>(options: Options<SearchSystemLogData, ThrowOnError>): RequestResult<SearchSystemLogResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchSystemLogResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/system-log-lines/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const solveSystemError = <ThrowOnError extends boolean = true>(options: Options<SolveSystemErrorData, ThrowOnError>): RequestResult<SolveSystemErrorResponses, unknown, ThrowOnError> => (options.client ?? client).post<SolveSystemErrorResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/system-errors/{id}/solve', ...options });
+
+export const searchSystemErrors = <ThrowOnError extends boolean = true>(options: Options<SearchSystemErrorsData, ThrowOnError>): RequestResult<SearchSystemErrorsResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchSystemErrorsResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/system-errors/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const resetStationLocation = <ThrowOnError extends boolean = true>(options: Options<ResetStationLocationData, ThrowOnError>): RequestResult<ResetStationLocationResponses, unknown, ThrowOnError> => (options.client ?? client).post<ResetStationLocationResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/stations/{id}/location/reset',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const searchStations = <ThrowOnError extends boolean = true>(options: Options<SearchStationsData, ThrowOnError>): RequestResult<SearchStationsResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchStationsResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/stations/search',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -140,8 +293,53 @@ export const searchStationTokens = <ThrowOnError extends boolean = true>(options
 
 export const startLicenseImport = <ThrowOnError extends boolean = true>(options?: Options<StartLicenseImportData, ThrowOnError>): RequestResult<StartLicenseImportResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StartLicenseImportResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/fcc-license-imports', ...options });
 
+export const previewEmailTemplate = <ThrowOnError extends boolean = true>(options: Options<PreviewEmailTemplateData, ThrowOnError>): RequestResult<PreviewEmailTemplateResponses, unknown, ThrowOnError> => (options.client ?? client).post<PreviewEmailTemplateResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/email-templates/{templateKey}/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const searchEmailTemplates = <ThrowOnError extends boolean = true>(options: Options<SearchEmailTemplatesData, ThrowOnError>): RequestResult<SearchEmailTemplatesResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchEmailTemplatesResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/email-templates/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const searchEmailLog = <ThrowOnError extends boolean = true>(options: Options<SearchEmailLogData, ThrowOnError>): RequestResult<SearchEmailLogResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchEmailLogResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/email-log/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const previewEmailLayout = <ThrowOnError extends boolean = true>(options: Options<PreviewEmailLayoutData, ThrowOnError>): RequestResult<PreviewEmailLayoutResponses, unknown, ThrowOnError> => (options.client ?? client).post<PreviewEmailLayoutResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/email-layout/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const requestAdminEmailChange = <ThrowOnError extends boolean = true>(options: Options<RequestAdminEmailChangeData, ThrowOnError>): RequestResult<RequestAdminEmailChangeResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestAdminEmailChangeResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/admins/{id}/email-change',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const searchAdmins = <ThrowOnError extends boolean = true>(options: Options<SearchAdminsData, ThrowOnError>): RequestResult<SearchAdminsResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchAdminsResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/admins/search',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -160,6 +358,15 @@ export const inviteAdmin = <ThrowOnError extends boolean = true>(options: Option
 
 export const confirmAdminEmailChange = <ThrowOnError extends boolean = true>(options: Options<ConfirmAdminEmailChangeData, ThrowOnError>): RequestResult<ConfirmAdminEmailChangeResponses, unknown, ThrowOnError> => (options.client ?? client).post<ConfirmAdminEmailChangeResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/admins/email-change/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const searchAdminActions = <ThrowOnError extends boolean = true>(options: Options<SearchAdminActionsData, ThrowOnError>): RequestResult<SearchAdminActionsResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchAdminActionsResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/admin-actions/search',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -213,6 +420,17 @@ export const turnOnEmailCodes = <ThrowOnError extends boolean = true>(options: O
     }
 });
 
+export const getStations = <ThrowOnError extends boolean = true>(options?: Options<GetStationsData, ThrowOnError>): RequestResult<GetStationsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetStationsResponses, unknown, ThrowOnError>({ url: '/api/v1/account/stations', ...options });
+
+export const claimStation = <ThrowOnError extends boolean = true>(options: Options<ClaimStationData, ThrowOnError>): RequestResult<ClaimStationResponses, unknown, ThrowOnError> => (options.client ?? client).post<ClaimStationResponses, unknown, ThrowOnError>({
+    url: '/api/v1/account/stations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const requestEmailChange = <ThrowOnError extends boolean = true>(options: Options<RequestEmailChangeData, ThrowOnError>): RequestResult<RequestEmailChangeResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestEmailChangeResponses, unknown, ThrowOnError>({
     url: '/api/v1/account/email-change',
     ...options,
@@ -235,13 +453,23 @@ export const getSystemInfo = <ThrowOnError extends boolean = true>(options?: Opt
 
 export const getSession = <ThrowOnError extends boolean = true>(options?: Options<GetSessionData, ThrowOnError>): RequestResult<GetSessionResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSessionResponses, unknown, ThrowOnError>({ url: '/api/v1/session', ...options });
 
+export const getSystemLogLine = <ThrowOnError extends boolean = true>(options: Options<GetSystemLogLineData, ThrowOnError>): RequestResult<GetSystemLogLineResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetSystemLogLineResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/system-log-lines/{id}', ...options });
+
+export const getSystemError = <ThrowOnError extends boolean = true>(options: Options<GetSystemErrorData, ThrowOnError>): RequestResult<GetSystemErrorResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetSystemErrorResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/system-errors/{id}', ...options });
+
 export const listKeyStatuses = <ThrowOnError extends boolean = true>(options?: Options<ListKeyStatusesData, ThrowOnError>): RequestResult<ListKeyStatusesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListKeyStatusesResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/external-service-keys', ...options });
 
-export const listAdmins = <ThrowOnError extends boolean = true>(options?: Options<ListAdminsData, ThrowOnError>): RequestResult<ListAdminsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListAdminsResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/admins', ...options });
+export const getLoggedEmail = <ThrowOnError extends boolean = true>(options: Options<GetLoggedEmailData, ThrowOnError>): RequestResult<GetLoggedEmailResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetLoggedEmailResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/email-log/{id}', ...options });
+
+export const getDashboard = <ThrowOnError extends boolean = true>(options?: Options<GetDashboardData, ThrowOnError>): RequestResult<GetDashboardResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetDashboardResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/dashboard', ...options });
+
+export const getOwnAdmin = <ThrowOnError extends boolean = true>(options?: Options<GetOwnAdminData, ThrowOnError>): RequestResult<GetOwnAdminResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetOwnAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/admins/own', ...options });
 
 export const deleteAccount = <ThrowOnError extends boolean = true>(options?: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, unknown, ThrowOnError> => (options?.client ?? client).delete<DeleteAccountResponses, unknown, ThrowOnError>({ url: '/api/v1/account', ...options });
 
 export const getAccount = <ThrowOnError extends boolean = true>(options?: Options<GetAccountData, ThrowOnError>): RequestResult<GetAccountResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAccountResponses, unknown, ThrowOnError>({ url: '/api/v1/account', ...options });
+
+export const releaseUserStation = <ThrowOnError extends boolean = true>(options: Options<ReleaseUserStationData, ThrowOnError>): RequestResult<ReleaseUserStationResponses, unknown, ThrowOnError> => (options.client ?? client).delete<ReleaseUserStationResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/users/{id}/stations/{stationId}', ...options });
 
 export const revokeStationToken = <ThrowOnError extends boolean = true>(options: Options<RevokeStationTokenData, ThrowOnError>): RequestResult<RevokeStationTokenResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RevokeStationTokenResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/station-tokens/{id}', ...options });
 

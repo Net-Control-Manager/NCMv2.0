@@ -19,6 +19,9 @@ export const phoneNumberRule = z
     'Enter a phone number, such as +1 402 555 0100, or leave this empty.',
   );
 
+/** Only the backend knows which callsigns exist or are allowed. */
+export const callsignRule = z.string().trim().min(1, 'Enter a callsign.').max(100);
+
 export const codeRule = z.string().trim().min(1, 'Enter the code.');
 
 /** For `NewPasswordFields`. The backend also refuses passwords that are too long or were leaked. */
