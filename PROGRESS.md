@@ -2139,7 +2139,7 @@
   - Access to every endpoint: `GroupEndpointAccessIntegrationTest`
 - Not checked: a real phone, a screen reader, Firefox, Safari, touch in the section and the editor.
 - ⚠️ Owner (for review):
-  - The order of the frequencies of a Net Template can't be changed, so a new primary frequency must be typed anew. The spec names no such change. Recommended: add "Up" and "Down" later, as the callsigns of a Roll Call have, if managers miss it.
+  - The order of the frequencies of a Net Template can't be changed, so a new primary frequency must be typed anew. The spec names no such change. Recommended: add "Up" and "Down" later, as the frequencies of a Group have since A3.3, if managers miss it.
   - Choosing a Band that already has a row adds no second row. Opening a saved Net Template adds no rows for its Bands without a frequency.
   - After a conflict, a new row with only a Band and nothing typed can disappear.
   - If an Admin removes a Band or Net Type (A3.7), the editor still offers it when the Group uses it elsewhere, and NCM then refuses it with a message. The API doesn't say that it was removed. To decide with A3.7.
