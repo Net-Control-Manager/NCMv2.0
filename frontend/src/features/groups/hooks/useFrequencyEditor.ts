@@ -6,6 +6,7 @@ import {
   type GroupFrequencyResponse,
   type GroupResponse,
 } from '../../../api';
+import { useGroupChange } from '../../../hooks/useGroupChange';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import {
   EMPTY_FREQUENCY,
@@ -16,7 +17,6 @@ import {
 import { explainConflict, isConflict, readProblem } from '../../../lib/problem';
 import { frequencyText } from '../frequencyTexts';
 import { groupQuery } from './useGroup';
-import { useGroupChange } from '../../../hooks/useGroupChange';
 
 const NEW_ID = 'new';
 

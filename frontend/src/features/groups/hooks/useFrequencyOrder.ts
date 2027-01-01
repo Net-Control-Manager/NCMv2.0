@@ -6,9 +6,9 @@ import {
   reorderGroupFrequencies,
   type SeenGroupFrequency,
 } from '../../../api';
+import { useGroupChange } from '../../../hooks/useGroupChange';
 import { explainConflict, isConflict } from '../../../lib/problem';
 import { groupQuery } from './useGroup';
-import { useGroupChange } from '../../../hooks/useGroupChange';
 
 const toSeen = ({ id, version }: GroupFrequencyResponse): SeenGroupFrequency => ({ id, version });
 

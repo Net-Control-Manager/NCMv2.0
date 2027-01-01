@@ -68,6 +68,8 @@ class WeeklyUpdateIntegrationTest extends IntegrationTest {
 
   @BeforeEach
   void setKeys() throws Exception {
+    // Another test class may have left some about the same callsigns.
+    testSystemErrors.deleteAll();
     FccStandIn.reset();
     testLicenses.awaitImportEnd();
     testLicenses.deleteAll();

@@ -1969,3 +1969,27 @@
 - Existing tests changed: none. `GroupsPage.test.tsx` has one more.
 - Looked at: the section, its questions, deleting, and an Admin who acts as the User, at 1280, 375 and 320 pixels in Day and Night mode, and the email about the deletion as it arrived in the stand-in, as a picture and as text.
 - Reused: `SensitiveActionDialog`, `useSensitiveAction`, `ManagerField`, `useAddGroupManager`, `managerSchema`, `SectionBox`, `DateTime`.
+
+## 2027-01-01 09:03 — T7 (sprint A3.3)
+- Result: done. AC1 to AC8 each have a named test. Green: `./mvnw clean verify` as one command, 1855 backend tests (3 of them skipped) and 573 frontend tests, `npm run e2e` 48 passed, `npm run e2e:setup` 22 passed. The local stack is rebuilt.
+- Where the tests are (names in the frontend start with `A33_`):
+  - AC1: `GroupPage.test.tsx`, `GroupInformation.test.tsx` (unsaved changes), `GroupManagers.test.tsx`, `groups.spec.ts`.
+  - AC2: `GroupInformationIntegrationTest`, `GroupLogoServiceIntegrationTest`, `GroupInformation.test.tsx`, `empty-stack/groups.spec.ts`.
+  - AC3: `GroupFrequencyServiceIntegrationTest`, `GroupInformation.test.tsx`, both `groups.spec.ts`.
+  - AC4, AC5: `GroupManagerServiceIntegrationTest`, `GroupManagers.test.tsx`, `empty-stack/groups.spec.ts`; AC4 also `groups.spec.ts`, AC5 also `GroupsPage.test.tsx`.
+  - AC6: `GroupInformationIntegrationTest`, `GroupLogoServiceIntegrationTest`, `GroupFrequencyServiceIntegrationTest`, `GroupInformation.test.tsx`, `empty-stack/groups.spec.ts`.
+  - AC7: `GroupDeletionServiceIntegrationTest`, `GroupManagers.test.tsx`, `GroupsPage.test.tsx`, `empty-stack/groups.spec.ts`.
+  - AC8: `GroupEndpointAccessIntegrationTest` (every endpoint), `GroupInformationIntegrationTest`, `GroupFrequencyServiceIntegrationTest`, `GroupLogoServiceIntegrationTest`, `GroupPage.test.tsx`, `GroupManagers.test.tsx`, `empty-stack/groups.spec.ts`.
+- Linux: `./mvnw verify` passed in a Linux container (UTC, clean clone) on `6c76603`, with the same numbers, and the API client was up to date. After it, only documents, the order of imports in three files and the two test classes below changed; the full run above covers those.
+- Random orders of the backend tests: 62 and 93 passed. 31 failed in `WeeklyUpdateIntegrationTest` (AC20_AC22): it also found a system error about W1TST that an earlier test class had left. This weakness is older than this sprint. It passes now that the class starts clean.
+- Existing tests changed: `WeeklyUpdateIntegrationTest` and `StationImportServiceIntegrationTest` now delete leftover system errors before each test, not only after it. No check in them changed.
+- Documents: `docs/UI.md` §5, §8 and §9 (in T4 and T5), the spec's §6, and the statuses say "Built, review open".
+- Looked at: all sections, questions and messages of the page, My Groups and "This page doesn't exist" at 1280, 375 and 320 pixels in Day and Night mode. The only browser errors were the refused request (409) that the made-up data asked for.
+- Not checked: Firefox, Safari, a real phone, a screen reader, real emails.
+- ⚠️ Owner (for review), besides the points of T2 and T3. Nothing blocks A3.4.
+  1. Changing the section doesn't ask about unsaved changes, because nothing is lost: they are still there when one comes back. NCM asks only before someone leaves the page. Recommended: keep it.
+  2. "Delete this Group" stands at the end of "Group Information", because the spec names no place. Recommended: keep it.
+  3. Only one frequency can be edited at a time, and "Change the order" is a step of its own. Recommended: keep it, because nothing typed can then get lost. Moving rows by mouse could come with dnd-kit in A3.4.
+  4. "This page doesn't exist" is also what someone sees who was removed from a Group while its page was open. What they had typed is gone then. Recommended: keep it, because AC8 wants no hint that the Group still exists.
+  5. The name of a left or deleted Group stays in this browser's history entry for the message on My Groups. It is not in the address and never sent. Recommended: keep it.
+- Reused: the Linux recipe of sprint A3.1.

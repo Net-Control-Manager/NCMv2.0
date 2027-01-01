@@ -12,7 +12,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T4.** Frame of the page; move the shared part of `NetSections` and `useNetSection` to `components/` and `hooks/`, as UI.md §8 asks (AC1). Add to `docs/UI.md` §5: a section may have a path of its own if the spec gives one.
 - [x] **T5.** Information with frequencies edited in the row (AC2, AC3, AC6).
 - [x] **T6.** Managers and deletion (AC4, AC5, AC7).
-- [ ] **T7.** Final check: a test per criterion, screenshots, documents, statuses
+- [x] **T7.** Final check: a test per criterion, screenshots, documents, statuses
 - [ ] **T8.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T9.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 

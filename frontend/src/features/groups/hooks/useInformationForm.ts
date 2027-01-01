@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { changeGroupInformation, type GroupResponse } from '../../../api';
+import { useGroupChange } from '../../../hooks/useGroupChange';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import { type GroupInformation, groupInformationSchema } from '../../../lib/groupRules';
 import { isConflict } from '../../../lib/problem';
 import { groupQuery } from './useGroup';
-import { useGroupChange } from '../../../hooks/useGroupChange';
 
 const toInformation = (group: GroupResponse): GroupInformation => ({
   name: group.name,
