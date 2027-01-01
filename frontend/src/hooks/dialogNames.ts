@@ -1,6 +1,7 @@
 /** Every dialog that has an address, such as `?announce`. */
 export const DIALOG_NAMES = [
   'signin',
+  'create-group',
   'edit',
   'announce',
   'operators',

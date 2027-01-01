@@ -1,13 +1,40 @@
+import { useState } from 'react';
+import { Button } from '../../../components/Button';
+import { CreateGroupDialog } from '../../../components/CreateGroupDialog';
 import { Page } from '../../../components/Page';
+import { StatusMessage } from '../../../components/StatusMessage';
+import type { CreatedGroup } from '../../../hooks/useCreateGroup';
+import { useDialogAddress } from '../../../hooks/useDialogAddress';
 import { GroupInvitations } from './GroupInvitations';
 import { GroupList } from './GroupList';
 
 /** The Groups that the User manages, and the invitations to others (spec A3.2 AC2, AC11). */
 export function GroupsPage() {
+  const { isOpen, open, close } = useDialogAddress('create-group');
+  const [created, setCreated] = useState<CreatedGroup>();
+
   return (
-    <Page title="My Groups" isWide>
-      <GroupInvitations />
+    <Page
+      title="My Groups"
+      isWide
+      actions={
+        <Button
+          onClick={() => {
+            setCreated(undefined);
+            open();
+          }}
+        >
+          Create New Group <span aria-hidden="true">+</span>
+        </Button>
+      }
+    >
+      <div>
+        {/* Once the dialog is closed, because screen readers ignore the page behind it. */}
+        <StatusMessage>{!isOpen && created && `${created.name} is created.`}</StatusMessage>
+        <GroupInvitations />
+      </div>
       <GroupList />
+      <CreateGroupDialog isOpen={isOpen} onCreated={setCreated} onClose={close} />
     </Page>
   );
 }

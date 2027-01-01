@@ -1,0 +1,8 @@
+.notice {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+}
+
+.notice:empty {
+  margin: 0;
+}

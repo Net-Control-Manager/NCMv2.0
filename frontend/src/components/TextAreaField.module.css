@@ -5,10 +5,17 @@
   border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-small);
   line-height: var(--line-height-base);
   resize: vertical;
+}
+
+.prose {
+  font: inherit;
+}
+
+.source {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-small);
 }
 
 .input[aria-invalid='true'] {

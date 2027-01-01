@@ -1788,3 +1788,23 @@
 - Looked at: screenshots with and without Groups and invitations at 1280, 375 and 320 pixels, in Day and Night mode. Long names made the cards too narrow, so they are wider now.
 - ⚠️ Owner (for review): the way back after a login works for all User pages and not only for My Groups. Recommended: keep it, because one rule is simpler and it is what people expect.
 - Reused: `SectionBox`, `StatusMessage`, `ProblemMessage`, `Dialog`, `ComingLater`, `Icon`, `WithSession`. `Page` can now have buttons beside its title and use more width.
+
+## 2027-01-01 04:28 — T6 (sprint A3.2)
+- Result: done (AC3 to AC6 and AC8 in the browser, the button of AC2, and the dialog's part of AC7, AC9, AC10 and AC12). Green: `npm run build`, `npm run lint`, 507 frontend tests, `npm run e2e` 43 passed, `npm run e2e:setup` 20 passed. The backend didn't change.
+- What changed: `CreateGroupDialog`, opened on My Groups by "Create New Group +" or `/groups?create-group`.
+- If something fails:
+  - The Group is created first, then its logo and managers are sent. What fails is shown with its reason in a second step of the dialog, where it can be corrected and tried again. That step has no form for the Group any more, so it can't be created twice.
+  - If the connection breaks while the Group is created, NCM may have created it though the answer never came. Each try therefore first looks for a new Group with the same name and callsign, and uses it. Without this, trying again could make a second Group.
+  - The dialog asks before typed information is lost: for its "×", Escape, the Back button and links. For closing the tab the browser asks. While the Group is being created, the dialog stays open.
+- For the next agents:
+  - `CreateGroupDialog` has `isOpen`, `onCreated(group)` and `onClose`. `onCreated` comes as soon as the Group exists, and the dialog may then still say what failed. So close it only in `onClose`. The caller gets `id`, `name` and `callsign`, which are also known if the answer got lost. Render it outside any form.
+  - Pieces for A3.3 and A3.4: `FrequencyRows` and `FieldRows` (any rows of fields), `SuggestionField`, `SelectField`, `GroupCallsignField`, `LogoField`, `ManagerField`, `LeaveQuestion`, and the hooks `useAddGroupManager`, `useChangeGroupLogo`, `useBands`, `useCloseQuestion`. The rules are in `lib/groupRules.ts`.
+  - `LeaveQuestion` is the part of `LeaveEditorDialog` that A3.4 wanted to move to `components/`. `useStayOnPage` now takes a function, so a page can leave right after it saved.
+- Proved, and restored: with ten rules broken one after the other (also those of T5), the test of each failed. One of them, that Escape does nothing while the Group is created, first wasn't noticed; its test checks it now.
+- Existing tests changed: none.
+- Looked at: screenshots of the empty, wrong, filled and finished dialog, the question and the page afterwards, at 1280, 375 and 320 pixels in Day and Night mode. The second step was too wide and is narrower now.
+- New browser tests: `e2e/groups.spec.ts` with made-up answers, and `e2e/empty-stack/groups.spec.ts` with the real NCM and the stand-in for emails: create a Group with a logo, add a claimed and an unclaimed callsign, invite an address, sign up with it, log in from `/groups`, accept. The check of the logs also looks for its Group name, callsigns and addresses.
+- ⚠️ Owner (for review):
+  1. If a logo fails, the file must be chosen again, because a browser doesn't let a page fill in a file.
+  2. If the login ends while someone fills in the dialog, what they typed is lost. Recommended: leave it. Users are logged in for long, and keeping the text would mean storing it in the browser.
+- Reused: `Dialog`, `Form`, `Field`, `TextField`, `TextAreaField`, `Select`, `useSchemaForm`, `useDialogAddress`, `useStayOnPage`, `problemText`.
