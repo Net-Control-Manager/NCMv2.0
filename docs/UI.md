@@ -47,9 +47,11 @@ Every dialog and section that needs no input from the visitor to open has an add
 | Section | `#name` | `/nets/sample#timeline` |
 | Dialog | `?name` | `/nets/sample?announce` |
 | Both | `?name#name` | `/nets/sample?announce#timeline` |
+| Section with a path of its own, only if the spec gives one | `/name` | `/groups/{id}/managers` |
 
 - **After `?` stand only names, never values.** nginx logs that part of the address. An email address, a callsign, a search text or a token must not be there.
 - Dialogs use `?` and not `#`, because a page can then have an open section and an open dialog. Also, pages that open from an emailed link have their secret after `#`, and the sign-in popup can open there too.
+- Sections with paths of their own are one route, such as `/groups/:groupId/:section?`. Otherwise changing the section would load the page again. A name that doesn't exist shows `NotFoundPage`.
 - Closing a dialog keeps the section. The Back button closes a dialog and goes back to the section before.
 - If an address names several dialogs, only the first opens.
 - The search, filters, sorting and page of a table are never in the address (decision 0004).
@@ -86,10 +88,14 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Page that needs a login | `ProtectedRoute` | `app/ProtectedRoute.tsx` |
 | Page with a title, and buttons beside it if needed (`actions`, `isWide`) | `Page` | `components/Page.tsx` |
 | Who the visitor is | `useSession`, `WithSession` | `hooks/useSession.ts`, `components/WithSession.tsx` |
+| Address that doesn't exist, or something the visitor may not know about | `NotFoundPage` | `components/NotFoundPage.tsx` |
 | **Parts of a page** | | |
 | Box with a centered title, for forms | `Panel` | `components/Panel.tsx` |
 | Box with its title in a band, for sections | `SectionBox` | `components/SectionBox.tsx` |
-| Something that doesn't exist yet | `ComingLater` | `components/ComingLater.tsx` |
+| Links to the sections of a page | `SectionLinks` | `components/SectionLinks.tsx` |
+| Show a section that was just chosen, also on a phone | `useScrollToSection` | `hooks/useScrollToSection.ts` |
+| Row of large entries with icons | `BarActions` with `BarAction` | `components/BarActions.tsx`, `components/BarAction.tsx` |
+| Something that doesn't exist yet | `ComingLater`; for a whole section `ComingLaterSection` | `components/ComingLater.tsx`, `components/ComingLaterSection.tsx` |
 | Date and time | `DateTime` (`net` and `netTime`: 24 hours) | `components/DateTime.tsx` |
 | Long text with line breaks | `LongText` | `components/LongText.tsx` |
 | HTML of an email | `EmailFrame`, never anything else | `components/EmailFrame.tsx` |
@@ -133,7 +139,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Render, fill in, click | `renderWithQueryClient`, `fill`, `press` | `testing/renderWithQueryClient.tsx`, `testing/form.ts` |
 | Answers of the API | `answer`, `visitorIs`, `pageOf` | `testing/mockedApi.ts`, `testing/pages.ts` |
 
-Sections, their links and their addresses exist only in the Net Console so far: `features/net-console/components/NetSections.tsx` and `features/net-console/hooks/useNetSection.ts`. When a second page needs them, move the shared part to `components/` and `hooks/`.
+Two pages have sections. Follow `features/net-console/components/NetSections.tsx` for addresses with `#`, and `features/groups/components/GroupPage.tsx` for paths.
 
 ## 9. Hints
 - Import small pictures with `?no-inline`, as in `app/Logo.tsx`. Otherwise Vite puts them into the code, and the browser blocks them.

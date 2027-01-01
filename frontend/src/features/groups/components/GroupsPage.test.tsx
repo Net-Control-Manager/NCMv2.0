@@ -47,8 +47,10 @@ test('A32_AC2_eachGroupIsACardWithLogoNameAndCallsign', async () => {
   expect(club?.querySelector('img')).toHaveAttribute('src', '/api/v1/groups/club/logo?version=v1');
   expect(skywarn).toHaveTextContent('Example SKYWARNN0AAA');
   expect(skywarn?.querySelector('img')).toBeNull();
-  // The page of one Group comes with A3.3.
-  expect(club).toHaveTextContent('Manage Group coming later');
+  expect(screen.getByRole('link', { name: 'Manage Group: Example Radio Club' })).toHaveAttribute(
+    'href',
+    '/groups/club',
+  );
 });
 
 test('A32_AC2_someoneWithoutAGroupReadsWhatToDo', async () => {

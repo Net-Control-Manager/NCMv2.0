@@ -47,7 +47,10 @@ const PUBLIC_PAGES = [
   ['/nets/sample', 'NCM Development Chat (2025-11-02 @ 13:42 CDT)'],
   ['/account', 'Log in'],
   ['/groups', 'Log in'],
+  ['/groups/0b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11/managers', 'Log in'],
   ['/account/confirm-email#a-token', 'Change your email address'],
+  ['/nowhere', "This page doesn't exist"],
+  ['/admin/nowhere', "This page doesn't exist"],
 ] as const;
 
 test.each(PUBLIC_PAGES)('%s shows the page "%s"', async (path, title) => {
@@ -69,12 +72,12 @@ test.each(PUBLIC_PAGES)('A2B1_AC1_%s has the NCM header', async (path, title) =>
 });
 
 test('A2B1_AC1_anAddressThatDoesNotExistHasTheNcmHeaderToo', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
   visitorIs('GUEST');
 
   open('/nowhere');
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('This page could not be loaded.');
+  expect(await screen.findByRole('link', { name: 'Go to the home page' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByRole('navigation', { name: 'NCM pages' })).toBeInTheDocument();
 });
 

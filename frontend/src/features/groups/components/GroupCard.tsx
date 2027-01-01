@@ -1,5 +1,6 @@
 import type { GroupSummaryResponse } from '../../../api';
-import { ComingLater } from '../../../components/ComingLater';
+import { ButtonLink } from '../../../components/ButtonLink';
+import { groupSectionPath } from '../groupSections';
 import styles from './GroupCard.module.css';
 import { GroupLogo } from './GroupLogo';
 
@@ -13,7 +14,13 @@ export function GroupCard({ group }: { group: GroupSummaryResponse }) {
           <p className={styles.callsign}>{group.callsign}</p>
         </div>
       </div>
-      <ComingLater label="Manage Group" />
+      <ButtonLink
+        variant="secondary"
+        to={groupSectionPath(group.id)}
+        aria-label={`Manage Group: ${group.name}`}
+      >
+        Manage Group
+      </ButtonLink>
     </li>
   );
 }

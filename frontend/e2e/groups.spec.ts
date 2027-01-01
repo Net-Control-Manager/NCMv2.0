@@ -3,7 +3,8 @@ import { collectBrowserErrors } from './browserErrors';
 import { expectToFitAPhone } from './fitsAPhone';
 
 const LONG_NAME = 'Example County SKYWARN and Emergency Communications Volunteers';
-const GROUP = { id: 'made-up', name: LONG_NAME, callsign: 'N0AAA' };
+const GROUP_ID = '0b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11';
+const GROUP = { id: GROUP_ID, name: LONG_NAME, callsign: 'N0AAA' };
 const INVITATION = {
   id: 'made-up',
   groupName: LONG_NAME,
@@ -22,6 +23,7 @@ const ANSWERS = {
   account: { email: 'user@example.com', isDarkMode: false },
   'account/group-invitations': [INVITATION],
   groups: [GROUP],
+  [`groups/${GROUP_ID}`]: { ...GROUP, groupType: 'Example type', frequencies: [], version: 0 },
   'group-types': [{ id: 'made-up', name: 'Example type', isDefault: true }],
   bands: [{ id: 'made-up', name: '2 m', isDefault: true }],
 };
@@ -96,4 +98,34 @@ test('A32_AC3_theDialogWorksByKeyboardAndAsksBeforeWhatWasTypedIsLost', async ({
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page).toHaveURL('/groups');
   await expect(button).toBeFocused();
+});
+
+test('A33_AC1_eachSectionHasItsAddressAlsoAfterAReloadAndBackGoesToTheLastOne', async ({
+  page,
+}) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto('/groups');
+  await page.getByRole('link', { name: `Manage Group: ${LONG_NAME}` }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}`);
+  await expect(page.getByRole('region', { name: 'Group Information' })).toBeVisible();
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+
+  for (const [section, title] of [
+    ['managers', 'Group Managers'],
+    ['templates', 'Net Templates'],
+    ['preambles', 'Preambles & Closings'],
+    ['pois', 'POIs'],
+  ] as const) {
+    await page.getByRole('link', { name: title }).click();
+    await expect(page).toHaveURL(`/groups/${GROUP_ID}/${section}`);
+    await expect(page.getByRole('region', { name: title })).toBeVisible();
+  }
+  expect(requests).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'POIs' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('region', { name: 'Preambles & Closings' })).toBeVisible();
+  expect(errors).toEqual([]);
 });

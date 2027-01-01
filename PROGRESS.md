@@ -1928,3 +1928,15 @@
   4. The email about a deletion doesn't say which Group it was. Recommended: keep it, as decided in A3.2. My Groups shows which ones are left.
   5. Suspended managers don't get that email, and the limit of 10 per hour is mine.
 - Reused: `lockActiveGroup`, `userWithRecentLogin`, `BackgroundEmailService`, `EmailLimitService`, `WaitingRequests`.
+
+## 2027-01-01 07:54 — T4 (sprint A3.3)
+- Result: done (AC1, and AC8 in the browser). Green: `npm run build`, `npm run lint`, 533 frontend tests, `npm run e2e` 44 passed, `npm run e2e:setup` 21 passed. The backend didn't change.
+- What changed: the page `/groups/{id}` with five sections, each with its own path. They say "coming later" until T5 and T6 and the later sprints fill them. "Manage Group" on My Groups is now a link.
+- New page "This page doesn't exist", with a link home. It is shown for a Group that the User doesn't manage, an ID or section that doesn't exist, and every unknown address of NCM. This settles point 9 of "Needs owner" as recommended there, so it is removed from `TASKS.md`.
+- Moved from the Net Console to `components/` and `hooks/`: `BarAction` (was `NetAction`), `BarActions`, `ComingLaterSection`, `SectionLinks`, `useScrollToSection`. How a section stands in the address stays in each feature, because one page uses `#` and the other paths.
+- For A3.4 and A3.5: put the section into `GroupSections.tsx` in place of its "coming later", and load its data with a key that starts with `groupQueryKey(groupId)`. A page of its own, such as the template editor, gets its own route beside `/groups/:groupId/:section?`.
+- Existing tests changed:
+  - `A2B1_AC1_anAddressThatDoesNotExistHasTheNcmHeaderToo` expects the new page and not "could not be loaded".
+  - `A32_AC2_eachGroupIsACardWithLogoNameAndCallsign` expects the link "Manage Group" and not "coming later", because this sprint builds the page.
+- Reused: `Page`, `LoadingPage`, `ProblemMessage`, `ButtonLink`, `SectionBox`.
+- Looked at: My Groups, the new page and a section at 1280, 375 and 320 pixels in Day and Night mode.

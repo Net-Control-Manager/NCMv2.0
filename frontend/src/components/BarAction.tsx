@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
 import { Link, type To } from 'react-router';
-import { Icon } from '../../../components/Icon';
-import styles from './NetAction.module.css';
+import { Icon } from './Icon';
+import styles from './BarAction.module.css';
 
-type NetActionProps = {
+type BarActionProps = {
   icon: ComponentProps<typeof Icon>['name'];
   label: string;
 } & (
@@ -11,8 +11,8 @@ type NetActionProps = {
   | { /** The address of a section. */ to: To; isCurrent: boolean }
 );
 
-/** One entry of the action bar. */
-export function NetAction({ icon, label, ...target }: NetActionProps) {
+/** One entry of `BarActions`: a button for a dialog, or a link to a section. */
+export function BarAction({ icon, label, ...target }: BarActionProps) {
   const content = (
     <>
       <Icon name={icon} size="medium" />
