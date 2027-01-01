@@ -1490,3 +1490,9 @@
 - No existing test changed. All tests of spec A2.5 AC13 pass as they were.
 - For T8: use one `useDialogAddress` per dialog, and show only the first if an address names two.
 - Reused: `Dialog`, `useSession`, `SignInOptions`.
+
+## 2026-12-31 22:49 — T3, correction (sprint A2B.1)
+- Result: done. Only the test `useLinkToken.test.tsx` changed. The frontend's `verify` is green with it.
+- Cause: the new tests of T3 sometimes failed on a busy computer. They looked at the history before NCM had finished.
+- What it showed: someone who opens or closes the popup in the very moment in which NCM removes the secret of an emailed link can bring the secret back into the address for an instant. NCM then removes it again at once, and no history entry keeps it. A new test does exactly this. The browser already had this address, because the person opened the link.
+- Proved, and restored: with a new history entry instead of a replaced one, all three history tests failed. After the change, 10 runs in a row passed, several at the same time.

@@ -1,27 +1,28 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { routes } from '../app/routes';
 import { press } from '../testing/form';
 import { visitorIs } from '../testing/mockedApi';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
+import { useDialogAddress } from './useDialogAddress';
+import { useLinkToken } from './useLinkToken';
 
 vi.mock('../api');
+
+type Router = ReturnType<typeof createMemoryRouter>;
 
 beforeEach(() => {
   vi.resetAllMocks();
   visitorIs('GUEST');
 });
 
-/** Opens a link from an email in the whole app, until its secret is out of the address. */
-async function openLink(search: string) {
+/** Opens a link from an email in the whole app. */
+function openLink(search: string) {
   const router = createMemoryRouter(routes, {
     initialEntries: ['/login', `/signup/confirm${search}#the-secret`],
   });
   renderWithQueryClient(<RouterProvider router={router} />);
-  await waitFor(() => {
-    expect(router.state.location.hash).toBe('');
-  });
   return router;
 }
 
@@ -35,8 +36,29 @@ async function closePopup() {
   expect(screen.getByLabelText('New password')).toBeInTheDocument();
 }
 
+async function waitUntilTheSecretIsGone(router: Router) {
+  await waitFor(() => {
+    expect(router.state.location.hash).toBe('');
+  });
+}
+
+/** Every address in the history, from the page before the link to the last one. */
+async function addressesInHistory(router: Router) {
+  const addresses: string[] = [];
+  await act(() => router.navigate('/login'));
+  while (addresses.length < 10) {
+    const { key, pathname, search, hash } = router.state.location;
+    addresses.unshift(`${pathname}${search}${hash}`);
+    await act(() => router.navigate(-1));
+    if (router.state.location.key === key) break;
+  }
+  return addresses;
+}
+
 test('AC6_aLinkWithASecretKeepsTheRestOfItsAddress', async () => {
-  const router = await openLink('?signin');
+  const router = openLink('?signin');
+
+  await waitUntilTheSecretIsGone(router);
 
   expect(router.state.location.search).toBe('?signin');
   await closePopup();
@@ -45,19 +67,34 @@ test('AC6_aLinkWithASecretKeepsTheRestOfItsAddress', async () => {
 test.each(['', '?signin'])(
   'AC6_noHistoryEntryHoldsTheSecretOfALinkWith "%s" after the popup opened and closed',
   async (search) => {
-    const router = await openLink(search);
-    const addresses: string[] = [];
-    router.subscribe(({ location }) => {
-      addresses.push(`${location.pathname}${location.search}${location.hash}`);
-    });
-
-    if (!search) press('Sign in');
+    const router = openLink(search);
+    if (!search) fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
     await closePopup();
-    // Through the whole history: to the page before the link, and forward again.
-    for (const step of [-1, 1, 1]) await act(() => router.navigate(step));
+    await waitUntilTheSecretIsGone(router);
 
-    expect(addresses).toContain('/login');
-    expect(addresses).toContain('/signup/confirm');
-    expect(addresses.join()).not.toContain('the-secret');
+    expect(await addressesInHistory(router)).toEqual(['/login', '/signup/confirm', '/login']);
   },
 );
+
+test('AC6_aDialogOpenedWhileTheSecretIsBeingRemovedDoesNotKeepIt', async () => {
+  const opens: (() => void)[] = [];
+  function LinkPage({ onRender }: { onRender: (open: () => void) => void }) {
+    useLinkToken();
+    onRender(useDialogAddress('signin').open);
+    return null;
+  }
+  const page = <LinkPage onRender={(open) => opens.push(open)} />;
+  const router = createMemoryRouter([{ path: '*', element: page }], {
+    initialEntries: ['/login', '/link#the-secret'],
+  });
+  render(<RouterProvider router={router} />);
+  await waitUntilTheSecretIsGone(router);
+
+  // What was on the screen first still knows the address with the secret.
+  act(() => {
+    opens[0]?.();
+  });
+
+  await waitUntilTheSecretIsGone(router);
+  expect(await addressesInHistory(router)).toEqual(['/login', '/link', '/link?signin', '/login']);
+});
