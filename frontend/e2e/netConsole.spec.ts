@@ -122,6 +122,18 @@ test('A2B1_AC11_onAPhoneAStationIsACardOfThreeLines', async ({ page }) => {
   await expect(stations.getByRole('row').nth(1)).toContainText('Alex');
 });
 
+test('A2B1_AC11_aLongNameOnACardStartsANewLineAtTheLeft', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(PAGE);
+  const card = page.getByRole('row', { name: /N0KKK/ });
+
+  const callsign = await card.getByText('N0KKK', { exact: true }).boundingBox();
+  const lastName = await card.getByText('Longerlastname-Prototype', { exact: true }).boundingBox();
+
+  expect(lastName?.y).toBeGreaterThan(callsign?.y ?? NaN);
+  expect(lastName?.x).toBe(callsign?.x);
+});
+
 const DIALOGS = [
   ['?edit', 'Edit Net'],
   ['?announce', 'Create an Announcement'],

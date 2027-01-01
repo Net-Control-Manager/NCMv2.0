@@ -36,6 +36,7 @@
   }
 
   .content {
+    min-width: 0;
     max-width: none;
   }
 
@@ -52,6 +53,7 @@
     display: flex;
     align-items: baseline;
     gap: var(--space-1);
+    min-width: 0;
     padding: 0;
   }
 
@@ -64,9 +66,8 @@
     order: 2;
   }
 
-  /* A long text wraps in its own place, so the end stays at the end. */
+  /* If the first line has no room for it, it starts a new line at the left. */
   .rest {
-    flex: 1 1 0;
     order: 3;
   }
 

@@ -138,7 +138,7 @@ Approved with the sprint plan (owner, 2026-12-31).
 **Stations and Timeline (T7)**
 - Stations show only hours and minutes, so that nine columns have room. The Timeline shows the date and seconds too. Both use 24 hours and the visitor's time zone. For a net that runs past midnight, M.A4 must decide whether the Stations show the date.
 - The Timeline has cards on a phone too: time, then Actor and Station, then the remarks.
-- A Station's card has three lines at 375 pixels, and also at 320 unless the name is very long. Then the card has up to five lines, because NCM doesn't cut names off.
+- A Station's card has three lines, also at 320 pixels, unless the name is very long. Then it has more, because NCM doesn't cut names off. What doesn't fit in the first line starts a new line at the left.
 - In tables with cards, the columns stand closer together than in the admin portal. Otherwise nine columns didn't fit beside each other on a small computer.
 
 **Dialogs (T8)**

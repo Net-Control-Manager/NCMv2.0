@@ -1541,3 +1541,11 @@
 - No existing check changed. `tokens.test.ts` has one more color pair.
 - Not checked: a real screen reader, a real phone, Firefox and Safari.
 - Reused: `Dialog`, `useDialogAddress`, `Select`, `TextField`, `StatusMessage`, `ButtonRow`.
+
+## 2026-12-31 23:44 — T9 (sprint A2B.1)
+- Result: done (AC14). Green: the backend's `verify`, the frontend's build, lint and 419 tests, `npm run e2e` 30 passed, `npm run e2e:setup` 19 passed.
+- What changed: `docs/UI.md` with the rules of the spec's §3.4, the decisions of this sprint, a table of what to use for what, and a checklist for a new page. ARCHITECTURE §9.4 and the document map in CLAUDE.md point to it, one line each.
+- The test for AC14 checks that every frontend file named in `docs/UI.md` exists, and that the parts of §3.4 are there. It failed for two wrong paths while I wrote it. Whether the rules say the right thing, only a reader can check.
+- Also changed: on a phone, a very long last name on a Station's card starts a new line at the left. Before, its second line was indented. A name without any space or hyphen made the page wider than the phone, and doesn't any more. The new browser test fails with the old CSS.
+- No existing test changed.
+- Reused: `CompleteListTable`, `netConsole.spec.ts`.
