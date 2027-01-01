@@ -74,6 +74,41 @@ test('AC7_anAnswerFromTheCacheDoesNotSetTheClockBack', async () => {
   expect(clock()).toHaveTextContent('2026-03-02 00:32:00 UTC');
 });
 
+test('AC7_aSlowAnswerShowsTheRightTimeAtOnce', async () => {
+  vi.mocked(getSystemInfo).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(() => {
+          const response = new Response(null, { headers: { Date: SERVER_TIME } });
+          resolve({ ...answer({ name: 'NCM', version: '1.2.3' }), response });
+        }, 5_000);
+      }) as never,
+  );
+  openClock();
+
+  await pass(5_000);
+  await pass(1);
+
+  expect(clock()).toHaveTextContent('2026-03-02 00:31:00 UTC');
+});
+
+test('AC7_theClockIsRightAgainAfterTheComputersClockWasCorrected', async () => {
+  serverAnswersAt(SERVER_TIME);
+  openClock();
+  await pass(10_000);
+  expect(getSystemInfo).toHaveBeenCalledTimes(1);
+
+  serverAnswersAt('Mon, 02 Mar 2026 00:31:11 GMT');
+  vi.setSystemTime('2026-03-02T00:31:10.250Z');
+  await pass(1_000);
+
+  expect(getSystemInfo).toHaveBeenCalledTimes(2);
+  expect(clock()).toHaveTextContent('2026-03-02 00:31:11 UTC');
+  await pass(10_000);
+  expect(clock()).toHaveTextContent('2026-03-02 00:31:21 UTC');
+  expect(getSystemInfo).toHaveBeenCalledTimes(2);
+});
+
 test('AC7_thereIsNoTimeUntilTheServerAnswers', async () => {
   vi.mocked(getSystemInfo).mockReturnValue(new Promise<never>(() => undefined));
   openClock();
