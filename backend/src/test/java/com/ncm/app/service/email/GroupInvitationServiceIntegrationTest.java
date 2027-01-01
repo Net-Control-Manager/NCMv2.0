@@ -202,12 +202,31 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC9_theSameCallsignTwiceAtOnceIsAddedOnce() {
+    jdbcTemplate.update("DELETE FROM email_limit");
     addUserWithStation("W1ABC", LicenseType.AMATEUR);
 
     List<Integer> answers = atOnce(() -> inviteCallsign("W1ABC"), () -> inviteCallsign("W1ABC"));
 
     assertThat(answers).containsExactlyInAnyOrder(204, 409);
     assertThat(managers()).hasSize(2);
+    assertThat(countedEmails()).as("one each for who sends it and who gets it").isEqualTo(2);
+  }
+
+  /** The Group is deleted after the check of the limits and before anything is saved. */
+  @Test
+  void AC12_whatIsRefusedAfterItWasCountedDoesNotCount() {
+    jdbcTemplate.update("DELETE FROM email_limit");
+    addUserWithStation("W1ABC", LicenseType.AMATEUR);
+
+    List<Integer> answers =
+        whileWaitingForTheGroup(
+            () -> testGroups.markDeleted(groupId),
+            () -> inviteCallsign("W1ABC"),
+            () -> inviteEmail(invited));
+
+    assertThat(answers).containsExactly(404, 404);
+    assertThat(countedEmails()).isZero();
+    verifyNoInteractions(smtp2GoClient);
   }
 
   /** With an account, without one, and with one that manages the Group already. */
@@ -469,12 +488,7 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
     inviteCallsign("W1ABC").andExpect(status().isNoContent());
     inviteEmail(invited).andExpect(status().isNoContent());
 
-    await()
-        .untilAsserted(() ->
-            assertThat(
-                    jdbcTemplate.queryForObject(
-                        "SELECT count(*) FROM email_limit WHERE sent_at <> '{}'", Integer.class))
-                .isZero());
+    await().untilAsserted(() -> assertThat(countedEmails()).isZero());
     assertThat(managers()).hasSize(2);
     assertThat(invitedAddresses()).containsExactly(invited);
     assertThat(log).doesNotContain(invited, "W1ABC", GROUP_NAME);
@@ -547,6 +561,11 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
 
   /** Both are in the middle of their work when the Group is unlocked. Returns both answers. */
   private List<Integer> atOnce(Request first, Request second) {
+    return whileWaitingForTheGroup(() -> {}, first, second);
+  }
+
+  /** {@code change} is made while both are in the middle of their work. */
+  private List<Integer> whileWaitingForTheGroup(Runnable change, Request first, Request second) {
     List<CompletableFuture<Integer>> started =
         transactionTemplate.execute(transaction -> {
           jdbcTemplate.queryForList("SELECT id FROM ncm_group FOR UPDATE");
@@ -555,9 +574,15 @@ class GroupInvitationServiceIntegrationTest extends IntegrationTest {
                   .map(request -> CompletableFuture.supplyAsync(() -> statusOf(request)))
                   .toList();
           testStations.awaitWaitingLocks(2);
+          change.run();
           return requests;
         });
     return started.stream().map(CompletableFuture::join).toList();
+  }
+
+  private int countedEmails() {
+    return jdbcTemplate.queryForObject(
+        "SELECT coalesce(sum(cardinality(sent_at)), 0) FROM email_limit", Integer.class);
   }
 
   private static int statusOf(Request request) {

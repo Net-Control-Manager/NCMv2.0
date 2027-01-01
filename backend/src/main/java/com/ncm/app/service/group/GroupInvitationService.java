@@ -72,7 +72,7 @@ public class GroupInvitationService {
    */
   private void inviteByEmail(UUID groupId, AccountName inviter, String email) {
     Counted counted = countWithinLimits(inviter, LimitedEmail.GROUP_INVITATION, email);
-    groupManagerRecordService.saveInvitation(groupId, email, inviter);
+    runCounted(counted, () -> groupManagerRecordService.saveInvitation(groupId, email, inviter));
     sendInBackground(counted, () -> accountEmailService.sendGroupInvitation(email));
   }
 
@@ -88,7 +88,7 @@ public class GroupInvitationService {
     groupManagerRecordService.requireNotManager(groupId, manager);
     Counted counted =
         countWithinLimits(inviter, LimitedEmail.GROUP_MANAGER_NOTICE, manager.id().toString());
-    groupManagerRecordService.addManager(groupId, manager, inviter);
+    runCounted(counted, () -> groupManagerRecordService.addManager(groupId, manager, inviter));
     sendInBackground(
         counted,
         () -> accountEmailService.sendGroupManagerNotice(userAccountService.getEmail(manager)));
@@ -112,9 +112,13 @@ public class GroupInvitationService {
 
   /** AC12: an email that fails doesn't undo anything, and doesn't count. */
   private void sendInBackground(Counted counted, Runnable email) {
-    backgroundEmailService.sendInBackground(() ->
-        emailLimitService.send(
-            counted.byInviter(), () -> emailLimitService.send(counted.toReceiver(), email)));
+    backgroundEmailService.sendInBackground(() -> runCounted(counted, email));
+  }
+
+  /** What fails doesn't count: neither a refused change, such as adding twice, nor its email. */
+  private void runCounted(Counted counted, Runnable action) {
+    emailLimitService.send(
+        counted.byInviter(), () -> emailLimitService.send(counted.toReceiver(), action));
   }
 
   private static BusinessRuleException callsignNotClaimed() {

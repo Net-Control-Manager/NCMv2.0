@@ -43,7 +43,10 @@ public class EmailLimitService {
     return isAllowed ? Optional.of(new CountedEmail(key, now)) : Optional.empty();
   }
 
-  /** Runs {@code email}. If it fails it no longer counts, so the person can ask again (AC20). */
+  /**
+   * Runs {@code email}, or a step that must succeed before it. If it fails the email no longer
+   * counts, so the person can ask again (AC20).
+   */
   @Transactional(propagation = Propagation.NEVER)
   public void send(CountedEmail counted, Runnable email) {
     try {
