@@ -7,9 +7,8 @@ import type { useTableState } from '../hooks/useTableState';
 import { TABLE_FEATURES, type TableColumn } from '../lib/tableFeatures';
 import { ErrorMessage } from './ErrorMessage';
 import styles from './ListTable.module.css';
-import { TableHeader } from './TableHeader';
+import { SortableTable } from './SortableTable';
 import { TablePager } from './TablePager';
-import { TableRow } from './TableRow';
 
 interface ListTableProps<Row extends { id: string | number }, Values extends FieldValues> {
   /** What the rows are, for example "Admins". */
@@ -59,37 +58,12 @@ export function ListTable<
       if (newSort) tableState.changeSort(newSort);
     },
   });
-  const headers = table.getHeaderGroups().flatMap((group) => group.headers);
 
   return (
     <div className={styles.list}>
       {controls && <div className={styles.controls}>{controls}</div>}
       {isError && <ErrorMessage>The list could not be loaded.</ErrorMessage>}
-      {/* The roles look needless, but on a phone the CSS makes these elements lose them. */}
-      <table role="table" aria-label={label} className={styles.table}>
-        <thead role="rowgroup" className={styles.head}>
-          <tr role="row" className={styles.headRow}>
-            {headers.map((header) => (
-              <TableHeader key={header.id} header={header} />
-            ))}
-            {rowActions && (
-              <th role="columnheader" className={styles.actionsHeader}>
-                Actions
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody role="rowgroup" className={styles.body}>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow
-              key={row.id}
-              row={row}
-              actions={rowActions?.(row.original)}
-              editor={rowEditor?.rowId === row.id ? rowEditor : undefined}
-            />
-          ))}
-        </tbody>
-      </table>
+      <SortableTable label={label} table={table} rowActions={rowActions} rowEditor={rowEditor} />
       <TablePager page={data?.page} isLoading={!data && !isError} onChange={tableState.setPage} />
     </div>
   );

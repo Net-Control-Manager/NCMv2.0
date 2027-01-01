@@ -11,7 +11,7 @@ interface TableHeaderProps<Row extends object> {
   header: Header<typeof TABLE_FEATURES, Row>;
 }
 
-/** The title of a column. A button if the API can sort by it. */
+/** The title of a column. A button if the table can be sorted by it. */
 export function TableHeader<Row extends object>({ header: { column } }: TableHeaderProps<Row>) {
   const title = column.columnDef.header as string;
   const isSorted = column.getIsSorted();

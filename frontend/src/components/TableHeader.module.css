@@ -30,7 +30,13 @@
 }
 
 @container (width < 54rem) {
+  /* Only for screen readers: it says what a value is. */
   .unsorted {
-    display: none;
+    position: absolute;
+    overflow: hidden;
+    width: var(--size-border);
+    height: var(--size-border);
+    padding: 0;
+    clip-path: inset(50%);
   }
 }

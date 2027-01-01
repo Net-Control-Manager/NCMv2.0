@@ -36,3 +36,46 @@
     font-size: var(--font-size-small);
   }
 }
+
+/* The places on a card. The even numbers between the lines are its line breaks (TableRow). */
+@container (width < 54rem) {
+  .onCard {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    padding: 0;
+  }
+
+  .title,
+  .beside,
+  .rest,
+  .end {
+    order: 1;
+  }
+
+  .title,
+  .end {
+    font-weight: var(--font-weight-strong);
+  }
+
+  /* A long text wraps in its own place, so the end stays at the end. */
+  .rest {
+    flex: 1 1 0;
+  }
+
+  .end {
+    margin-inline-start: auto;
+  }
+
+  .secondLine {
+    order: 3;
+  }
+
+  .secondLine ~ .secondLine::before {
+    content: '·' / '';
+  }
+
+  .thirdLine {
+    order: 5;
+  }
+}

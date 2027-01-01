@@ -1,6 +1,7 @@
 # 0004 — Tables use TanStack Table
 
 **Date:** 2026-12-29  **Status:** accepted (owner)  **Built in:** A2.7, T11
+**Extended by:** 0005, for short lists that the browser has completely
 
 ## Context
 The admin portal, and later the net console, need many tables: sorted, filtered, searched and paged, usable by keyboard and on a phone, with fields and buttons in cells, and with rows that are edited in place. Spec A2.7 asks for one package for all of them.

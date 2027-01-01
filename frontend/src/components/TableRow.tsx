@@ -10,6 +10,8 @@ import styles from './TableRow.module.css';
 
 interface TableRowProps<Item extends object, Values extends FieldValues> {
   row: Row<typeof TABLE_FEATURES, Item>;
+  /** Whether the row is a card on a phone. */
+  isCard?: boolean;
   /** Undefined if the table has no actions. */
   actions: ReactNode;
   /** Only while this row is edited. */
@@ -18,6 +20,7 @@ interface TableRowProps<Item extends object, Values extends FieldValues> {
 
 export function TableRow<Item extends object, Values extends FieldValues>({
   row,
+  isCard,
   actions,
   editor,
 }: TableRowProps<Item, Values>) {
@@ -25,11 +28,17 @@ export function TableRow<Item extends object, Values extends FieldValues>({
 
   if (editor) return <EditedTableRow row={row} editor={editor} />;
   return (
-    <tr ref={rowRef} role="row" className={styles.row}>
+    <tr ref={rowRef} role="row" className={isCard ? styles.card : styles.row}>
       {row.getAllCells().map((cell) => {
         const { header, meta } = cell.column.columnDef;
+        const isMissing = cell.getValue() == null;
         return (
-          <TableCell key={cell.id} label={header as string} isWide={meta?.isWide}>
+          <TableCell
+            key={cell.id}
+            label={isCard ? !isMissing && meta?.cardLabel : (header as string)}
+            cardPlace={isCard ? meta?.cardPlace : undefined}
+            isWide={meta?.isWide}
+          >
             <FlexRender cell={cell} />
           </TableCell>
         );

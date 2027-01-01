@@ -1507,3 +1507,9 @@
   - Tests that click "My Account" or "Admin portal" look for it in the header, because the home page has the same links. `smoke.spec.ts` looks for exactly "Sign in", because the tile says "Sign in to NCM".
 - Looked at in screenshots: the home page in Day and Night mode at 1280 pixels, in Day mode at 700 and 320, and compared with the code of the design, which I did not open in a browser.
 - Reused: `Icon`, `ComingLater`, `ButtonLink`, `ErrorMessage`, `useDialogAddress`.
+
+## 2026-12-31 23:01 — T5 (sprint A2B.1)
+- Result: done (AC10 and AC11 for the shared table; the Stations themselves come with T7). Green: the backend's `verify`, the frontend's build, lint and 361 tests, `npm run e2e` 21 passed, `npm run e2e:setup` 19 passed.
+- What changed: `CompleteListTable` sorts a complete list in the browser and can show cards on a phone. It shares `SortableTable` with `ListTable`, whose tests are unchanged. Decision 0005, a pointer in 0004, and one sentence in ARCHITECTURE §9.3.
+- The cards were not looked at yet, because no page has them before T7.
+- Reused: `TableHeader`, `TableRow`, `TableCell`, `StatusMessage`, TanStack Table's own sorting.

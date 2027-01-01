@@ -117,3 +117,10 @@ Approved with the sprint plan (owner, 2026-12-31).
 - The fourth tile reads "Sign in to NCM" also for a Station signed in with a callsign and for someone who still owes a login step. It then opens the login page, because the popup is for guests only.
 - "Sign up" is there for guests only. The login page offers it to everyone else who needs it.
 - On a phone the tiles are lower than in the design and below each other.
+
+**Tables of complete lists (T5)**
+- A missing value, such as the Time OUT of a Station that is still in the net, is last in both directions.
+- Names and callsigns are sorted without regard to capitals.
+- A table turns into cards below 54rem of its own width. That is the width at which the admin tables change their layout too. Without cards, nothing changes for them.
+- On a phone the titles of the columns stay above the cards as buttons for sorting. The cells keep the order of the columns for screen readers; only their places change.
+- Titles of columns without sorting are now hidden on a phone only for the eye. Before, a screen reader didn't get them either. This also helps the admin tables, which look the same.

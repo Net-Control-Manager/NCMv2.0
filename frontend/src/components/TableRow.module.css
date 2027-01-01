@@ -11,3 +11,28 @@
     border-top: var(--size-border) solid var(--color-field-border);
   }
 }
+
+/* The cells stay in the order of the columns, for screen readers. Only their places change. */
+@container (width < 54rem) {
+  .card {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-top: var(--size-border) solid var(--color-field-border);
+  }
+
+  .card::before,
+  .card::after {
+    content: '';
+    width: 100%;
+  }
+
+  .card::before {
+    order: 2;
+  }
+
+  .card::after {
+    order: 4;
+  }
+}
