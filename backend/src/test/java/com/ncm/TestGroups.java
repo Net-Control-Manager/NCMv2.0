@@ -19,6 +19,8 @@ public class TestGroups {
   /** Those that refer to others come first. */
   private static final List<String> TABLES =
       List.of(
+          "group_poi",
+          "group_poi_type",
           "net_template_frequency",
           "net_template_band",
           "net_template",

@@ -1651,3 +1651,12 @@
 - No existing test changed. Nothing calls these classes outside tests yet: A3.4 and A3.5 are the first.
 - ⚠️ Owner (for review): more limits that the spec doesn't name: names of Preambles, Closings, Roll Calls and Net Templates 100 characters, default net name 200, callsign 20. The 20,000 characters of a text (A3.5) include its formatting.
 - Reused: `BandFrequency` from T4, the link over two columns as in V20, `TestGroups`.
+
+## 2027-01-01 01:38 — T6 (sprint A3.1)
+- Result: done (AC6, and AC1 for the links of all tables). Green: the backend's `clean verify`, 1586 backend tests (3 of them skipped). The frontend didn't change.
+- What changed: migration V39 with Group POIs and POI Types, and `GeoJsonValidator`. No entities or repositories for them: the owner moved everything else about POIs to M.A6.
+- The first `verify` failed with "Unresolved compilation problem": VS Code had built into `backend/target` at the same time. A clean build passed without a change to the code.
+- No existing test changed.
+- For M.A6: call `GeoJsonValidator` before storing a POI. PostgreSQL also refuses the character `\u0000` in a JSON text, which the validator lets through, so that would be an unexpected error instead of a clear answer.
+- ⚠️ Owner (for review): the limits for POIs (icon 64 KiB, GeoJSON 100,000 characters, name of a POI Type 50) are mine, until M.A6 is designed.
+- Reused: the way of the other validators, Jackson, `TestGroups`.
