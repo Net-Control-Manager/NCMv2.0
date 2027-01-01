@@ -1,10 +1,11 @@
 import type { ComponentProps } from 'react';
+import type { DialogName } from '../../../hooks/dialogNames';
 import { useDialogAddress } from '../../../hooks/useDialogAddress';
 import { NetAction } from './NetAction';
 
 interface NetDialogButtonProps {
   /** The name of the dialog in the address. */
-  name: Parameters<typeof useDialogAddress>[0];
+  name: DialogName;
   icon: ComponentProps<typeof NetAction>['icon'];
   label: string;
 }

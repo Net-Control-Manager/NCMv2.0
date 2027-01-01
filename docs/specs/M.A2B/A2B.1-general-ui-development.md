@@ -140,3 +140,10 @@ Approved with the sprint plan (owner, 2026-12-31).
 - The Timeline has cards on a phone too: time, then Actor and Station, then the remarks.
 - A Station's card has three lines at 375 pixels, and also at 320 unless the name is very long. Then the card has up to five lines, because NCM doesn't cut names off.
 - In tables with cards, the columns stand closer together than in the admin portal. Otherwise nine columns didn't fit beside each other on a small computer.
+
+**Dialogs (T8)**
+- All dialogs with an address are in one list, `dialogNames.ts`. If the address names several, only the first opens, also with `?signin`. When it is closed, the next one opens.
+- "Close Net" opens with the text of the design. The sample net says which callsign is "yours", because nobody is signed in there. Below the field stands why the button is disabled.
+- The rule for the callsign is `isOwnCallsign` in `closeNetRule.ts`, for M.A4. Spaces inside a callsign are not ignored.
+- The dark red frame is `#651313` as designed in Day mode, and a lighter red in Night mode, where the dark one can't be seen.
+- "Net Operators" has made-up people instead of the real ones in the design. The roles and the choices of permissions are those of the design.

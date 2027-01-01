@@ -1,6 +1,7 @@
 import { NetActionBar } from './NetActionBar';
 import styles from './NetConsolePage.module.css';
 import { NetControls } from './NetControls';
+import { NetDialogs } from './NetDialogs';
 import { NetSections } from './NetSections';
 import { NetTitleBar } from './NetTitleBar';
 
@@ -14,6 +15,7 @@ export function NetConsolePage() {
         <NetControls />
         <NetSections />
       </div>
+      <NetDialogs />
     </main>
   );
 }

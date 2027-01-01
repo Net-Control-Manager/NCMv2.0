@@ -121,3 +121,61 @@ test('A2B1_AC11_onAPhoneAStationIsACardOfThreeLines', async ({ page }) => {
   await stations.getByRole('button', { name: 'First Name' }).click();
   await expect(stations.getByRole('row').nth(1)).toContainText('Alex');
 });
+
+const DIALOGS = [
+  ['?edit', 'Edit Net'],
+  ['?announce', 'Create an Announcement'],
+  ['?operators', 'Net Operators'],
+  ['?reports', 'ICS Reports'],
+  ['?close', 'Close This Net?'],
+] as const;
+
+test('A2B1_AC9_eachDialogOpensByItsAddressAndFitsAPhone', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const [search, title] of DIALOGS) {
+    await page.goto(`${PAGE}${search}#timeline`);
+    const dialog = page.getByRole('dialog', { name: title });
+    await expect(dialog).toBeVisible();
+    await page.reload();
+    await expect(dialog).toBeVisible();
+
+    for (const theme of ['day', 'night']) {
+      await page.evaluate((mode) => {
+        document.documentElement.setAttribute('data-theme', mode);
+      }, theme);
+      const width = await dialog.evaluate(
+        ({ scrollWidth, clientWidth }) => scrollWidth - clientWidth,
+      );
+      expect(width, title).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        320,
+      );
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(`${PAGE}#timeline`);
+    await expect(page.getByRole('heading', { name: 'Net Timeline' })).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('A2B1_AC9_aDialogWorksByKeyboardAndBackClosesIt', async ({ page }) => {
+  await page.goto(`${PAGE}#weather`);
+  const button = page.getByRole('button', { name: 'Close', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Close This Net?' });
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(`${PAGE}?close#weather`);
+  await expect(dialog.getByRole('textbox')).toBeFocused();
+  await page.keyboard.type(' n0aaa');
+  await expect(dialog.getByRole('status')).toContainText('The callsign is right');
+  await expect(dialog.getByRole('button', { name: 'CLOSE NET' })).toBeDisabled();
+
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(page).toHaveURL(`${PAGE}#weather`);
+});

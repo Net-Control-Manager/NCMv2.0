@@ -1,17 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { DIALOG_NAMES, type DialogName } from './dialogNames';
 
 /** Marks the history entry that NCM added for a dialog. It is not in the address itself. */
 interface DialogState {
-  openedDialog?: string;
+  openedDialog?: DialogName;
 }
 
 /**
  * A dialog with its own address: `useDialogAddress('announce')` is open while the address has
  * `?announce`. The rest of the address, such as `#timeline`, stays as it is. Use only names and
- * never values there, because nginx logs them.
+ * never values there, because nginx logs them. If the address names several dialogs, only the first
+ * is open.
  */
-export function useDialogAddress(name: string) {
+export function useDialogAddress(name: DialogName) {
   const location = useLocation();
   const { key, search, hash } = location;
   const state = location.state as DialogState | null;
@@ -24,7 +26,7 @@ export function useDialogAddress(name: string) {
 
   // Not `URLSearchParams`, which would write `?announce=`.
   const names = search.slice(1).split('&').filter(Boolean);
-  const isOpen = names.includes(name);
+  const isOpen = names.find((other) => DIALOG_NAMES.some((dialog) => dialog === other)) === name;
 
   /** Adds a history entry, so Back closes the dialog. */
   function open() {

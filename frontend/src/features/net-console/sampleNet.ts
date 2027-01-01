@@ -1,3 +1,5 @@
+import type { NetPermissionLevel } from './netPermissionLevels';
+
 /**
  * All made-up data of the Net Console at `/nets/sample` (spec A2B.1 §5, decision 5). M.A4 replaces
  * it with the net from the API.
@@ -202,3 +204,39 @@ export const SAMPLE_TIMELINE: NetTimelineEntry[] = [
     remarks: 'Checked out',
   },
 ];
+
+/** Who may change what in the net: a role, or a single Station. */
+export interface NetPermission {
+  id: number;
+  /** Everyone with this role has the permission. */
+  role?: string;
+  stations: { callsign: string; name: string }[];
+  level: NetPermissionLevel;
+}
+
+/** The Stations with the roles that always have full control. */
+export const SAMPLE_PRIVILEGED_ROLES: NetPermission[] = [
+  { id: 1, role: 'PRM', stations: [{ callsign: 'N0AAA', name: 'Alex Sample' }], level: 'full' },
+  { id: 2, role: '2nd', stations: [{ callsign: 'N0BBB', name: 'Blair Example' }], level: 'full' },
+  {
+    id: 3,
+    role: 'LOG',
+    stations: [
+      { callsign: 'N0CCC', name: 'Casey Testcase' },
+      { callsign: 'N0LLL', name: 'Logan Fictional' },
+    ],
+    level: 'full',
+  },
+];
+
+export const SAMPLE_OTHER_ROLES: NetPermission[] = [
+  { id: 4, role: 'LSN', stations: [{ callsign: 'N0GGG', name: 'Gray Specimen' }], level: 'view' },
+  { id: 5, role: 'EM', stations: [{ callsign: 'N0EEE', name: 'Emery Mockup' }], level: 'view' },
+];
+
+export const SAMPLE_ADDITIONAL_OPERATORS: NetPermission[] = [
+  { id: 6, stations: [{ callsign: 'N0MMM', name: 'Morgan Invented' }], level: 'editNet' },
+];
+
+/** The visitor's callsign. Nobody is signed in to the sample net. */
+export const SAMPLE_OWN_CALLSIGN = 'N0AAA';

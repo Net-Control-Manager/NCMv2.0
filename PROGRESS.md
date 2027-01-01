@@ -1531,3 +1531,13 @@
 - Looked at in screenshots: Stations at 1280, 950, 375 and 320 pixels, Timeline at 1280 and 375, in one of the two modes each.
 - No existing test changed.
 - Reused: `CompleteListTable`, `SectionBox`, `DateTime`, `Button`, `Icon`.
+
+## 2026-12-31 23:33 — T8 (sprint A2B.1)
+- Result: done (AC9, AC12). Green: the backend's and the frontend's `verify`, run separately, 413 frontend tests, `npm run e2e` 29 passed, `npm run e2e:setup` 19 passed.
+- What changed: the five dialogs of the Net Console. `Dialog` can have a warning icon with a dark red frame. `useDialogAddress` opens only the first dialog that the address names.
+- The first browser run failed in a new test, which typed before the dialog had the focus. The test now waits for it. After that, the tests of the Net Console passed six times in a row.
+- Proved, and restored: with every named dialog open, and with CLOSE NET enabled by the right callsign, a test failed each time.
+- Looked at in screenshots: each section and dialog, in Day or Night mode, at 1280 and at 375 or 320 pixels. I compared them with the files of the design, which I did not open in a browser.
+- No existing check changed. `tokens.test.ts` has one more color pair.
+- Not checked: a real screen reader, a real phone, Firefox and Safari.
+- Reused: `Dialog`, `useDialogAddress`, `Select`, `TextField`, `StatusMessage`, `ButtonRow`.

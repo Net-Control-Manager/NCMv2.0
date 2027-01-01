@@ -25,6 +25,7 @@ const PAIRS: [string, string, number][] = [
   ['field-border', 'surface', SHAPE],
   ['field-border', 'background', SHAPE],
   ['field-border', 'band', SHAPE],
+  ['warning-frame', 'surface', SHAPE],
   ['control', 'background', SHAPE],
   ['control-active', 'background', SHAPE],
   ['control-thumb', 'control', SHAPE],
