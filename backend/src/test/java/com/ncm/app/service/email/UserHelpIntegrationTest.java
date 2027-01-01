@@ -33,6 +33,7 @@ import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -112,6 +113,11 @@ class UserHelpIntegrationTest extends IntegrationTest {
     admin = testAdmins.add("admin-" + email, PASSWORD);
     cookie = testLogin.signInWithCode(admin);
     user = testUsers.add(email, PASSWORD);
+  }
+
+  @AfterEach
+  void deleteStations() {
+    testStations.deleteAll();
   }
 
   @Test

@@ -1441,3 +1441,13 @@
 - Result: done. The report for the owner is a PDF outside the repository. Only documents changed in this commit, so `./mvnw verify` wasn't repeated for it.
 - Linux: `./mvnw verify` passed on `50a1878` in a Linux container (UTC, clean clone): 1472 backend tests (3 of them skipped), the frontend's build, tests and lint, and the API client was up to date.
 - ⚠️ Owner: CI on GitHub hasn't confirmed the fix yet. Push the branch, and merge only when CI is green. The possible lock problem between a claim and the weekly update is now the first follow-up in TASKS.md.
+
+## 2026-12-31 20:50 — A2.7, red CI again
+- Result: done. `./mvnw clean verify` green on this computer: 1472 backend tests (3 of them skipped), 308 frontend tests. The backend tests also passed in five random orders. Not run on Linux or in CI yet.
+- Cause: tests that depended on which tests ran before them, not a fault in NCM. Maven runs the test classes in the order of the file system, so GitHub's order differs from this computer's.
+- What changed, only in tests:
+  - `SystemLogServiceIntegrationTest` has all waiting lines stored first. `SystemLogWriterTest` fills the queue of 2,000 lines on purpose, and then the lines of the next test were lost.
+  - `EmailTemplateEditingIntegrationTest` looks only at the layout changes of its own Admin. `EmailTemplateServiceIntegrationTest` also changes the one layout. It still requires exactly one record.
+  - `UserHelpIntegrationTest`, `UserManagementServiceIntegrationTest` and `ImpersonationIntegrationTest` delete their Stations. Leftover ones made `TemporaryStationServiceIntegrationTest` and `StationClaimServiceIntegrationTest` fail in two random orders. CI hadn't shown this yet.
+- Proved: with GitHub's likely order, both test classes failed before the change and passed after it. In the log class, a different test failed than on GitHub, for the same reason. The random orders 11 and 22 failed before the last point and passed after it.
+- Reused: `SystemLogWriter.storeWaitingLines`, `TestStations.deleteAll`.

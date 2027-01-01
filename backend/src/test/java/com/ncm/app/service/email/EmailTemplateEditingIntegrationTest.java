@@ -145,7 +145,10 @@ class EmailTemplateEditingIntegrationTest extends IntegrationTest {
     send(put(LAYOUT), layout()).andExpect(status().isOk());
 
     assertThat(testAdminActions.on(RESET)).containsExactly(by(admin, "EMAIL_TEMPLATE_CHANGED"));
-    assertThat(testAdminActions.on("layout")).containsExactly(by(admin, "EMAIL_LAYOUT_CHANGED"));
+    // There is only one layout, and other tests change it too.
+    assertThat(testAdminActions.on("layout"))
+        .filteredOn(action -> action.endsWith(admin.id().toString()))
+        .containsExactly(by(admin, "EMAIL_LAYOUT_CHANGED"));
   }
 
   @Test

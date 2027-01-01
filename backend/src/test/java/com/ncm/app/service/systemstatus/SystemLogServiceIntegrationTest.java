@@ -81,6 +81,12 @@ class SystemLogServiceIntegrationTest extends IntegrationTest {
     admin = testLogin.signInWithCode(new AccountName(AccountKind.ADMIN, UUID.randomUUID()));
   }
 
+  /** Earlier tests can leave so many lines waiting that those of this test would be lost. */
+  @BeforeEach
+  void storeWhatEarlierTestsLeft() {
+    writer.storeWaitingLines();
+  }
+
   @Test
   void AC20_anAdminSeesNcmsLinesWithLevelTimeSourceAndText() throws Exception {
     log.info("First {}\nwith more", marker);

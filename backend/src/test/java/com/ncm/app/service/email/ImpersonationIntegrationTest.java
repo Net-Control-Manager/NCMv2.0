@@ -40,6 +40,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -134,6 +135,11 @@ class ImpersonationIntegrationTest extends IntegrationTest {
     when(smtp2GoClient.send(any(), any())).thenReturn("smtp2go-1");
     admin = testAdmins.add("admin-" + email, PASSWORD);
     user = testUsers.add(email, PASSWORD);
+  }
+
+  @AfterEach
+  void deleteStations() {
+    testStations.deleteAll();
   }
 
   @Test
