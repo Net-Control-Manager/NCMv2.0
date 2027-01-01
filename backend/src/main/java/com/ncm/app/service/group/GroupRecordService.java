@@ -76,6 +76,21 @@ public class GroupRecordService {
     return toResponse(group, groupTypeService.getGroupType(group.getGroupTypeId()));
   }
 
+  /** A3.7 AC4: only for Admins. */
+  @Transactional(readOnly = true)
+  GroupResponse getActiveOrDeletedGroup(UUID groupId) {
+    Group group = groupRepository.findById(groupId).orElseThrow(GroupAccessService::groupNotFound);
+    return toResponse(group, groupTypeService.getGroupType(group.getGroupTypeId()));
+  }
+
+  /** Like {@link #getActiveOrDeletedGroup}, for what belongs to the Group. */
+  @Transactional(readOnly = true)
+  void requireActiveOrDeletedGroup(UUID groupId) {
+    if (!groupRepository.existsById(groupId)) {
+      throw GroupAccessService.groupNotFound();
+    }
+  }
+
   /** A3.3 AC2, AC6. */
   @Transactional
   GroupResponse changeInformation(

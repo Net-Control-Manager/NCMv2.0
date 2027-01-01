@@ -13,6 +13,7 @@ export function madeUpGroup(changes: Partial<GroupResponse> = {}): GroupResponse
     description: 'We meet on Mondays.',
     frequencies: [],
     version: 3,
+    isDeleted: false,
     ...changes,
   };
 }

@@ -6,7 +6,7 @@ No new dependencies.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [ ] **T1.** Search and details (AC1, AC3).
+- [x] **T1.** Search and details (AC1, AC3).
 - [ ] **T2.** Changes, managers, restore (AC2, AC4, AC6).
 - [ ] **T3.** Default types and bands (AC5, AC6).
 - [ ] **T4.** List and menu (AC1, AC7).

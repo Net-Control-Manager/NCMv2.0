@@ -2288,3 +2288,20 @@
 - Result: done. Setup only.
 - What changed: branch `sprint/A3.7_2027-01-01` from `develop` (15bbb89), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.7. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
 - No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 16:26 — T1 (sprint A3.7)
+- Result: done (AC1, and AC3 on the server). Green: the backend's `clean verify`, 2019 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 709 frontend tests. `npm run e2e` and `npm run e2e:setup` run after T3, because no page uses these endpoints yet.
+- What changed: 11 endpoints that only read, all below `/api/v1/admin/groups`. `GroupManagementService` (search and one Group), `GroupContentService` (what an Admin sees but can't change) and `ManagerManagementService`. No migration.
+- For the next agent (T4, T5):
+  - `searchGroups` (`POST /search?page=&size=&sort=`) takes `text` (may be empty) and optionally `groupType` (a whole name), `isDeleted` and `isWithoutActiveManager`. Each row has `id`, `name`, `callsign`, `groupType`, `dateAdded`, `activeManagerCount` and `isDeleted`. It can be sorted by all of them but `id` and `isDeleted`; any other field is 422 `SORT_UNKNOWN`. Without `isDeleted`, deleted Groups are in the list too.
+  - `text` finds part of the name or callsign of the Group, or of a manager's callsign, name or email address. Suspended managers are found, deleted accounts aren't, which is also what the list of managers shows.
+  - `getUsedGroupTypes` (`GET /used-group-types`): the names for the type filter, as a list of texts. Also typed and removed types, each name once, at most the 100 most used.
+  - `getGroupAsAdmin` (`GET /{groupId}`) answers the same `GroupResponse` as for a manager, also for a deleted Group. New in `GroupResponse`: `isDeleted`, always false for managers.
+  - Read-only, with the same answers as for a manager: `getGroupLogoAsAdmin` (`/logo`), `getPreamblesAsAdmin`, `getClosingsAsAdmin`, `getNetTemplatesAsAdmin`, `getRollCallsAsAdmin`, `getManagerInvitationsAsAdmin`.
+  - `getGroupManagersAsAdmin` (`/managers`) is different: `id`, `callsign`, `firstName`, `lastName`, always `email`, and `isSuspended` instead of `isYou`.
+  - A Group that doesn't exist is 404 at all of them.
+- **Speed:** with 5,000 Groups, 15,000 managers and 5,000 Stations, the whole query takes about 14 ms in the database. A first version that looked up each row took 230 ms and more. No new index is needed: a search for part of a text reads the tables anyway. A test with the same numbers allows 1 second.
+- Proved, and restored: 9 parts were broken on purpose (suspended and deleted managers, capitals, a unique order, access, a missing Group, a deleted Group). 7 of them made a test fail. The unique order wasn't noticed, so its test now checks the order too. The access rule of one endpoint wasn't noticed either, because the address `/api/v1/admin/**` refuses Users as well; a rule that lets only Users in does fail the tests.
+- Existing tests changed: `AdminActionRecordTest` has the new search on its two lists of searches. The made-up Group of the frontend tests has `isDeleted`.
+- ⚠️ Owner (for review): Admins always see the email address of a manager, also if that manager has a Station. Managers see only one of the two. Recommended: keep it, because Admins search by address and see it in the list of Users anyway.
+- Reused: `SortRules`, the pattern of `StationListRepository`, `GroupTextRecordService`, `NetTemplateRecordService`, `RollCallRecordService`.

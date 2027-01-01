@@ -31,6 +31,7 @@ export type GroupResponse = {
     description?: string;
     frequencies: Array<GroupFrequencyResponse>;
     version: number;
+    isDeleted: boolean;
     logoVersion?: string;
 };
 
@@ -410,6 +411,28 @@ export type StationTokenResponse = {
     lastUsedAt: string;
 };
 
+export type GroupSearchRequest = {
+    text: string;
+    groupType?: string;
+    isDeleted?: boolean;
+    isWithoutActiveManager?: boolean;
+};
+
+export type ListedGroupResponse = {
+    id: string;
+    name: string;
+    callsign: string;
+    groupType: string;
+    dateAdded: string;
+    activeManagerCount: number;
+    isDeleted: boolean;
+};
+
+export type PagedModelListedGroupResponse = {
+    content: Array<ListedGroupResponse>;
+    page: PageMetadata;
+};
+
 export type EmailBody = {
     subject: string;
     htmlBody: string;
@@ -606,6 +629,15 @@ export type StationLocationResponse = {
     zip?: string;
     isLocationTyped: boolean;
     mapTileUrl: string;
+};
+
+export type ListedManagerResponse = {
+    id: string;
+    callsign?: string;
+    firstName?: string;
+    lastName?: string;
+    email: string;
+    isSuspended: boolean;
 };
 
 export type EmailAttachmentSummary = {
@@ -1994,6 +2026,35 @@ export type SearchStationTokensResponses = {
 
 export type SearchStationTokensResponse = SearchStationTokensResponses[keyof SearchStationTokensResponses];
 
+export type SearchGroupsData = {
+    body: GroupSearchRequest;
+    path?: never;
+    query?: {
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/v1/admin/groups/search';
+};
+
+export type SearchGroupsResponses = {
+    /**
+     * OK
+     */
+    200: PagedModelListedGroupResponse;
+};
+
+export type SearchGroupsResponse = SearchGroupsResponses[keyof SearchGroupsResponses];
+
 export type StartLicenseImportData = {
     body?: never;
     path?: never;
@@ -2561,6 +2622,166 @@ export type GetSystemErrorResponses = {
 };
 
 export type GetSystemErrorResponse = GetSystemErrorResponses[keyof GetSystemErrorResponses];
+
+export type GetGroupAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}';
+};
+
+export type GetGroupAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: GroupResponse;
+};
+
+export type GetGroupAsAdminResponse = GetGroupAsAdminResponses[keyof GetGroupAsAdminResponses];
+
+export type GetRollCallsAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/roll-calls';
+};
+
+export type GetRollCallsAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: Array<RollCallResponse>;
+};
+
+export type GetRollCallsAsAdminResponse = GetRollCallsAsAdminResponses[keyof GetRollCallsAsAdminResponses];
+
+export type GetPreamblesAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/preambles';
+};
+
+export type GetPreamblesAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupTextResponse>;
+};
+
+export type GetPreamblesAsAdminResponse = GetPreamblesAsAdminResponses[keyof GetPreamblesAsAdminResponses];
+
+export type GetNetTemplatesAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/net-templates';
+};
+
+export type GetNetTemplatesAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: Array<NetTemplateResponse>;
+};
+
+export type GetNetTemplatesAsAdminResponse = GetNetTemplatesAsAdminResponses[keyof GetNetTemplatesAsAdminResponses];
+
+export type GetGroupManagersAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/managers';
+};
+
+export type GetGroupManagersAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: Array<ListedManagerResponse>;
+};
+
+export type GetGroupManagersAsAdminResponse = GetGroupManagersAsAdminResponses[keyof GetGroupManagersAsAdminResponses];
+
+export type GetManagerInvitationsAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/manager-invitations';
+};
+
+export type GetManagerInvitationsAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: Array<ManagerInvitationResponse>;
+};
+
+export type GetManagerInvitationsAsAdminResponse = GetManagerInvitationsAsAdminResponses[keyof GetManagerInvitationsAsAdminResponses];
+
+export type GetGroupLogoAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/logo';
+};
+
+export type GetGroupLogoAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type GetGroupLogoAsAdminResponse = GetGroupLogoAsAdminResponses[keyof GetGroupLogoAsAdminResponses];
+
+export type GetClosingsAsAdminData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/groups/{groupId}/closings';
+};
+
+export type GetClosingsAsAdminResponses = {
+    /**
+     * OK
+     */
+    200: Array<GroupTextResponse>;
+};
+
+export type GetClosingsAsAdminResponse = GetClosingsAsAdminResponses[keyof GetClosingsAsAdminResponses];
+
+export type GetUsedGroupTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/groups/used-group-types';
+};
+
+export type GetUsedGroupTypesResponses = {
+    /**
+     * OK
+     */
+    200: Array<string>;
+};
+
+export type GetUsedGroupTypesResponse = GetUsedGroupTypesResponses[keyof GetUsedGroupTypesResponses];
 
 export type ListKeyStatusesData = {
     body?: never;

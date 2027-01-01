@@ -8,6 +8,7 @@ import com.ncm.app.dao.group.GroupRepository;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.group.GroupInvitationResponse;
 import com.ncm.app.dto.group.GroupManagerResponse;
+import com.ncm.app.dto.group.ListedManagerResponse;
 import com.ncm.app.dto.group.ManagerInvitationResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ConflictException;
@@ -57,30 +58,48 @@ public class GroupManagerRecordService {
   @Transactional(readOnly = true)
   List<GroupManagerResponse> findManagers(UUID groupId, AccountName asking) {
     List<ListedGroupManager> managers = groupManagerRepository.findListed(groupId);
-    Map<Long, Station> stations =
-        stationRepository
-            .findAllById(
-                managers.stream()
-                    .flatMap(listed -> listed.user().getStationIds().stream())
-                    .toList())
-            .stream()
-            .filter(station -> !station.isDeactivated())
-            .collect(Collectors.toMap(Station::getId, Function.identity()));
+    Map<Long, Station> stations = findStationsOf(managers);
     return managers.stream().map(listed -> toResponse(listed, stations, asking)).toList();
+  }
+
+  /** A3.7 AC2: the same managers in the same order, with what only Admins may see of them. */
+  @Transactional(readOnly = true)
+  List<ListedManagerResponse> findManagersForAdmin(UUID groupId) {
+    List<ListedGroupManager> managers = groupManagerRepository.findListed(groupId);
+    Map<Long, Station> stations = findStationsOf(managers);
+    return managers.stream()
+        .map(listed ->
+            groupMapper.toListedManager(
+                listed.manager(), listed.user(), shownStationOf(listed.user(), stations)))
+        .toList();
+  }
+
+  /** By their ID, in one query. */
+  private Map<Long, Station> findStationsOf(List<ListedGroupManager> managers) {
+    return stationRepository
+        .findAllById(
+            managers.stream().flatMap(listed -> listed.user().getStationIds().stream()).toList())
+        .stream()
+        .filter(station -> !station.isDeactivated())
+        .collect(Collectors.toMap(Station::getId, Function.identity()));
   }
 
   private GroupManagerResponse toResponse(
       ListedGroupManager listed, Map<Long, Station> stations, AccountName asking) {
     UserAccount user = listed.user();
-    Station station =
-        user.getStationIdsByChoice().stream()
-            .map(stations::get)
-            .filter(Objects::nonNull)
-            .findFirst()
-            .orElse(null);
+    Station station = shownStationOf(user, stations);
     String email = station == null ? user.getEmail() : null;
     return groupMapper.toManager(
         listed.manager(), station, email, user.getId().equals(asking.id()));
+  }
+
+  /** Null if they have none that is active. */
+  private static Station shownStationOf(UserAccount user, Map<Long, Station> stations) {
+    return user.getStationIdsByChoice().stream()
+        .map(stations::get)
+        .filter(Objects::nonNull)
+        .findFirst()
+        .orElse(null);
   }
 
   @Transactional(readOnly = true)

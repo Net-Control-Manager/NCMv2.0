@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)
-class RollCallRecordService {
+public class RollCallRecordService {
 
   private static final int MAX_ROLL_CALLS = 50;
 
@@ -36,7 +36,7 @@ class RollCallRecordService {
   private final AdminActionService adminActionService;
 
   /** Sorted by name. */
-  List<RollCallResponse> findRollCalls(UUID groupId) {
+  public List<RollCallResponse> findRollCalls(UUID groupId) {
     return rollCallRepository.findActiveOfGroup(groupId).stream()
         .map(rollCallMapper::toResponse)
         .toList();
