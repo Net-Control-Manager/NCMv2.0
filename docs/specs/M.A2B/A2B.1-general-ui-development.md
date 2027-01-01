@@ -59,7 +59,7 @@ When there are multiple "sections" of a particular page, it is preferred to have
 When these fragments contain dynamic data, the data should be preloaded throughout the lifecycle of the page so that when the user navigates to a fragment, there is zero load time since the data is already live in the DOM.
 
 **AJAX**
-Whenever possible, it is preferred to use AJAX (or similar) to handle data loading & saving so that page reloads don't occur.  There are some UIs that require live data updates to the user (eg: Net Dashboard)-- in those instances, that functionality will be explicitly defined in the spec of that feature.
+Whenever possible, it is preferred to use AJAX (or similar) to handle data loading & saving so that page reloads don't occur.  There are some UIs that require live data updates to the user (eg: Net Dashboard)-- in those instances, that functionality will be explicitly defined in the spec of that feature.  Any modals or dynamic layout sections that do not require user input to be injected should be accessible directly through an anchor (`#sectionname`) or parameter (`?sectionname`).
 
 
 
