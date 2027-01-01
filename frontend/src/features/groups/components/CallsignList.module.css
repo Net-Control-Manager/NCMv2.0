@@ -1,0 +1,17 @@
+.part {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.newCallsign {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.count {
+  margin: 0;
+  color: var(--color-text-muted);
+}

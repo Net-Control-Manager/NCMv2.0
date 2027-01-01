@@ -3,6 +3,7 @@ package com.ncm.app.service.net;
 import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dao.net.BandRepository;
 import com.ncm.app.dto.DefaultOrCustomEntryResponse;
+import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.service.DefaultOrCustomEntryMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -24,5 +25,11 @@ public class BandService {
   public List<DefaultOrCustomEntryResponse> findBands() {
     return defaultOrCustomEntryMapper.toResponses(
         bandRepository.findActiveForUser(AccountSessions.requireCurrentAccount().id()));
+  }
+
+  /** For a Band that the User can't choose, whether or not it exists. */
+  public static BusinessRuleException bandUnknown() {
+    return new BusinessRuleException(
+        "BAND_UNKNOWN", "One of the Bands can't be chosen any more. Choose another one.");
   }
 }

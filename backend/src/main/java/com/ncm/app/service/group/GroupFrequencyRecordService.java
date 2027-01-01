@@ -14,6 +14,7 @@ import com.ncm.app.model.group.GroupFrequency;
 import com.ncm.app.model.net.Band;
 import com.ncm.app.model.net.BandFrequency;
 import com.ncm.app.service.adminaction.AdminActionService;
+import com.ncm.app.service.net.BandService;
 import com.ncm.app.util.Texts;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -155,8 +156,7 @@ class GroupFrequencyRecordService {
   }
 
   private static String requireBand(Map<UUID, String> bandNames, UUID bandId) {
-    return Optional.ofNullable(bandNames.get(bandId))
-        .orElseThrow(GroupFrequencyRecordService::bandUnknown);
+    return Optional.ofNullable(bandNames.get(bandId)).orElseThrow(BandService::bandUnknown);
   }
 
   private static Map<UUID, String> namesOf(List<Band> bands) {
@@ -166,10 +166,5 @@ class GroupFrequencyRecordService {
   private static BandFrequency toBandFrequency(
       UUID bandId, String frequency, String backupFrequency) {
     return new BandFrequency(bandId, frequency.strip(), Texts.stripToNull(backupFrequency));
-  }
-
-  private static BusinessRuleException bandUnknown() {
-    return new BusinessRuleException(
-        "BAND_UNKNOWN", "One of the Bands can't be chosen any more. Choose another one.");
   }
 }

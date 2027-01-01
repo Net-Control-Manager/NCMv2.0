@@ -34,6 +34,60 @@ export type GroupResponse = {
     logoVersion?: string;
 };
 
+export type RollCallRequest = {
+    name?: string;
+    callsigns: Array<string>;
+};
+
+export type RollCallResponse = {
+    id: string;
+    name: string;
+    callsigns: Array<string>;
+    version: number;
+};
+
+export type ChosenOrTypedRequest = {
+    id?: string;
+    name?: string;
+};
+
+export type NetTemplateFrequencyRequest = {
+    band: ChosenOrTypedRequest;
+    frequency?: string;
+    backupFrequency?: string;
+};
+
+export type NetTemplateRequest = {
+    name?: string;
+    defaultNetName?: string;
+    netType: ChosenOrTypedRequest;
+    bands: Array<ChosenOrTypedRequest>;
+    frequencies: Array<NetTemplateFrequencyRequest>;
+    rollCallId?: string;
+};
+
+export type NamedEntryResponse = {
+    id: string;
+    name: string;
+};
+
+export type NetTemplateFrequencyResponse = {
+    band: NamedEntryResponse;
+    frequency: string;
+    backupFrequency?: string;
+};
+
+export type NetTemplateResponse = {
+    id: string;
+    name: string;
+    defaultNetName: string;
+    netType: NamedEntryResponse;
+    bands: Array<NamedEntryResponse>;
+    frequencies: Array<NetTemplateFrequencyResponse>;
+    rollCallId?: string;
+    version: number;
+};
+
 export type ChangeGroupFrequencyRequest = {
     bandId: string;
     frequency?: string;
@@ -482,6 +536,12 @@ export type SessionResponse = {
     impersonation?: ImpersonationResponse;
 };
 
+export type DefaultOrCustomEntryResponse = {
+    id: string;
+    name: string;
+    isDefault: boolean;
+};
+
 export type GroupSummaryResponse = {
     id: string;
     name: string;
@@ -502,12 +562,6 @@ export type ManagerInvitationResponse = {
     id: string;
     email: string;
     expiresAt: string;
-};
-
-export type DefaultOrCustomEntryResponse = {
-    id: string;
-    name: string;
-    isDefault: boolean;
 };
 
 export type SystemLogResponse = {
@@ -643,6 +697,90 @@ export type ChangeGroupInformationResponses = {
 };
 
 export type ChangeGroupInformationResponse = ChangeGroupInformationResponses[keyof ChangeGroupInformationResponses];
+
+export type DeleteRollCallData = {
+    body?: never;
+    path: {
+        groupId: string;
+        rollCallId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/roll-calls/{rollCallId}';
+};
+
+export type DeleteRollCallResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteRollCallResponse = DeleteRollCallResponses[keyof DeleteRollCallResponses];
+
+export type ChangeRollCallData = {
+    body: RollCallRequest;
+    path: {
+        groupId: string;
+        rollCallId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/roll-calls/{rollCallId}';
+};
+
+export type ChangeRollCallResponses = {
+    /**
+     * OK
+     */
+    200: RollCallResponse;
+};
+
+export type ChangeRollCallResponse = ChangeRollCallResponses[keyof ChangeRollCallResponses];
+
+export type DeleteNetTemplateData = {
+    body?: never;
+    path: {
+        groupId: string;
+        netTemplateId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/net-templates/{netTemplateId}';
+};
+
+export type DeleteNetTemplateResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteNetTemplateResponse = DeleteNetTemplateResponses[keyof DeleteNetTemplateResponses];
+
+export type ChangeNetTemplateData = {
+    body: NetTemplateRequest;
+    path: {
+        groupId: string;
+        netTemplateId: string;
+    };
+    query: {
+        version: number;
+    };
+    url: '/api/v1/groups/{groupId}/net-templates/{netTemplateId}';
+};
+
+export type ChangeNetTemplateResponses = {
+    /**
+     * OK
+     */
+    200: NetTemplateResponse;
+};
+
+export type ChangeNetTemplateResponse = ChangeNetTemplateResponses[keyof ChangeNetTemplateResponses];
 
 export type RemoveGroupLogoData = {
     body?: never;
@@ -1257,6 +1395,78 @@ export type CreateGroupResponses = {
 };
 
 export type CreateGroupResponse = CreateGroupResponses[keyof CreateGroupResponses];
+
+export type GetRollCallsData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/roll-calls';
+};
+
+export type GetRollCallsResponses = {
+    /**
+     * OK
+     */
+    200: Array<RollCallResponse>;
+};
+
+export type GetRollCallsResponse = GetRollCallsResponses[keyof GetRollCallsResponses];
+
+export type CreateRollCallData = {
+    body: RollCallRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/roll-calls';
+};
+
+export type CreateRollCallResponses = {
+    /**
+     * Created
+     */
+    201: RollCallResponse;
+};
+
+export type CreateRollCallResponse = CreateRollCallResponses[keyof CreateRollCallResponses];
+
+export type GetNetTemplatesData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/net-templates';
+};
+
+export type GetNetTemplatesResponses = {
+    /**
+     * OK
+     */
+    200: Array<NetTemplateResponse>;
+};
+
+export type GetNetTemplatesResponse = GetNetTemplatesResponses[keyof GetNetTemplatesResponses];
+
+export type CreateNetTemplateData = {
+    body: NetTemplateRequest;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/groups/{groupId}/net-templates';
+};
+
+export type CreateNetTemplateResponses = {
+    /**
+     * Created
+     */
+    201: NetTemplateResponse;
+};
+
+export type CreateNetTemplateResponse = CreateNetTemplateResponses[keyof CreateNetTemplateResponses];
 
 export type GetManagerInvitationsData = {
     body?: never;
@@ -2080,6 +2290,22 @@ export type GetSessionResponses = {
 };
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type GetNetTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/net-types';
+};
+
+export type GetNetTypesResponses = {
+    /**
+     * OK
+     */
+    200: Array<DefaultOrCustomEntryResponse>;
+};
+
+export type GetNetTypesResponse = GetNetTypesResponses[keyof GetNetTypesResponses];
 
 export type GetGroupManagersData = {
     body?: never;

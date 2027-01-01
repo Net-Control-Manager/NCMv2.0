@@ -10,7 +10,7 @@ import {
 import { press } from '../../../testing/form';
 import { answer, visitorIs } from '../../../testing/mockedApi';
 import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
-import type { GoneGroupState } from '../goneGroup';
+import type { ArrivalState } from '../arrivalMessage';
 import { GroupsPage } from './GroupsPage';
 
 vi.mock('../../../api');
@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.mocked(getGroupInvitations).mockResolvedValue(answer([]));
 });
 
-function openPage(state?: GoneGroupState) {
+function openPage(state?: ArrivalState) {
   const router = createMemoryRouter(
     [
       { path: '/groups', element: <GroupsPage /> },
@@ -76,14 +76,14 @@ test('A32_AC2_anErrorIsShownInsteadOfTheGroups', async () => {
 });
 
 test('A33_AC5_AC7_myGroupsSaysWhichGroupIsGoneAndPutsTheFocusThere', async () => {
-  openPage({ goneGroup: 'Example SKYWARN is deleted.' });
+  openPage({ arrivalMessage: 'Example SKYWARN is deleted.' });
 
   const message = await screen.findByText('Example SKYWARN is deleted.');
   expect(message.parentElement).toHaveFocus();
 });
 
 test('A33_AC5_AC7_myGroupsSaysOnlyOnceWhichGroupIsGone', async () => {
-  const router = openPage({ goneGroup: 'Example SKYWARN is deleted.' });
+  const router = openPage({ arrivalMessage: 'Example SKYWARN is deleted.' });
   await screen.findByText('Example SKYWARN is deleted.');
   expect(router.state.location).toMatchObject({ pathname: '/groups', state: null });
 
@@ -97,7 +97,7 @@ test('A33_AC5_AC7_myGroupsSaysOnlyOnceWhichGroupIsGone', async () => {
 test('A33_AC5_whoManagesAGroupAgainDoesNotReadThatItIsGone', async () => {
   vi.mocked(getGroupInvitations).mockResolvedValue(answer([INVITATION]));
   vi.mocked(acceptGroupInvitation).mockResolvedValue(answer(undefined));
-  openPage({ goneGroup: 'You no longer manage Example SKYWARN.' });
+  openPage({ arrivalMessage: 'You no longer manage Example SKYWARN.' });
   await screen.findByText(/You are invited to manage/);
   expect(screen.getByText(/You no longer manage/)).toBeInTheDocument();
 

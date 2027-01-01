@@ -1,6 +1,6 @@
 import { useGroupTypes } from '../hooks/useGroupTypes';
+import { FieldPairs } from './FieldPairs';
 import { GroupCallsignField } from './GroupCallsignField';
-import styles from './GroupInformationFields.module.css';
 import { SuggestionField } from './SuggestionField';
 import { TextAreaField } from './TextAreaField';
 import { TextField } from './TextField';
@@ -11,7 +11,7 @@ export function GroupInformationFields({ hasFocus }: { hasFocus?: boolean }) {
 
   return (
     <>
-      <div className={styles.pairs}>
+      <FieldPairs>
         <TextField name="name" label="Group name" autoComplete="off" autoFocus={hasFocus} />
         <GroupCallsignField />
         <SuggestionField
@@ -27,7 +27,7 @@ export function GroupInformationFields({ hasFocus }: { hasFocus?: boolean }) {
           type="url"
           autoComplete="off"
         />
-      </div>
+      </FieldPairs>
       <TextAreaField name="description" label="Description (optional)" rows={3} isProse />
     </>
   );

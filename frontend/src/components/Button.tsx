@@ -2,8 +2,11 @@ import type { ComponentProps } from 'react';
 import styles from './Button.module.css';
 
 interface ButtonProps extends Omit<ComponentProps<'button'>, 'className'> {
-  /** `danger` is for actions that someone can't undo themselves, such as deleting their account. */
-  variant?: 'primary' | 'secondary' | 'danger';
+  /**
+   * `danger` is for actions that someone can't undo themselves, such as deleting their account.
+   * `link` looks like a link, for a name that opens something.
+   */
+  variant?: 'primary' | 'secondary' | 'danger' | 'link';
   /**
    * While the button's own action runs. Looks and acts like `disabled`, but keeps the focus, so a
    * dialog that the action opens can give the focus back.

@@ -1,4 +1,4 @@
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { Field } from './Field';
 import { Select } from './Select';
 
@@ -12,7 +12,9 @@ interface SelectFieldProps {
 
 /** A `Select` in a form. */
 export function SelectField({ name, label, options }: SelectFieldProps) {
-  const { register, getValues } = useFormContext<Record<string, string>>();
+  const { register, control } = useFormContext<Record<string, string>>();
+  // Otherwise a value whose text comes into the list a moment later would never be shown.
+  const value = useWatch({ control, name });
 
   return (
     <Field name={name} label={label}>
@@ -21,7 +23,8 @@ export function SelectField({ name, label, options }: SelectFieldProps) {
           {...register(name)}
           {...fieldProps}
           options={options}
-          lockedValue={readOnly ? getValues(name) : undefined}
+          value={value}
+          lockedValue={readOnly ? value : undefined}
         />
       )}
     </Field>

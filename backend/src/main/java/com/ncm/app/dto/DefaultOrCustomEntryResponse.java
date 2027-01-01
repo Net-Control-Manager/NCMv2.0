@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.UUID;
 
 /**
- * A Group Type or Band that a User can choose.
+ * A Group Type, Net Type or Band that a User can choose.
  *
  * @param isDefault false for one of the User's own
  */

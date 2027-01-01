@@ -3,9 +3,10 @@ import { Button } from '../../../components/Button';
 import { CreateGroupDialog } from '../../../components/CreateGroupDialog';
 import { Page } from '../../../components/Page';
 import { StatusMessage } from '../../../components/StatusMessage';
+import { UnsavedWorkGuard } from '../../../components/UnsavedWorkGuard';
 import type { CreatedGroup } from '../../../hooks/useCreateGroup';
 import { useDialogAddress } from '../../../hooks/useDialogAddress';
-import { GoneGroupMessage } from './GoneGroupMessage';
+import { ArrivalMessage } from './ArrivalMessage';
 import { GroupInvitations } from './GroupInvitations';
 import { GroupList } from './GroupList';
 
@@ -34,7 +35,7 @@ export function GroupsPage() {
         {/* Once the dialog is closed, because screen readers ignore the page behind it. */}
         <StatusMessage>{!isOpen && created && `${created.name} is created.`}</StatusMessage>
         {/* Not beside newer news: someone may manage the same Group again. */}
-        {!created && !hasAnswered && <GoneGroupMessage />}
+        {!created && !hasAnswered && <ArrivalMessage />}
         <GroupInvitations
           onAnswer={() => {
             setHasAnswered(true);
@@ -42,7 +43,9 @@ export function GroupsPage() {
         />
       </div>
       <GroupList />
-      <CreateGroupDialog isOpen={isOpen} onCreated={setCreated} onClose={close} />
+      <UnsavedWorkGuard isSamePage={(path) => path === '/groups'}>
+        <CreateGroupDialog isOpen={isOpen} hasAddress onCreated={setCreated} onClose={close} />
+      </UnsavedWorkGuard>
     </Page>
   );
 }

@@ -1,4 +1,5 @@
 import { type ColumnSort, sortFn_text, useTable } from '@tanstack/react-table';
+import type { ReactNode } from 'react';
 import { TABLE_FEATURES, type TableColumn } from '../lib/tableFeatures';
 import styles from './CompleteListTable.module.css';
 import { SortableTable } from './SortableTable';
@@ -14,6 +15,8 @@ interface CompleteListTableProps<Row extends { id: string | number }> {
   /** Shown if there are no rows. */
   emptyText: string;
   hasCards?: boolean;
+  /** The buttons at the end of a row. */
+  rowActions?: (row: Row) => ReactNode;
 }
 
 /**
@@ -27,6 +30,7 @@ export function CompleteListTable<Row extends { id: string | number }>({
   initialSort,
   emptyText,
   hasCards,
+  rowActions,
 }: CompleteListTableProps<Row>) {
   const table = useTable({
     features: TABLE_FEATURES,
@@ -44,7 +48,7 @@ export function CompleteListTable<Row extends { id: string | number }>({
   return (
     <div className={styles.list}>
       <StatusMessage>{rows.length === 0 && emptyText}</StatusMessage>
-      <SortableTable label={label} table={table} hasCards={hasCards} />
+      <SortableTable label={label} table={table} hasCards={hasCards} rowActions={rowActions} />
     </div>
   );
 }

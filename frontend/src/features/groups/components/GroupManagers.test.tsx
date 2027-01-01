@@ -186,7 +186,7 @@ test('A33_AC5_whoLeavesGetsToMyGroupsAlsoWithUnsavedChanges', async () => {
     path: { groupId: GROUP_ID, managerId: 'me' },
   });
   expect(router.state.location.state).toEqual({
-    goneGroup: 'You no longer manage Example Radio Club.',
+    arrivalMessage: 'You no longer manage Example Radio Club.',
   });
   // Without loading the Group again, which would be refused now.
   expect(getGroup).toHaveBeenCalledOnce();
@@ -250,7 +250,7 @@ test('A33_AC7_deletingAsksForThePasswordIfTheLoginIsOld', async () => {
   expect(await screen.findByRole('heading', { name: 'My Groups' })).toBeInTheDocument();
   expect(deleteGroup).toHaveBeenCalledTimes(2);
   expect(deleteGroup).toHaveBeenLastCalledWith({ path: { groupId: GROUP_ID } });
-  expect(router.state.location.state).toEqual({ goneGroup: 'Example Radio Club is deleted.' });
+  expect(router.state.location.state).toEqual({ arrivalMessage: 'Example Radio Club is deleted.' });
   expect(getGroup).toHaveBeenCalledOnce();
   await act(() => router.navigate(-1));
   expect(screen.getByRole('heading', { name: 'My Groups' })).toBeInTheDocument();

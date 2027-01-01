@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, RefObject } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { Field } from './Field';
 import styles from './TextField.module.css';
@@ -26,6 +26,8 @@ interface TextFieldProps extends Omit<ComponentProps<'input'>, 'className' | 'id
    * browser offer to save it. Use `type="password"` for passwords.
    */
   isMasked?: boolean;
+  /** For reading or moving the cursor. */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
 export function TextField({
@@ -36,9 +38,10 @@ export function TextField({
   isCentered,
   isInCapitals,
   isMasked,
+  inputRef,
   ...inputProps
 }: TextFieldProps) {
-  const { register } = useFormContext();
+  const { ref, ...registration } = useFormContext().register(name);
 
   return (
     <Field name={name} label={label} hint={hint} isLabelHidden={isLabelHidden}>
@@ -46,8 +49,12 @@ export function TextField({
         <input
           {...(isMasked && NOT_REMEMBERED)}
           {...inputProps}
-          {...register(name)}
+          {...registration}
           {...fieldProps}
+          ref={(input) => {
+            ref(input);
+            if (inputRef) inputRef.current = input;
+          }}
           className={[
             styles.input,
             isMasked && styles.masked,

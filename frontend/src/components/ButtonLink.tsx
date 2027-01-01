@@ -5,7 +5,7 @@ import styles from './ButtonLink.module.css';
 
 interface ButtonLinkProps {
   to: string;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'link';
   onClick?: () => void;
   /** If several links on a page have the same text. */
   'aria-label'?: string;

@@ -7,6 +7,9 @@ class ResizeObserverOfJsdom {
   observe() {
     return undefined;
   }
+  unobserve() {
+    return undefined;
+  }
   disconnect() {
     return undefined;
   }
@@ -14,3 +17,10 @@ class ResizeObserverOfJsdom {
 vi.stubGlobal('ResizeObserver', ResizeObserverOfJsdom);
 
 afterEach(cleanup);
+
+// With two blockers, the router asks only one of them, so typed text can get lost (docs/UI.md §9).
+const { warn } = console;
+console.warn = (...texts: unknown[]) => {
+  if (String(texts[0]).includes('only supports one blocker')) throw new Error(String(texts[0]));
+  warn(...texts);
+};

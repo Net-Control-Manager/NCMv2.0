@@ -120,6 +120,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: '/groups/:groupId/templates/:netTemplateId',
+            lazy: async () => ({
+              Component: (await import('../features/groups/components/NetTemplatePage'))
+                .NetTemplatePage,
+            }),
+          },
+          {
             path: '/account',
             lazy: async () => ({
               Component: (await import('../features/account/components/AccountPage')).AccountPage,

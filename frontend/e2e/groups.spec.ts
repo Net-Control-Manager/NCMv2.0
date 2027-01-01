@@ -4,6 +4,7 @@ import { expectToFitAPhone } from './fitsAPhone';
 
 const LONG_NAME = 'Example County SKYWARN and Emergency Communications Volunteers';
 const GROUP_ID = '0b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11';
+const NET_TEMPLATE_ID = '1b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11';
 const GROUP = { id: GROUP_ID, name: LONG_NAME, callsign: 'N0AAA' };
 const INVITATION = {
   id: 'made-up',
@@ -42,6 +43,22 @@ const ANSWERS = {
   [`groups/${GROUP_ID}/manager-invitations`]: [
     { id: 'made-up', email: 'invited@example.com', expiresAt: '2031-05-05T05:05:05Z' },
   ],
+  [`groups/${GROUP_ID}/net-templates`]: [
+    {
+      id: NET_TEMPLATE_ID,
+      name: LONG_NAME,
+      defaultNetName: '{group}',
+      netType: { id: 'made-up', name: 'Weekly' },
+      bands: [{ id: 'made-up', name: '2 m' }],
+      frequencies: [{ band: { id: 'made-up', name: '2 m' }, frequency: '146.520 MHz' }],
+      rollCallId: 'made-up',
+      version: 0,
+    },
+  ],
+  [`groups/${GROUP_ID}/roll-calls`]: [
+    { id: 'made-up', name: 'Officers', callsigns: ['N0AAA', 'N0BBB', 'N0CCC'], version: 0 },
+  ],
+  'net-types': [{ id: 'made-up', name: 'Weekly', isDefault: true }],
   'group-types': [{ id: 'made-up', name: 'Example type', isDefault: true }],
   bands: [{ id: 'made-up', name: '2 m', isDefault: true }],
 };
@@ -244,5 +261,158 @@ test('A33_AC4_theManagersFitAPhoneInDayAndNightModeWithoutErrors', async ({ page
   await expect(page.getByRole('dialog', { name: 'Withdraw this invitation?' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: /^Withdraw/ })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('A34_AC1_theNetTemplatesAndRollCallsFitAPhoneInDayAndNightModeWithoutErrors', async ({
+  page,
+}) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}/templates`);
+  const name = page.getByRole('button', { name: 'Officers', exact: true });
+  await expect(page.getByRole('link', { name: LONG_NAME, exact: true })).toBeVisible();
+  await expectToFitAPhone(page);
+
+  await name.click();
+  await expect(page.getByRole('dialog', { name: 'Edit Roll Call' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(name).toBeFocused();
+
+  await page.getByRole('button', { name: 'Create New Roll Call' }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates?new-roll-call`);
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Create a Roll Call' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Net Templates' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('A34_AC2_AC5_theEditorFitsAPhoneInDayAndNightModeWithoutErrors', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}/templates`);
+  await page.getByRole('link', { name: LONG_NAME, exact: true }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates/${NET_TEMPLATE_ID}`);
+  await expect(page.getByLabel('Primary frequency')).toHaveValue('146.520 MHz');
+  const band = page.getByLabel('Net Bands (optional)');
+  await band.fill('A Band with a name that is almost too long for it');
+  await band.press('Enter');
+  await band.fill('not added');
+  await page.getByLabel('Default net name').fill('{time}');
+  await page.getByRole('button', { name: 'Save Net Template' }).click();
+  await expect(page.getByText(/^Press “Add”/)).toBeVisible();
+
+  await expectToFitAPhone(page);
+
+  expect(errors).toEqual([]);
+});
+
+test('A34_AC3_aVariableIsInsertedAtTheCursorAlsoByKeyboard', async ({ page }) => {
+  await page.goto(`/groups/${GROUP_ID}/templates/${NET_TEMPLATE_ID}`);
+  const field = page.getByLabel('Default net name');
+  // Nobody was in the field yet, so it goes to the end.
+  await page.getByRole('button', { name: 'Net date' }).click();
+  await expect(field).toHaveValue('{group}{date}');
+  await expect(field).toBeFocused();
+
+  await page.keyboard.press('Home');
+  await page.keyboard.type('Our ');
+  await page.getByRole('button', { name: 'Net Type' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type(' of ');
+
+  await expect(field).toHaveValue('Our {type} of {group}{date}');
+});
+
+test('A34_AC4_AC5_bandsAreChosenAndRemovedByKeyboard', async ({ page }) => {
+  await page.goto(`/groups/${GROUP_ID}/templates/new`);
+  const band = page.getByLabel('Net Bands (optional)');
+  await band.focus();
+  await page.keyboard.type('2 M');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Own');
+  await page.keyboard.press('Enter');
+  await expect(band).toBeFocused();
+  await expect(page.getByRole('group', { name: /^Frequency \d$/ })).toHaveCount(2);
+
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Remove Own' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Remove 2 m' })).toBeFocused();
+  await page.keyboard.press('Space');
+
+  await expect(band).toBeFocused();
+  await expect(page.getByRole('group', { name: /^Frequency \d$/ })).toHaveCount(0);
+});
+
+test('A34_AC2_AC6_backClosesTheRollCallAndThenAsksBeforeTheEditorIsLost', async ({ page }) => {
+  await page.goto(`/groups/${GROUP_ID}/templates`);
+  await page.getByRole('link', { name: 'Create New Net Template' }).click();
+  const name = page.getByLabel('Net Template name');
+  await name.fill('Typed');
+  const button = page.getByRole('button', { name: 'Create New Roll Call' });
+  await button.click();
+  await expect(page.getByRole('dialog', { name: 'Create a Roll Call' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(name).toHaveValue('Typed');
+
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Leave without saving?' });
+  await question.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(name).toHaveValue('Typed');
+  await page.goBack();
+  await question.getByRole('button', { name: 'Leave without saving' }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates`);
+});
+
+test('A34_AC2_AC6_afterAReloadBackAsksBeforeATypedRollCallIsLost', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}/templates/new`);
+  await page.getByRole('button', { name: 'Create New Roll Call' }).click();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates/new?new-roll-call`);
+  await page.reload();
+  const name = page.getByLabel('Roll Call name');
+  await name.fill('Typed');
+
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Close without saving the Roll Call?' });
+  await question.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(name).toHaveValue('Typed');
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates/new?new-roll-call`);
+
+  await page.goBack();
+  await question.getByRole('button', { name: 'Close without saving' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates/new`);
+  expect(errors).toEqual([]);
+});
+
+test('A34_AC2_backClosesTheDialogOfARollCallAndOnlyThenLeavesTheSection', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto(`/groups/${GROUP_ID}`);
+  await page.getByRole('link', { name: 'Net Templates' }).click();
+  const button = page.getByRole('button', { name: 'Edit Officers' });
+  const dialog = page.getByRole('dialog', { name: 'Edit Roll Call' });
+  await button.click();
+  await expect(dialog).toBeVisible();
+
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates`);
+
+  await button.click();
+  await page.getByLabel('Roll Call name').fill('Typed');
+  await page.goBack();
+  const question = page.getByRole('dialog', { name: 'Close without saving the Roll Call?' });
+  await question.getByRole('button', { name: 'Close without saving' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}/templates`);
+
+  await page.goBack();
+  await expect(page).toHaveURL(`/groups/${GROUP_ID}`);
   expect(errors).toEqual([]);
 });

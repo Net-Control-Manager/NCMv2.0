@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useFieldArray } from 'react-hook-form';
 import { expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { useSchemaForm } from '../hooks/useSchemaForm';
@@ -114,6 +115,7 @@ function FormWithEveryField({ onSubmit }: { onSubmit: () => Promise<unknown> }) 
     logo: LOGO,
     rows: [{ text: 'row' }],
   });
+  const rows = useFieldArray({ control: form.control, name: 'rows' });
   return (
     <Form form={form} onSubmit={onSubmit} submitLabel="Save">
       <TextField name="text" label="Text" />
@@ -123,11 +125,14 @@ function FormWithEveryField({ onSubmit }: { onSubmit: () => Promise<unknown> }) 
       <LogoField label="Logo" />
       <FieldRows
         name="rows"
+        rows={rows}
+        onAdd={() => {
+          rows.append({ text: '' });
+        }}
         title="Rows"
         hint="Any number"
         rowLabel="Row"
         addLabel="Add row"
-        emptyRow={{ text: '' }}
         maxRows={3}
       >
         {(rowName) => <TextField name={`${rowName}.text`} label="Row text" />}

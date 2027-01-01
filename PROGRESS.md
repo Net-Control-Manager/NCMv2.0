@@ -2019,3 +2019,159 @@
   2. Read-only fields look the same as before while saving. Only the button turns paler. Recommended: keep it, because a change of color would flicker at each save.
   3. Point 5 of T7 (the name of the Group in the history entry) is settled by fix 3.
 - Reused: `Field`, `isUnavailable` of `Button`, `groupQuery`, `isConflict`, `waitForLoginLimit`, `logIn`.
+
+## 2027-01-01 09:59 — T0 (sprint A3.4)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.4_2027-01-01` from `develop` (6b2188f), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.4. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 10:17 — T1 (sprint A3.4)
+- Result: done (AC7, AC8 and AC9 for Roll Calls on the server). Green: the backend's `clean verify`, 1893 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 585 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The local stack is rebuilt. No migration was needed.
+- What changed: `RollCallController` with four endpoints below `/api/v1/groups/{groupId}/roll-calls`, `RollCallService` (who may) and `RollCallRecordService` (what is stored, for A3.7 too).
+- For the next agents:
+  - `getRollCalls`: all of them, by name, each with `id`, `name`, `callsigns` in their order, and `version`.
+  - `createRollCall` (`POST`, 201) and `changeRollCall` (`PUT …/{rollCallId}?version=`) take `name` and `callsigns` and answer the saved Roll Call. `deleteRollCall` (`DELETE …/{rollCallId}?version=`) answers 204.
+  - After deleting one, load the Net Templates again too: those that used it have none and a new version.
+  - Errors: 400 with `fieldErrors` (`name`, `callsigns` if there are more than 200, `callsigns[3]` for a wrong one), 404 for the Group or a Roll Call that is gone, 409 `CONFLICT`, 422 `CALLSIGN_TWICE` and `TOO_MANY_ROLL_CALLS`.
+- Choices: a callsign is 3 to 20 letters, digits and hyphens, because every Station of NCM has that form. So foreign and special event callsigns work, and `W1AW/4` doesn't. Deleting also compares the version, as in A3.3. A Group has at most 50 Roll Calls.
+- A list that is far too long is cut before it is checked (`LongLists`). Otherwise one request of 1 MB could ask for an answer with hundreds of thousands of errors.
+- Proved, and restored: with seven rules broken, the test of each failed (twice the same callsign, versions, Net Templates of a deleted one, the lock, another Group, the cut list, the access check).
+- Existing tests changed: none of their checks. `GroupEndpointAccessIntegrationTest` has the bodies of the new endpoints.
+- ⚠️ Owner (for review):
+  1. The limit of 50 Roll Calls for one Group is mine.
+  2. Callsigns with a slash, such as `W1AW/4`, are refused, because no Station in NCM can have one. Recommended: keep it until M.A4 decides how such a station checks in.
+- Reused: `GroupAccessService.lockAsManager`, `GroupVersions`, `Callsigns.normalize`, `WaitingRequests`. `TemporaryCallsignValidator` now uses the new `StationCallsignValidator` for its first half.
+
+## 2027-01-01 10:34 — T2 (sprint A3.4)
+- Result: done (AC3, AC4, AC6, AC8 and AC9 for Net Templates on the server). Green: the backend's `clean verify`, 1931 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 585 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The local stack is rebuilt. No migration was needed.
+- What changed: `NetTemplateController` with four endpoints below `/api/v1/groups/{groupId}/net-templates`, and `GET /api/v1/net-types`.
+- For the next agent (T4, T5):
+  - `getNetTemplates`: all of them, by name, each with `id`, `name`, `defaultNetName`, `netType` and `bands` (`id`, `name`), `frequencies` (`band`, `frequency`, `backupFrequency`), `rollCallId` and `version`. There is no endpoint for a single one: the editor takes it from this list. Empty values come as `null`.
+  - `createNetTemplate` (`POST`, 201) and `changeNetTemplate` (`PUT …/{netTemplateId}?version=`) take `name`, `defaultNetName`, `netType`, `bands`, `frequencies` and optionally `rollCallId`, and answer the saved one. `deleteNetTemplate` (`DELETE …/{netTemplateId}?version=`) answers 204.
+  - A Net Type or Band is sent either as `{id}` (chosen) or as `{name}` (typed), never both. Send the `id` whenever the text is one that the page knows, ignoring capitals. A typed name takes the User's own or the default entry with that name, or saves a new one for this User.
+  - In `bands` and `frequencies`, the same new name may stand several times; it is saved once. A frequency's Band doesn't have to be in `bands`.
+  - `getNetTypes` and `getBands` have only the User's own and the default ones. Offer also those of the Group's Net Templates and of its own frequencies, which the User may choose too. After saving, load both lists again, because typed ones are new there.
+  - Errors: 400 with `fieldErrors` (such as `defaultNetName`), 404 for the Group or a Net Template that is gone, 409 `CONFLICT`, 422 `BAND_UNKNOWN`, `NET_TYPE_UNKNOWN`, `ROLL_CALL_UNKNOWN`, `TOO_MANY_NET_TEMPLATES` and `TOO_MANY_CUSTOM_ENTRIES`.
+  - The five variables are `{group}`, `{groupcall}`, `{type}`, `{date}` and `{freq}`, in small letters. Every other brace is refused, also a single one.
+- Deleting a Roll Call gives its Net Templates a new version. So an editor that was open before gets a 409 when it saves, and can't bring the Roll Call back.
+- For A3.7: `RollCallRecordService` and `NetTemplateRecordService` have the lists without the check of a manager. A Band or Net Type that is removed stays in the Net Templates that use it and can't be chosen for others; a test covers it.
+- Two requests that save the same new Bands at once could have waited for each other until the database ended one. They are saved in the same order now, and a test with two Groups and 50 Bands checks it.
+- Proved, and restored: 14 rules were broken in two rounds, and the tests of each failed.
+- Existing tests changed: none of their checks. `GroupServiceIntegrationTest` also asks for Net Types without a login, and `TestGroups` deletes typed Net Types and Bands.
+- Seen once: `A33_AC2_theInformationCannotBeChangedWhileItIsSaved` failed while Docker was building at the same time, and passed in the runs after it. Right after saving, the page can show the old name for a moment until the loaded Group is drawn. This is older than this sprint, and nothing wrong is saved. If it happens again, the test should wait for the name.
+- ⚠️ Owner (for review): limits that the spec doesn't name: 50 Net Templates for one Group, 50 Bands and 50 frequencies in each, and 200 Bands and 200 Net Types of one User's own.
+- Reused: `BandRepository.findActiveForGroup`, now also with the Bands of Net Templates, `GroupVersions`, `LongLists`, `WaitingRequests`. What `GroupTypeService` did for a typed name is now `findOrAddByName`, shared by Group Types, Net Types and Bands.
+
+## 2027-01-01 10:54 — T3 (sprint A3.4)
+- Result: done (AC7, and AC9 for Roll Calls, in the dialog). Green: `./mvnw clean verify` as one command, 1931 backend tests (3 of them skipped) and 606 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed: `RollCallDialog` in `features/groups`, for creating and editing a Roll Call. No page opens it before T4, so no end-to-end test uses it yet.
+- **dnd-kit**, the only new package of this sprint: `@dnd-kit/core` 6.3.1 (December 5, 2024) and `@dnd-kit/sortable` 10.0.0 (December 4, 2024), both exact. They bring `@dnd-kit/utilities` 3.2.2 (2023) and `@dnd-kit/accessibility` 3.1.1 (2024). MIT, no install scripts. `npm audit` has nothing about them, only the two moderate problems of build tools that were known before. Their license text is in `/licenses.txt`.
+- The Content-Security-Policy is unchanged. I built a temporary page with the dialog, served it with NCM's real nginx headers and used it in Chromium: nothing was blocked. dnd-kit sets styles only through `element.style`, which the policy allows.
+- Tried there, with pictures in Day and Night at 1280, 375 and 320 pixels: dragging with the mouse and with touch events, the keyboard way, Escape while moving, the focus afterwards, saving, scrolling while dragging. Nothing stuck out at the side.
+- With 200 callsigns: removing takes 79 ms, adding 14 ms, and dragging stays at 60 pictures a second. With a processor four times slower: 267 ms, 92 ms, and mostly 60 pictures a second with one pause of 333 ms.
+- Found on the way, in shared code:
+  - A form in a dialog also sent the form of the page around it. `Form` stops that now.
+  - The router asks only one question at a time. With a dialog open, Back could have left a page with unsaved work without asking. `useCloseQuestion` now closes only the dialog then.
+  - `/licenses.txt` has no character set in its header, so the "é" in a name could look broken. The file now starts with a mark (BOM) that tells browsers.
+- For the next agent (T4, T5):
+  - Props: `groupId`, `isOpen`, `rollCall` (leave it out to create one), `onSaved(rollCall)`, `onClose`. It can stand inside the form of the editor.
+  - When `onSaved` is called, the new Roll Call is already in the loaded list, so the editor can choose it at once.
+  - `useRollCalls` exists. `useNetTemplates` doesn't yet. After deleting a Roll Call, load the Net Templates again.
+  - In the section, give creating an address such as `?new-roll-call` in `DIALOG_NAMES`. Editing has none, because an ID must not be in the address.
+  - Put the editor page in an `UnsavedWorkGuard`, or Back loses its work while the dialog is open.
+  - New rules are in `docs/UI.md` §8 and §9.
+- Proved, and restored: 16 parts were taken out one by one. Tests noticed 15. The last one (Enter in "Add a callsign" must not also save) got a check, and the tests notice it now too.
+- Existing tests changed, no check removed: the test of `/licenses.txt` in `smoke.spec.ts` has a new name and also looks for dnd-kit's text. The stand-in for `ResizeObserver` in `vitest.setup.ts` has `unobserve`, which dnd-kit calls.
+- Not checked: a real screen reader, a real phone, Firefox, Safari, Linux, random test orders.
+- ⚠️ Owner (for review):
+  1. Pasting a whole list of callsigns isn't in the spec, so it's left out. Each callsign is added by itself. Recommended: a later task, because a list of 50 takes long to type.
+  2. I chose version 6 of dnd-kit, whose last release is from 2024. Its successor `@dnd-kit/react` is still a 0.x version and needs more packages. Recommended: look again when it reaches 1.0.
+  3. If someone presses the arrow keys very fast (every 30 ms) while moving a callsign, some presses are skipped. At four a second none were. The place that is read out is always the real one.
+  4. If an error shows below "Add a callsign", the "Add" button moves down a little. Recommended: leave it.
+- Reused: `Dialog`, `Form`, `TextField`, `LeaveQuestion`, `StatusMessage`, `useCloseQuestion`, `useGroupChange`, `explainConflict`, the text rule of the Group forms.
+
+## 2027-01-01 11:12 — T4 (sprint A3.4)
+- Result: done (AC1, and AC8 in the browser). Green: the backend's `verify`, 1931 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 617 frontend tests, `npm run e2e` 50 passed, `npm run e2e:setup` 22 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed: the section "Net Templates" with a table of the Net Templates and one of the Roll Calls. "Create New Roll Call" opens the dialog at `?new-roll-call`. Name and pencil open the entry.
+- "Create New Net Template" and the names of Net Templates lead to the editor, which comes in T5. Until then they show "This page doesn't exist".
+- The question before deleting a Roll Call names the Net Templates that use it. If someone changed an entry after the question opened, NCM refuses to delete it and the page says so.
+- Shared now: `CompleteListTable` can have buttons in its rows. `Button` and `ButtonLink` have a look for names that open something. `useAskedRemoval` has what "ask, remove, say what became of it" needs, and the open invitations of A3.3 use it too. `GoneGroupMessage` is now `ArrivalMessage`, because the editor needs the same.
+- Existing tests changed: in `GroupManagers.test.tsx` and `GroupsPage.test.tsx` only the new name of the text in the history entry. `e2e/groups.spec.ts` has more made-up answers.
+- Looked at: both tables, empty, with a question and after deleting, at 1280, 375 and 320 pixels in Day and Night mode.
+- Reused: `SectionBox`, `GroupPart`, `CompleteListTable`, `ConfirmDialog`, `ActionOutcome`, `useGroupChange`, `explainConflict`, `RollCallDialog`, `useDialogAddress`.
+
+## 2027-01-01 11:46 — T5 (sprint A3.4)
+- Result: done (AC2 to AC6, and AC9 in the browser). Green: the backend's `verify`, 1931 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 655 frontend tests, `npm run e2e` 54 passed, `npm run e2e:setup` 23 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed: the page `/groups/{id}/templates/new` and `/groups/{id}/templates/{templateId}`, one editor for both. After saving it goes back to the list.
+- Typed rows (AC5): removing a Band takes its row away only if it has neither a frequency nor a backup. Empty rows aren't saved, and "Primary frequency" stands at the first row that has something in it.
+- If another manager saved first, the editor works like the Group information of A3.3: that logic is now in `useVersionedForm` and `ConflictNotice`, and both use it. New for both: the page also names what the other manager changed and the page took over, such as a Roll Call that was deleted.
+- If someone deletes the Net Template or the chosen Roll Call while the editor is open, nothing typed is lost, and the page says what happened.
+- **The test that failed once** (`A33_AC2_theInformationCannotBeChangedWhileItIsSaved`): the page was wrong, not the test. After saving, the form reset itself to the Group that the page still had, and showed the old name for a moment until the new one was drawn. It now ignores a version that is older than the saved one. The test is unchanged. A new one, `A33_AC2_afterSavingTheOldInformationDoesNotComeBackForAMoment`, failed three times out of three without the fix.
+- Found on the way, in shared code:
+  - A list (`SelectField`) showed nothing if its value came before the text for it, as for a new Roll Call.
+  - A list with a long entry was wider than a phone. This also affected the frequencies of a Group.
+- `LeaveEditorDialog` of the email editor wasn't moved: its shared part is `LeaveQuestion` since A3.3, and the editor uses `UnsavedWorkGuard`.
+- Browser test with the real NCM in `e2e/empty-stack/groups.spec.ts`: the order of a Roll Call by mouse and by keyboard, a Net Template with a new Band and a new Roll Call, a Roll Call that is deleted while the editor is open, and a deleted Net Template. The check of the logs also looks for the new names and callsigns.
+- Proved, and restored: 20 parts were broken one by one. The tests of 19 failed. For the last one, a typed Band in other capitals, a check was added, and it fails now too.
+- Existing tests changed: none of their checks. `routes.test.tsx` has one more address.
+- Looked at: the editor empty, filled in, with errors, after a conflict, the question before leaving and the Roll Call dialog in it, at 1280, 375 and 320 pixels in Day and Night mode.
+- Not checked: choosing a Band from the browser's own list of suggestions by hand. Tests only imitate what the browser sends then. Enter and "Add" work in any case.
+- Reused: `FieldRows`, `FrequencyFields`, `SuggestionField`, `SelectField`, `UnsavedWorkGuard`, `RollCallDialog`, `useDialogAddress`, `useGroupChange`, `BandsProblem`, `SectionBox`, `ArrivalMessage`, the text rules of the Group forms.
+
+## 2027-01-01 12:04 — T6, a fault found by the Linux run (sprint A3.4)
+- Result: done. `./mvnw verify` in the Linux container on `6d55750` failed in one old frontend test: `AC6_noHistoryEntryHoldsTheSecretOfALinkWith ""` of `useLinkToken.test.tsx`.
+- Cause: a fault in NCM, not in the test. Removing the secret of an emailed link from the address also removed the mark that NCM itself had opened the sign-in popup. If the popup was opened in that very moment, closing it left one history entry too many, so the person had to press Back twice. No secret stayed in the address.
+- What changed: `useLinkToken` keeps the state of the history entry. The new test `AC6_closingADialogOpenedWhileTheSecretIsBeingRemovedLeavesNoExtraHistoryEntry` fails without this, with the same extra entry as in the Linux run.
+- Changed existing test: `AC6_aDialogOpenedWhileTheSecretIsBeingRemovedDoesNotKeepIt` shares its page with the new test now. What it checks is the same.
+- Reused: `useDialogAddress`, the helpers of the test.
+
+## 2027-01-01 12:24 — T6 (sprint A3.4)
+- Result: done. Green on `10ce331`, and after it only documents changed: `./mvnw clean verify` (1931 backend tests, 3 of them skipped, and 656 frontend tests), the same `verify` in a Linux container with a clean clone, `npm run e2e` 54 passed, `npm run e2e:setup` 23 passed. The API client is up to date. The local stack is rebuilt.
+- The first Linux run, on `6d55750`, failed in one old test. The entry above has the cause and the fix. On `6d55750` the backend tests also passed in two random orders (17 and 48). The backend didn't change after that.
+- Tests per criterion. The names have the number, such as `A34_AC1` in the frontend and `AC2` in the backend:
+  - AC1: `NetTemplatesSection.test.tsx`, `e2e/groups.spec.ts`, `e2e/empty-stack/groups.spec.ts`
+  - AC2: `NetTemplatePage.test.tsx`, `RollCallDialog.test.tsx`, `NetTemplateServiceIntegrationTest`, both `groups.spec.ts`
+  - AC3: `NetTemplatePage.test.tsx`, `NetTemplateServiceIntegrationTest`, `DefaultNetNameValidatorTest`, `e2e/groups.spec.ts`
+  - AC4, AC5, AC6: `NetTemplatePage.test.tsx`, `NetTemplateServiceIntegrationTest`, both `groups.spec.ts`
+  - AC7: `RollCallDialog.test.tsx`, `RollCallServiceIntegrationTest`, `StationCallsignValidatorTest`, `e2e/empty-stack/groups.spec.ts`
+  - AC8: `NetTemplatesSection.test.tsx`, `NetTemplatePage.test.tsx`, `NetTemplateServiceIntegrationTest`, `RollCallServiceIntegrationTest`, `e2e/empty-stack/groups.spec.ts`
+  - AC9: `NetTemplatesSection.test.tsx`, `NetTemplatePage.test.tsx`, `RollCallDialog.test.tsx`, both integration tests, `e2e/empty-stack/groups.spec.ts`
+  - Access to every endpoint: `GroupEndpointAccessIntegrationTest`
+- Not checked: a real phone, a screen reader, Firefox, Safari, touch in the section and the editor.
+- ⚠️ Owner (for review):
+  - The order of the frequencies of a Net Template can't be changed, so a new primary frequency must be typed anew. The spec names no such change. Recommended: add "Up" and "Down" later, as the frequencies of a Group have since A3.3, if managers miss it.
+  - Choosing a Band that already has a row adds no second row. Opening a saved Net Template adds no rows for its Bands without a frequency.
+  - After a conflict, a new row with only a Band and nothing typed can disappear.
+  - If an Admin removes a Band or Net Type (A3.7), the editor still offers it when the Group uses it elsewhere, and NCM then refuses it with a message. The API doesn't say that it was removed. To decide with A3.7.
+  - After saving, the editor goes back to the list, which shows the message once. An existing Roll Call can be changed only in the section, not in the editor.
+- For T7: a dialog with its own question inside a page with one makes React Router write "A router only supports one blocker at a time" to the console in tests. `useCloseQuestion` (T3) relies on the router asking only the newest one, which React Router doesn't promise. Tests cover it, but an upgrade of React Router could change it.
+
+## 2027-01-01 12:43 — T7 (sprint A3.4)
+- Result: done. Review only, no code changed. `REVIEW.md` has 5 findings: 3 medium, 2 low.
+- Medium: Back loses a typed Roll Call without a question if its dialog was opened by its address; the dialog of a Roll Call stays open over another section after Back; the editor can break after Bands and rows are removed, if buttons are pressed without getting the focus.
+- Low: whoever leaves while a Net Template is being saved is brought back to the list; the limit of 200 own Bands and Net Types can be exceeded with requests at once.
+- For T8: fix findings 1 and 2 together, with one blocker for the page that asks an open dialog first.
+- `./mvnw verify` wasn't run, because only documents changed.
+- ⚠️ Owner: nothing new to decide. T6 saw the two questions of React Router as a risk for later upgrades; it is a fault today (finding 1).
+
+## 2027-01-01 13:13 — T8 (sprint A3.4)
+- Result: done, and with it the sprint. All 5 findings in `REVIEW.md` are fixed, none was rejected. Green: `./mvnw clean verify` as one command, 1932 backend tests (3 of them skipped) and 671 frontend tests, `npm run e2e` 56 passed, `npm run e2e:setup` 23 passed. The API client didn't change, and there is no migration. The local stack is rebuilt.
+- What changed (details are beside each finding):
+  - Questions about unsaved work (1, 2): `UnsavedWorkGuard` has the only blocker of a page and always asks an open dialog first. Back closes only the dialog if the dialog has no address. The console message about two blockers is gone.
+  - Frequency rows (3): Bands and rows now use the same `useFieldArray`. The cause was `setValue`, which leaves the fields of removed rows in the form.
+  - Leaving while a Net Template is saved (4): nobody is brought back.
+  - Limit of 200 (5): requests of the same User that save new names take turns, always after the lock of the Group. The fixed order of saving from T2 isn't needed any more and is gone.
+- For A3.5: a page with a dialog that has a form needs an `UnsavedWorkGuard` around both, and the dialog uses `useCloseQuestion` with `hasAddress`. The Group page has the guard already. Never add a second `useStayOnPage`. `FieldRows` gets its rows from outside. The rules are in `docs/UI.md` §5, §8 and §9.
+- Proved, and restored: 12 parts of fixes 1 and 2 were broken one by one. The tests noticed 11, and the last one (Back while an unchanged dialog saves) got a test that fails without it. The tests of 3, 4 and 5 failed without their fixes too.
+- Tried in Chromium with made-up answers, and not kept as tests: links, Back, Forward, a jump of two steps, Escape, "×" and reload on My Groups, the Group page, the editor, the sign-in popup and the email editor. Nothing typed was lost.
+- Existing tests changed, no check removed:
+  - `CreateGroupDialog.test.tsx` and `RollCallDialog.test.tsx`: the page around the dialog has the guard or says `hasAddress`, because both are required now.
+  - `Form.test.tsx`: its rows come from outside `FieldRows`.
+  - `NetTemplateServiceIntegrationTest`: two tests share helpers with the new one. One of them counts the Bands of its User instead of all that aren't default ones.
+  - `NetTemplatePage.test.tsx`: the helper that reads the chosen Bands also works if there are none.
+  - `vitest.setup.ts` and `e2e/browserErrors.ts` are stricter: they also fail on the router's warning about two blockers.
+- Not checked: Firefox, Safari, a real phone, a screen reader, and Linux and random orders of the backend tests after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review). Nothing blocks the merge.
+  1. Questions without typed text, such as "Delete this Roll Call?" or "Remove the logo?", stay open if someone presses Back, while the section behind them changes. Nothing is lost, and the answer still does what the question says. Recommended: a small task that closes them with Back too. I left it, because it concerns older pages as well. Found by reading.
+  2. Whoever leaves the page while a Group is being deleted is probably taken to My Groups when the answer comes, as in finding 4. Recommended: keep it, because the message there says that the Group is gone. Found by reading.
+- Reused: `useStayOnPage`, `LeaveQuestion`, `WaitingRequests`, the pattern of the lock in `StationRepository.lockCallsign`.

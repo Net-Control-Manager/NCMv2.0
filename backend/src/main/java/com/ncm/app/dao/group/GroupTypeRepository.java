@@ -9,10 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface GroupTypeRepository extends DefaultOrCustomEntryRepository<GroupType> {
 
-  /**
-   * Saves a custom Group Type, unless this User has one with the same name. Waits for a request
-   * that saves the same one at the same time, so afterwards there is always exactly one.
-   */
+  @Override
   @Modifying
   @Query(
       value =

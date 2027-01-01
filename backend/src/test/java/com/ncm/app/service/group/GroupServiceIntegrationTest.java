@@ -201,7 +201,8 @@ class GroupServiceIntegrationTest extends IntegrationTest {
     Cookie station = testStations.signInTemporarily("VISITOR");
     Cookie admin = testLogin.signInWithCode(addAdmin());
 
-    for (String path : List.of(GROUPS, "/api/v1/group-types", "/api/v1/bands")) {
+    for (String path :
+        List.of(GROUPS, "/api/v1/group-types", "/api/v1/net-types", "/api/v1/bands")) {
       mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
       mockMvc.perform(get(path).cookie(station)).andExpect(status().isUnauthorized());
       mockMvc.perform(get(path).cookie(admin)).andExpect(status().isForbidden());

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import {
@@ -17,6 +17,7 @@ import { fill, press } from '../testing/form';
 import { answer } from '../testing/mockedApi';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
 import { CreateGroupDialog } from './CreateGroupDialog';
+import { UnsavedWorkGuard } from './UnsavedWorkGuard';
 
 vi.mock('../api');
 
@@ -42,6 +43,11 @@ beforeEach(() => {
   vi.mocked(inviteGroupManager).mockResolvedValue(answer(undefined));
 });
 
+/** Every page with this dialog has the guard. */
+const inGuard = (page: ReactNode) => (
+  <UnsavedWorkGuard isSamePage={(path) => path === '/groups'}>{page}</UnsavedWorkGuard>
+);
+
 /** A page that opens the dialog without an address, such as a form for a new net. */
 function OtherPage({ onCreated }: { onCreated: (group: CreatedGroup) => void }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -56,6 +62,7 @@ function OtherPage({ onCreated }: { onCreated: (group: CreatedGroup) => void }) 
       </button>
       <CreateGroupDialog
         isOpen={isOpen}
+        hasAddress={false}
         onCreated={onCreated}
         onClose={() => {
           setIsOpen(false);
@@ -67,12 +74,14 @@ function OtherPage({ onCreated }: { onCreated: (group: CreatedGroup) => void }) 
 
 function PageWithAddress() {
   const { isOpen, close } = useDialogAddress('create-group');
-  return <CreateGroupDialog isOpen={isOpen} onCreated={vi.fn()} onClose={close} />;
+  return <CreateGroupDialog isOpen={isOpen} hasAddress onCreated={vi.fn()} onClose={close} />;
 }
 
 async function openDialog() {
   const onCreated = vi.fn();
-  const router = createMemoryRouter([{ path: '/', element: <OtherPage onCreated={onCreated} /> }]);
+  const router = createMemoryRouter([
+    { path: '/', element: inGuard(<OtherPage onCreated={onCreated} />) },
+  ]);
   renderWithQueryClient(<RouterProvider router={router} />);
   screen.getByRole('button', { name: 'New Group' }).focus();
   press('New Group');
@@ -84,7 +93,7 @@ async function openDialogByItsAddress() {
   const router = createMemoryRouter(
     [
       { path: '/before', element: <p>Page before</p> },
-      { path: '/groups', element: <PageWithAddress /> },
+      { path: '/groups', element: inGuard(<PageWithAddress />) },
     ],
     { initialEntries: ['/before', '/groups?create-group'] },
   );

@@ -1,0 +1,13 @@
+.rows {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  max-height: var(--size-scroll-list);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: var(--space-1);
+  border: var(--size-border) solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  list-style: none;
+}

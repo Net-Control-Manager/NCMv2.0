@@ -36,9 +36,7 @@ public class GroupTypeService {
    */
   @Transactional(propagation = Propagation.MANDATORY)
   GroupType findOrAddGroupType(AccountName user, String name) {
-    return groupTypeRepository
-        .findActiveByName(user.id(), name)
-        .orElseGet(() -> addGroupType(user, name));
+    return groupTypeRepository.findOrAddByName(user.id(), name);
   }
 
   /**
@@ -55,10 +53,5 @@ public class GroupTypeService {
   @Transactional(propagation = Propagation.MANDATORY)
   GroupType getGroupType(UUID id) {
     return groupTypeRepository.findById(id).orElseThrow();
-  }
-
-  private GroupType addGroupType(AccountName user, String name) {
-    groupTypeRepository.insertCustomIfNew(name, user.id());
-    return groupTypeRepository.findActiveByName(user.id(), name).orElseThrow();
   }
 }

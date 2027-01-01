@@ -10,18 +10,20 @@ import { NewGroupFields } from './NewGroupFields';
 import { NewGroupOutcome } from './NewGroupOutcome';
 
 interface NewGroupDialogProps {
+  hasAddress: boolean;
   onCreated: (group: CreatedGroup) => void;
   onClose: () => void;
 }
 
 /** `CreateGroupDialog` while it is open. */
-export function NewGroupDialog({ onCreated, onClose }: NewGroupDialogProps) {
+export function NewGroupDialog({ hasAddress, onCreated, onClose }: NewGroupDialogProps) {
   const form = useSchemaForm(newGroupSchema, EMPTY_GROUP);
   const { isDirty, isSubmitting } = form.formState;
   const { create, result } = useNewGroup(onCreated);
   const question = useCloseQuestion({
     isChanged: isDirty && !result,
     isBusy: isSubmitting,
+    hasAddress,
     onClose,
   });
 

@@ -12,3 +12,7 @@
 .value {
   white-space: pre-line;
 }
+
+.takenOver {
+  margin: 0;
+}
