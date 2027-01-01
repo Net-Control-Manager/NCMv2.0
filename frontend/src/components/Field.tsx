@@ -7,6 +7,11 @@ interface FieldInputProps {
   id: string;
   'aria-invalid': boolean;
   'aria-describedby': string | undefined;
+  /**
+   * While the form is being saved. Otherwise what someone types then would be lost when the answer
+   * comes. Not `disabled`, because that takes the focus away.
+   */
+  readOnly: boolean;
 }
 
 interface FieldProps {
@@ -45,6 +50,7 @@ export function Field({ name, label, hint, isLabelHidden, children }: FieldProps
         'aria-invalid': !!error,
         'aria-describedby':
           [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined,
+        readOnly: formState.isSubmitting,
       })}
       {error && (
         <p id={errorId} className={styles.error}>

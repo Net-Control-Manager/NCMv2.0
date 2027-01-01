@@ -37,7 +37,7 @@ export function InformationConflict({ onDiscard }: { onDiscard: () => void }) {
           </li>
         ))}
       </ul>
-      <Button variant="secondary" onClick={onDiscard}>
+      <Button variant="secondary" isUnavailable={formState.isSubmitting} onClick={onDiscard}>
         Discard my changes
       </Button>
     </div>

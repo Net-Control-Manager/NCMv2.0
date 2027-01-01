@@ -27,7 +27,7 @@ export function useInformationForm(group: GroupResponse) {
   const queryClient = useQueryClient();
   const { queryKey } = groupQuery(group.id);
   const form = useSchemaForm(groupInformationSchema, toInformation(group));
-  const { isDirty } = form.formState;
+  const { isDirty, isSubmitting } = form.formState;
   const [outcome, setOutcome] = useState<'SAVED' | 'CONFLICT'>();
   const { mutateAsync } = useGroupChange(async (body: GroupInformation) => {
     const { data } = await changeGroupInformation({ path: { groupId: group.id }, body });
@@ -36,8 +36,9 @@ export function useInformationForm(group: GroupResponse) {
   });
 
   useEffect(() => {
-    if (!isDirty) form.reset(toInformation(group));
-  }, [form, group, isDirty]);
+    // Not while saving: the reset would open the fields, and the answer would replace the typing.
+    if (!isDirty && !isSubmitting) form.reset(toInformation(group));
+  }, [form, group, isDirty, isSubmitting]);
 
   async function save(information: GroupInformation) {
     try {

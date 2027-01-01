@@ -162,6 +162,46 @@ test('A33_AC2_AC3_theInformationFitsAPhoneInDayAndNightModeWithoutErrors', async
   expect(errors).toEqual([]);
 });
 
+test('A33_AC2_AC3_whileSavingTypingChangesNothingAndTheFocusStays', async ({ page }) => {
+  await page.goto(`/groups/${GROUP_ID}`);
+  const information = Promise.withResolvers<undefined>();
+  const frequency = Promise.withResolvers<undefined>();
+  const details = { ...ANSWERS[`groups/${GROUP_ID}`], name: 'First' };
+  await page.route(`**/api/v1/groups/${GROUP_ID}`, async (route) => {
+    if (route.request().method() === 'PUT') await information.promise;
+    await route.fulfill({ json: details });
+  });
+  await page.route('**/frequencies/made-up-1', async (route) => {
+    await frequency.promise;
+    await route.fulfill({ json: details });
+  });
+
+  const name = page.getByLabel('Group name');
+  await name.fill('First');
+  await name.press('Enter');
+  await expect(name).not.toBeEditable();
+  await page.keyboard.type(' and more');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('First');
+  information.resolve(undefined);
+  await expect(page.getByText('The information is saved.')).toBeVisible();
+  await page.keyboard.type(' and more');
+  await expect(name).toHaveValue('First and more');
+
+  await page.getByRole('button', { name: 'Edit 443.125 MHz (2 m)' }).click();
+  const text = page.getByLabel('Frequency', { exact: true });
+  await text.fill('mine');
+  await text.press('Enter');
+  await expect(text).not.toBeEditable();
+  const band = page.getByLabel('Band');
+  await band.focus();
+  await page.keyboard.press('Home');
+  await expect(band).toBeFocused();
+  await expect(band).toHaveValue('made-up');
+  frequency.resolve(undefined);
+  await expect(page.getByText('The frequency is saved.')).toBeVisible();
+});
+
 test('A33_AC3_theOrderChangesByKeyboardAndTheFocusStaysOnTheRow', async ({ page }) => {
   await page.goto(`/groups/${GROUP_ID}`);
   await page.getByRole('button', { name: 'Change the order' }).press('Enter');

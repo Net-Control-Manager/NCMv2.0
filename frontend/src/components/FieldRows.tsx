@@ -28,7 +28,10 @@ export function FieldRows({
   maxRows,
   children,
 }: FieldRowsProps) {
-  const { control } = useFormContext();
+  const {
+    control,
+    formState: { isSubmitting },
+  } = useFormContext();
   const { fields, append, remove } = useFieldArray({ control, name });
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const hintId = useId();
@@ -46,6 +49,7 @@ export function FieldRows({
             <div className={styles.fields}>{children(`${name}.${index.toString()}`)}</div>
             <Button
               variant="secondary"
+              isUnavailable={isSubmitting}
               aria-label={`Remove ${label}`}
               onClick={() => {
                 remove(index);
@@ -61,6 +65,7 @@ export function FieldRows({
         ref={addButtonRef}
         variant="secondary"
         disabled={fields.length >= maxRows}
+        isUnavailable={isSubmitting}
         onClick={() => {
           append(emptyRow);
         }}

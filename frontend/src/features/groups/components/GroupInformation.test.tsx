@@ -148,6 +148,48 @@ test('A33_AC6_aConflictKeepsWhatWasTypedAndSaysWhatWouldBeReplaced', async () =>
     'Group name: Theirs',
   );
   expect(valueOf('Group name')).toBe('Mine');
+test('A33_AC2_theInformationCannotBeChangedWhileItIsSaved', async () => {
+  const saved = Promise.withResolvers<ReturnType<typeof answer<GroupResponse>>>();
+  vi.mocked(changeGroupInformation).mockReturnValue(saved.promise);
+  openGroupPage(PAGE);
+  await fill('Group name', 'First');
+  press(/Save information/);
+  await waitFor(() => {
+    expect(changeGroupInformation).toHaveBeenCalledOnce();
+  });
+  expect(screen.getByLabelText('Group name')).toHaveAttribute('readonly');
+  expect(screen.getByLabelText('Description (optional)')).toHaveAttribute('readonly');
+
+  savedIs({ name: 'First', version: 4 });
+  saved.resolve(answer(madeUpGroup({ name: 'First', version: 4 })));
+
+  await screen.findByText('The information is saved.');
+  expect(screen.getByLabelText('Group name')).not.toHaveAttribute('readonly');
+  expect(valueOf('Group name')).toBe('First');
+});
+
+test('A33_AC2_unchangedInformationStaysReadOnlyUntilItIsSavedToo', async () => {
+  const loaded = Promise.withResolvers<ReturnType<typeof answer<GroupResponse>>>();
+  const changed = answer(madeUpGroup({ version: 4 }));
+  vi.mocked(changeGroupInformation).mockResolvedValue(changed);
+  openGroupPage(PAGE);
+  await screen.findByLabelText('Group name');
+  vi.mocked(getGroup).mockReturnValue(loaded.promise);
+  vi.mocked(getGroup).mockClear();
+
+  press(/Save information/);
+  // The answer to saving is there, but the Group is still being loaded again.
+  await waitFor(() => {
+    expect(getGroup).toHaveBeenCalled();
+  });
+  await act(() => Promise.resolve());
+  expect(screen.getByLabelText('Group name')).toHaveAttribute('readonly');
+
+  loaded.resolve(changed);
+  await screen.findByText('The information is saved.');
+  expect(screen.getByLabelText('Group name')).not.toHaveAttribute('readonly');
+});
+
   // Not touched here, so it isn't set back to the old value by saving.
   expect(valueOf('Callsign')).toBe('W1NEW');
   expect(screen.queryByText('W1NEW', { selector: 'span' })).not.toBeInTheDocument();
@@ -208,6 +250,27 @@ test('A33_AC6_whatOthersSaveShowsUpOnlyWhileNothingIsTyped', async () => {
 
   await fill('Group name', 'Mine');
   savedIs({ name: 'Theirs again', version: 5 });
+test('A33_AC6_afterAConflictNothingCanBeDiscardedWhileItIsSavedAgain', async () => {
+  const saved = Promise.withResolvers<ReturnType<typeof answer<GroupResponse>>>();
+  vi.mocked(changeGroupInformation).mockRejectedValueOnce(CONFLICT).mockReturnValue(saved.promise);
+  openGroupPage(PAGE);
+  await fill('Group name', 'Mine');
+  savedIs({ name: 'Theirs', version: 4 });
+  press(/Save information/);
+  await screen.findByText(/Another manager changed the Group first/);
+  press(/Save information/);
+  await waitFor(() => {
+    expect(changeGroupInformation).toHaveBeenCalledTimes(2);
+  });
+
+  press('Discard my changes');
+
+  expect(valueOf('Group name')).toBe('Mine');
+  savedIs({ name: 'Mine', version: 5 });
+  saved.resolve(answer(madeUpGroup({ name: 'Mine', version: 5 })));
+  await screen.findByText('The information is saved.');
+});
+
   act(() => {
     window.dispatchEvent(new Event('visibilitychange'));
   });
@@ -397,6 +460,24 @@ test('A33_AC6_aFrequencyThatSomeoneChangedIsNotRemoved', async () => {
   press('Yes, remove second MHz (2 m)');
 
   expect(await screen.findByRole('alert')).toHaveTextContent('It was not removed.');
+test('A33_AC3_aFrequencyCannotBeChangedWhileItIsSaved', async () => {
+  const saved = Promise.withResolvers<ReturnType<typeof answer<GroupFrequencyResponse>>>();
+  await openWith(THREE);
+  vi.mocked(changeGroupFrequency).mockReturnValue(saved.promise);
+  press('Edit second MHz (2 m)');
+  await fill('Frequency', 'mine');
+  press(/Save frequency/);
+  await waitFor(() => {
+    expect(changeGroupFrequency).toHaveBeenCalledOnce();
+  });
+
+  expect(screen.getByLabelText('Frequency')).toHaveAttribute('readonly');
+  expect(screen.getByRole('option', { name: '70 cm' })).toBeDisabled();
+
+  saved.resolve(answer(frequency('second')));
+  await screen.findByText('The frequency is saved.');
+});
+
   expect(rows().getByText('theirs')).toBeInTheDocument();
 });
 

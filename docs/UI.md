@@ -153,6 +153,8 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - A hidden section must not do work that only counts when it is seen. Hide with the `hidden` attribute, so the keyboard and screen readers don't reach it either.
 - A page that opens from an emailed link reads its secret with `useLinkToken`, and its address must be in `LINK_PAGES` of `lib/linkToken.ts`. NCM then takes the secret out of the address before anything else can copy it.
 - If someone else saved first (409), load what is saved now, keep what was typed, and say what saving again would replace. Send the version that the typing is based on, never just the newest one, or the change of the other person is lost without a word.
+- While a form is being saved, its fields are read-only, so nobody types something that is lost when the answer comes. `Field`, `CheckboxField`, `LogoField` and `FieldRows` do this for every form. A new kind of field (an editor, a list to sort) must do the same while `formState.isSubmitting`, and so must each button that changes what is being saved. Never use `disabled` for it, because that takes the focus away.
+- Don't call `form.reset` while a form is being saved, such as when its data is loaded again. It makes the fields writable too early.
 - If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.
 

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type SyntheticEvent, useRef } from 'react';
 import { useController } from 'react-hook-form';
 import { Button } from './Button';
 import { Field } from './Field';
@@ -10,11 +10,16 @@ interface LogoFieldProps {
   removeLabel?: string;
 }
 
+/** Browsers have no read-only file field, so nothing opens or drops a file while it is saved. */
+function refuse(event: SyntheticEvent) {
+  event.preventDefault();
+}
+
 /** The `logo` field of a form: a file, or undefined. The site's security rules allow no preview. */
 export function LogoField({ label, removeLabel = 'Remove logo' }: LogoFieldProps) {
   const {
     field: { value, onChange, onBlur },
-    formState: { defaultValues },
+    formState: { defaultValues, isSubmitting },
   } = useController<{ logo?: File }, 'logo'>({ name: 'logo' });
   const inputRef = useRef<HTMLInputElement>(null);
   // The browser doesn't let a page fill in a file, so it is named here.
@@ -36,11 +41,14 @@ export function LogoField({ label, removeLabel = 'Remove logo' }: LogoFieldProps
         label={label}
         hint={`${choice} JPG or PNG picture of at most 5 MB. A square one looks best.`}
       >
-        {(fieldProps) => (
+        {({ readOnly, ...fieldProps }) => (
           <input
             {...fieldProps}
             ref={inputRef}
             type="file"
+            aria-disabled={readOnly}
+            onClick={readOnly ? refuse : undefined}
+            onDrop={readOnly ? refuse : undefined}
             accept="image/jpeg,image/png"
             className={styles.input}
             onBlur={onBlur}
@@ -51,7 +59,7 @@ export function LogoField({ label, removeLabel = 'Remove logo' }: LogoFieldProps
         )}
       </Field>
       {value && (
-        <Button variant="secondary" onClick={removeFile}>
+        <Button variant="secondary" isUnavailable={isSubmitting} onClick={removeFile}>
           {removeLabel}
         </Button>
       )}
