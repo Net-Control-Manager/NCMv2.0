@@ -1,9 +1,10 @@
-import { type ManagerInvitationResponse, withdrawManagerInvitation } from '../../../api';
+import type { ManagerInvitationResponse } from '../../../api';
 import { ActionOutcome } from '../../../components/ActionOutcome';
 import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { DateTime } from '../../../components/DateTime';
 import { ProblemMessage } from '../../../components/ProblemMessage';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { useAskedRemoval } from '../hooks/useAskedRemoval';
 import { useManagerInvitations } from '../hooks/useManagerInvitations';
 import { RowList } from './RowList';
@@ -11,10 +12,11 @@ import { RowListItem } from './RowListItem';
 
 /** The invitations by email that nobody has accepted yet (spec A3.3 AC4). */
 export function OpenInvitations({ groupId }: { groupId: string }) {
+  const { endpoints } = useGroupAccess();
   const { data: invitations, error: loadingError } = useManagerInvitations(groupId);
   const { asked, ask, isPending, outcome, question } = useAskedRemoval(
     async ({ id: invitationId, email }: ManagerInvitationResponse) => {
-      await withdrawManagerInvitation({ path: { groupId, invitationId } });
+      await endpoints.withdrawInvitation({ path: { groupId, invitationId } });
       return `The invitation to ${email} is withdrawn.`;
     },
   );

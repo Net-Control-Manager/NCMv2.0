@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { GroupFrequencyResponse } from '../../../api';
-import { BandsProblem } from '../../../components/BandsProblem';
+import { ChoicesProblem } from '../../../components/ChoicesProblem';
 import { Button } from '../../../components/Button';
 import { ErrorMessage } from '../../../components/ErrorMessage';
 import { Form } from '../../../components/Form';
@@ -19,7 +19,7 @@ interface FrequencyEditorProps {
 /** The fields of a frequency in place of its row (spec A3.3 AC3). */
 export function FrequencyEditor({ editor, frequencies }: FrequencyEditorProps) {
   const { form, isGone, save, stop } = editor;
-  const { data: bands = [] } = useBands();
+  const bands = useBands();
   const savedBandId = form.formState.defaultValues?.bandId;
   // A Band that an Admin removed can stay, but can't be chosen for another frequency (A3.7 AC5).
   const usedBands = frequencies
@@ -37,13 +37,13 @@ export function FrequencyEditor({ editor, frequencies }: FrequencyEditorProps) {
       <Form form={form} onSubmit={save} submitLabel="Save frequency" isWide>
         {isGone && (
           <ErrorMessage>
-            Another manager removed this frequency. If you save it, it is added again.
+            Someone else removed this frequency. If you save it, it is added again.
           </ErrorMessage>
         )}
         <div className={styles.fields}>
-          <FrequencyFields bands={[...usedBands, ...bands]} />
+          <FrequencyFields bands={[...usedBands, ...(bands.data ?? [])]} />
         </div>
-        <BandsProblem />
+        <ChoicesProblem choices={bands} name="Bands" />
       </Form>
       <OtherActions>
         <Button variant="secondary" disabled={form.formState.isSubmitting} onClick={stop}>

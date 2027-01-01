@@ -1,6 +1,7 @@
 import type { GroupTextResponse } from '../../../api';
 import { RichTextField } from '../../../components/RichTextField';
 import { TextField } from '../../../components/TextField';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import type { GroupTextKind } from '../groupTextKinds';
 import { groupTextSchema, type GroupTextValues } from '../groupTextRules';
@@ -22,7 +23,7 @@ export function GroupTextDialog({ kind, groupId, entry, ...dialog }: GroupTextDi
   const { save, isNew, savedByOther } = useEntrySave({
     kindName: kind.name,
     entry,
-    listKey: groupTextsQuery(kind, groupId).queryKey,
+    listKey: groupTextsQuery(useGroupAccess(), kind, groupId).queryKey,
     send: async (body: GroupTextValues, base) => {
       const { data } = base
         ? await kind.change({

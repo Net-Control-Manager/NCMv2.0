@@ -1,5 +1,6 @@
 import { changeRollCall, createRollCall, type RollCallResponse } from '../../../api';
 import { TextField } from '../../../components/TextField';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import { useEntrySave } from '../hooks/useEntrySave';
 import { rollCallsQuery, useRollCalls } from '../hooks/useRollCalls';
@@ -24,7 +25,7 @@ export function RollCallEditor({ groupId, rollCall, ...dialog }: RollCallEditorP
   const { save, isNew } = useEntrySave({
     kindName: 'Roll Call',
     entry: rollCall,
-    listKey: rollCallsQuery(groupId).queryKey,
+    listKey: rollCallsQuery(useGroupAccess(), groupId).queryKey,
     send: async ({ name, callsigns }: RollCallValues, base) => {
       const body = { name, callsigns };
       const { data } = base

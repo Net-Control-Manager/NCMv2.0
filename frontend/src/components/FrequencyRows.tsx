@@ -1,13 +1,13 @@
 import { useFieldArray, useFormContext } from 'react-hook-form';
 import { useBands } from '../hooks/useBands';
 import { EMPTY_FREQUENCY, MAX_FREQUENCIES, type NewGroup } from '../lib/groupRules';
-import { BandsProblem } from './BandsProblem';
+import { ChoicesProblem } from './ChoicesProblem';
 import { FieldRows } from './FieldRows';
 import { FrequencyFields } from './FrequencyFields';
 
 /** The `frequencies` of a form. A row that stays empty isn't saved. */
 export function FrequencyRows() {
-  const { data: bands = [] } = useBands();
+  const bands = useBands();
   const { control } = useFormContext<NewGroup>();
   const { fields, append, remove } = useFieldArray({ control, name: 'frequencies' });
 
@@ -25,9 +25,9 @@ export function FrequencyRows() {
         addLabel="Add Frequency"
         maxRows={MAX_FREQUENCIES}
       >
-        {(rowName) => <FrequencyFields namePrefix={`${rowName}.`} bands={bands} />}
+        {(rowName) => <FrequencyFields namePrefix={`${rowName}.`} bands={bands.data ?? []} />}
       </FieldRows>
-      <BandsProblem />
+      <ChoicesProblem choices={bands} name="Bands" />
     </>
   );
 }

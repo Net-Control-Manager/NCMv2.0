@@ -15,14 +15,15 @@ interface ProofRequest {
  * For actions that need a login confirmed in the last 10 minutes (specs A2.1 AC17, A2.2 AC17).
  * `runWithRecentLogin` runs the action. If the confirmation is missing, it waits for the answer of
  * the `RecentLoginDialog` that gets `recentLoginDialog`, and then runs the action again. It returns
- * the action's result, or undefined if the visitor closed the dialog.
+ * the action's result, or undefined if the visitor closed the dialog. One answer counts for all
+ * actions that wait for it.
  */
 export function useRecentLogin() {
-  const [request, setRequest] = useState<ProofRequest>();
+  const [requests, setRequests] = useState<ProofRequest[]>([]);
 
   function requestProof(proof: LoginProof) {
     return new Promise<boolean>((resolve) => {
-      setRequest({ proof, answer: resolve });
+      setRequests((waiting) => [...waiting, { proof, answer: resolve }]);
     });
   }
 
@@ -37,13 +38,13 @@ export function useRecentLogin() {
   }
 
   function answerRequest(isGiven: boolean) {
-    request?.answer(isGiven);
-    setRequest(undefined);
+    for (const { answer } of requests) answer(isGiven);
+    setRequests([]);
   }
 
   return {
     runWithRecentLogin,
-    recentLoginDialog: { requestedProof: request?.proof, onAnswer: answerRequest },
+    recentLoginDialog: { requestedProof: requests[0]?.proof, onAnswer: answerRequest },
   };
 }
 

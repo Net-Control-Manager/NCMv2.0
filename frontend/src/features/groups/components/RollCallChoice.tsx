@@ -37,7 +37,7 @@ export function RollCallChoice({ groupId }: { groupId: string }) {
       </div>
       {isGone && (
         <ErrorMessage>
-          Another manager deleted the Roll Call that was chosen here. Choose another one, or save
+          Someone else deleted the Roll Call that was chosen here. Choose another one, or save
           without one.
         </ErrorMessage>
       )}

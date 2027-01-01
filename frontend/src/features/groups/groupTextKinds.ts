@@ -5,8 +5,6 @@ import {
   createPreamble,
   deleteClosing,
   deletePreamble,
-  getClosings,
-  getPreambles,
 } from '../../api';
 import { closingColumns, preambleColumns } from './groupTextColumns';
 
@@ -16,7 +14,7 @@ export const PREAMBLE = {
   list: 'Preambles',
   purpose: 'The Net Control Operator reads it at the start of a net.',
   columnsFor: preambleColumns,
-  getAll: getPreambles,
+  getAll: 'getPreambles',
   create: createPreamble,
   change: changePreamble,
   remove: deletePreamble,
@@ -27,7 +25,7 @@ export const CLOSING = {
   list: 'Closings',
   purpose: 'The Net Control Operator reads it at the end of a net.',
   columnsFor: closingColumns,
-  getAll: getClosings,
+  getAll: 'getClosings',
   create: createClosing,
   change: changeClosing,
   remove: deleteClosing,

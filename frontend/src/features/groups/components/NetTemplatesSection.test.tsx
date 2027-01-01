@@ -268,7 +268,7 @@ test('A34_AC9_deletingCountsForTheVersionThatTheQuestionWasAskedAbout', async ()
   press('Delete Roll Call');
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    "Another manager changed this Roll Call first, so it isn't deleted.",
+    "Someone else changed this Roll Call first, so it isn't deleted.",
   );
   expect(deleteRollCall).toHaveBeenCalledWith(
     expect.objectContaining({ query: { version: OFFICERS.version } }),

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import type { GroupManagerResponse, GroupResponse } from '../../../api';
+import type { GroupResponse } from '../../../api';
 import { ActionOutcome } from '../../../components/ActionOutcome';
 import { ProblemMessage } from '../../../components/ProblemMessage';
+import type { ShownManager } from '../../../lib/groupEndpoints';
 import { useGroupManagers } from '../hooks/useGroupManagers';
 import { useManagerInvitations } from '../hooks/useManagerInvitations';
 import { useRemoveManager } from '../hooks/useRemoveManager';
@@ -13,7 +14,7 @@ export function ManagerList({ group }: { group: GroupResponse }) {
   const { data: managers, error: loadingError } = useGroupManagers(group.id);
   const { data: invitations = [] } = useManagerInvitations(group.id);
   const { remove, success, error, isPending } = useRemoveManager(group);
-  const [asked, setAsked] = useState<GroupManagerResponse>();
+  const [asked, setAsked] = useState<ShownManager>();
   const outcomeRef = useRef<HTMLDivElement>(null);
 
   function closeQuestion() {
@@ -29,7 +30,8 @@ export function ManagerList({ group }: { group: GroupResponse }) {
           ' Look at the open invitations too: those that they sent still work.'}
       </ActionOutcome>
       {!managers && (loadingError ? <ProblemMessage error={loadingError} /> : <p>Loading…</p>)}
-      {managers && (
+      {managers?.length === 0 && <p>This Group has no manager.</p>}
+      {!!managers?.length && (
         <RowList label="Group Managers">
           {managers.map((manager) => (
             <ManagerItem
@@ -37,9 +39,13 @@ export function ManagerList({ group }: { group: GroupResponse }) {
               manager={manager}
               isOnlyOne={managers.length === 1}
               isBusy={isPending}
-              onRemove={() => {
-                setAsked(manager);
-              }}
+              onRemove={
+                group.isDeleted
+                  ? undefined
+                  : () => {
+                      setAsked(manager);
+                    }
+              }
             />
           ))}
         </RowList>

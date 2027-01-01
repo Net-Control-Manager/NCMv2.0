@@ -1,13 +1,13 @@
-import type { GroupManagerResponse } from '../../../api';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import type { ShownManager } from '../../../lib/groupEndpoints';
 import { managerName } from '../managerName';
 
 interface RemoveManagerDialogProps {
   /** Undefined while the dialog is closed. */
-  manager: GroupManagerResponse | undefined;
+  manager: ShownManager | undefined;
   groupName: string;
   onClose: () => void;
-  onConfirm: (manager: GroupManagerResponse) => void;
+  onConfirm: (manager: ShownManager) => void;
 }
 
 /** For others, and for leaving the Group. */

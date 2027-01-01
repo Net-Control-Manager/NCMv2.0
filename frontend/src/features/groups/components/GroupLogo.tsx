@@ -1,5 +1,6 @@
 import type { GroupSummaryResponse } from '../../../api';
 import { Icon } from '../../../components/Icon';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import styles from './GroupLogo.module.css';
 
 /**
@@ -7,10 +8,12 @@ import styles from './GroupLogo.module.css';
  * without it browsers would go on showing a logo that was replaced.
  */
 export function GroupLogo({ group }: { group: Pick<GroupSummaryResponse, 'id' | 'logoVersion'> }) {
+  const { groupsPath } = useGroupAccess();
+
   return group.logoVersion ? (
     <img
       className={styles.logo}
-      src={`/api/v1/groups/${group.id}/logo?version=${group.logoVersion}`}
+      src={`/api/v1${groupsPath}/${group.id}/logo?version=${group.logoVersion}`}
       alt=""
     />
   ) : (

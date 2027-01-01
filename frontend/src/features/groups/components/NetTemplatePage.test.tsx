@@ -610,7 +610,7 @@ test('A34_AC8_aRollCallThatSomeoneDeletesMeanwhileIsNotSentAgain', async () => {
   press(/^Create Net Template/);
 
   expect(
-    await screen.findByText(/Another manager deleted the Roll Call that was chosen here/),
+    await screen.findByText(/Someone else deleted the Roll Call that was chosen here/),
   ).toBeInTheDocument();
   expect(screen.getByLabelText('Roll Call (optional)')).toHaveDisplayValue('No Roll Call');
   expect(valueOf('Net Template name')).toBe('Friday Net');
@@ -639,7 +639,7 @@ test('A34_AC9_afterAConflictTheTypingStaysAndThePageSaysWhatWouldBeReplaced', as
   press(/Save Net Template/);
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    "Another manager changed this Net Template first, so your changes aren't saved yet.",
+    "Someone else changed this Net Template first, so your changes aren't saved yet.",
   );
   const replaced = screen.getAllByRole('listitem').map((item) => item.textContent);
   expect(replaced).toContain('Net Template name: Theirs');
@@ -648,9 +648,7 @@ test('A34_AC9_afterAConflictTheTypingStaysAndThePageSaysWhatWouldBeReplaced', as
     'Net Frequencies: 146.520 MHz (2m), backup 147.000 MHz\n443.125 MHz (70cm), no backup',
   );
   expect(
-    screen.getByText(
-      'Changed by the other manager, and already shown here: Default net name, Roll Call.',
-    ),
+    screen.getByText('Changed by them, and already shown here: Default net name, Roll Call.'),
   ).toBeInTheDocument();
   expect(valueOf('Net Template name')).toBe('Mine');
   expect(valueOf('Default net name')).toBe('New');
@@ -673,7 +671,7 @@ test('A34_AC9_aDeletedNetTemplateCanBeCreatedAnewWithWhatWasTyped', async () => 
   press(/Save Net Template/);
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Another manager deleted this Net Template.',
+    'Someone else deleted this Net Template.',
   );
   expect(valueOf('Net Template name')).toBe('Mine');
   press(/^Create Net Template/);

@@ -1,12 +1,22 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import type { ListedGroupResponse } from '../../api';
+import { ButtonLink } from '../../components/ButtonLink';
 import { DateTime } from '../../components/DateTime';
 import type { TABLE_FEATURES } from '../../lib/tableFeatures';
+import { groupSectionPath } from './groupSections';
 
 const column = createColumnHelper<typeof TABLE_FEATURES, ListedGroupResponse>();
 
 export const LISTED_GROUP_COLUMNS = column.columns([
-  column.accessor('name', { header: 'Group', meta: { isWide: true } }),
+  column.accessor('name', {
+    header: 'Group',
+    meta: { isWide: true },
+    cell: ({ row: { original } }) => (
+      <ButtonLink variant="link" to={groupSectionPath(original.id, undefined, '/admin/groups')}>
+        {original.name}
+      </ButtonLink>
+    ),
+  }),
   column.accessor('callsign', { header: 'Callsign' }),
   column.accessor('groupType', { header: 'Group Type' }),
   column.accessor('activeManagerCount', {

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { GroupResponse } from '../../../api';
 import { useChangeGroupLogo } from '../../../hooks/useChangeGroupLogo';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import { logoSchema } from '../../../lib/groupRules';
 import { explainConflict, isConflict } from '../../../lib/problem';
@@ -13,6 +14,7 @@ import { groupQuery } from './useGroup';
  */
 export function useLogoForm({ id: groupId, logoVersion }: GroupResponse) {
   const queryClient = useQueryClient();
+  const { queryKey } = groupQuery(useGroupAccess(), groupId);
   const form = useSchemaForm(logoSchema, { logo: undefined });
   const { isDirty: isChosen } = form.formState;
   const [seenVersion, setSeenVersion] = useState(logoVersion);
@@ -24,11 +26,11 @@ export function useLogoForm({ id: groupId, logoVersion }: GroupResponse) {
     try {
       await changeLogo({ groupId, logo, version: seenVersion });
     } catch (error) {
-      const latest = queryClient.getQueryData(groupQuery(groupId).queryKey);
+      const latest = queryClient.getQueryData(queryKey);
       if (latest && isConflict(error)) setSeenVersion(latest.logoVersion);
       throw explainConflict(
         error,
-        'Another manager changed the logo first. Save again to replace the one that is shown now.',
+        'Someone else changed the logo first. Save again to replace the one that is shown now.',
       );
     }
     form.reset({ logo: undefined });

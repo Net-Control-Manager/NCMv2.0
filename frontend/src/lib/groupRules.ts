@@ -87,6 +87,11 @@ export const groupInformationSchema = z.object({ ...groupInformationFields, vers
 
 export type GroupInformation = z.infer<typeof groupInformationSchema>;
 
+/** What an Admin can change of it (spec A3.7 AC2). */
+export const groupNamesSchema = groupInformationSchema.omit({ website: true, description: true });
+
+export type GroupNames = z.infer<typeof groupNamesSchema>;
+
 export const newGroupSchema = z.object({
   ...groupInformationFields,
   logo: logoRule.optional(),

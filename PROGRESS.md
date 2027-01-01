@@ -2360,3 +2360,20 @@
 - Looked at: 1280 pixels in Day mode and 320 in Night mode. "Managers" was broken into two lines at 320, because its filter had long texts. They are shorter now. That change came after the browser tests, which don't read these texts.
 - Existing tests changed: `AdminLayout.test.tsx` expects "Groups" as a link (AC7).
 - Reused: `ListTable`, `useTableState`, `TableSearch`, `TableFilter`, the pattern of the Users page.
+
+## 2027-01-01 17:54 — T5 (sprint A3.7)
+- Result: done (AC2, AC3, AC4, and AC6 in the browser). Green: `npm run build`, `npm run lint`, 736 frontend tests, `npm run e2e` (70 passed), `npm run e2e:setup` (25 passed). The stack is rebuilt, its volumes are kept. The backend didn't change.
+- What changed: the page `/admin/groups/{id}` with the sections of the page for managers.
+  - **One set of parts for both pages:** `useGroupAccess` says who is asking, which endpoints and query key count, and how a change runs. Without a provider it is the manager, so the User's pages work as before. `AdminGroupAccess` provides the one of an Admin and asks for a recent code in the middle of a change.
+  - **What an Admin can't change** is not in `GroupEndpoints`, so a shared part can't call it. Read-only sections have a notice that says how to act as a manager, and no buttons. `EntryList` and the read-only `ShownEntries` share their table.
+  - **Restoring:** the message names the managers who can open the Group again, and says that old invitations stay ended.
+- Caches: an Admin's data is below the portal's key and a User's Groups below theirs. Each is removed when the visitor changes, and starting or stopping to act as a User loads the page anew. The real flow checks that an Admin sees what they changed as a User.
+- If two changes wait for a code at once, one code answers both. Before, the first one would have waited forever. This is in the shared `useRecentLogin`.
+- The real flow (`e2e/empty-stack/adminGroups.spec.ts`): an Admin finds a Group by its manager's address, changes it with a code in between, adds a manager by callsign, restores the Group after its manager deleted it, acts as the manager and sees the change, and the record has no names. Its Admin comes from an invitation that the test puts into the database, because the first Admin's app secret is known only to another process.
+- Looked at: screenshots at 1280, 375 and 320 pixels in both modes, and the new email as it arrives in the email stand-in: right text, one working link to My Groups.
+- Proved, and restored: 10 parts were broken on purpose, one at a time. Each time a test failed.
+- Existing tests changed: messages say "Someone else" instead of "Another manager" (also in `groups.spec.ts`), because an Admin can now be the one who changed a Group first. Steps that two real-flow files need moved to `steps.ts`. No check was removed.
+- ⚠️ Owner (for review):
+  1. If someone deletes a Group while an Admin types in its page, the page turns to read-only and the typed text is lost. Recommended: leave it, because it is rare and the text couldn't be saved.
+  2. The read-only notice leads to the list of Users, not directly to a manager, because addresses must not hold an email address. The email addresses are in the section "Group Managers". Recommended: leave it.
+- Reused: the sections of A3.3 to A3.5, `useVersionedForm`, `ConflictNotice`, `CompleteListTable`, `RichText`, `RecentLoginDialog`.

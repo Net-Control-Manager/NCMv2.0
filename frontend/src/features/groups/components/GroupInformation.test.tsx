@@ -220,7 +220,7 @@ test('A33_AC6_aConflictKeepsWhatWasTypedAndSaysWhatWouldBeReplaced', async () =>
 
   press(/Save information/);
 
-  expect(await screen.findByText(/Another manager changed the Group first/)).toBeInTheDocument();
+  expect(await screen.findByText(/Someone else changed the Group first/)).toBeInTheDocument();
   expect(screen.getByText('Theirs', { selector: 'span' }).closest('li')).toHaveTextContent(
     'Group name: Theirs',
   );
@@ -240,7 +240,7 @@ test('A33_AC6_aConflictKeepsWhatWasTypedAndSaysWhatWouldBeReplaced', async () =>
     callsign: 'W1NEW',
     version: 4,
   });
-  expect(screen.queryByText(/Another manager/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Someone else/)).not.toBeInTheDocument();
 });
 
 test('A33_AC6_twoManagersWhoTypeTheSameHaveNoConflict', async () => {
@@ -261,7 +261,7 @@ test('A33_AC6_afterAConflictTheOwnChangesCanBeDiscarded', async () => {
   await fill('Group name', 'Mine');
   savedIs({ name: 'Theirs', version: 4 });
   press(/Save information/);
-  await screen.findByText(/Another manager changed the Group first/);
+  await screen.findByText(/Someone else changed the Group first/);
 
   press('Discard my changes');
 
@@ -279,7 +279,7 @@ test('A33_AC6_afterAConflictNothingCanBeDiscardedWhileItIsSavedAgain', async () 
   await fill('Group name', 'Mine');
   savedIs({ name: 'Theirs', version: 4 });
   press(/Save information/);
-  await screen.findByText(/Another manager changed the Group first/);
+  await screen.findByText(/Someone else changed the Group first/);
   press(/Save information/);
   await waitFor(() => {
     expect(changeGroupInformation).toHaveBeenCalledTimes(2);
@@ -328,7 +328,7 @@ test('A33_AC2_aLogoIsReplacedOnlyIfItIsStillTheOneShown', async () => {
   await chooseLogo();
   savedIs({ logoVersion: 'theirs' });
   press(/Save logo/);
-  expect(await screen.findByText(/Another manager changed the logo first/)).toBeInTheDocument();
+  expect(await screen.findByText(/Someone else changed the logo first/)).toBeInTheDocument();
   expect(document.querySelector('img')).toHaveAttribute(
     'src',
     `/api/v1/groups/${GROUP_ID}/logo?version=theirs`,
@@ -357,7 +357,7 @@ test('A33_AC6_aLogoThatCameAfterTheFileWasChosenIsNotReplacedWithoutAWord', asyn
   vi.mocked(changeGroupLogo).mockRejectedValueOnce(CONFLICT).mockResolvedValue(answer(undefined));
 
   press(/Save logo/);
-  await screen.findByText(/Another manager changed the logo first/);
+  await screen.findByText(/Someone else changed the logo first/);
   // Not the one that came after the message either.
   await othersSave({ name: 'Newest', logoVersion: 'newest' });
   press(/Save logo/);
@@ -377,7 +377,7 @@ test('A33_AC6_theFirstLogoDoesNotReplaceOneThatSomeoneElseUploadedMeanwhile', as
 
   press(/Save logo/);
 
-  await screen.findByText(/Another manager changed the logo first/);
+  await screen.findByText(/Someone else changed the logo first/);
   expect(vi.mocked(changeGroupLogo).mock.lastCall?.[0].query).toBeUndefined();
 });
 
@@ -543,7 +543,7 @@ test('A33_AC6_aRowThatSomeoneRemovedKeepsWhatWasTypedAndCanBeAddedAgain', async 
 
   press(/Save frequency/);
 
-  expect(await screen.findByText(/Another manager removed this frequency/)).toBeInTheDocument();
+  expect(await screen.findByText(/Someone else removed this frequency/)).toBeInTheDocument();
   expect(valueOf('Frequency')).toBe('mine');
   vi.mocked(addGroupFrequency).mockResolvedValue(answer(frequency('new')));
   press(/Save frequency/);

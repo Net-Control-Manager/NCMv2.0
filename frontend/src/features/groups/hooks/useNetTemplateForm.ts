@@ -6,6 +6,7 @@ import {
   type GroupResponse,
   type NetTemplateResponse,
 } from '../../../api';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { useGroupChange } from '../../../hooks/useGroupChange';
 import { readProblem } from '../../../lib/problem';
 import {
@@ -41,6 +42,7 @@ export function useNetTemplateForm({
 }: NetTemplateFormOptions) {
   const queryClient = useQueryClient();
   const groupId = group.id;
+  const { queryKey } = netTemplatesQuery(useGroupAccess(), groupId);
   const choices = useNetChoices(group, netTemplate?.id);
   const { mutateAsync } = useGroupChange(async (values: NetTemplateValues) => {
     const body = toNetTemplateRequest(values, choices);
@@ -54,7 +56,7 @@ export function useNetTemplateForm({
         : await createNetTemplate({ path: { groupId }, body });
     return toNetTemplateValues(data);
   });
-  const readAll = () => queryClient.getQueryData(netTemplatesQuery(groupId).queryKey);
+  const readAll = () => queryClient.getQueryData(queryKey);
   const findLatest = () => readAll()?.find(({ id }) => id === netTemplate?.id);
 
   const versionedForm = useVersionedForm({

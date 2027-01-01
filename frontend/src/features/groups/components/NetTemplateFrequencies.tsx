@@ -1,8 +1,9 @@
 import { useFormContext } from 'react-hook-form';
-import { BandsProblem } from '../../../components/BandsProblem';
+import { ChoicesProblem } from '../../../components/ChoicesProblem';
 import { ChipsField } from '../../../components/ChipsField';
 import { FieldRows } from '../../../components/FieldRows';
 import { FrequencyFields } from '../../../components/FrequencyFields';
+import { useBands } from '../../../hooks/useBands';
 import { MAX_FREQUENCIES } from '../../../lib/groupRules';
 import { useNetFrequencyRows } from '../hooks/useNetFrequencyRows';
 import {
@@ -14,6 +15,7 @@ import {
 
 /** The Bands and the frequencies of a Net Template (spec A3.4 AC4, AC5). */
 export function NetTemplateFrequencies({ bands }: { bands: NetEntry[] }) {
+  const bandsQuery = useBands();
   const { watch } = useFormContext<NetTemplateValues>();
   const { rows, addEmpty, addRowOf, removeEmptyRowsOf } = useNetFrequencyRows();
   const typed = watch('frequencies');
@@ -39,7 +41,7 @@ export function NetTemplateFrequencies({ bands }: { bands: NetEntry[] }) {
         onAdd={addRowOf}
         onRemove={removeEmptyRowsOf}
       />
-      <BandsProblem />
+      <ChoicesProblem choices={bandsQuery} name="Bands" />
       <FieldRows
         name="frequencies"
         rows={rows}

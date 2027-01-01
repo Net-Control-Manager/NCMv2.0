@@ -7,8 +7,8 @@ interface FrequencyItemProps {
   frequency: GroupFrequencyResponse;
   /** Shown in place of everything else. */
   editor?: ReactNode;
-  /** The buttons. */
-  children: ReactNode;
+  /** The buttons, if something can be done with it. */
+  children?: ReactNode;
 }
 
 /** The row of one frequency of a Group. */

@@ -1,44 +1,53 @@
 import { useId } from 'react';
-import type { GroupManagerResponse } from '../../../api';
 import { Button } from '../../../components/Button';
+import type { ShownManager } from '../../../lib/groupEndpoints';
 import { managerName } from '../managerName';
 import { RowListItem } from './RowListItem';
 
 interface ManagerItemProps {
-  manager: GroupManagerResponse;
+  manager: ShownManager;
   isOnlyOne: boolean;
   isBusy: boolean;
-  onRemove: () => void;
+  /** Undefined if nobody can be removed now. */
+  onRemove: (() => void) | undefined;
 }
 
 /** NCM decides whether someone can go, because it also knows who can still log in. */
 export function ManagerItem({ manager, isOnlyOne, isBusy, onRemove }: ManagerItemProps) {
-  const { isYou, firstName, lastName } = manager;
+  const { isYou, isSuspended, callsign, email, firstName, lastName } = manager;
   const reasonId = useId();
   const fullName = [firstName, lastName].filter(Boolean).join(' ');
 
   return (
     <RowListItem
       actions={
-        <Button
-          variant="secondary"
-          disabled={isOnlyOne}
-          isBusy={isBusy}
-          aria-label={isYou ? undefined : `Remove ${managerName(manager)}`}
-          aria-describedby={isOnlyOne ? reasonId : undefined}
-          onClick={onRemove}
-        >
-          {isYou ? 'Leave this Group' : 'Remove'}
-        </Button>
+        onRemove && (
+          <Button
+            variant="secondary"
+            disabled={isOnlyOne}
+            isBusy={isBusy}
+            aria-label={isYou ? undefined : `Remove ${managerName(manager)}`}
+            aria-describedby={isOnlyOne ? reasonId : undefined}
+            onClick={onRemove}
+          >
+            {isYou ? 'Leave this Group' : 'Remove'}
+          </Button>
+        )
       }
     >
       <strong>{managerName(manager)}</strong>
       {fullName && ` · ${fullName}`}
+      {callsign && email && ` · ${email}`}
       {isYou && ' (you)'}
-      {isOnlyOne && (
+      {isSuspended && ' · Suspended'}
+      {isOnlyOne && onRemove && (
         <>
           <br />
-          <small id={reasonId}>To leave, add another manager first.</small>
+          <small id={reasonId}>
+            {isYou
+              ? 'To leave, add another manager first.'
+              : 'To remove this manager, add another one first.'}
+          </small>
         </>
       )}
     </RowListItem>

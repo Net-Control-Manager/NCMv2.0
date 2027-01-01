@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { changeGroupInformation, type GroupResponse } from '../../../api';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { useGroupChange } from '../../../hooks/useGroupChange';
 import { type GroupInformation, groupInformationSchema } from '../../../lib/groupRules';
 import { groupQuery } from './useGroup';
@@ -20,7 +21,7 @@ const FIELDS = ['name', 'groupType', 'callsign', 'website', 'description'] as co
 /** The form for what a Group says about itself. */
 export function useInformationForm(group: GroupResponse) {
   const queryClient = useQueryClient();
-  const { queryKey } = groupQuery(group.id);
+  const { queryKey } = groupQuery(useGroupAccess(), group.id);
   const { mutateAsync } = useGroupChange(async (body: GroupInformation) => {
     const { data } = await changeGroupInformation({ path: { groupId: group.id }, body });
     queryClient.setQueryData(queryKey, data);
