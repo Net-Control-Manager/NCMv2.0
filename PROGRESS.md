@@ -1679,3 +1679,12 @@
 - Not checked: Firefox, Safari, a real phone, a claim with a real license.
 - ⚠️ Owner (for review): the points of T1, T4, T5 and T6 above. Nothing blocks A3.2.
 - Reused: the Linux recipe of sprint A2B.1, `TestGeocoding.reset`.
+
+## 2027-01-01 02:28 — T8 (sprint A3.1)
+- Result: done. Findings only, in `REVIEW.md`: 2 medium, 2 low. No code changed, so `./mvnw verify` wasn't run for this commit.
+- The most important: `GeoJsonValidator` accepts a small text with huge numbers that makes PostgreSQL use 1 GB of memory (not reachable yet), and two of the new Station locks have no test that notices their removal. The locks themselves are right.
+- No finding needs a new migration.
+- Tried in a copy of the repository outside the project, which is deleted again: 9 rules broken on purpose, 7 noticed by the tests.
+- Not checked: the full `verify`, browser tests, Linux and random orders.
+- ⚠️ Owner: nothing new.
+- Reused: the tests and helpers of this sprint.
