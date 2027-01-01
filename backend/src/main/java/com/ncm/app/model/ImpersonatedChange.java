@@ -29,7 +29,10 @@ public enum ImpersonatedChange {
   GROUP_INVITATION_DECLINED("Invitation to a Group declined"),
   ROLL_CALL_CREATED("Roll Call created"),
   ROLL_CALL_CHANGED("Roll Call changed"),
-  ROLL_CALL_DELETED("Roll Call deleted");
+  ROLL_CALL_DELETED("Roll Call deleted"),
+  NET_TEMPLATE_CREATED("Net Template created"),
+  NET_TEMPLATE_CHANGED("Net Template changed"),
+  NET_TEMPLATE_DELETED("Net Template deleted");
 
   private final String label;
 }

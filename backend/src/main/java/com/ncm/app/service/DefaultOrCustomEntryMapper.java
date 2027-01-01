@@ -7,7 +7,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
-/** For Group Types and Bands, which look the same to whoever chooses one. */
+/** For Group Types, Net Types and Bands, which look the same to whoever chooses one. */
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface DefaultOrCustomEntryMapper {
 

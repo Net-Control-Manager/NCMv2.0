@@ -32,22 +32,28 @@ class GroupEndpointAccessIntegrationTest extends IntegrationTest {
   private static final String GROUP_PATH = "/api/v1/groups/{groupId}";
   private static final String ID = "00000000-0000-0000-0000-000000000000";
 
+  private static final String ROLL_CALL = "{\"name\": \"A\", \"callsigns\": []}";
+  private static final String NET_TEMPLATE =
+      "{\"name\": \"A\", \"defaultNetName\": \"A\", \"netType\": {\"name\": \"Weekly\"},"
+          + " \"bands\": [], \"frequencies\": []}";
+
   private static final Map<String, String> JSON_BODIES =
-      Map.of(
-          "PUT " + GROUP_PATH,
-          "{\"name\": \"A\", \"groupType\": \"Club\", \"callsign\": \"W1TST\", \"version\": 0}",
-          "POST " + GROUP_PATH + "/manager-invitations",
-          "{\"callsign\": \"W1TST\"}",
-          "POST " + GROUP_PATH + "/frequencies",
-          "{\"bandId\": \"%s\", \"frequency\": \"146.520\"}".formatted(ID),
-          "PUT " + GROUP_PATH + "/frequencies/{frequencyId}",
-          "{\"bandId\": \"%s\", \"frequency\": \"146.520\", \"version\": 0}".formatted(ID),
-          "PUT " + GROUP_PATH + "/frequencies/order",
-          "{\"frequencies\": []}",
-          "POST " + GROUP_PATH + "/roll-calls",
-          "{\"name\": \"A\", \"callsigns\": []}",
-          "PUT " + GROUP_PATH + "/roll-calls/{rollCallId}",
-          "{\"name\": \"A\", \"callsigns\": []}");
+      Map.ofEntries(
+          Map.entry(
+              "PUT " + GROUP_PATH,
+              "{\"name\": \"A\", \"groupType\": \"Club\", \"callsign\": \"W1TST\", \"version\": 0}"),
+          Map.entry("POST " + GROUP_PATH + "/manager-invitations", "{\"callsign\": \"W1TST\"}"),
+          Map.entry(
+              "POST " + GROUP_PATH + "/frequencies",
+              "{\"bandId\": \"%s\", \"frequency\": \"146.520\"}".formatted(ID)),
+          Map.entry(
+              "PUT " + GROUP_PATH + "/frequencies/{frequencyId}",
+              "{\"bandId\": \"%s\", \"frequency\": \"146.520\", \"version\": 0}".formatted(ID)),
+          Map.entry("PUT " + GROUP_PATH + "/frequencies/order", "{\"frequencies\": []}"),
+          Map.entry("POST " + GROUP_PATH + "/roll-calls", ROLL_CALL),
+          Map.entry("PUT " + GROUP_PATH + "/roll-calls/{rollCallId}", ROLL_CALL),
+          Map.entry("POST " + GROUP_PATH + "/net-templates", NET_TEMPLATE),
+          Map.entry("PUT " + GROUP_PATH + "/net-templates/{netTemplateId}", NET_TEMPLATE));
 
   private final MockMvc mockMvc;
   private final RequestMappingHandlerMapping requestMappingHandlerMapping;

@@ -61,9 +61,26 @@ public class TestGroups {
         "SELECT id FROM " + table + " WHERE name = ? AND is_default", UUID.class, name);
   }
 
-  /** Also the Group Types that Users typed. */
+  /**
+   * Adds a custom entry of this User and returns its ID.
+   *
+   * @param table of Group Types, Net Types or Bands
+   */
+  public UUID addCustom(String table, String name, AccountName owner) {
+    UUID id = UUID.randomUUID();
+    jdbcTemplate.update(
+        "INSERT INTO " + table + " (id, name, is_default, owner_id) VALUES (?, ?, false, ?)",
+        id,
+        name,
+        owner.id());
+    return id;
+  }
+
+  /** Also the Group Types, Net Types and Bands that Users typed. */
   public void deleteAll() {
     TABLES.forEach(table -> jdbcTemplate.update("DELETE FROM " + table));
-    jdbcTemplate.update("DELETE FROM group_type WHERE NOT is_default");
+    for (String table : List.of("group_type", "net_type", "band")) {
+      jdbcTemplate.update("DELETE FROM " + table + " WHERE NOT is_default");
+    }
   }
 }

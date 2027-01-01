@@ -7,7 +7,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
 - [x] **T1.** Roll call endpoints (AC7 to AC9).
-- [ ] **T2.** Template endpoints with net types and bands (AC3, AC4, AC8, AC9).
+- [x] **T2.** Template endpoints with net types and bands (AC3, AC4, AC8, AC9).
 - [ ] **T3.** `RollCallDialog` with dnd-kit (AC7).
 - [ ] **T4.** Section with both tables (AC1, AC8).
 - [ ] **T5.** Editor with `ChipsField` and frequency rows (AC2 to AC6), reusing `useStayOnPage` and `LeaveEditorDialog`, which moves to `components/`.

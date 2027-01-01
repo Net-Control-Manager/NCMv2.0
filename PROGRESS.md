@@ -2041,3 +2041,23 @@
   1. The limit of 50 Roll Calls for one Group is mine.
   2. Callsigns with a slash, such as `W1AW/4`, are refused, because no Station in NCM can have one. Recommended: keep it until M.A4 decides how such a station checks in.
 - Reused: `GroupAccessService.lockAsManager`, `GroupVersions`, `Callsigns.normalize`, `WaitingRequests`. `TemporaryCallsignValidator` now uses the new `StationCallsignValidator` for its first half.
+
+## 2027-01-01 10:34 — T2 (sprint A3.4)
+- Result: done (AC3, AC4, AC6, AC8 and AC9 for Net Templates on the server). Green: the backend's `clean verify`, 1931 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 585 frontend tests, `npm run e2e` 49 passed, `npm run e2e:setup` 22 passed. The local stack is rebuilt. No migration was needed.
+- What changed: `NetTemplateController` with four endpoints below `/api/v1/groups/{groupId}/net-templates`, and `GET /api/v1/net-types`.
+- For the next agent (T4, T5):
+  - `getNetTemplates`: all of them, by name, each with `id`, `name`, `defaultNetName`, `netType` and `bands` (`id`, `name`), `frequencies` (`band`, `frequency`, `backupFrequency`), `rollCallId` and `version`. There is no endpoint for a single one: the editor takes it from this list. Empty values come as `null`.
+  - `createNetTemplate` (`POST`, 201) and `changeNetTemplate` (`PUT …/{netTemplateId}?version=`) take `name`, `defaultNetName`, `netType`, `bands`, `frequencies` and optionally `rollCallId`, and answer the saved one. `deleteNetTemplate` (`DELETE …/{netTemplateId}?version=`) answers 204.
+  - A Net Type or Band is sent either as `{id}` (chosen) or as `{name}` (typed), never both. Send the `id` whenever the text is one that the page knows, ignoring capitals. A typed name takes the User's own or the default entry with that name, or saves a new one for this User.
+  - In `bands` and `frequencies`, the same new name may stand several times; it is saved once. A frequency's Band doesn't have to be in `bands`.
+  - `getNetTypes` and `getBands` have only the User's own and the default ones. Offer also those of the Group's Net Templates and of its own frequencies, which the User may choose too. After saving, load both lists again, because typed ones are new there.
+  - Errors: 400 with `fieldErrors` (such as `defaultNetName`), 404 for the Group or a Net Template that is gone, 409 `CONFLICT`, 422 `BAND_UNKNOWN`, `NET_TYPE_UNKNOWN`, `ROLL_CALL_UNKNOWN`, `TOO_MANY_NET_TEMPLATES` and `TOO_MANY_CUSTOM_ENTRIES`.
+  - The five variables are `{group}`, `{groupcall}`, `{type}`, `{date}` and `{freq}`, in small letters. Every other brace is refused, also a single one.
+- Deleting a Roll Call gives its Net Templates a new version. So an editor that was open before gets a 409 when it saves, and can't bring the Roll Call back.
+- For A3.7: `RollCallRecordService` and `NetTemplateRecordService` have the lists without the check of a manager. A Band or Net Type that is removed stays in the Net Templates that use it and can't be chosen for others; a test covers it.
+- Two requests that save the same new Bands at once could have waited for each other until the database ended one. They are saved in the same order now, and a test with two Groups and 50 Bands checks it.
+- Proved, and restored: 14 rules were broken in two rounds, and the tests of each failed.
+- Existing tests changed: none of their checks. `GroupServiceIntegrationTest` also asks for Net Types without a login, and `TestGroups` deletes typed Net Types and Bands.
+- Seen once: `A33_AC2_theInformationCannotBeChangedWhileItIsSaved` failed while Docker was building at the same time, and passed in the runs after it. Right after saving, the page can show the old name for a moment until the loaded Group is drawn. This is older than this sprint, and nothing wrong is saved. If it happens again, the test should wait for the name.
+- ⚠️ Owner (for review): limits that the spec doesn't name: 50 Net Templates for one Group, 50 Bands and 50 frequencies in each, and 200 Bands and 200 Net Types of one User's own.
+- Reused: `BandRepository.findActiveForGroup`, now also with the Bands of Net Templates, `GroupVersions`, `LongLists`, `WaitingRequests`. What `GroupTypeService` did for a typed name is now `findOrAddByName`, shared by Group Types, Net Types and Bands.

@@ -33,4 +33,21 @@ public interface DefaultOrCustomEntryRepository<T extends DefaultOrCustomEntry>
       LIMIT 1
       """)
   Optional<T> findActiveByName(@Param("userId") UUID userId, @Param("name") String name);
+
+  /**
+   * Saves a custom entry, unless this User has one with the same name. Waits for a request that
+   * saves the same one at the same time, so afterwards there is always exactly one.
+   */
+  void insertCustomIfNew(String name, UUID ownerId);
+
+  /** The one that {@link #findActiveByName} finds, or a new custom one of this User. */
+  default T findOrAddByName(UUID userId, String name) {
+    return findActiveByName(userId, name)
+        .orElseGet(() -> {
+          insertCustomIfNew(name, userId);
+          return findActiveByName(userId, name).orElseThrow();
+        });
+  }
+
+  long countByOwnerId(UUID ownerId);
 }
