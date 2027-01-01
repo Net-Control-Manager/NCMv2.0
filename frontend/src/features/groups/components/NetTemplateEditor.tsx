@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import type { GroupResponse, NetTemplateResponse } from '../../../api';
 import { ErrorMessage } from '../../../components/ErrorMessage';
@@ -32,6 +33,7 @@ interface NetTemplateEditorProps {
 /** The form for one Net Template. After saving, it goes back to the list (spec A3.4 AC2). */
 export function NetTemplateEditor({ group, netTemplate, isGone }: NetTemplateEditorProps) {
   const navigate = useNavigate();
+  const isOpen = useRef(false);
   const { forgetAll } = useUnsavedWorkOfPage();
   const { data: rollCalls = [] } = useRollCalls(group.id);
   const { form, save, discard, findChanged, conflict, choices } = useNetTemplateForm({
@@ -39,6 +41,8 @@ export function NetTemplateEditor({ group, netTemplate, isGone }: NetTemplateEdi
     netTemplate,
     isGone,
     onSaved: async ({ name }) => {
+      // Whoever left while it was being saved stays where they are now.
+      if (!isOpen.current) return;
       forgetAll();
       const state: ArrivalState = { arrivalMessage: `The Net Template “${name}” is saved.` };
       await navigate(groupSectionPath(group.id, 'templates'), { replace: true, state });
@@ -46,6 +50,13 @@ export function NetTemplateEditor({ group, netTemplate, isGone }: NetTemplateEdi
   });
   const { isDirty, isSubmitting } = form.formState;
   useUnsavedWork(isDirty);
+
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
 
   /** What is saved in a field, for the message about a conflict. */
   function describe(field: NetTemplateField, saved: NetTemplateValues) {

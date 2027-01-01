@@ -705,6 +705,26 @@ test('A34_AC9_bandsThatTheGroupUsesElsewhereAreOfferedWithTheirId', async () => 
   });
 });
 
+test('A34_AC2_whoLeavesWhileItIsSavedIsNotBroughtBack', async () => {
+  const saved = Promise.withResolvers<ReturnType<typeof answer<NetTemplateResponse>>>();
+  vi.mocked(createNetTemplate).mockReturnValue(saved.promise);
+  const router = await openNewAndFill();
+  press(/^Create Net Template/);
+  await screen.findByRole('button', { name: /Saving…/ });
+
+  await act(() => router.navigate('/groups'));
+  await screen.findByRole('dialog', { name: 'Leave without saving?' });
+  press('Leave without saving');
+  await screen.findByRole('heading', { name: 'My Groups' });
+  await act(async () => {
+    saved.resolve(answer(madeUpNetTemplate()));
+    // Until everything that follows the answer is done.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
+  expect(router.state.location.pathname).toBe('/groups');
+});
+
 test('A34_AC2_nothingCanBeChangedWhileItIsSaved', async () => {
   const saved = Promise.withResolvers<ReturnType<typeof answer<NetTemplateResponse>>>();
   vi.mocked(changeNetTemplate).mockReturnValue(saved.promise);
