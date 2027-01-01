@@ -6,7 +6,7 @@ No new dependency.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [ ] **T1.** Header and account link *(AC1)*
+- [x] **T1.** Header and account link *(AC1)*
 - [ ] **T2.** Create and list Groups with types, bands and frequencies, log *(AC2, AC3, AC5, AC13)*
 - [ ] **T3.** Logo: `GroupLogoImages` with `ImageIO`, which reads the size first and decodes with subsampling; nginx `client_max_body_size 5m` only for this path *(AC7)*
 - [ ] **T4.** Managers by callsign, invitations, two email templates, limits, cleanup of expired invitations *(AC9 to AC12)*

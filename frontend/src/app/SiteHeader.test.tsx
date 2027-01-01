@@ -39,7 +39,7 @@ test.each([
   ['GUEST', 'NONE', ['Home'], 'Sign in'],
   ['STATION', 'NONE', ['Home'], 'Sign out'],
   ['USER', 'SECOND_FACTOR', ['Home'], 'Log out'],
-  ['USER', 'NONE', ['Home', 'My Account'], 'Log out'],
+  ['USER', 'NONE', ['Home'], 'Log out'],
   ['ADMIN', 'NONE', ['Home', 'Admin portal'], 'Log out'],
 ] as const)(
   'AC1_theHeaderFits %s who owes %s',
@@ -53,6 +53,48 @@ test.each([
     expect(screen.getByRole('switch', { name: 'Night mode' })).toBeInTheDocument();
   },
 );
+
+test('A32_AC1_aUserHasMyGroupsAmongThePagesAndTheAccountBesideLogOut', async () => {
+  visitorIs('USER');
+  open();
+
+  const account = await screen.findByRole('link', { name: 'My Account' });
+  expect(account).toHaveAttribute('href', '/account');
+  expect(account.nextElementSibling).toBe(screen.getByRole('button', { name: 'Log out' }));
+  // Its page comes with T5 of this sprint.
+  expect(pages().getByText('My Groups')).toHaveTextContent('My Groups coming later');
+});
+
+test.each([
+  ['GUEST', 'NONE', 'Sign in'],
+  ['STATION', 'NONE', 'Sign out'],
+  ['USER', 'SECOND_FACTOR', 'Log out'],
+  ['ADMIN', 'NONE', 'Log out'],
+] as const)(
+  'A32_AC1_neitherGroupsNorAccountAreShownTo %s who owes %s',
+  async (visitor, owedStep, button) => {
+    visitorIs(visitor, owedStep);
+    open();
+    await screen.findByRole('button', { name: button });
+
+    expect(screen.queryByText('My Groups')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'My Account' })).not.toBeInTheDocument();
+  },
+);
+
+test('A32_AC1_theMenuClosesAfterChoosingTheAccount', async () => {
+  visitorIs('USER');
+  const router = open();
+  const account = await screen.findByRole('link', { name: 'My Account' });
+  press('Menu');
+
+  fireEvent.click(account);
+
+  expectMenuIs('closed');
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe('/account');
+  });
+});
 
 test('AC1_theHeaderShowsWhichPageIsOpen', async () => {
   const router = open('/');

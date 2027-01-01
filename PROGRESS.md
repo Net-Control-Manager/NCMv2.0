@@ -1705,3 +1705,12 @@
 - Result: done. Setup only.
 - What changed: branch `sprint/A3.2_2027-01-01` from `develop` (4ae2fd2), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.2. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
 - No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 03:08 — T1 (sprint A3.2)
+- Result: done (AC1). Green: `npm run build`, `npm run lint`, 455 frontend tests, `npm run e2e` 39 passed, `npm run e2e:setup` 19 passed. The backend didn't change.
+- What changed: "My Account" stands beside "Log out", also in the phone menu, and "My Groups" among the pages. Both are there for logged-in Users only.
+- "My Groups" still says "coming later" and can't be opened, because its page comes with T5 (`docs/UI.md` §1). T5 turns it into a `SiteLink` to `/groups` in `SiteMenu.tsx`.
+- "My Account" now looks like a button, so the header no longer marks it while the account page is open. The link of Admins, "Admin portal", stays among the pages.
+- Existing test changed: in `AC1_theHeaderFits` a User's pages no longer include "My Account", because the spec moves it.
+- Looked at in screenshots: a User's header at 1280 and 320 pixels. Measured for all four kinds of visitors from 320 to 1280 pixels: one row from 1232 pixels on, and nothing sticks out.
+- Reused: `ButtonLink`, `ComingLater`, `SiteLink`.
