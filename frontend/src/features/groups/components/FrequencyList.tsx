@@ -46,9 +46,7 @@ export function FrequencyList({
               onStart();
               editor.startEditing(frequency);
             }}
-            onRemove={() => {
-              onRemove(frequency);
-            }}
+            onRemove={onRemove}
           />
         ))}
       </RowList>

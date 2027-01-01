@@ -11,14 +11,15 @@ import { GroupLogoForm } from './GroupLogoForm';
 
 export function GroupLogoPart({ group }: { group: GroupResponse }) {
   const { id: groupId, logoVersion } = group;
-  const removal = useGroupChange(() =>
-    removeGroupLogo({ path: { groupId }, query: { version: logoVersion ?? '' } }),
+  const removal = useGroupChange((version: string) =>
+    removeGroupLogo({ path: { groupId }, query: { version } }),
   );
-  const [isAsking, setIsAsking] = useState(false);
+  /** The version of the logo that the question is about. The page may load another one meanwhile. */
+  const [askedVersion, setAskedVersion] = useState<string>();
   const outcomeRef = useRef<HTMLDivElement>(null);
 
   function closeQuestion() {
-    setIsAsking(false);
+    setAskedVersion(undefined);
   }
 
   return (
@@ -39,7 +40,7 @@ export function GroupLogoPart({ group }: { group: GroupResponse }) {
             variant="secondary"
             isBusy={removal.isPending}
             onClick={() => {
-              setIsAsking(true);
+              setAskedVersion(logoVersion);
             }}
           >
             Remove logo
@@ -53,12 +54,13 @@ export function GroupLogoPart({ group }: { group: GroupResponse }) {
         title="Remove the logo?"
         description="The Group then has no logo until a manager uploads a new one."
         confirmLabel="Remove logo"
-        isOpen={isAsking}
+        isOpen={!!askedVersion}
         onClose={closeQuestion}
         onConfirm={() => {
           closeQuestion();
+          if (!askedVersion) return;
           // The button that had the focus is gone with the logo.
-          removal.mutate(undefined, { onSettled: () => outcomeRef.current?.focus() });
+          removal.mutate(askedVersion, { onSettled: () => outcomeRef.current?.focus() });
         }}
       />
     </div>

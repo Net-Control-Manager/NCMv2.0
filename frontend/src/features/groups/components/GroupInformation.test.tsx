@@ -62,6 +62,19 @@ beforeEach(() => {
 const rows = () => within(screen.getByRole('list', { name: 'Group frequencies' }));
 const valueOf = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
 
+/** Another manager saves, and the page loads the Group again by itself. Give it a new name. */
+async function othersSave(changes: Partial<GroupResponse> & { name: string }) {
+  savedIs(changes);
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await screen.findByRole('heading', { level: 1, name: changes.name, hidden: true });
+}
+
+async function chooseLogo() {
+  fireEvent.change(await screen.findByLabelText('New logo'), { target: { files: [LOGO] } });
+}
+
 async function openWith(frequencies: GroupFrequencyResponse[]) {
   savedIs({ frequencies });
   const router = openGroupPage(PAGE);
@@ -135,19 +148,6 @@ test.each(['example.org', 'ftp://example.org', 'javascript:alert(1)'])(
   },
 );
 
-test('A33_AC6_aConflictKeepsWhatWasTypedAndSaysWhatWouldBeReplaced', async () => {
-  vi.mocked(changeGroupInformation).mockRejectedValueOnce(CONFLICT);
-  openGroupPage(PAGE);
-  await fill('Group name', 'Mine');
-  savedIs({ name: 'Theirs', callsign: 'W1NEW', version: 4 });
-
-  press(/Save information/);
-
-  expect(await screen.findByText(/Another manager changed the Group first/)).toBeInTheDocument();
-  expect(screen.getByText('Theirs', { selector: 'span' }).closest('li')).toHaveTextContent(
-    'Group name: Theirs',
-  );
-  expect(valueOf('Group name')).toBe('Mine');
 test('A33_AC2_theInformationCannotBeChangedWhileItIsSaved', async () => {
   const saved = Promise.withResolvers<ReturnType<typeof answer<GroupResponse>>>();
   vi.mocked(changeGroupInformation).mockReturnValue(saved.promise);
@@ -190,6 +190,19 @@ test('A33_AC2_unchangedInformationStaysReadOnlyUntilItIsSavedToo', async () => {
   expect(screen.getByLabelText('Group name')).not.toHaveAttribute('readonly');
 });
 
+test('A33_AC6_aConflictKeepsWhatWasTypedAndSaysWhatWouldBeReplaced', async () => {
+  vi.mocked(changeGroupInformation).mockRejectedValueOnce(CONFLICT);
+  openGroupPage(PAGE);
+  await fill('Group name', 'Mine');
+  savedIs({ name: 'Theirs', callsign: 'W1NEW', version: 4 });
+
+  press(/Save information/);
+
+  expect(await screen.findByText(/Another manager changed the Group first/)).toBeInTheDocument();
+  expect(screen.getByText('Theirs', { selector: 'span' }).closest('li')).toHaveTextContent(
+    'Group name: Theirs',
+  );
+  expect(valueOf('Group name')).toBe('Mine');
   // Not touched here, so it isn't set back to the old value by saving.
   expect(valueOf('Callsign')).toBe('W1NEW');
   expect(screen.queryByText('W1NEW', { selector: 'span' })).not.toBeInTheDocument();
@@ -237,19 +250,6 @@ test('A33_AC6_afterAConflictTheOwnChangesCanBeDiscarded', async () => {
   });
 });
 
-test('A33_AC6_whatOthersSaveShowsUpOnlyWhileNothingIsTyped', async () => {
-  openGroupPage(PAGE);
-  await screen.findByLabelText('Group name');
-  savedIs({ name: 'Theirs', version: 4 });
-  act(() => {
-    window.dispatchEvent(new Event('visibilitychange'));
-  });
-  await waitFor(() => {
-    expect(valueOf('Group name')).toBe('Theirs');
-  });
-
-  await fill('Group name', 'Mine');
-  savedIs({ name: 'Theirs again', version: 5 });
 test('A33_AC6_afterAConflictNothingCanBeDiscardedWhileItIsSavedAgain', async () => {
   const saved = Promise.withResolvers<ReturnType<typeof answer<GroupResponse>>>();
   vi.mocked(changeGroupInformation).mockRejectedValueOnce(CONFLICT).mockReturnValue(saved.promise);
@@ -271,6 +271,19 @@ test('A33_AC6_afterAConflictNothingCanBeDiscardedWhileItIsSavedAgain', async () 
   await screen.findByText('The information is saved.');
 });
 
+test('A33_AC6_whatOthersSaveShowsUpOnlyWhileNothingIsTyped', async () => {
+  openGroupPage(PAGE);
+  await screen.findByLabelText('Group name');
+  savedIs({ name: 'Theirs', version: 4 });
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await waitFor(() => {
+    expect(valueOf('Group name')).toBe('Theirs');
+  });
+
+  await fill('Group name', 'Mine');
+  savedIs({ name: 'Theirs again', version: 5 });
   act(() => {
     window.dispatchEvent(new Event('visibilitychange'));
   });
@@ -290,10 +303,7 @@ test('A33_AC2_aLogoIsReplacedOnlyIfItIsStillTheOneShown', async () => {
   savedIs({ logoVersion: 'old' });
   vi.mocked(changeGroupLogo).mockRejectedValueOnce(CONFLICT);
   openGroupPage(PAGE);
-  const choose = async () => {
-    fireEvent.change(await screen.findByLabelText('New logo'), { target: { files: [LOGO] } });
-  };
-  await choose();
+  await chooseLogo();
   savedIs({ logoVersion: 'theirs' });
   press(/Save logo/);
   expect(await screen.findByText(/Another manager changed the logo first/)).toBeInTheDocument();
@@ -315,6 +325,67 @@ test('A33_AC2_aLogoIsReplacedOnlyIfItIsStillTheOneShown', async () => {
     })),
   );
   expect(screen.queryByRole('button', { name: "Don't use this file" })).not.toBeInTheDocument();
+});
+
+test('A33_AC6_aLogoThatCameAfterTheFileWasChosenIsNotReplacedWithoutAWord', async () => {
+  savedIs({ logoVersion: 'old' });
+  openGroupPage(PAGE);
+  await chooseLogo();
+  await othersSave({ name: 'Newer', logoVersion: 'theirs' });
+  vi.mocked(changeGroupLogo).mockRejectedValueOnce(CONFLICT).mockResolvedValue(answer(undefined));
+
+  press(/Save logo/);
+  await screen.findByText(/Another manager changed the logo first/);
+  // Not the one that came after the message either.
+  await othersSave({ name: 'Newest', logoVersion: 'newest' });
+  press(/Save logo/);
+
+  await screen.findByText('The new logo is saved.');
+  expect(vi.mocked(changeGroupLogo).mock.calls.map(([{ query }]) => query?.version)).toEqual([
+    'old',
+    'theirs',
+  ]);
+});
+
+test('A33_AC6_theFirstLogoDoesNotReplaceOneThatSomeoneElseUploadedMeanwhile', async () => {
+  openGroupPage(PAGE);
+  await chooseLogo();
+  await othersSave({ name: 'Newer', logoVersion: 'theirs' });
+  vi.mocked(changeGroupLogo).mockRejectedValue(CONFLICT);
+
+  press(/Save logo/);
+
+  await screen.findByText(/Another manager changed the logo first/);
+  expect(vi.mocked(changeGroupLogo).mock.lastCall?.[0].query).toBeUndefined();
+});
+
+test('A33_AC2_aFileThatIsChosenAgainReplacesTheLogoThatIsShownThen', async () => {
+  savedIs({ logoVersion: 'old' });
+  vi.mocked(changeGroupLogo).mockResolvedValue(answer(undefined));
+  openGroupPage(PAGE);
+  await chooseLogo();
+  await othersSave({ name: 'Newer', logoVersion: 'theirs' });
+  press("Don't use this file");
+  await chooseLogo();
+
+  press(/Save logo/);
+
+  await screen.findByText('The new logo is saved.');
+  expect(vi.mocked(changeGroupLogo).mock.lastCall?.[0].query?.version).toBe('theirs');
+});
+
+test('A33_AC6_aLogoThatCameWhileThePageAskedIsNotRemoved', async () => {
+  savedIs({ logoVersion: 'old' });
+  vi.mocked(removeGroupLogo).mockRejectedValue(CONFLICT);
+  openGroupPage(PAGE);
+  await screen.findByLabelText('New logo');
+  press('Remove logo');
+  await othersSave({ name: 'Newer', logoVersion: 'theirs' });
+
+  press('Remove logo');
+
+  expect(await screen.findByText(/It was not removed/)).toBeInTheDocument();
+  expect(vi.mocked(removeGroupLogo).mock.lastCall?.[0].query.version).toBe('old');
 });
 
 test('A33_AC2_theLogoIsRemovedAfterAQuestionAndTheFocusGoesToTheMessage', async () => {
@@ -389,6 +460,24 @@ test('A33_AC3_aFrequencyIsChangedInItsRowAlsoWithABandOfAnotherManager', async (
   expect(screen.getByRole('button', { name: 'Edit first MHz (Their Band)' })).toHaveFocus();
 });
 
+test('A33_AC3_aFrequencyCannotBeChangedWhileItIsSaved', async () => {
+  const saved = Promise.withResolvers<ReturnType<typeof answer<GroupFrequencyResponse>>>();
+  await openWith(THREE);
+  vi.mocked(changeGroupFrequency).mockReturnValue(saved.promise);
+  press('Edit second MHz (2 m)');
+  await fill('Frequency', 'mine');
+  press(/Save frequency/);
+  await waitFor(() => {
+    expect(changeGroupFrequency).toHaveBeenCalledOnce();
+  });
+
+  expect(screen.getByLabelText('Frequency')).toHaveAttribute('readonly');
+  expect(screen.getByRole('option', { name: '70 cm' })).toBeDisabled();
+
+  saved.resolve(answer(frequency('second')));
+  await screen.findByText('The frequency is saved.');
+});
+
 test('A33_AC6_aConflictInARowKeepsWhatWasTypedAndShowsWhatIsSaved', async () => {
   await openWith(THREE);
   press('Edit second MHz (2 m)');
@@ -460,25 +549,22 @@ test('A33_AC6_aFrequencyThatSomeoneChangedIsNotRemoved', async () => {
   press('Yes, remove second MHz (2 m)');
 
   expect(await screen.findByRole('alert')).toHaveTextContent('It was not removed.');
-test('A33_AC3_aFrequencyCannotBeChangedWhileItIsSaved', async () => {
-  const saved = Promise.withResolvers<ReturnType<typeof answer<GroupFrequencyResponse>>>();
-  await openWith(THREE);
-  vi.mocked(changeGroupFrequency).mockReturnValue(saved.promise);
-  press('Edit second MHz (2 m)');
-  await fill('Frequency', 'mine');
-  press(/Save frequency/);
-  await waitFor(() => {
-    expect(changeGroupFrequency).toHaveBeenCalledOnce();
-  });
-
-  expect(screen.getByLabelText('Frequency')).toHaveAttribute('readonly');
-  expect(screen.getByRole('option', { name: '70 cm' })).toBeDisabled();
-
-  saved.resolve(answer(frequency('second')));
-  await screen.findByText('The frequency is saved.');
+  expect(rows().getByText('theirs')).toBeInTheDocument();
 });
 
-  expect(rows().getByText('theirs')).toBeInTheDocument();
+test('A33_AC6_aFrequencyThatChangedWhileTheRowAskedIsNotRemoved', async () => {
+  await openWith(THREE);
+  vi.mocked(removeGroupFrequency).mockRejectedValue(CONFLICT);
+  press('Remove second MHz (2 m)');
+  await othersSave({
+    name: 'Newer',
+    frequencies: [frequency('second', { frequency: 'theirs', version: 5 })],
+  });
+
+  press('Yes, remove theirs (2 m)');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('It was not removed.');
+  expect(vi.mocked(removeGroupFrequency).mock.lastCall?.[0].query.version).toBe(4);
 });
 
 test('A33_AC3_theOrderIsChangedByButtonsAndSentOnce', async () => {

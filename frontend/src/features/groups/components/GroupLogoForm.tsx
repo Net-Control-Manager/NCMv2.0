@@ -6,8 +6,7 @@ import { useUnsavedWork } from '../../../hooks/useUnsavedWork';
 import { useLogoForm } from '../hooks/useLogoForm';
 
 export function GroupLogoForm({ group }: { group: GroupResponse }) {
-  const { form, save, uploads } = useLogoForm(group);
-  const isChosen = form.formState.isDirty;
+  const { form, save, isChosen, uploads } = useLogoForm(group);
   useUnsavedWork(isChosen);
 
   return (

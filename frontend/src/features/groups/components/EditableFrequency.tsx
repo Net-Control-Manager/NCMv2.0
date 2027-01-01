@@ -12,7 +12,8 @@ interface EditableFrequencyProps {
   /** While another row is edited or something is saved. */
   isLocked: boolean;
   onEdit: () => void;
-  onRemove: () => void;
+  /** With the frequency as it was when the question was asked. */
+  onRemove: (frequency: GroupFrequencyResponse) => void;
 }
 
 /** Asks in the row before the frequency is removed, without a dialog (spec A3.3 AC3). */
@@ -23,21 +24,21 @@ export function EditableFrequency({
   onEdit,
   onRemove,
 }: EditableFrequencyProps) {
-  const [isAsking, setIsAsking] = useState(false);
-  const rowRef = useFocusAfterEditing<HTMLLIElement>(isAsking || !!editor);
+  const [asked, setAsked] = useState<GroupFrequencyResponse>();
+  const rowRef = useFocusAfterEditing<HTMLLIElement>(!!asked || !!editor);
   const name = frequencyName(frequency);
 
   return (
     <FrequencyItem ref={rowRef} frequency={frequency} editor={editor}>
       {/* With keys, or "Remove" would become "Yes, remove it" and keep the focus. */}
-      {isAsking ? (
+      {asked ? (
         <Fragment key="question">
           <Button
             variant="secondary"
             autoFocus
             aria-label={`Keep ${name}`}
             onClick={() => {
-              setIsAsking(false);
+              setAsked(undefined);
             }}
           >
             Keep it
@@ -47,8 +48,8 @@ export function EditableFrequency({
             disabled={isLocked}
             aria-label={`Yes, remove ${name}`}
             onClick={() => {
-              setIsAsking(false);
-              onRemove();
+              setAsked(undefined);
+              onRemove(asked);
             }}
           >
             Yes, remove it
@@ -69,7 +70,7 @@ export function EditableFrequency({
             disabled={isLocked}
             aria-label={`Remove ${name}`}
             onClick={() => {
-              setIsAsking(true);
+              setAsked(frequency);
             }}
           >
             Remove
