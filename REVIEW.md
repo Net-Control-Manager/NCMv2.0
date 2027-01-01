@@ -1,95 +1,90 @@
-# Review: sprint/A3.4_2027-01-01 (Net Templates and Roll Calls)
+# Review: sprint/A3.5_2027-01-01 (Preambles and Closings)
 
-**Reviewed:** 2027-01-01, `git diff develop...796cc1d`
-**Against:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/UI.md`, `docs/decisions/`, spec A3.4 and the sprint plan
+**Reviewed:** 2027-01-01, `git diff develop...7097ce7`
+**Against:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/UI.md`, `docs/decisions/`, spec A3.5 and the sprint plan
 
 ## Verdict
-All 9 criteria are implemented and have named tests. There are 5 findings: 3 medium, 2 low. Four are in the pages and one is on the server. I found no way to see or change the Net Templates or Roll Calls of other Groups, and no silent overwriting. Nothing needs the owner before the fixes.
+All 6 criteria are implemented and have named tests, but AC5 has a gap (finding 1). There are 6 findings: 1 medium, 5 low. I found no way to store or show anything but the allowed formatting, no way to the texts of other Groups, and no silent overwriting. Nothing needs the owner before the fixes.
 
-**After T8 (2027-01-01):** all 5 findings were confirmed and are fixed, none was rejected. The outcome is beside each finding.
+**After T6 (2027-01-01):** all 6 findings were confirmed and are fixed, none was rejected. The outcome is beside each finding.
 
-Frontend paths are below `frontend/src/`. Findings 1 to 4 were shown in Chromium on the local stack (`https://localhost`) with made-up API answers. Finding 5 was shown with a temporary test on a real database. All of this was in a separate clone, which is deleted.
+Frontend paths are below `frontend/src/`. "Chromium" means the local stack (`https://localhost`) with made-up API answers, so none of its data changed. Everything else ran in a separate clone, which is deleted.
 
 ## Findings
 
-### 1. Medium: Back loses a typed Roll Call without a question, if the dialog was opened by its address
-- **Where:** `hooks/useCloseQuestion.ts:24`, `components/UnsavedWorkGuard.tsx:22`
-- **Rule:** AC2; `docs/UI.md` §5 (a dialog also opens by its address and after a reload); the spec's §6 ("Closing with changes asks first").
-- **What happens:**
-  1. Open a new Net Template, press "Create New Roll Call", and reload the page. The dialog is open again, because it has an address.
-  2. Type a name and callsigns, and press Back.
-  3. The dialog closes at once. Up to 200 typed callsigns are gone.
+### 1. Medium: pasting a screenshot makes the browser report a blocked picture
+- **Where:** `components/RichTextEditor.tsx:36` (`editorProps` has no rule for a clipboard without text)
+- **Rule:** AC5 ("the browser reports nothing blocked").
+- **What happens:** copy a screenshot, so that the clipboard has only a picture, and press Ctrl+V in the editor. The browser reports: `Loading the image 'data:image/png;base64,…' violates … "img-src 'self' …"`. Nothing is added to the text, and the typed text stays.
+- **Cause:** if the clipboard has neither text nor HTML, ProseMirror (`capturePaste`) puts a hidden editable box into the real page for 50 ms and lets the browser paste there. So this content gets into the page itself, and only the Content-Security-Policy stops the picture. No outside address was asked for.
+- **Evidence:** Chromium, with a real clipboard and real keys: one `securitypolicyviolation` for `img-src`, and the `<img>` was seen in the page. The existing test pastes only HTML.
+- **Suggested fix:** in `editorProps`, a `handlePaste` that returns `true` if the clipboard has neither `text/html` nor `text/plain`. From reading ProseMirror, the hidden box is then never made. I didn't try it. Add a browser test with a picture on the real clipboard.
+- **Outcome (T6):** fixed in c2297fc. Pasting or dropping is stopped before the editor sees it if the clipboard has no text. This uses the `paste` and `drop` events instead of `handlePaste`, because the limit of finding 3 must come before any reading too. A browser test pastes a picture from a real clipboard. It failed without the fix, with the report above.
 
-  It is the same in the section (`/templates?new-roll-call`) and for an existing Net Template.
-- **Cause:** with two questions, React Router asks only the one that was registered last. If the dialog opens later, that is the dialog's. If both appear at the same time, React registers the inner one first, so the page's question is asked. It knows nothing about the dialog. This is the behavior that T6 warned about, and it fails today, not only after an upgrade.
-- **Evidence:** after the reload, Back gave 0 questions and 0 dialogs. Opened with the button, the question came. In a component test, all three addresses failed.
-- **Suggested fix:** one blocker for the page. `UnsavedWorkGuard` keeps the only `useBlocker`. An open dialog registers its question in the guard's context, and the guard always asks the dialog first, then the page. `useCloseQuestion` has a blocker of its own only if there is no guard around it, as on My Groups.
-  - Don't decide by the order of registration, because that order is the fault.
-  - The message "A router only supports one blocker at a time" then disappears too. A test can check that it isn't written.
-  - Add tests that open the dialog by its address, in the editor and in the section.
-- **Outcome (T8):** fixed in b8c5863, together with finding 2 and nearly as suggested.
-  - `UnsavedWorkGuard` has the only blocker of a page. An open dialog registers its question there and is always asked first. If the page has unsaved work too, it asks at the next try.
-  - Different from the suggestion: `useCloseQuestion` never has a blocker of its own. It needs a guard around it, so My Groups has one now. That is one way for all dialogs instead of two.
-  - A second blocker inside a guard, or a second open dialog with such a question, is refused with an error. Every frontend test now fails on the router's warning, and so do the browser tests that look for errors.
-  - The email editor of the admin portal and the page with recovery codes each have one blocker and no dialog with such a question, so they stay as they are. The sign-in popup has no blocker.
-  - Tests: the dialog opened by its address in the section and in both editors, the order of the two questions, and a reload in Chromium. In a temporary test I also tried links, Back, a jump of two steps, Forward, Escape, "×" and reload on these pages.
+### 2. Low: some broken texts sent directly to the API give an error 500
+- **Where:** `backend/src/main/java/com/ncm/app/util/RichTexts.java:64`
+- **Rule:** AC4; ARCHITECTURE §3.6 and §5.3 (errors).
+- **What happens:** jsoup 1.24.1 fails on some texts that are nested deeper than our limit of 100 and have missing or wrong end tags. NCM answers 500 and writes an "Unexpected error" with its stack trace to the log. Nothing is stored, and the text isn't in the log.
+- **Examples:** `<template><svg>` 50 times (`ValidationException: Bug: no template insertion mode on stack!`), and with only allowed elements `<ul><h3><p><u><br>` 48 times (`IndexOutOfBoundsException`).
+- **How far it reaches:** only managers of a Group, and only with requests made by hand. Lists of up to 149 levels with right end tags, as the editor writes them, never failed.
+- **Evidence:** creating and changing both answered 500 on a real test database. The sprint's random test uses at most 25 parts, so it never reaches the depth of 100.
+- **Suggested fix:** catch these two exceptions only around the parsing, and refuse the text with a `BusinessRuleException` (422), such as `TEXT_NOT_READABLE`. Don't store it uncleaned, and don't raise the depth limit. Add the two examples as tests, and repeated parts to the random test.
+- **Outcome (T6):** fixed in a515591 as suggested. NCM answers 422 `TEXT_NOT_READABLE` ("NCM can't read the formatting of this text. Simplify it."). Only these two exceptions are caught, and only around the parsing. The refusal doesn't carry them along, so their messages don't get into the log.
+  - Tests: both examples, for creating and changing, and 20,000 made-up texts of repeated parts. All failed without the fix. In a separate run, 200,000 more such texts caused only these two kinds of exceptions.
 
-### 2. Medium: after Back, the dialog of a Roll Call stays open over another section
-- **Where:** `features/groups/components/RollCallList.tsx:25` and `:92`, `hooks/useCloseQuestion.ts:58`
-- **Rule:** `docs/UI.md` §5 ("The Back button closes a dialog"); the spec's §6.
-- **What happens:** open Group Information, go to Net Templates, press "Edit" on a Roll Call, then press Back.
-  - Without changes, the page behind changes to Group Information, and the dialog stays open over it.
-  - With changes, NCM asks. After "Close without saving", the section changes too, but the dialog is still open with everything typed. So the answer did the opposite of what it says.
-- **Cause:** this dialog has no address, rightly, because an ID must not be there. Going to another section keeps `RollCallList` in the page, so nothing closes the dialog. `leave` only lets the router go on.
-- **Evidence:** in both cases the address was `/groups/{id}` and one dialog was open. With changes, the name still had "Typed".
-- **Suggested fix:** for a dialog without an address, let Back close only the dialog and stay in the section, with the question first if something was changed. That fits what the spec says for a page with unsaved work. Build it together with finding 1, and add a test for each of the two cases.
-- **Outcome (T8):** fixed in b8c5863. Each dialog says whether it is open because of its address (`hasAddress`). If not, Back closes only the dialog, after the question if something was changed, and the section stays. While a dialog saves, Back does nothing. Four component tests and one in Chromium.
-  - **Not changed:** questions without typed text, such as "Delete this Roll Call?", also stay open over the other section after Back. Nothing can get lost there, and most of them are older than this sprint. It is in PROGRESS.md for the owner.
+### 3. Low: a pasted text made on purpose can freeze the tab
+- **Where:** `components/pastedHtml.ts:5` (`START_TAG`)
+- **Rule:** AC3; typed text must not get lost.
+- **What happens:** for a `<a` that never ends, the pattern reads to the end of the text, and it starts again at the next one. So twice the length takes four times as long.
+- **Evidence:** in Chromium, `<a` 20,000 times (40 kB) took 1.4 s, and 50,000 times (100 kB) took 8.7 s. 200 kB didn't finish in the 20 s that were left. A normal text has no such tags. A web page can put this on the clipboard, and whoever pastes it loses what they typed in the open dialog.
+- **Suggested fix:** let an unfinished tag or quote end at the end of the text: `/<[a-z](?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^'">])*(?:>|$)/gi`. In Node, 1 MB of each of three such texts then took at most 5 ms, and a normal 1 MB took 3 ms. I didn't try it in the editor.
+- **Outcome (T6):** fixed in c2297fc, in another way than suggested. The patterns are gone: `DOMParser` reads the pasted HTML, so the 200,000 characters of `<a` from the test take a few milliseconds.
+  - **The browser's own reading can be slow too.** For `<div>` or `<ul><li>` repeated, twice the length takes four times as long, whatever NCM does. 500,000 characters didn't finish in 12 seconds. So at most 200,000 characters can be pasted or dropped at once, ten times the longest text. More is refused with a message, and the typed text stays.
+  - The slowest text that I found within the limit takes about 5 seconds, and most take less than 1 second. So a text made on purpose can still stop the page for some seconds, but not for good.
 
-### 3. Medium: the editor can break completely after Bands and rows are removed
-- **Where:** `features/groups/hooks/useBandRows.ts:10`, together with `components/FieldRows.tsx:35`
-- **Rule:** AC5; nothing typed may get lost.
-- **What happens:** choose three Bands, remove two of them, press "Add Frequency", and remove the first row. The editor is replaced by an error page, and everything typed in it is gone. In other orders, a row that was removed comes back empty.
-- **How far it reaches:** only if the buttons are pressed without getting the focus. With a normal mouse or the keyboard it doesn't happen: 2,508 random orders with the focus were all right, and so were six tries with a real mouse in Chromium. Some screen readers and voice control may press a button without giving it the focus. I didn't try a real one. It also shows that the rows are right only by luck.
-- **Cause:** the rows are changed in two ways. `FieldRows` uses `useFieldArray`, and `useBandRows` shortens the same list with `setValue`. React Hook Form then seems to keep the removed fields and mixes them in at the next "Remove". Leaving a field happens to repair it. The cause is from reading the library; the failure itself is certain.
-- **Evidence:** in Chromium, with `button.click()` for these four buttons, the editor was gone. `isEmptyFrequency` read `undefined.trim()`.
-- **Suggested fix:** change the rows only with the `append` and `remove` of one `useFieldArray`, which the Bands and the rows share. I didn't try this fix. Test it with the order above. In tests, `press` doesn't set the focus, so they show the fault.
-- **Outcome (T8):** fixed in f064fe6 as suggested. The cause is confirmed: after `setValue` with a shorter list, React Hook Form still had the fields of all three rows. "Add" then put its row behind them, and "Remove" moved a removed one to the front. Now everything goes through one `useFieldArray` (`useNetFrequencyRows`), which `FieldRows` gets from outside.
-  - Tests: the order above, and random orders of choosing, typing, adding and removing. Two of the three that stay in the tests failed before the fix. After it, 300 random orders passed, two thirds of them without the focus. The order above also works in Chromium with `button.click()`.
+### 4. Low: two rare forms of pasted HTML still cause reports
+- **Where:** `components/pastedHtml.ts:6` (`STYLE_ATTRIBUTE`)
+- **Rule:** AC5; `docs/UI.md` §9.
+- **What happens:** the pattern wants a space before `style`. Browsers also accept `<p/style="…">` and `<p title="x"style="…">`, and report both as blocked. A `<base href="…">` is reported too (`base-uri`). Nothing is loaded and nothing of it stays.
+- **Evidence:** Chromium: three reports, by pasting and by dropping. I don't know a program that copies such HTML.
+- **Suggested fix:** `/(?<=[\s"'/])style\s*=/gi`, and remove `<base …>` like the style elements. Together with finding 3.
+- **Outcome (T6):** fixed in c2297fc. The browser applies NCM's security rules to a document made with `createHTMLDocument`, as the editor does, but not to one of `DOMParser`. So the HTML is read there first, and the styles are renamed in the elements instead of in the text. However a style is written, it is found.
+  - Chromium still reports `<base>`, and styles inside `<template>`. These two tags are renamed in the text first, with one short pattern that can't get slow.
+  - Browser tests paste and drop the forms above, and failed without the fix. HTML with 23 outside addresses caused no request and no report.
 
-### 4. Low: whoever leaves while a Net Template is being saved is brought back
-- **Where:** `features/groups/components/NetTemplateEditor.tsx:41`
-- **Rule:** AC2. The person chose "Leave without saving".
-- **What happens:** press "Create Net Template" on a slow connection, go to My Groups, and answer "Leave without saving". When the answer of NCM arrives, the browser jumps from My Groups to the list of Net Templates and says that it is saved. On a page with unsaved work, its question would come up by itself.
-- **Evidence:** with an answer after 2.5 seconds, the address changed from `/groups` to `/groups/{id}/templates`.
-- **Suggested fix:** go to the list only if the editor is still open. Add a test with a late answer.
-- **Outcome (T8):** fixed in 2984490 as suggested, with a test, and tried in Chromium with an answer after 2 seconds. The Net Template is still saved then, because NCM had it already.
+### 5. Low: a click on the label "Text" does nothing
+- **Where:** `components/Field.tsx:38`, `components/RichTextEditor.tsx:40`
+- **Rule:** the label of every other field gives the field the focus.
+- **What happens:** the `label` names an element that isn't a form field, so the browser ignores the click. For screen readers the name is right (`aria-labelledby`).
+- **Evidence:** Chromium: after the click the editor doesn't have the focus.
+- **Suggested fix:** give the editor the focus when its label is clicked, in `RichTextField` only, so that `Field` stays as it is for all others.
+- **Outcome (T6):** fixed in c2297fc, for `RichTextField` only. `Field` is unchanged. Its test failed without the fix, and it works in Chromium.
 
-### 5. Low: the limit of 200 own Bands and Net Types can be exceeded with requests at once
-- **Where:** `backend/src/main/java/com/ncm/app/service/net/NetChoiceService.java:94`
-- **Rule:** the limit in the spec's §6.
-- **What happens:** the lock is on the Group, but the limit counts for the User. Two requests for two Groups of the same User both count before the other has saved.
-- **Evidence:** a User with 150 Bands sent two Net Templates with 50 new ones each. Both got 201, and the User had 250.
-- **Effect:** small. nginx allows about 60 changes a minute from one address, and nothing else breaks.
-- **Suggested fix:** before the first new name is saved, lock something that belongs to the User, and count after it. Take this lock always after the one of the Group, so that two requests can't wait for each other. Add a test with two Groups.
-- **Outcome (T8):** fixed in 06501c7. From the first typed name on, requests of the same User take turns, with a lock in the database that is only for this. It always comes after the one of the Group, and nobody who holds it waits for another Group. The fixed order of saving that T2 needed against deadlocks is no longer necessary and is gone.
-  - The new test sends two requests for two Groups at once: one is saved, the other refused, and the User has exactly 200. Without the lock it failed, and so did the test of T2 with the same 50 Bands, by a deadlock.
+### 6. Low: the first test of `AdminLayout.test.tsx` can fail on a busy computer
+- **Where:** `app/AdminLayout.test.tsx:29` (`AC1_theTopBarHasEverythingAnAdminNeedsOnEveryPage`), `vitest.setup.ts`
+- **Rule:** ARCHITECTURE §10 (tests can be relied on).
+- **Is there a real fault?** I found none in the page. The first test also waits until the code of the portal is loaded (`lazy`), and Testing Library waits only 1 second for that. It took about 260 to 370 ms here, and the next tests 15 to 90 ms.
+- **Evidence:** with a limit of 120 ms instead of 1 second, this test failed and the other 10 passed. I couldn't make it fail with the normal limit, also not with 60 busy threads beside it. So this cause is likely, not proved.
+- **Suggested fix:** `configure({ asyncUtilTimeout: 5000 })` in `vitest.setup.ts`. No check becomes weaker: a page that never appears still fails. Vitest's own limit for a test is 5 seconds too, so raise `testTimeout` a little, or take 4 seconds.
+- **Outcome (T6):** fixed in 431a8f7, as in `routes.test.tsx` and not with a longer limit: the code is loaded before the tests start. No check and no time limit changed.
+  - **Shown now:** with 1.5 seconds added to the loading of all late code, this test failed, and 10 others in 6 more files: `LogOutButton`, `useLinkToken`, `RichText`, `RichTextField`, `GroupTextsSection` and `StationsPage`. With the fix, all 709 tests passed with the same delay. Whether this was the cause of the earlier failure stays likely, not proved.
 
 ## For the owner
-Nothing new to decide. I agree with the recommendations of T1 to T6, except one: T6 leaves the two questions of React Router as a risk for later upgrades. It is a fault now (finding 1) and should be fixed in T8.
+No new points. I agree with the recommendations in PROGRESS.md (T1 and T4).
 
-## Tried and found correct
-- **Access:** every endpoint answers a stranger, a former manager and a deleted Group with the same 404, by a test that finds the endpoints itself. Guests, callsign-only visitors and Admins are refused for the Net Types and the Bands. What an Admin does as a User is recorded. By reading, each change starts with `lockAsManager`.
-- **Broken on purpose on the server, and noticed by the tests:** the check of Bands of other Users, the Roll Call of another Group, a callsign twice, the limit of 50 Roll Calls, and the lock when a Roll Call is deleted.
-- **Broken on purpose in the pages, and noticed:** removing a row that has something in it, choosing the new Roll Call, the form in a form, the older version in `useVersionedForm`, and both parts of `useLinkToken`.
-- **Lock order:** by reading, always the Group first, then new Bands by name, then the Net Type. I found no way for two requests to wait for each other.
-- **Large requests:** 100 new Bands in one Net Template took 0.6 seconds at first, and 0.3 seconds when they existed.
-- **Default net name:** the server refuses `{`, `}`, `{{date}}`, `{Date}`, `{ date }`, `{gr{type}oup}`, line breaks and more than 200 characters. The page has the same rule.
-- **AC5:** apart from finding 3, the rows, the label "Primary frequency" and what is sent agreed in random orders of choosing, typing and removing.
-- **`useLinkToken`:** the secret leaves the address and every history entry in the tested cases. Keeping the state adds no secret, because NCM never puts one there.
-- **dnd-kit:** moving by keyboard works under the real Content-Security-Policy without an error. The focus stays on the handle and the new place is announced. Versions are exact, and its copyright line matches the packages.
-- **Changed older tests:** no check was loosened.
-- **Pictures:** I looked at four of the builder's: the editor filled in (320, Day), edited (375, Night), after a conflict (1280, Night), and the section (320, Day). Nothing stuck out.
+## Tried and found right
+- **Cleaning:** 300,000 random texts and 27 chosen ones: SVG, MathML, CDATA, templates, comments, entities, broken tags, NUL characters, half characters, direction signs. Only allowed tags without attributes were left, and cleaning again changed nothing. Creating and changing both use it, and nothing else writes these tables.
+- **Time and memory:** the slowest text I found (`<strong><p>` repeated) takes 15 ms when NCM is warm, and 75 ms the first time. 400 of them, 50 at once, took 11 seconds on 8 processors. nginx lets 60 changes a minute through from one address.
+- **Pasting and dropping:** HTML with 24 outside addresses (pictures, videos, styles, frames, SVG, fonts of styles, a refresh): not one was asked for, also not for a moment, and no script ran. The same text as if it were in the database: the same result. A dropped picture file changes nothing in the editor.
+- **What is stored is what is shown:** 17 pasted texts, saved and opened again: the same look and the same HTML. The server changes one of them, the one with hidden direction characters, as the spec says.
+- **Access:** all four endpoints of both kinds answer 404 to a removed manager and another User, 403 to an Admin, and 401 to a guest and a visitor who signed in with a callsign only. Tests cover a deleted Group, mixed IDs, a Preamble's ID used as a Closing, 25 entries with two requests at once, and 409.
+- **Logs:** neither names nor texts, also not after 400, 422 and 500.
+- **The tests fail when they should:** I broke the code in 15 places, 8 on the server and 7 in the pages. Each time the right tests failed.
+- **While saving:** typing, Ctrl+B, Ctrl+Z, Backspace, dropping and the buttons change nothing. Typing works again after a refusal.
+- **Roll Calls:** compared line by line with A3.4. They behave the same, and their tests are unchanged and pass.
+- **Packages:** 13 approved Tiptap packages and 20 that they bring, all MIT, without install scripts, at least 10 days old. `npm audit` knows only the two old points of "Needs owner" 5. Nothing else in the lock file has a new version.
+- **Older tests:** no check is weaker.
+- **Screenshots:** 4 of the 30 main ones, in both modes, at 1280 and 320 pixels.
 
 ## Not checked
-A real phone, a screen reader, Firefox, Safari, dragging by mouse or touch in the browser, and the browser's own list of suggestions. I didn't run `./mvnw verify`, the whole end-to-end tests or Linux again; T6 reports them green.
+Firefox, Safari, a real phone, a screen reader, typing with an input method such as Japanese, and real copies from Word or Google Docs (only HTML like theirs). I didn't run `./mvnw verify` or the whole browser tests again, because this commit changes documents only.

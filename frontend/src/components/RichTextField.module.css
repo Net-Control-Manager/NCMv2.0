@@ -1,0 +1,20 @@
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.count,
+.tooLong {
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+
+.count {
+  color: var(--color-text-muted);
+}
+
+.tooLong {
+  color: var(--color-danger);
+}

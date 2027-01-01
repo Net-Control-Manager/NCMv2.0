@@ -1,70 +1,56 @@
-import type { RollCallResponse } from '../../../api';
-import { Dialog } from '../../../components/Dialog';
-import { Form } from '../../../components/Form';
-import { LeaveQuestion } from '../../../components/LeaveQuestion';
+import { changeRollCall, createRollCall, type RollCallResponse } from '../../../api';
 import { TextField } from '../../../components/TextField';
-import { useCloseQuestion } from '../../../hooks/useCloseQuestion';
-import { useRollCallEditor } from '../hooks/useRollCallEditor';
+import { useSchemaForm } from '../../../hooks/useSchemaForm';
+import { useEntrySave } from '../hooks/useEntrySave';
+import { rollCallsQuery, useRollCalls } from '../hooks/useRollCalls';
+import { rollCallSchema, type RollCallValues } from '../rollCallRules';
 import { CallsignList } from './CallsignList';
+import { type EntryDialogProps, EntryFormDialog } from './EntryFormDialog';
 
-interface RollCallEditorProps {
+interface RollCallEditorProps extends Omit<EntryDialogProps<RollCallResponse>, 'entry'> {
   groupId: string;
   rollCall?: RollCallResponse;
-  hasAddress: boolean;
-  onSaved?: (rollCall: RollCallResponse) => void;
-  onClose: () => void;
 }
 
 /** `RollCallDialog` while it is open. */
-export function RollCallEditor({
-  groupId,
-  rollCall,
-  hasAddress,
-  onSaved,
-  onClose,
-}: RollCallEditorProps) {
-  const { form, save, isNew } = useRollCallEditor({
-    groupId,
-    rollCall,
-    onSaved: (saved) => {
-      question.closeNow();
-      onSaved?.(saved);
-    },
+export function RollCallEditor({ groupId, rollCall, ...dialog }: RollCallEditorProps) {
+  // Keeps the list loaded, so that after a conflict it has what is saved now.
+  useRollCalls(groupId);
+  const form = useSchemaForm(rollCallSchema, {
+    name: rollCall?.name ?? '',
+    callsigns: rollCall?.callsigns ?? [],
+    newCallsign: '',
   });
-  const { isDirty, isSubmitting } = form.formState;
-  const question = useCloseQuestion({
-    isChanged: isDirty,
-    isBusy: isSubmitting,
-    hasAddress,
-    onClose,
+  const { save, isNew } = useEntrySave({
+    kindName: 'Roll Call',
+    entry: rollCall,
+    listKey: rollCallsQuery(groupId).queryKey,
+    send: async ({ name, callsigns }: RollCallValues, base) => {
+      const body = { name, callsigns };
+      const { data } = base
+        ? await changeRollCall({
+            path: { groupId, rollCallId: base.id },
+            query: { version: base.version },
+            body,
+          })
+        : await createRollCall({ path: { groupId }, body });
+      return data;
+    },
+    describeSaved: ({ name, callsigns }) =>
+      `Saved now: “${name}” with ${callsigns.join(', ') || 'no callsigns'}.`,
   });
 
   return (
-    <>
-      <Dialog
-        title={isNew ? 'Create a Roll Call' : 'Edit Roll Call'}
-        description="A list of callsigns in the order in which you call them."
-        isOpen
-        onClose={question.requestClose}
-      >
-        <Form
-          form={form}
-          onSubmit={save}
-          submitLabel={isSubmitting ? 'Saving…' : isNew ? 'Create Roll Call' : 'Save Roll Call'}
-          isWide
-        >
-          <TextField name="name" label="Roll Call name" autoComplete="off" />
-          <CallsignList />
-        </Form>
-      </Dialog>
-      <LeaveQuestion
-        title="Close without saving the Roll Call?"
-        description="What you changed isn't saved. It is lost if you close this."
-        leaveLabel="Close without saving"
-        isOpen={question.isOpen}
-        onStay={question.stay}
-        onLeave={question.leave}
-      />
-    </>
+    <EntryFormDialog
+      {...dialog}
+      kindName="Roll Call"
+      description="A list of callsigns in the order in which you call them."
+      isNew={isNew}
+      form={form}
+      save={save}
+    >
+      <TextField name="name" label="Roll Call name" autoComplete="off" />
+      <CallsignList />
+    </EntryFormDialog>
   );
 }

@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { routes } from '../app/routes';
 import { readLinkToken, takeLinkTokenFromAddress } from '../lib/linkToken';
 import { press } from '../testing/form';
+import { loadPages } from '../testing/loadPages';
 import { visitorIs } from '../testing/mockedApi';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
 import { useDialogAddress } from './useDialogAddress';
@@ -12,6 +13,8 @@ import { useLinkToken } from './useLinkToken';
 vi.mock('../api');
 
 type Router = ReturnType<typeof createMemoryRouter>;
+
+beforeAll(() => loadPages(routes));
 
 beforeEach(() => {
   vi.resetAllMocks();

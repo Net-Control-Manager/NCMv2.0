@@ -32,6 +32,7 @@ class GroupEndpointAccessIntegrationTest extends IntegrationTest {
   private static final String GROUP_PATH = "/api/v1/groups/{groupId}";
   private static final String ID = "00000000-0000-0000-0000-000000000000";
 
+  private static final String TEXT = "{\"name\": \"Welcome\", \"text\": \"<p>Hello</p>\"}";
   private static final String ROLL_CALL = "{\"name\": \"A\", \"callsigns\": []}";
   private static final String NET_TEMPLATE =
       "{\"name\": \"A\", \"defaultNetName\": \"A\", \"netType\": {\"name\": \"Weekly\"},"
@@ -53,7 +54,11 @@ class GroupEndpointAccessIntegrationTest extends IntegrationTest {
           Map.entry("POST " + GROUP_PATH + "/roll-calls", ROLL_CALL),
           Map.entry("PUT " + GROUP_PATH + "/roll-calls/{rollCallId}", ROLL_CALL),
           Map.entry("POST " + GROUP_PATH + "/net-templates", NET_TEMPLATE),
-          Map.entry("PUT " + GROUP_PATH + "/net-templates/{netTemplateId}", NET_TEMPLATE));
+          Map.entry("PUT " + GROUP_PATH + "/net-templates/{netTemplateId}", NET_TEMPLATE),
+          Map.entry("POST " + GROUP_PATH + "/preambles", TEXT),
+          Map.entry("PUT " + GROUP_PATH + "/preambles/{textId}", TEXT),
+          Map.entry("POST " + GROUP_PATH + "/closings", TEXT),
+          Map.entry("PUT " + GROUP_PATH + "/closings/{textId}", TEXT));
 
   private final MockMvc mockMvc;
   private final RequestMappingHandlerMapping requestMappingHandlerMapping;

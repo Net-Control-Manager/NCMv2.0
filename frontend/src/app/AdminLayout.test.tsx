@@ -1,8 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { listKeyStatuses, searchSystemLog } from '../api';
+import { loadPages } from '../testing/loadPages';
 import { answer, visitorIs } from '../testing/mockedApi';
 import { pageOf } from '../testing/pages';
 import { renderWithQueryClient } from '../testing/renderWithQueryClient';
@@ -12,6 +13,8 @@ import { routes } from './routes';
 vi.mock('../api');
 
 const COMING_LATER = ['Groups', 'System POIs'];
+
+beforeAll(() => loadPages(routes));
 
 beforeEach(() => {
   vi.resetAllMocks();

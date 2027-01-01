@@ -100,6 +100,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Something that doesn't exist yet | `ComingLater`; for a whole section `ComingLaterSection` | `components/ComingLater.tsx`, `components/ComingLaterSection.tsx` |
 | Date and time | `DateTime` (`net` and `netTime`: 24 hours) | `components/DateTime.tsx` |
 | Long text with line breaks | `LongText` | `components/LongText.tsx` |
+| Text with bold, italic, headings and lists, as NCM stored it | `RichText`, never raw HTML | `components/RichText.tsx` |
 | HTML of an email | `EmailFrame`, never anything else | `components/EmailFrame.tsx` |
 | **Dialogs** | | |
 | Dialog | `Dialog` (`warningIcon` for serious steps) | `components/Dialog.tsx` |
@@ -113,6 +114,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Form with rules and error messages | `useSchemaForm` and `Form` | `hooks/useSchemaForm.ts`, `components/Form.tsx` |
 | Shared rules for fields | such as `passwordRule` | `lib/formRules.ts` |
 | Fields | `TextField`, `TextAreaField`, `CheckboxField` | `components/TextField.tsx`, `components/TextAreaField.tsx`, `components/CheckboxField.tsx` |
+| Text with bold, italic, underlined words, headings and lists | `RichTextField`, with `richTextRule` in the schema | `components/RichTextField.tsx`, `lib/richText.ts` |
 | Fields with a fixed meaning | `CallsignField`, `EmailField`, `NewPasswordFields`, `CurrentPasswordField` | `components/CallsignField.tsx`, `components/EmailField.tsx`, `components/NewPasswordFields.tsx`, `components/CurrentPasswordField.tsx` |
 | List to choose from | `Select`; in a form `SelectField` | `components/Select.tsx`, `components/SelectField.tsx` |
 | Known entries or any other text | `SuggestionField` | `components/SuggestionField.tsx` |
@@ -127,6 +129,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | The same for a page with several forms or sections, or with a dialog that has a form | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
 | Change a Group, then load it again | `useGroupChange` | `hooks/useGroupChange.ts` |
 | Ask before an entry of a list is removed, and say what became of it | `useAskedRemoval` with `ActionOutcome` and `ConfirmDialog` | `features/groups/hooks/useAskedRemoval.ts` |
+| A table of entries of a Group, each created and changed in a dialog | `EntryList`, with `EntryFormDialog` and `useEntrySave` in the dialog | `features/groups/components/EntryList.tsx`, `features/groups/components/EntryFormDialog.tsx`, `features/groups/hooks/useEntrySave.ts` |
 | Say on the next page what was done, once | `ArrivalMessage` | `features/groups/components/ArrivalMessage.tsx` |
 | Form for something that several managers can change | `useVersionedForm` with `ConflictNotice` | `features/groups/hooks/useVersionedForm.ts`, `features/groups/components/ConflictNotice.tsx` |
 | Explain that someone else changed it first (409) | `isConflict`, `explainConflict` | `lib/problem.ts` |
@@ -151,6 +154,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Contrast of colors | `PAIRS` | `app/theme/tokens.test.ts` |
 | **Tests** | | |
 | Render, fill in, click | `renderWithQueryClient`, `fill`, `press` | `testing/renderWithQueryClient.tsx`, `testing/form.ts` |
+| Load all pages before tests that open them through the `routes` | `loadPages` | `testing/loadPages.ts` |
 | Answers of the API | `answer`, `visitorIs`, `pageOf` | `testing/mockedApi.ts`, `testing/pages.ts` |
 
 Two pages have sections. Follow `features/net-console/components/NetSections.tsx` for addresses with `#`, and `features/groups/components/GroupPage.tsx` for paths.
@@ -172,6 +176,11 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - If a page goes somewhere else after NCM's answer, check first that it is still open, as `NetTemplateEditor` does. Otherwise whoever left meanwhile is brought back.
 - While something is dragged, Escape must not close the dialog around it. `useKeepDialogOpen` does this.
 - Third-party code in the built pages needs its license text in `public/licenses.txt`. Packages that write a `<style>` element don't work with NCM's security rules; setting `style` on an element does.
+- `RichTextField` and `RichText` load the code of the editor (Tiptap) themselves, when they are on the page. Don't import `components/richTextParts.ts` or Tiptap anywhere else, or it comes with pages that don't need it. Turn on other formatting only in `components/richTextExtensions.ts` **and** in `RichTexts` of the backend, which removes what it doesn't know.
+- Reading HTML with inline styles through `innerHTML` makes the browser report them as blocked, even if they are never shown. A document of `DOMParser` doesn't, except for `<template>` and `<base>`. `components/pastedHtml.ts` reads pasted HTML there first and renames the styles, so that copies from Word and Google Docs cause no reports.
+- Limit the length of a pasted text before anything reads it, as `components/refusedPaste.ts` does. The browser itself needs minutes for some long texts that were made on purpose.
+- A test must not wait for code that is loaded late, because the first time can take longer than a test waits. Load it before the tests: pages with `loadPages`, other parts with an `import`, as `components/RichTextField.test.tsx` does.
+- `RichTextField` reads its value only when it opens. After a `form.reset` it needs a new `key`.
 - If a button turns into another one in the same place, give both a `key`. Otherwise the new one keeps the focus, and a second press of Enter triggers it.
 - Something that changes every second, such as a clock, has a component of its own, so that the page around it isn't drawn again.
 

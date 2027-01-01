@@ -1,14 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { getAccount, getSession, listKeyStatuses, logOut, startTotp } from '../api';
 import { readFirstTheme } from '../lib/theme';
+import { loadPages } from '../testing/loadPages';
 import { answer, visitorIs } from '../testing/mockedApi';
 import { createQueryClient } from './queryClient';
 import { routes } from './routes';
 
 vi.mock('../api');
+
+beforeAll(() => loadPages(routes));
 
 beforeEach(() => {
   vi.resetAllMocks();

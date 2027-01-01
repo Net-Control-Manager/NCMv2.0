@@ -1,0 +1,33 @@
+.editor {
+  min-width: 0;
+  border: var(--size-border) solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.invalid {
+  border-color: var(--color-danger);
+}
+
+/* The buttons stay in sight while a long text scrolls. */
+.scroll {
+  max-height: var(--size-scroll-list);
+  overflow-y: auto;
+}
+
+.text {
+  min-height: var(--size-editor);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+}
+
+/* Around the part that is in sight, and inside, or the box around it would cut it off. */
+.text:focus-visible {
+  outline: none;
+}
+
+.scroll:has(.text:focus-visible) {
+  outline: var(--size-outline) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--size-outline));
+}

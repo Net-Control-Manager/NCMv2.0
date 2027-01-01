@@ -16,6 +16,8 @@ import { fill, press } from '../../../testing/form';
 import { answer, visitorIs } from '../../../testing/mockedApi';
 import { renderWithQueryClient } from '../../../testing/renderWithQueryClient';
 import { StationSignInsPage } from './StationSignInsPage';
+// Loaded before the tests: the first time, it can take longer than a test waits.
+import './LocationMap';
 import { StationsPage } from './StationsPage';
 
 vi.mock('../../../api');

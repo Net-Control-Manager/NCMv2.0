@@ -32,7 +32,13 @@ public enum ImpersonatedChange {
   ROLL_CALL_DELETED("Roll Call deleted"),
   NET_TEMPLATE_CREATED("Net Template created"),
   NET_TEMPLATE_CHANGED("Net Template changed"),
-  NET_TEMPLATE_DELETED("Net Template deleted");
+  NET_TEMPLATE_DELETED("Net Template deleted"),
+  PREAMBLE_CREATED("Preamble created"),
+  PREAMBLE_CHANGED("Preamble changed"),
+  PREAMBLE_DELETED("Preamble deleted"),
+  CLOSING_CREATED("Closing created"),
+  CLOSING_CHANGED("Closing changed"),
+  CLOSING_DELETED("Closing deleted");
 
   private final String label;
 }

@@ -2175,3 +2175,111 @@
   1. Questions without typed text, such as "Delete this Roll Call?" or "Remove the logo?", stay open if someone presses Back, while the section behind them changes. Nothing is lost, and the answer still does what the question says. Recommended: a small task that closes them with Back too. I left it, because it concerns older pages as well. Found by reading.
   2. Whoever leaves the page while a Group is being deleted is probably taken to My Groups when the answer comes, as in finding 4. Recommended: keep it, because the message there says that the Group is gone. Found by reading.
 - Reused: `useStayOnPage`, `LeaveQuestion`, `WaitingRequests`, the pattern of the lock in `StationRepository.lockCallsign`.
+
+## 2027-01-01 13:30 — T0 (sprint A3.5)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.5_2027-01-01` from `develop` (65935ec), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.5. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 14:06 — T1 (sprint A3.5)
+- Result: done (AC4 and AC6 on the server). Green: the backend's `clean verify`, 2000 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 683 frontend tests, `npm run e2e` 56 passed, `npm run e2e:setup` 23 passed. The frontend checks ran together with those of T2. The local stack is rebuilt. No migration was needed: the tables are from A3.1.
+- What changed: `PreambleController` and `ClosingController` with four endpoints each, below `/api/v1/groups/{groupId}/preambles` and `/closings`. `GroupTextService` (who may), `GroupTextRecordService` (what is stored, for A3.7 too) and `RichTexts` (the cleaning).
+- **jsoup** 1.24.1 (November 3, 2026), exact. MIT. It brings no other package. Maven Central's checksum matches, and the OSV database has no advisory for it. It stays on the server, so `/licenses.txt` doesn't need it.
+- For the next agents:
+  - `getPreambles` and `getClosings`: all of them, by name, each with `id`, `name`, `text` (HTML), `dateAdded` and `version`.
+  - `createPreamble` (`POST`, 201), `changePreamble` (`PUT …/{textId}?version=`) and `deletePreamble` (`DELETE …/{textId}?version=`, 204), and the same for Closings. They take `name` and `text`.
+  - Errors: 400 with `fieldErrors`, 404 for the Group or an entry that is gone, 409 `CONFLICT`, 422 `TOO_MANY_TEXTS`, `TEXT_TOO_LONG` and `TEXT_EMPTY`.
+- **What is stored:** only `p`, `br`, `strong`, `em`, `u`, `h3`, `h4`, `ul`, `ol` and `li`, without any attribute. Of scripts, styles and pictures nothing stays, of other elements only their text.
+- **Hostile texts:** a text is refused before anything reads it if it has more than 20,000 characters, and again if it is longer after cleaning. The cleaning is repeated until the result doesn't change any more, because elements that may not stand inside each other are put right only when the text is read again. 200,000 made-up texts needed at most one repetition that still changed something. Hidden characters are removed also if they are written as a number, such as `&#1;`. More than 100 elements inside each other become flat.
+- **Time:** I measured 31 kinds of hostile text of the full length. The slowest took about 12 ms on this computer with all repetitions, and most less than 5 ms. So cleaning is cheaper than a login, and nginx already limits the changes from one address.
+- Proved, and restored: 15 parts were broken one by one, and the tests of each failed.
+- Existing tests changed: none of their checks. `GroupEndpointAccessIntegrationTest` has the bodies of the new endpoints.
+- ⚠️ Owner (for review):
+  1. A Group can have 25 Preambles and 25 Closings. The spec names no limit. It is lower than the 50 of A3.4, because the list is loaded with all texts.
+  2. A text without anything to read in it is refused.
+- Reused: `GroupAccessService.lockAsManager`, `GroupVersions`, `GroupEntryRepository`, `PlainTextValidator`, `WaitingRequests`.
+
+## 2027-01-01 14:06 — T2 (sprint A3.5)
+- Result: done (AC3, AC5). Green together with T1, see there. No page uses the editor before T3.
+- What changed: `RichTextField` (the editor in a form) and `RichText` (shows a stored text, read-only). Both are in `docs/UI.md` §8.
+- **Tiptap** 3.35.3 (December 18, 2026), exact and the same for all 13 packages: `core`, `pm`, `react`, `extensions` (undo) and one extension for each kind of formatting. The starter kit isn't used, because it brings links, code and quotes. MIT, no install scripts, and neither `npm audit` nor OSV knows a problem of a new package. 3.35.4 was one day old.
+- It brings 20 more packages: two optional Tiptap menus that NCM doesn't use and that aren't in the built pages, `fast-equals`, a types package, and ProseMirror with its helpers. The newest versions of three ProseMirror packages were only 5 days old, so the lock file has the ones before: `view` 1.45.0, `transform` 1.13.1 and `changeset` 2.5.0, all of December 22.
+- Their license texts are in `/licenses.txt`.
+- **Size:** the editor is a file of its own, 368 kB, or 113 kB as it is sent (compressed). The browser loads it only when a dialog with an editor opens or a text is shown.
+- **Security rules (AC5):** the Content-Security-Policy is unchanged. Tiptap adds no style element (`injectCSS: false`); its styles are in `.module.css` files. A text is never put into the page as HTML. Even if something harmful were stored, `RichText` would show only the allowed formatting.
+- The look of headings and lists needs class names in the editor. They are taken out before a text is sent, and they don't count as characters.
+- Existing tests changed, no check removed: the test of `/licenses.txt` in `smoke.spec.ts` has a new name and also looks for Tiptap. `vitest.setup.ts` has stand-ins for two sizes that jsdom doesn't know. `Field` gives its label an ID.
+- Reused: `Field`, `StatusMessage`, `PanelError`, `Icon`, `HiddenText`.
+
+## 2027-01-01 14:24 — T3 (sprint A3.5)
+- Result: done (AC1, AC2, and AC3 to AC6 in the browser). Green: `npm run build`, `npm run lint`, 703 frontend tests, `npm run e2e` 59 passed, `npm run e2e:setup` 24 passed. The backend and the API client didn't change. The local stack is rebuilt.
+- What changed: the section "Preambles & Closings" has a table for each, with names, the day they were added, and "Edit" and "Delete". "Create New Preamble" and "Create New Closing" open a dialog at `?new-preamble` and `?new-closing`. The dialog for an existing one has no address.
+- After a conflict, what was typed stays and the dialog shows the saved text above the message, read-only. Saving again replaces it.
+- Shared with the Roll Calls now: `EntryList`, `EntryFormDialog` and `useEntrySave` (`docs/UI.md` §8). They replace `DeleteRollCallDialog` and `useRollCallEditor`. The tests of the Roll Calls pass unchanged.
+- Faults of T2 found in the browser, and fixed:
+  - Pasting from Word made the browser report blocked styles (AC5). Nothing was let through, but the reports would hide real ones. Pasted styles are now renamed before they are read.
+  - Text from Google Docs became bold as a whole. Bold, italic and underlined words of Google Docs now stay as they are.
+  - The cells of a pasted table stuck together. Each is a line now.
+  - Numbered lists had uneven spacing, and the focus ring of a long text was cut off at the bottom.
+- Browser test with the real NCM in `e2e/empty-stack/groups.spec.ts`: create, format, change, conflict and delete, and a request with `<script>` sent directly to the API.
+- Proved, and restored: parts of the page, the dialogs and the editor were broken one by one, and a test failed each time. Three gaps came up that way, and their tests are added: the plain cells of a table, and the address of a dialog in another section. The third was code without effect, which is removed.
+- Measured: with a text of 19,860 characters, 20 keys take less than 100 ms, and pasting 1 MB takes about 260 ms. The deepest nesting that NCM stores opens without sticking out at 320 pixels.
+- Looked at: the section, the editor, errors, a conflict and the question before closing, at 1280, 375 and 320 pixels in Day and Night mode.
+- Existing tests changed, no check removed: `e2e/groups.spec.ts` has more made-up answers. The A3.4 test in `e2e/empty-stack/groups.spec.ts` creates its Group with a helper that the new test uses too.
+- Not checked: a real phone, a screen reader, Firefox, Safari.
+- Reused: `SectionBox`, `CompleteListTable`, `useAskedRemoval`, `useCloseQuestion`, `useGroupChange`, `explainConflict`, `useDialogAddress`, `RichTextField`, `RichText`, `madeUpText`.
+
+## 2027-01-01 14:53 — T4 (sprint A3.5)
+- Result: done. Green on `61cd103`, and after it only documents changed: `./mvnw clean verify` (2000 backend tests, 3 of them skipped, and 703 frontend tests), `./mvnw verify` in a Linux container with a clean clone (the same numbers), the backend tests in two random orders (17 and 48), `npm run e2e` 59 passed, `npm run e2e:setup` 24 passed. The API client is up to date. The local stack is rebuilt.
+- The editor's file is 369 kB now, or 114 kB as it is sent. The main file of all pages is 657 kB (198 kB). It was 653 kB after A3.4, and the build already warned about its size then.
+- What changed: documents only. The spec's §6 has what was decided while building, and the statuses say "Built, review open". T5 and T6 stay open.
+- Tests per criterion. The names have the number, such as `A35_AC1` in the frontend and `AC4` in the backend:
+  - AC1: `GroupTextsSection.test.tsx`, both `groups.spec.ts`
+  - AC2: `GroupTextsSection.test.tsx`, `RichTextField.test.tsx`, `GroupTextServiceIntegrationTest`, both `groups.spec.ts`
+  - AC3: `RichTextField.test.tsx`, both `groups.spec.ts`
+  - AC4: `RichTextsTest`, `GroupTextServiceIntegrationTest`, `RichTextField.test.tsx`, `e2e/empty-stack/groups.spec.ts`
+  - AC5: `RichText.test.tsx`, `RichTextField.test.tsx`, both `groups.spec.ts`
+  - AC6: `GroupTextServiceIntegrationTest`, `GroupTextsSection.test.tsx`, `e2e/empty-stack/groups.spec.ts`. What an Admin does as the User: `A27_AC12_whatAnAdminDoesAsTheUserIsRecorded`
+  - Access to every endpoint: `GroupEndpointAccessIntegrationTest`
+- Not checked: Firefox, Safari, a real phone, a screen reader.
+- ⚠️ Owner (for review):
+  1. The 20,000 characters include the formatting, so a text with much formatting has a little less room. Recommended: keep it. That is still many pages to read aloud.
+  2. There is no button for a list inside a list, because Tab leads out of the editor. Such lists come only from pasted texts. Recommended: keep it until managers ask for it.
+  3. Variables such as `{group}` don't work in Preambles and Closings, because the spec names none. Recommended: decide it when nets show these texts.
+  4. The tables show only the name and the day, not the beginning of the text. Recommended: keep it, because names tell them apart.
+  5. Tiptap brings two small menu packages that NCM doesn't use. They aren't in the built pages. Recommended: accept them.
+  6. The limit of 25 for each kind and the refusal of empty texts are in the T1 entry. Recommended: keep both.
+- For A3.7: `GroupTextRecordService.findTexts(kind, groupId)` doesn't check who asks, so the Admin's service must do that first. `RichText` shows a text read-only. `EntryList` and `EntryFormDialog` can be used for an Admin's tables too, if the Admin may change entries.
+
+## 2027-01-01 15:17 — T5 (sprint A3.5)
+- Result: done. Review by a fresh agent, findings only. No code, test or spec changed.
+- What changed: `REVIEW.md` has 6 findings, 1 medium and 5 low:
+  1. Medium: pasting a screenshot makes the browser report a blocked picture (AC5). Nothing of it stays.
+  2. Low: some broken, deeply nested texts sent directly to the API give an error 500, because jsoup fails on them. Nothing is stored.
+  3. Low: a pasted text made on purpose can freeze the tab.
+  4. Low: two rare forms of pasted HTML still cause reports.
+  5. Low: a click on the label "Text" doesn't give the editor the focus.
+  6. Low: `AC1_theTopBarHasEverythingAnAdminNeedsOnEveryPage` waits only 1 second for the code of the portal. I found no fault in the page, and the cause is likely, not proved.
+- Correction to T1: the slowest text takes about 15 ms when NCM is warm and 75 ms the first time, not 12 ms. That is still harmless.
+- For T6: what was tried and found right, and what wasn't checked, is at the end of `REVIEW.md`. The suggested fixes weren't tried in the editor.
+- `./mvnw verify` wasn't run for this commit, because it changes documents only.
+- ⚠️ Owner: nothing new.
+
+## 2027-01-01 15:56 — T6 (sprint A3.5)
+- Result: done, and with it the sprint. All 6 findings in `REVIEW.md` were confirmed and are fixed, none was rejected. Green on `431a8f7`, and after it only documents changed: `./mvnw clean verify` as one command, 2005 backend tests (3 of them skipped) and 709 frontend tests, `npm run e2e` 62 passed, `npm run e2e:setup` 24 passed. The API client didn't change, and there is no migration. The local stack is rebuilt once and keeps its data.
+- What changed (details are beside each finding):
+  - Pasting (1, 3, 4): `DOMParser` reads pasted HTML before the editor does, instead of patterns on its text. Without a text on the clipboard, such as for a screenshot, nothing is pasted. At most 200,000 characters can be pasted or dropped at once. The Content-Security-Policy is unchanged, and the browser reports nothing.
+  - Broken texts sent directly to the API (2): 422 `TEXT_NOT_READABLE` instead of an error 500.
+  - A click on the label "Text" gives the editor the focus (5).
+  - Tests that wait for late code (6): seven test files load it before they start, also `AdminLayout.test.tsx`.
+- Proved, and restored: each fix was taken out, and its tests failed. For 6, all late code was made 1.5 seconds slower: 11 tests in 7 files failed before the fix, and none after it.
+- Tried in Chromium under NCM's security rules, and not kept as tests: HTML with 23 outside addresses (no request, no report), and 16 kinds of long texts to find the limit.
+- The first `verify` failed, because a path that I had added to `docs/UI.md` was wrong. An existing test found it.
+- Existing tests changed, no check removed:
+  - `AdminLayout`, `LogOutButton`, `useLinkToken`, `RichText`, `RichTextField`, `GroupTextsSection` and `StationsPage` load the late code first. `routes.test.tsx` shares its `loadPages` with them (`testing/loadPages.ts`).
+  - `RichTextsTest`: the random test shares its parts with a new one. Its made-up texts are the same.
+- Not checked: Firefox, Safari, a real phone, a screen reader, real copies from Word or Google Docs (only HTML like theirs), and Linux and random orders of the backend tests after these fixes. CI runs the tests on Linux.
+- ⚠️ Owner (for review). Nothing blocks the merge.
+  1. The limit of 200,000 characters for pasting counts what the other program adds, such as styles, or pictures that are written into the HTML. So a normal text with such a picture can be refused. The message then suggests pasting a smaller part or pasting without formatting. Recommended: keep the limit, and try it once with a long Word document. A higher limit lets a text made on purpose stop the page for longer.
+  2. Within the limit, such a text can still stop the page for about 5 seconds, because the browser itself is slow with it. Nothing typed is lost. Recommended: accept it.
+- Reused: `BusinessRuleException`, `StatusMessage`, `loadPages` from `routes.test.tsx`, `collectBrowserErrors`, `paste`.

@@ -3,7 +3,7 @@ import { useFormContext } from 'react-hook-form';
 import styles from './Field.module.css';
 import { HiddenText } from './HiddenText';
 
-interface FieldInputProps {
+export interface FieldInputProps {
   id: string;
   'aria-invalid': boolean;
   'aria-describedby': string | undefined;
@@ -23,6 +23,9 @@ interface FieldProps {
   children: (inputProps: FieldInputProps) => ReactNode;
 }
 
+/** For an input that a `label` element can't name, such as an editor. */
+export const labelIdOf = (inputId: string) => `${inputId}-label`;
+
 /** The label, the hint and the error around an input. */
 export function Field({ name, label, hint, isLabelHidden, children }: FieldProps) {
   const { getFieldState, formState } = useFormContext();
@@ -32,7 +35,7 @@ export function Field({ name, label, hint, isLabelHidden, children }: FieldProps
   const errorId = useId();
 
   const labelElement = (
-    <label htmlFor={inputId} className={styles.label}>
+    <label id={labelIdOf(inputId)} htmlFor={inputId} className={styles.label}>
       {label}
     </label>
   );
