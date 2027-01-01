@@ -79,7 +79,7 @@ Nothing new. I agree with the recommendations in PROGRESS.md (T2 to T6).
 - The logo is always a PNG made by NCM, with `nosniff` and `no-store` (headers read on the local stack for a refused request; the settings are the same for a logo).
 
 **nginx**
-- `group%73`, `//groups` and `%6cogo` get the same limits. `/groups/`, `;x` and capitals don't reach the endpoints. The security headers are there on the new locations, and the other limits are unchanged.
+- nginx compares the decoded path, so `group%73` and `%6cogo` match the new locations too (by its rules; I didn't measure their limits). NCM refuses `//groups` and `;x` (400) and doesn't know capitals (404). Spring doesn't match `/groups/` with the slash at the end; as a guest I only got 401 there. The security headers are there on the new locations, and the other limits are unchanged.
 
 **Way back after the login**
 - It is kept in the history entry, not in the address, and only pages that need a User's login set it. `//groups`, `///account`, `/\groups` and `/%2Fgroups` match no page, so they lead nowhere. Pages of emailed links aren't among them, and their secret is gone from the address before the router starts. The Admin login ignores it.
