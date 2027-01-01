@@ -50,4 +50,13 @@ public interface DefaultOrCustomEntryRepository<T extends DefaultOrCustomEntry>
   }
 
   long countByOwnerId(UUID ownerId);
+
+  /**
+   * Makes other requests that save custom entries of this User wait until this transaction ends, so
+   * that all of them are counted. The first number is only for this lock.
+   */
+  @Query(
+      value = "SELECT count(*) FROM pg_advisory_xact_lock(2005, hashtext(CAST(:userId AS text)))",
+      nativeQuery = true)
+  long lockCustomEntriesOf(@Param("userId") UUID userId);
 }

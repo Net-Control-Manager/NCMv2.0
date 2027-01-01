@@ -8,7 +8,6 @@ import com.ncm.app.dto.net.ChosenOrTypedRequest;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.model.DefaultOrCustomEntry;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,15 +30,6 @@ import org.springframework.transaction.annotation.Transactional;
 class NetChoiceService {
 
   private static final int MAX_CUSTOM_ENTRIES = 200;
-
-  /**
-   * New ones are saved in the same order by every request. Otherwise two at the same time could
-   * wait for each other.
-   */
-  private static final Comparator<ChosenOrTypedRequest> SAVING_ORDER =
-      Comparator.comparing(
-          choice -> choice.name() == null ? "" : choice.name().strip(),
-          String.CASE_INSENSITIVE_ORDER);
 
   private final NetTypeRepository netTypeRepository;
   private final BandRepository bandRepository;
@@ -72,7 +62,6 @@ class NetChoiceService {
     Map<ChosenOrTypedRequest, UUID> bandIds = new HashMap<>();
     choices.stream()
         .distinct()
-        .sorted(SAVING_ORDER)
         .forEach(choice -> bandIds.put(choice, findOrAdd(bandRepository, manager.user(), choice)));
     return bandIds;
   }
@@ -83,12 +72,17 @@ class NetChoiceService {
         .collect(Collectors.toSet());
   }
 
-  /** AC4: a typed name that the User can't choose yet is saved for them. */
+  /**
+   * AC4: a typed name that the User can't choose yet is saved for them. Two requests at once take
+   * turns from the first typed name on, always after locking their Groups. So they can neither
+   * exceed the limit together nor end in a deadlock.
+   */
   private static <T extends DefaultOrCustomEntry> UUID findOrAdd(
       DefaultOrCustomEntryRepository<T> repository, AccountName user, ChosenOrTypedRequest choice) {
     if (choice.id() != null) {
       return choice.id();
     }
+    repository.lockCustomEntriesOf(user.id());
     String name = choice.name().strip();
     if (repository.findActiveByName(user.id(), name).isEmpty()
         && repository.countByOwnerId(user.id()) >= MAX_CUSTOM_ENTRIES) {

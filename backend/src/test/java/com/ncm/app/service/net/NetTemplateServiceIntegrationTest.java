@@ -217,12 +217,7 @@ class NetTemplateServiceIntegrationTest extends IntegrationTest {
 
   @Test
   void AC4_aUserHasAtMost200BandsOfTheirOwn() throws Exception {
-    jdbcTemplate.update(
-        """
-        INSERT INTO band (id, name, is_default, owner_id)
-        SELECT gen_random_uuid(), 'Mine ' || number, false, ? FROM generate_series(1, 199) AS number
-        """,
-        manager.id());
+    addOwnBands(199);
 
     create(login, content("New", WEEKLY, list(typed("Last"), typed("Mine 1")), "[]", null))
         .andExpect(status().isCreated());
@@ -235,25 +230,30 @@ class NetTemplateServiceIntegrationTest extends IntegrationTest {
 
   /** Each request waits for the names that the other one is saving. */
   @Test
-  void AC4_theSameNewBandsInTwoGroupsAtOnceAreSavedOnce() throws Exception {
-    List<String> names = IntStream.range(0, 50).mapToObj(n -> typed("New " + n)).toList();
-    UUID otherGroup = testGroups.add("Other Club");
-    testGroups.addManager(otherGroup, manager);
-    String there = "/api/v1/groups/" + otherGroup + "/net-templates";
+  void AC4_twoGroupsAtOnceCannotExceedTheLimitOfBands() throws Exception {
+    UUID otherGroupId = testGroups.add("Other Club");
+    testGroups.addManager(otherGroupId, manager);
+    addOwnBands(150);
 
     assertThat(
             waitingRequests.sendAtOnce(
-                () -> create(login, content("a", WEEKLY, names.toString(), "[]", null)),
-                () ->
-                    send(
-                        post(there),
-                        login,
-                        content("b", WEEKLY, names.reversed().toString(), "[]", null))))
-        .containsExactly(201, 201);
+                () -> createIn(groupId, newBands("First")),
+                () -> createIn(otherGroupId, newBands("Second"))))
+        .containsExactlyInAnyOrder(201, 422);
+    assertThat(countOwnBands()).isEqualTo(200);
+  }
+
+  @Test
+  void AC4_theSameNewBandsInTwoGroupsAtOnceAreSavedOnce() throws Exception {
+    List<String> names = newBands("New");
+    UUID otherGroupId = testGroups.add("Other Club");
+    testGroups.addManager(otherGroupId, manager);
+
     assertThat(
-            jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM band WHERE NOT is_default", Integer.class))
-        .isEqualTo(50);
+            waitingRequests.sendAtOnce(
+                () -> createIn(groupId, names), () -> createIn(otherGroupId, names.reversed())))
+        .containsExactly(201, 201);
+    assertThat(countOwnBands()).isEqualTo(50);
   }
 
   @Test
@@ -582,6 +582,33 @@ class NetTemplateServiceIntegrationTest extends IntegrationTest {
 
   private ResultActions create(Cookie cookie, String json) throws Exception {
     return send(post(path("")), cookie, json);
+  }
+
+  /** Saves a Net Template with these Bands in one of the manager's Groups. */
+  private ResultActions createIn(UUID group, List<String> bands) throws Exception {
+    return send(
+        post("/api/v1/groups/" + group + "/net-templates"),
+        login,
+        content("Net", WEEKLY, bands.toString(), "[]", null));
+  }
+
+  private static List<String> newBands(String name) {
+    return IntStream.range(0, 50).mapToObj(number -> typed(name + " " + number)).toList();
+  }
+
+  private void addOwnBands(int count) {
+    jdbcTemplate.update(
+        """
+        INSERT INTO band (id, name, is_default, owner_id)
+        SELECT gen_random_uuid(), 'Mine ' || number, false, ? FROM generate_series(1, ?) AS number
+        """,
+        manager.id(),
+        count);
+  }
+
+  private int countOwnBands() {
+    return jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM band WHERE owner_id = ?", Integer.class, manager.id());
   }
 
   private ResultActions change(Cookie cookie, UUID id, long version, String json) throws Exception {
