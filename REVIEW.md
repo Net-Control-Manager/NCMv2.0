@@ -11,7 +11,7 @@ Frontend paths are below `frontend/src/`, backend paths below `backend/src/main/
 ## Findings
 
 ### 1. Medium: after an Admin renames a default entry, a page that was open brings the old name back
-- **Where:** `service/group/GroupTypeService.java:50` (`changeGroupType`), `features/groups/netTemplateRules.ts:151` (`toChosenOrTyped`), `features/groups/components/GroupNamesForm.tsx:26`
+- **Where:** `service/group/GroupTypeService.java:50` (`changeGroupType`), `features/groups/netTemplateRules.ts:118` (`toChosenOrTyped`), `features/groups/components/GroupNamesForm.tsx:23`
 - **Rule:** AC5 and spec §6 ("A new name shows everywhere, also where the entry is already used"); UI.md §9 (no change of someone else is lost without a word).
 - **What happens:** renaming doesn't change the version of the Groups and Net Templates that use the entry, and the forms hold the name, not the ID.
   - **Group of a manager:** the page is open and shows the type "Sky". An Admin renames "Sky" to "Cloud". The manager changes only the description and saves. NCM doesn't find "Sky" any more and creates it as the manager's own Group Type. The Group now has that one. Nobody gets a message. Later changes of "Cloud" don't reach this Group, and the filter by type doesn't find it under "Cloud".
@@ -39,7 +39,7 @@ Frontend paths are below `frontend/src/`, backend paths below `backend/src/main/
 - **Suggested fix:** without the list, leave this sentence out. Only an empty list may say it.
 
 ### 4. Low: a NUL character in the search or the type filter gives an error 500
-- **Where:** `dto/group/GroupSearchRequest.java:18`
+- **Where:** `dto/group/GroupSearchRequest.java:17`
 - **Rule:** ARCHITECTURE §5.2 (400 for a faulty request).
 - **What happens:** PostgreSQL refuses the character, and NCM answers 500 and writes an "Unexpected error" with its stack trace to the log. Only an Admin can do this, and most likely only with a request made by hand. The searches for Users and Stations had the same fault before this sprint.
 - **Evidence:** a temporary test with `"a\u0000b"`: 500 for `text`, for `groupType`, and for the two older searches.
@@ -53,7 +53,7 @@ No new points. I agree with the recommendations in PROGRESS.md (T1, T2, T3 and T
 - **Access:** every service method behind the new endpoints has its own rule, and every change needs a recent code. I tried 5 endpoints as an Admin who acts as a User (403 each) and 4 with the session of an Admin who was removed meanwhile (403 each). On the local stack, a visitor who isn't logged in got 401 from the one I asked.
 - **AC3:** the only changes below `/admin/groups` are those of AC2 and AC4. The request for the names has no field for website or description, and a test sends them anyway. An Admin is refused at the managers' endpoints.
 - **Record (read in the code):** it is written in the transaction of the change and can't be written outside one. So a change that fails leaves no record. It holds only IDs and fixed texts.
-- **At the same moment, with real locks:** two Admins who remove the same entry (204 and 404), one who renames and one who removes it (200 and 409, or 404 and 204), and restoring while a manager deletes, 5 times each. One record per change that was made for the default entries.
+- **At the same moment, with real locks:** two Admins who remove the same entry (204 and 404), one who renames and one who removes it (200 and 409, or 404 and 204), 5 times each, with one record per change that was made. Also "restore" for a Group that was active, while a manager deletes it (200 and 204). Restoring a Group at the very moment when it is being deleted was only read: both lock the Group first.
 - **Lock order (read):** a change of a Group locks only that Group, and one of default entries only its list. I found no pair that can wait for each other.
 - **Search:** `%` and `_` are searched as they are, the order is always unique, no query per row, at most 100 rows a page. A huge page number gives an empty page. The text is in the body and never in an address, and the requests hide it in logs.
 - **Removed entries:** they stay where they are used and are refused elsewhere, for Groups and Net Templates. Existing tests cover it with the database.
