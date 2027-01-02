@@ -2283,3 +2283,158 @@
   1. The limit of 200,000 characters for pasting counts what the other program adds, such as styles, or pictures that are written into the HTML. So a normal text with such a picture can be refused. The message then suggests pasting a smaller part or pasting without formatting. Recommended: keep the limit, and try it once with a long Word document. A higher limit lets a text made on purpose stop the page for longer.
   2. Within the limit, such a text can still stop the page for about 5 seconds, because the browser itself is slow with it. Nothing typed is lost. Recommended: accept it.
 - Reused: `BusinessRuleException`, `StatusMessage`, `loadPages` from `routes.test.tsx`, `collectBrowserErrors`, `paste`.
+
+## 2027-01-01 16:14 — T0 (sprint A3.7)
+- Result: done. Setup only.
+- What changed: branch `sprint/A3.7_2027-01-01` from `develop` (15bbb89), new `TASKS.md` from the sprint plan, Current Focus and the status of A3.7. "Needs owner", "Postponed fixes" and "Follow-ups" are carried over unchanged.
+- No code changed, so `./mvnw verify` wasn't run for this commit.
+
+## 2027-01-01 16:26 — T1 (sprint A3.7)
+- Result: done (AC1, and AC3 on the server). Green: the backend's `clean verify`, 2019 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 709 frontend tests. `npm run e2e` and `npm run e2e:setup` run after T3, because no page uses these endpoints yet.
+- What changed: 11 endpoints that only read, all below `/api/v1/admin/groups`. `GroupManagementService` (search and one Group), `GroupContentService` (what an Admin sees but can't change) and `ManagerManagementService`. No migration.
+- For the next agent (T4, T5):
+  - `searchGroups` (`POST /search?page=&size=&sort=`) takes `text` (may be empty) and optionally `groupType` (a whole name), `isDeleted` and `isWithoutActiveManager`. Each row has `id`, `name`, `callsign`, `groupType`, `dateAdded`, `activeManagerCount` and `isDeleted`. It can be sorted by all of them but `id` and `isDeleted`; any other field is 422 `SORT_UNKNOWN`. Without `isDeleted`, deleted Groups are in the list too.
+  - `text` finds part of the name or callsign of the Group, or of a manager's callsign, name or email address. Suspended managers are found, deleted accounts aren't, which is also what the list of managers shows.
+  - `getUsedGroupTypes` (`GET /used-group-types`): the names for the type filter, as a list of texts. Also typed and removed types, each name once, at most the 100 most used.
+  - `getGroupAsAdmin` (`GET /{groupId}`) answers the same `GroupResponse` as for a manager, also for a deleted Group. New in `GroupResponse`: `isDeleted`, always false for managers.
+  - Read-only, with the same answers as for a manager: `getGroupLogoAsAdmin` (`/logo`), `getPreamblesAsAdmin`, `getClosingsAsAdmin`, `getNetTemplatesAsAdmin`, `getRollCallsAsAdmin`, `getManagerInvitationsAsAdmin`.
+  - `getGroupManagersAsAdmin` (`/managers`) is different: `id`, `callsign`, `firstName`, `lastName`, always `email`, and `isSuspended` instead of `isYou`.
+  - A Group that doesn't exist is 404 at all of them.
+- **Speed:** with 5,000 Groups, 15,000 managers and 5,000 Stations, the whole query takes about 14 ms in the database. A first version that looked up each row took 230 ms and more. No new index is needed: a search for part of a text reads the tables anyway. A test with the same numbers allows 1 second.
+- Proved, and restored: 9 parts were broken on purpose (suspended and deleted managers, capitals, a unique order, access, a missing Group, a deleted Group). 7 of them made a test fail. The unique order wasn't noticed, so its test now checks the order too. The access rule of one endpoint wasn't noticed either, because the address `/api/v1/admin/**` refuses Users as well; a rule that lets only Users in does fail the tests.
+- Existing tests changed: `AdminActionRecordTest` has the new search on its two lists of searches. The made-up Group of the frontend tests has `isDeleted`.
+- ⚠️ Owner (for review): Admins always see the email address of a manager, also if that manager has a Station. Managers see only one of the two. Recommended: keep it, because Admins search by address and see it in the list of Users anyway.
+- Reused: `SortRules`, the pattern of `StationListRepository`, `GroupTextRecordService`, `NetTemplateRecordService`, `RollCallRecordService`.
+
+## 2027-01-01 16:42 — T2 (sprint A3.7)
+- Result: done (AC2, AC4 and AC6 on the server). Green: the backend's `clean verify`, 2041 backend tests (3 of them skipped), `npm run build`, `npm run lint`, 709 frontend tests. `npm run e2e` and `npm run e2e:setup` run after T3.
+- What changed: nine endpoints for changes below `/api/v1/admin/groups/{groupId}`, seven new kinds of Admin actions, and migration V43 with one email template. `GroupInvitationService` now also serves Admins. The record services of A3.3 do the work, so versions, the lock and the limits are the same as for managers.
+- For the next agent (T5). Every change needs a recent code (403 `RECENT_CODE_REQUIRED`):
+  - `changeGroupNames` (`PUT /names`) takes `name`, `groupType`, `callsign` and `version`, and answers the changed Group. Website and description can't be sent; if someone sends them anyway, they are ignored. 422 `GROUP_TYPE_UNKNOWN` if the type is neither the present one nor a default one. So the field should offer the default ones (`getDefaultEntries` of T3) and the present one, and not free text.
+  - `restoreGroup` (`POST /restore`) answers the Group. No error if another Admin restored it first.
+  - `addGroupFrequencyAsAdmin`, `changeGroupFrequencyAsAdmin`, `reorderGroupFrequenciesAsAdmin`, `removeGroupFrequencyAsAdmin`: paths below `/frequencies`, bodies, answers and errors are those of A3.3. Bands to offer: the default ones and those that the Group uses.
+  - `inviteGroupManagerAsAdmin` (`POST /manager-invitations`), `withdrawManagerInvitationAsAdmin`, `removeGroupManagerAsAdmin`: as in A3.2 and A3.3, also the errors `CALLSIGN_NOT_CLAIMED`, `ALREADY_MANAGER`, `TOO_MANY_INVITATIONS` and `LAST_MANAGER`.
+  - A deleted Group answers 404 to every change but `restoreGroup`. The page should show only "Restore" then. After a 404, load the Group again: another manager may have deleted it.
+  - There is no endpoint to delete a Group or to change anything else, and `AC3_whatAnAdminMustNotChangeHasNoEndpoint` lists the allowed changes.
+- Two at once: two Admins, or an Admin and a manager, can't remove the last two managers. Two Admins who restore a Group at once record it once. Deleting a User account doesn't lock the Group, as before (spec A3.1 §5.4), and the two can't wait for each other, because neither needs a lock that the other holds.
+- Found on the way: the test with 5,000 Groups took 23 seconds in one full run. PostgreSQL still planned for an almost empty table, because all rows had been added a moment before. The test now updates these statistics first. In real use PostgreSQL does that by itself about a minute after many rows were added.
+- Proved, and restored: 13 parts were broken in two rounds (recent code, lock of the Group, versions, last manager, the type of an Admin, "added by", the record and its detail, the right email, the lock for restoring, the description). The tests of 12 failed. The last one was an extra save without effect, which is removed.
+- Existing tests changed: `IntegrationTest` can update the statistics. `CreateGroupDialog.test.tsx` has `isDeleted` in a made-up Group. No check was changed.
+- ⚠️ Owner (for review):
+  1. Nobody is told by email when an Admin restores a Group or removes a manager, because the spec names no such email. Recommended: leave it for now. The Group simply appears on My Groups again.
+  2. An Admin can only choose a default Group Type, because a typed one belongs to the User who typed it. An Admin who needs another one can add it to the default ones (T3). Recommended: keep it.
+  3. A manager whom an Admin adds by callsign gets an email of its own: "An NCM Admin added you …". The one of A3.2 says that a manager did it. Recommended: keep it.
+  4. The limits of invitations (20 per hour for each sender, 3 for each receiver) hold for each Admin too. Recommended: keep it.
+  5. The record says which User was added or removed, by ID. For an invitation by email it only says that there was one, because the address mustn't be there.
+  6. An Admin sees the open invitations as the managers do. One of someone who was removed stays in the list for up to 7 days though it doesn't work any more (A3.3).
+- Reused: `GroupRecordService`, `GroupFrequencyRecordService`, `GroupManagerRecordService`, `EmailLimitService`, `BackgroundEmailService`, `WaitingRequests`, `TestAdminActions`.
+
+## 2027-01-01 17:06 — T3 (sprint A3.7)
+- Result: done (AC5 and AC6 on the server, and the open point of A3.4 in the browser). Green: `./mvnw clean verify` as one command, 2052 backend tests (3 of them skipped) and 712 frontend tests, `npm run e2e` (62 passed), `npm run e2e:setup` (24 passed). The local stack is rebuilt and healthy, and its volumes are kept. Not looked up in its database: that V43 is applied there. No migration was needed for this task.
+- What changed: `DefaultEntryController` with four endpoints at `/api/v1/admin/default-entries`, one service for all three lists, and three new kinds of Admin actions.
+- For the next agent (T6, T5):
+  - `kind` is a query parameter of all four: `GROUP_TYPE`, `NET_TYPE` or `BAND`.
+  - `getDefaultEntries` (`GET ?kind=`): all of them in their order, each with `id`, `name` and `version`. T5 can use it for the choice of types and Bands too.
+  - `addDefaultEntry` (`POST ?kind=`, 201) and `renameDefaultEntry` (`PUT /{entryId}?kind=&version=`) take `name` (at most 50 characters) and answer the saved one. `removeDefaultEntry` (`DELETE /{entryId}?kind=&version=`) answers 204.
+  - Errors: 400, 403 `RECENT_CODE_REQUIRED`, 404 if it was removed (or is a custom one), 409 `CONFLICT`, 422 `DEFAULT_ENTRY_EXISTS`.
+  - The question before removing should say that the entry stays where it is used. The API doesn't say how many Groups use it.
+  - New in answers: `isRemoved` for each Net Type and Band of a Net Template, and `isBandRemoved` for each frequency of a Group.
+- **Open point of A3.4, settled:** the Net Template editor and the frequencies of a Group don't offer a removed Band or Net Type any more, also if the Group uses it elsewhere. Where it is used already, it stays and can be saved again. Typing its name creates an own entry of that User, as for any other name.
+- **Same names:** an Admin can add a default entry with the name that a User typed before. That User keeps the own one and sees only that one. Until now no list could have both.
+- Two Admins at once take turns for each list, so the same name isn't added twice.
+- Bands have only a name and a place in the list. Frequencies belong to Groups and Net Templates.
+- Tried by breaking the code on purpose, and restored: 13 parts on the server, in two rounds of several parts at once, and 2 in the browser. Tests failed in both rounds and for both browser parts. Because the server parts were broken together, this doesn't prove each one alone. Only the place of removed entries was also tried alone. Not proved: that renaming an entry to its own name in other capitals is covered, because another failure in the same test hid it.
+- Existing tests changed, no check removed: the made-up Net Templates and frequencies of the frontend tests have the new fields. `AdminGroupEndpointAccessIntegrationTest` (T1) covers the new endpoints.
+- Not checked: Linux and random orders of the backend tests (T8 does that), how the new email looks, real emails.
+- ⚠️ Owner (for review):
+  1. The order of the default entries can't be changed, because AC5 names only adding, renaming and removing. So a new Group Type stands after "Other". Recommended: add "Up" and "Down" later, if that bothers you.
+  2. A new name shows at once in every Group and Net Template that uses the entry. Recommended: keep it. In M.A4, decide whether old nets should keep the old name.
+  3. Nothing stops an Admin from removing all default Bands. Managers could then add no frequency to a Group, unless it uses a Band already. Recommended: leave it, because an Admin can add Bands again at any time.
+  4. A removed entry can't be brought back in the portal. Adding its name again makes a new entry, and Groups that used the old one keep the old one. Recommended: leave it.
+- For T7: `docs/ROADMAP.md` and the follow-up "Groups needs its page in the admin portal" are unchanged until the pages exist. The spec's §6 has the decisions of T1 to T3.
+- Reused: `DefaultOrCustomEntryRepository`, `GroupVersions`, the lock pattern of A3.4, `useNetChoices`, `FrequencyEditor`.
+
+## 2027-01-01 17:18 — T4 (sprint A3.7)
+- Result: done (AC1, AC7). Green: `npm run build`, `npm run lint`, 716 frontend tests, `npm run e2e` (63 passed), `npm run e2e:setup` (24 passed). The stack is rebuilt, its volumes are kept. The backend didn't change, so its tests weren't run again.
+- What changed: the page `/admin/groups` with search, three filters, sorting and paging by the server, and "Groups" in the menu opens it. Names become links in T5, when the page of a Group exists.
+- Looked at: 1280 pixels in Day mode and 320 in Night mode. "Managers" was broken into two lines at 320, because its filter had long texts. They are shorter now. That change came after the browser tests, which don't read these texts.
+- Existing tests changed: `AdminLayout.test.tsx` expects "Groups" as a link (AC7).
+- Reused: `ListTable`, `useTableState`, `TableSearch`, `TableFilter`, the pattern of the Users page.
+
+## 2027-01-01 17:54 — T5 (sprint A3.7)
+- Result: done (AC2, AC3, AC4, and AC6 in the browser). Green: `npm run build`, `npm run lint`, 736 frontend tests, `npm run e2e` (70 passed), `npm run e2e:setup` (25 passed). The stack is rebuilt, its volumes are kept. The backend didn't change.
+- What changed: the page `/admin/groups/{id}` with the sections of the page for managers.
+  - **One set of parts for both pages:** `useGroupAccess` says who is asking, which endpoints and query key count, and how a change runs. Without a provider it is the manager, so the User's pages work as before. `AdminGroupAccess` provides the one of an Admin and asks for a recent code in the middle of a change.
+  - **What an Admin can't change** is not in `GroupEndpoints`, so a shared part can't call it. Read-only sections have a notice that says how to act as a manager, and no buttons. `EntryList` and the read-only `ShownEntries` share their table.
+  - **Restoring:** the message names the managers who can open the Group again, and says that old invitations stay ended.
+- Caches: an Admin's data is below the portal's key and a User's Groups below theirs. Each is removed when the visitor changes, and starting or stopping to act as a User loads the page anew. The real flow checks that an Admin sees what they changed as a User.
+- If two changes wait for a code at once, one code answers both. Before, the first one would have waited forever. This is in the shared `useRecentLogin`.
+- The real flow (`e2e/empty-stack/adminGroups.spec.ts`): an Admin finds a Group by its manager's address, changes it with a code in between, adds a manager by callsign, restores the Group after its manager deleted it, acts as the manager and sees the change, and the record has no names. Its Admin comes from an invitation that the test puts into the database, because the first Admin's app secret is known only to another process.
+- Looked at: screenshots at 1280, 375 and 320 pixels in both modes, and the new email as it arrives in the email stand-in: right text, one working link to My Groups.
+- Proved, and restored: 10 parts were broken on purpose, one at a time. Each time a test failed.
+- Existing tests changed: messages say "Someone else" instead of "Another manager" (also in `groups.spec.ts`), because an Admin can now be the one who changed a Group first. Steps that two real-flow files need moved to `steps.ts`. No check was removed.
+- ⚠️ Owner (for review):
+  1. If someone deletes a Group while an Admin types in its page, the page turns to read-only and the typed text is lost. Recommended: leave it, because it is rare and the text couldn't be saved.
+  2. The read-only notice leads to the list of Users, not directly to a manager, because addresses must not hold an email address. The email addresses are in the section "Group Managers". Recommended: leave it.
+- Reused: the sections of A3.3 to A3.5, `useVersionedForm`, `ConflictNotice`, `CompleteListTable`, `RichText`, `RecentLoginDialog`.
+
+## 2027-01-01 18:03 — T6 (sprint A3.7)
+- Result: done (AC5 and AC6 in the browser). Green: `npm run build`, `npm run lint`, 752 frontend tests, `npm run e2e` (74 passed), `npm run e2e:setup` (25 passed). The stack is rebuilt, its volumes are kept. The backend didn't change.
+- What changed: the page `/admin/groups/types`, opened by a button above the list of Groups. It has a section for Group Types, Net Types and Bands, each with its own address and a dialog with its own address to create one. The tables show the order in which managers see the entries. The question before removing says that the entry stays where it is used.
+- Code, 409 and unsaved names: a recent code is asked for in the middle of the change. If another Admin renamed the entry first, both names are shown. Closing a dialog with a typed name asks first.
+- The real flow goes on here: an Admin adds a Group Type, a manager can choose it and uses it, and after the Admin removed it, the Group keeps it and nobody is offered it anymore.
+- Looked at: screenshots at 1280, 375 and 320 pixels in both modes.
+- Proved, and restored: 4 parts were broken on purpose, one at a time. Each time a test failed.
+- Existing tests changed: `routes.test.tsx` knows the three new addresses. No check was changed, but the real flow of T5 got one more step and its name `AC5`.
+- Reused: `EntryList`, which can now also say "Remove" and take another first order, `EntryFormDialog`, `useEntrySave`, `SectionedPage`, `AdminGroupAccess`.
+
+## 2027-01-01 18:03 — T7 (sprint A3.7)
+- Result: done. Documents only, so no tests were run for this commit. T8 runs all of them.
+- What changed: the follow-up "Groups needs its page in the admin portal" is removed from TASKS.md, because the page exists. ROADMAP and the sprint plan say that A3.1 to A3.5 are done and that A3.7 is built with its review open.
+- M.A3 isn't called done yet: the review (T9) and its fixes (T10) are open, and A3.6 comes with M.A6.
+- Reused: nothing.
+
+## 2027-01-01 18:35 — T8 (sprint A3.7)
+- Result: done. Green on `812c185`, and after it only documents changed: `./mvnw clean verify` (2052 backend tests, 3 of them skipped, and 752 frontend tests), `./mvnw verify` in a Linux container with a clean clone (the same numbers), the backend tests in two random orders (23 and 71), `npm run e2e` 74 passed, `npm run e2e:setup` 25 passed. The API client is up to date. The local stack has the newest code and kept its volumes.
+- What changed: documents only. The spec says "Built, review open", and its §6 has what was decided while building. T9 and T10 stay open.
+- Tests per criterion. The names have the number, such as `A37_AC1` in `e2e` and `AC1` elsewhere:
+  - AC1: `GroupManagementServiceIntegrationTest`, `AdminGroupsPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC2: `AdminGroupChangesIntegrationTest`, `AdminGroupInvitationIntegrationTest`, `AdminGroupPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC3: `AdminGroupEndpointAccessIntegrationTest` (no other endpoint exists), `AdminGroupChangesIntegrationTest`, `GroupManagementServiceIntegrationTest`, `AdminGroupPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC4: `AdminGroupChangesIntegrationTest`, `AdminGroupPage.test.tsx`, `e2e/empty-stack/adminGroups.spec.ts`
+  - AC5: `DefaultEntryManagementServiceIntegrationTest`, `DefaultEntriesPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC6: `AdminGroupEndpointAccessIntegrationTest`, `AdminGroupChangesIntegrationTest`, `AdminGroupInvitationIntegrationTest`, `DefaultEntryManagementServiceIntegrationTest`, `AdminGroupPage.test.tsx`, `DefaultEntriesPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC7: `AdminLayout.test.tsx`, both `adminGroups.spec.ts`
+- Looked at: pictures of the list, the Group page with its sections, a deleted Group, two read-only dialogs, and the page for types and Bands, at 1280, 375 and 320 pixels. Not every page was looked at in every size and mode.
+- Not checked: Firefox, Safari, a real phone, a screen reader, real emails.
+- ⚠️ Owner (for review): nothing new. The open points are in the entries of T1, T2, T3 and T5.
+- Reused: nothing new.
+
+## 2027-01-01 18:41 — T9 (sprint A3.7)
+- Result: done. Findings only, in `REVIEW.md`: 1 medium, 3 low. No code changed, so `./mvnw verify` wasn't run for this commit.
+- The medium one: if an Admin renames a default Group Type while a manager has the Group's page open, the manager's next save brings the old name back as the manager's own type, without a message. The same can happen to the Net Type and Bands of a Net Template.
+- The open question of T3 is settled: a test does cover renaming an entry to its own name in other capitals.
+- For T10: the suggested fixes weren't tried. Finding 1 changes the API, so the API client must be generated again.
+- Temporary tests and one deliberate break of the code are removed.
+- ⚠️ Owner (for review): nothing new.
+- Reused: nothing.
+
+## 2027-01-01 19:20 — T10 (sprint A3.7)
+- Result: done. All 4 findings of the review are confirmed and fixed, none is rejected. A3.7 is done, and with it M.A3, but for A3.6, which comes with M.A6.
+- Green on the final code: `./mvnw clean verify` (2059 backend tests, 3 of them skipped, and 762 frontend tests), `npm run e2e` (74 passed), `npm run e2e:setup` (25 passed), `./mvnw verify` in a Linux container with a clean clone (the same numbers, API client up to date), and the backend tests in a random order (58). Only this entry came after them. The local stack is rebuilt and healthy, and its volumes are kept.
+- What changed (details beside each finding in `REVIEW.md`):
+  - **Finding 1:** whatever nobody touched is sent with the ID that it was loaded with, so a new name can't turn it into another entry. This covers the Group Type for managers and Admins, and the Net Type and Bands of a Net Template. Frequencies of a Group were right already and now have tests. The API changed: `groupTypeId` in `GroupResponse`, `groupType` with an ID or a name in `ChangeGroupInformationRequest`, and only `groupTypeId` in `ChangeGroupNamesRequest`.
+  - **Finding 2:** one code also counts for a change that starts to wait while the code is checked.
+  - **Finding 3:** if the managers can't be loaded, the message after restoring says nothing about them.
+  - **Finding 4:** all 10 searches of the admin portal answer 400 to a character that the database refuses. One test finds every search itself, also new ones.
+- Proved, and restored: each fix was taken out, and its tests failed. In the browser: the ID of the loaded Group Type; the loaded entries of a Net Template, as a whole, after a conflict, and after it was deleted; findings 2 and 3. On the server: the check that a Group Type can be chosen, keeping the present one, and `@PlainText` for Users and for Stations. The other searches weren't tried one by one.
+- Existing tests changed, because the API has IDs now. No check was removed:
+  - `AdminGroupChangesIntegrationTest`, `GroupInformationIntegrationTest` and the two `…EndpointAccessIntegrationTest` send the new form of the Group Type. That an Admin can write the name in other capitals isn't tried any more, because an Admin sends no name. The empty Group Type moved from `AC2_wrongValuesAreRefused` to `AC2_aWrongGroupTypeIsRefused`, which has more cases.
+  - `GroupInformation.test.tsx` and `AdminGroupPage.test.tsx` expect the new body. The made-up Groups, also in `e2e`, have `groupTypeId`.
+  - The real flow `e2e/empty-stack/adminGroups.spec.ts` also renames the Group Type while the manager's page is open.
+- Documents: `docs/UI.md` §9 has the rule for entries that are shown by name. TASKS.md has two follow-ups for M.A4 that were only in this file (old nets and renamed entries; callsigns with a slash), and item 6 no longer points to a review that was replaced.
+- Not checked: Firefox, Safari, a real phone, a screen reader, real emails. No new screenshots, because no page looks different.
+- ⚠️ Owner (for review). Nothing blocks the merge.
+  1. If someone newly picks an entry by its name, an Admin renames it, and the page loads the new names before saving, the old name counts as typed and becomes an own entry of that User. The same can happen while a new Group is being created, there also without loading. Recommended: accept it. It needs a rename within those minutes, nothing that was saved changes, and NCM can't tell such a name from a typed one without a new kind of field.
+  2. A search text with an invisible character, for example pasted from another program, gives an error now and no longer an empty list. Recommended: keep it, because an empty list would say wrongly that nothing exists.
+- Reused: `ChosenOrTypedRequest` and the lookup of A3.4, `useVersionedForm`, `@PlainText`, `GroupVersions`.

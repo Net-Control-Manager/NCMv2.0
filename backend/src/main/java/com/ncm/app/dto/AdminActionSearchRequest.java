@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
  * @param text any part of the action, or of the name or address of the Admin who did it; empty for
  *     all actions
  */
-public record AdminActionSearchRequest(@NotNull @Size(max = 254) String text) {
+public record AdminActionSearchRequest(@NotNull @PlainText @Size(max = 254) String text) {
 
   /** Masked, because it holds personal data. */
   @Override

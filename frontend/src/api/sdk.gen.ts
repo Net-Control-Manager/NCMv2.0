@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { AcceptAdminInvitationData, AcceptAdminInvitationResponses, AcceptGroupInvitationData, AcceptGroupInvitationResponses, AddGroupFrequencyData, AddGroupFrequencyResponses, ChangeAdminData, ChangeAdminResponses, ChangeClosingData, ChangeClosingResponses, ChangeGroupFrequencyData, ChangeGroupFrequencyResponses, ChangeGroupInformationData, ChangeGroupInformationResponses, ChangeGroupLogoData, ChangeGroupLogoResponses, ChangeNetTemplateData, ChangeNetTemplateResponses, ChangePasswordData, ChangePasswordResponses, ChangePhoneNumberData, ChangePhoneNumberResponses, ChangePreambleData, ChangePreambleResponses, ChangePreferencesData, ChangePreferencesResponses, ChangeRollCallData, ChangeRollCallResponses, ChangeStationDetailsData, ChangeStationDetailsResponses, ChangeStationNamesData, ChangeStationNamesResponses, ChooseStationData, ChooseStationResponses, ClaimStationData, ClaimStationResponses, CompletePasswordResetData, CompletePasswordResetResponses, CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, ConfirmAdminEmailChangeData, ConfirmAdminEmailChangeResponses, ConfirmEmailChangeData, ConfirmEmailChangeResponses, CreateClosingData, CreateClosingResponses, CreateGroupData, CreateGroupResponses, CreateNetTemplateData, CreateNetTemplateResponses, CreatePreambleData, CreatePreambleResponses, CreateRollCallData, CreateRollCallResponses, DeclineGroupInvitationData, DeclineGroupInvitationResponses, DeleteAccountData, DeleteAccountResponses, DeleteClosingData, DeleteClosingResponses, DeleteGroupData, DeleteGroupResponses, DeleteNetTemplateData, DeleteNetTemplateResponses, DeletePreambleData, DeletePreambleResponses, DeleteRollCallData, DeleteRollCallResponses, EnterPreviousCallsignData, EnterPreviousCallsignResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetAccountData, GetAccountResponses, GetBandsData, GetBandsResponses, GetClosingsData, GetClosingsResponses, GetDashboardData, GetDashboardResponses, GetEmailLayoutData, GetEmailLayoutResponses, GetEmailTemplateData, GetEmailTemplateResponses, GetGroupData, GetGroupInvitationsData, GetGroupInvitationsResponses, GetGroupLogoData, GetGroupLogoResponses, GetGroupManagersData, GetGroupManagersResponses, GetGroupResponses, GetGroupsData, GetGroupsResponses, GetGroupTypesData, GetGroupTypesResponses, GetLoggedEmailData, GetLoggedEmailResponses, GetManagerInvitationsData, GetManagerInvitationsResponses, GetNetTemplatesData, GetNetTemplatesResponses, GetNetTypesData, GetNetTypesResponses, GetOwnAdminData, GetOwnAdminResponses, GetPreamblesData, GetPreamblesResponses, GetRollCallsData, GetRollCallsResponses, GetSessionData, GetSessionResponses, GetStationDetailsData, GetStationDetailsResponses, GetStationLocationData, GetStationLocationResponses, GetStationsData, GetStationsResponses, GetSystemErrorData, GetSystemErrorResponses, GetSystemInfoData, GetSystemInfoResponses, GetSystemLogLineData, GetSystemLogLineResponses, InviteAdminData, InviteAdminResponses, InviteGroupManagerData, InviteGroupManagerResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, PreviewEmailLayoutData, PreviewEmailLayoutResponses, PreviewEmailTemplateData, PreviewEmailTemplateResponses, ReleaseStationData, ReleaseStationResponses, ReleaseUserStationData, ReleaseUserStationResponses, RemoveAdminData, RemoveAdminResponses, RemoveGroupFrequencyData, RemoveGroupFrequencyResponses, RemoveGroupLogoData, RemoveGroupLogoResponses, RemoveGroupManagerData, RemoveGroupManagerResponses, RemoveUserAuthenticatorAppData, RemoveUserAuthenticatorAppResponses, ReorderGroupFrequenciesData, ReorderGroupFrequenciesResponses, RequestAdminEmailChangeData, RequestAdminEmailChangeResponses, RequestAdminResetLinkData, RequestAdminResetLinkResponses, RequestEmailChangeData, RequestEmailChangeResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, RequestUserEmailChangeData, RequestUserEmailChangeResponses, RequestUserResetLinkData, RequestUserResetLinkResponses, ResetStationLocationData, ResetStationLocationResponses, RestoreUserData, RestoreUserResponses, RevokeStationTokenData, RevokeStationTokenResponses, SearchAdminActionsData, SearchAdminActionsResponses, SearchAdminsData, SearchAdminsResponses, SearchEmailLogData, SearchEmailLogResponses, SearchEmailTemplatesData, SearchEmailTemplatesResponses, SearchStationsData, SearchStationsResponses, SearchStationTokensData, SearchStationTokensResponses, SearchSystemErrorsData, SearchSystemErrorsResponses, SearchSystemLogData, SearchSystemLogResponses, SearchUsersData, SearchUsersResponses, SendLoginCodeData, SendLoginCodeResponses, SendUserPasswordResetLinkData, SendUserPasswordResetLinkResponses, SignInStationData, SignInStationResponses, SignInTemporaryStationData, SignInTemporaryStationResponses, SignOutStationData, SignOutStationResponses, SolveSystemErrorData, SolveSystemErrorResponses, StartEmailCodesData, StartEmailCodesResponses, StartImpersonationData, StartImpersonationResponses, StartLicenseImportData, StartLicenseImportResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, StopImpersonationData, StopImpersonationResponses, SuspendUserData, SuspendUserResponses, TurnOffEmailCodesData, TurnOffEmailCodesResponses, TurnOffTotpData, TurnOffTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, TypeStationLocationData, TypeStationLocationResponses, UnsuspendUserData, UnsuspendUserResponses, UpdateEmailLayoutData, UpdateEmailLayoutResponses, UpdateEmailTemplateData, UpdateEmailTemplateResponses, UpdateKeyData, UpdateKeyResponses, WithdrawManagerInvitationData, WithdrawManagerInvitationResponses } from './types.gen';
+import type { AcceptAdminInvitationData, AcceptAdminInvitationResponses, AcceptGroupInvitationData, AcceptGroupInvitationResponses, AddDefaultEntryData, AddDefaultEntryResponses, AddGroupFrequencyAsAdminData, AddGroupFrequencyAsAdminResponses, AddGroupFrequencyData, AddGroupFrequencyResponses, ChangeAdminData, ChangeAdminResponses, ChangeClosingData, ChangeClosingResponses, ChangeGroupFrequencyAsAdminData, ChangeGroupFrequencyAsAdminResponses, ChangeGroupFrequencyData, ChangeGroupFrequencyResponses, ChangeGroupInformationData, ChangeGroupInformationResponses, ChangeGroupLogoData, ChangeGroupLogoResponses, ChangeGroupNamesData, ChangeGroupNamesResponses, ChangeNetTemplateData, ChangeNetTemplateResponses, ChangePasswordData, ChangePasswordResponses, ChangePhoneNumberData, ChangePhoneNumberResponses, ChangePreambleData, ChangePreambleResponses, ChangePreferencesData, ChangePreferencesResponses, ChangeRollCallData, ChangeRollCallResponses, ChangeStationDetailsData, ChangeStationDetailsResponses, ChangeStationNamesData, ChangeStationNamesResponses, ChooseStationData, ChooseStationResponses, ClaimStationData, ClaimStationResponses, CompletePasswordResetData, CompletePasswordResetResponses, CompleteSetupData, CompleteSetupResponses, CompleteSignUpData, CompleteSignUpResponses, ConfirmAdminEmailChangeData, ConfirmAdminEmailChangeResponses, ConfirmEmailChangeData, ConfirmEmailChangeResponses, CreateClosingData, CreateClosingResponses, CreateGroupData, CreateGroupResponses, CreateNetTemplateData, CreateNetTemplateResponses, CreatePreambleData, CreatePreambleResponses, CreateRollCallData, CreateRollCallResponses, DeclineGroupInvitationData, DeclineGroupInvitationResponses, DeleteAccountData, DeleteAccountResponses, DeleteClosingData, DeleteClosingResponses, DeleteGroupData, DeleteGroupResponses, DeleteNetTemplateData, DeleteNetTemplateResponses, DeletePreambleData, DeletePreambleResponses, DeleteRollCallData, DeleteRollCallResponses, EnterPreviousCallsignData, EnterPreviousCallsignResponses, EnterSecondFactorData, EnterSecondFactorResponses, GetAccountData, GetAccountResponses, GetBandsData, GetBandsResponses, GetClosingsAsAdminData, GetClosingsAsAdminResponses, GetClosingsData, GetClosingsResponses, GetDashboardData, GetDashboardResponses, GetDefaultEntriesData, GetDefaultEntriesResponses, GetEmailLayoutData, GetEmailLayoutResponses, GetEmailTemplateData, GetEmailTemplateResponses, GetGroupAsAdminData, GetGroupAsAdminResponses, GetGroupData, GetGroupInvitationsData, GetGroupInvitationsResponses, GetGroupLogoAsAdminData, GetGroupLogoAsAdminResponses, GetGroupLogoData, GetGroupLogoResponses, GetGroupManagersAsAdminData, GetGroupManagersAsAdminResponses, GetGroupManagersData, GetGroupManagersResponses, GetGroupResponses, GetGroupsData, GetGroupsResponses, GetGroupTypesData, GetGroupTypesResponses, GetLoggedEmailData, GetLoggedEmailResponses, GetManagerInvitationsAsAdminData, GetManagerInvitationsAsAdminResponses, GetManagerInvitationsData, GetManagerInvitationsResponses, GetNetTemplatesAsAdminData, GetNetTemplatesAsAdminResponses, GetNetTemplatesData, GetNetTemplatesResponses, GetNetTypesData, GetNetTypesResponses, GetOwnAdminData, GetOwnAdminResponses, GetPreamblesAsAdminData, GetPreamblesAsAdminResponses, GetPreamblesData, GetPreamblesResponses, GetRollCallsAsAdminData, GetRollCallsAsAdminResponses, GetRollCallsData, GetRollCallsResponses, GetSessionData, GetSessionResponses, GetStationDetailsData, GetStationDetailsResponses, GetStationLocationData, GetStationLocationResponses, GetStationsData, GetStationsResponses, GetSystemErrorData, GetSystemErrorResponses, GetSystemInfoData, GetSystemInfoResponses, GetSystemLogLineData, GetSystemLogLineResponses, GetUsedGroupTypesData, GetUsedGroupTypesResponses, InviteAdminData, InviteAdminResponses, InviteGroupManagerAsAdminData, InviteGroupManagerAsAdminResponses, InviteGroupManagerData, InviteGroupManagerResponses, ListKeyStatusesData, ListKeyStatusesResponses, LogInAdminData, LogInAdminResponses, LogInData, LogInResponses, LogOutData, LogOutResponses, PreviewEmailLayoutData, PreviewEmailLayoutResponses, PreviewEmailTemplateData, PreviewEmailTemplateResponses, ReleaseStationData, ReleaseStationResponses, ReleaseUserStationData, ReleaseUserStationResponses, RemoveAdminData, RemoveAdminResponses, RemoveDefaultEntryData, RemoveDefaultEntryResponses, RemoveGroupFrequencyAsAdminData, RemoveGroupFrequencyAsAdminResponses, RemoveGroupFrequencyData, RemoveGroupFrequencyResponses, RemoveGroupLogoData, RemoveGroupLogoResponses, RemoveGroupManagerAsAdminData, RemoveGroupManagerAsAdminResponses, RemoveGroupManagerData, RemoveGroupManagerResponses, RemoveUserAuthenticatorAppData, RemoveUserAuthenticatorAppResponses, RenameDefaultEntryData, RenameDefaultEntryResponses, ReorderGroupFrequenciesAsAdminData, ReorderGroupFrequenciesAsAdminResponses, ReorderGroupFrequenciesData, ReorderGroupFrequenciesResponses, RequestAdminEmailChangeData, RequestAdminEmailChangeResponses, RequestAdminResetLinkData, RequestAdminResetLinkResponses, RequestEmailChangeData, RequestEmailChangeResponses, RequestSignUpLinkData, RequestSignUpLinkResponses, RequestUserEmailChangeData, RequestUserEmailChangeResponses, RequestUserResetLinkData, RequestUserResetLinkResponses, ResetStationLocationData, ResetStationLocationResponses, RestoreGroupData, RestoreGroupResponses, RestoreUserData, RestoreUserResponses, RevokeStationTokenData, RevokeStationTokenResponses, SearchAdminActionsData, SearchAdminActionsResponses, SearchAdminsData, SearchAdminsResponses, SearchEmailLogData, SearchEmailLogResponses, SearchEmailTemplatesData, SearchEmailTemplatesResponses, SearchGroupsData, SearchGroupsResponses, SearchStationsData, SearchStationsResponses, SearchStationTokensData, SearchStationTokensResponses, SearchSystemErrorsData, SearchSystemErrorsResponses, SearchSystemLogData, SearchSystemLogResponses, SearchUsersData, SearchUsersResponses, SendLoginCodeData, SendLoginCodeResponses, SendUserPasswordResetLinkData, SendUserPasswordResetLinkResponses, SignInStationData, SignInStationResponses, SignInTemporaryStationData, SignInTemporaryStationResponses, SignOutStationData, SignOutStationResponses, SolveSystemErrorData, SolveSystemErrorResponses, StartEmailCodesData, StartEmailCodesResponses, StartImpersonationData, StartImpersonationResponses, StartLicenseImportData, StartLicenseImportResponses, StartTotpData, StartTotpResponses, StartUserTotpData, StartUserTotpResponses, StopImpersonationData, StopImpersonationResponses, SuspendUserData, SuspendUserResponses, TurnOffEmailCodesData, TurnOffEmailCodesResponses, TurnOffTotpData, TurnOffTotpResponses, TurnOnEmailCodesData, TurnOnEmailCodesResponses, TurnOnTotpData, TurnOnTotpResponses, TypeStationLocationData, TypeStationLocationResponses, UnsuspendUserData, UnsuspendUserResponses, UpdateEmailLayoutData, UpdateEmailLayoutResponses, UpdateEmailTemplateData, UpdateEmailTemplateResponses, UpdateKeyData, UpdateKeyResponses, WithdrawManagerInvitationAsAdminData, WithdrawManagerInvitationAsAdminResponses, WithdrawManagerInvitationData, WithdrawManagerInvitationResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -138,6 +138,35 @@ export const typeStationLocation = <ThrowOnError extends boolean = true>(options
     }
 });
 
+export const changeGroupNames = <ThrowOnError extends boolean = true>(options: Options<ChangeGroupNamesData, ThrowOnError>): RequestResult<ChangeGroupNamesResponses, unknown, ThrowOnError> => (options.client ?? client).put<ChangeGroupNamesResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/groups/{groupId}/names',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const removeGroupFrequencyAsAdmin = <ThrowOnError extends boolean = true>(options: Options<RemoveGroupFrequencyAsAdminData, ThrowOnError>): RequestResult<RemoveGroupFrequencyAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RemoveGroupFrequencyAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/frequencies/{frequencyId}', ...options });
+
+export const changeGroupFrequencyAsAdmin = <ThrowOnError extends boolean = true>(options: Options<ChangeGroupFrequencyAsAdminData, ThrowOnError>): RequestResult<ChangeGroupFrequencyAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).put<ChangeGroupFrequencyAsAdminResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/groups/{groupId}/frequencies/{frequencyId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const reorderGroupFrequenciesAsAdmin = <ThrowOnError extends boolean = true>(options: Options<ReorderGroupFrequenciesAsAdminData, ThrowOnError>): RequestResult<ReorderGroupFrequenciesAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).put<ReorderGroupFrequenciesAsAdminResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/groups/{groupId}/frequencies/order',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const updateKey = <ThrowOnError extends boolean = true>(options: Options<UpdateKeyData, ThrowOnError>): RequestResult<UpdateKeyResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateKeyResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/external-service-keys/{name}',
     ...options,
@@ -162,6 +191,17 @@ export const getEmailLayout = <ThrowOnError extends boolean = true>(options?: Op
 
 export const updateEmailLayout = <ThrowOnError extends boolean = true>(options: Options<UpdateEmailLayoutData, ThrowOnError>): RequestResult<UpdateEmailLayoutResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateEmailLayoutResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/email-layout',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const removeDefaultEntry = <ThrowOnError extends boolean = true>(options: Options<RemoveDefaultEntryData, ThrowOnError>): RequestResult<RemoveDefaultEntryResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RemoveDefaultEntryResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/default-entries/{entryId}', ...options });
+
+export const renameDefaultEntry = <ThrowOnError extends boolean = true>(options: Options<RenameDefaultEntryData, ThrowOnError>): RequestResult<RenameDefaultEntryResponses, unknown, ThrowOnError> => (options.client ?? client).put<RenameDefaultEntryResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/default-entries/{entryId}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -457,6 +497,37 @@ export const searchStationTokens = <ThrowOnError extends boolean = true>(options
     }
 });
 
+export const restoreGroup = <ThrowOnError extends boolean = true>(options: Options<RestoreGroupData, ThrowOnError>): RequestResult<RestoreGroupResponses, unknown, ThrowOnError> => (options.client ?? client).post<RestoreGroupResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/restore', ...options });
+
+export const getManagerInvitationsAsAdmin = <ThrowOnError extends boolean = true>(options: Options<GetManagerInvitationsAsAdminData, ThrowOnError>): RequestResult<GetManagerInvitationsAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetManagerInvitationsAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/manager-invitations', ...options });
+
+export const inviteGroupManagerAsAdmin = <ThrowOnError extends boolean = true>(options: Options<InviteGroupManagerAsAdminData, ThrowOnError>): RequestResult<InviteGroupManagerAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).post<InviteGroupManagerAsAdminResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/groups/{groupId}/manager-invitations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const addGroupFrequencyAsAdmin = <ThrowOnError extends boolean = true>(options: Options<AddGroupFrequencyAsAdminData, ThrowOnError>): RequestResult<AddGroupFrequencyAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).post<AddGroupFrequencyAsAdminResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/groups/{groupId}/frequencies',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const searchGroups = <ThrowOnError extends boolean = true>(options: Options<SearchGroupsData, ThrowOnError>): RequestResult<SearchGroupsResponses, unknown, ThrowOnError> => (options.client ?? client).post<SearchGroupsResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/groups/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const startLicenseImport = <ThrowOnError extends boolean = true>(options?: Options<StartLicenseImportData, ThrowOnError>): RequestResult<StartLicenseImportResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StartLicenseImportResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/fcc-license-imports', ...options });
 
 export const previewEmailTemplate = <ThrowOnError extends boolean = true>(options: Options<PreviewEmailTemplateData, ThrowOnError>): RequestResult<PreviewEmailTemplateResponses, unknown, ThrowOnError> => (options.client ?? client).post<PreviewEmailTemplateResponses, unknown, ThrowOnError>({
@@ -488,6 +559,17 @@ export const searchEmailLog = <ThrowOnError extends boolean = true>(options: Opt
 
 export const previewEmailLayout = <ThrowOnError extends boolean = true>(options: Options<PreviewEmailLayoutData, ThrowOnError>): RequestResult<PreviewEmailLayoutResponses, unknown, ThrowOnError> => (options.client ?? client).post<PreviewEmailLayoutResponses, unknown, ThrowOnError>({
     url: '/api/v1/admin/email-layout/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getDefaultEntries = <ThrowOnError extends boolean = true>(options: Options<GetDefaultEntriesData, ThrowOnError>): RequestResult<GetDefaultEntriesResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetDefaultEntriesResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/default-entries', ...options });
+
+export const addDefaultEntry = <ThrowOnError extends boolean = true>(options: Options<AddDefaultEntryData, ThrowOnError>): RequestResult<AddDefaultEntryResponses, unknown, ThrowOnError> => (options.client ?? client).post<AddDefaultEntryResponses, unknown, ThrowOnError>({
+    url: '/api/v1/admin/default-entries',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -633,6 +715,22 @@ export const getSystemLogLine = <ThrowOnError extends boolean = true>(options: O
 
 export const getSystemError = <ThrowOnError extends boolean = true>(options: Options<GetSystemErrorData, ThrowOnError>): RequestResult<GetSystemErrorResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetSystemErrorResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/system-errors/{id}', ...options });
 
+export const getGroupAsAdmin = <ThrowOnError extends boolean = true>(options: Options<GetGroupAsAdminData, ThrowOnError>): RequestResult<GetGroupAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetGroupAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}', ...options });
+
+export const getRollCallsAsAdmin = <ThrowOnError extends boolean = true>(options: Options<GetRollCallsAsAdminData, ThrowOnError>): RequestResult<GetRollCallsAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetRollCallsAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/roll-calls', ...options });
+
+export const getPreamblesAsAdmin = <ThrowOnError extends boolean = true>(options: Options<GetPreamblesAsAdminData, ThrowOnError>): RequestResult<GetPreamblesAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetPreamblesAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/preambles', ...options });
+
+export const getNetTemplatesAsAdmin = <ThrowOnError extends boolean = true>(options: Options<GetNetTemplatesAsAdminData, ThrowOnError>): RequestResult<GetNetTemplatesAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetNetTemplatesAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/net-templates', ...options });
+
+export const getGroupManagersAsAdmin = <ThrowOnError extends boolean = true>(options: Options<GetGroupManagersAsAdminData, ThrowOnError>): RequestResult<GetGroupManagersAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetGroupManagersAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/managers', ...options });
+
+export const getGroupLogoAsAdmin = <ThrowOnError extends boolean = true>(options: Options<GetGroupLogoAsAdminData, ThrowOnError>): RequestResult<GetGroupLogoAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetGroupLogoAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/logo', ...options });
+
+export const getClosingsAsAdmin = <ThrowOnError extends boolean = true>(options: Options<GetClosingsAsAdminData, ThrowOnError>): RequestResult<GetClosingsAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetClosingsAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/closings', ...options });
+
+export const getUsedGroupTypes = <ThrowOnError extends boolean = true>(options?: Options<GetUsedGroupTypesData, ThrowOnError>): RequestResult<GetUsedGroupTypesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetUsedGroupTypesResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/used-group-types', ...options });
+
 export const listKeyStatuses = <ThrowOnError extends boolean = true>(options?: Options<ListKeyStatusesData, ThrowOnError>): RequestResult<ListKeyStatusesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListKeyStatusesResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/external-service-keys', ...options });
 
 export const getLoggedEmail = <ThrowOnError extends boolean = true>(options: Options<GetLoggedEmailData, ThrowOnError>): RequestResult<GetLoggedEmailResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetLoggedEmailResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/email-log/{id}', ...options });
@@ -654,6 +752,10 @@ export const withdrawManagerInvitation = <ThrowOnError extends boolean = true>(o
 export const releaseUserStation = <ThrowOnError extends boolean = true>(options: Options<ReleaseUserStationData, ThrowOnError>): RequestResult<ReleaseUserStationResponses, unknown, ThrowOnError> => (options.client ?? client).delete<ReleaseUserStationResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/users/{id}/stations/{stationId}', ...options });
 
 export const revokeStationToken = <ThrowOnError extends boolean = true>(options: Options<RevokeStationTokenData, ThrowOnError>): RequestResult<RevokeStationTokenResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RevokeStationTokenResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/station-tokens/{id}', ...options });
+
+export const removeGroupManagerAsAdmin = <ThrowOnError extends boolean = true>(options: Options<RemoveGroupManagerAsAdminData, ThrowOnError>): RequestResult<RemoveGroupManagerAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RemoveGroupManagerAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/managers/{managerId}', ...options });
+
+export const withdrawManagerInvitationAsAdmin = <ThrowOnError extends boolean = true>(options: Options<WithdrawManagerInvitationAsAdminData, ThrowOnError>): RequestResult<WithdrawManagerInvitationAsAdminResponses, unknown, ThrowOnError> => (options.client ?? client).delete<WithdrawManagerInvitationAsAdminResponses, unknown, ThrowOnError>({ url: '/api/v1/admin/groups/{groupId}/manager-invitations/{invitationId}', ...options });
 
 export const declineGroupInvitation = <ThrowOnError extends boolean = true>(options: Options<DeclineGroupInvitationData, ThrowOnError>): RequestResult<DeclineGroupInvitationResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeclineGroupInvitationResponses, unknown, ThrowOnError>({ url: '/api/v1/account/group-invitations/{id}', ...options });
 

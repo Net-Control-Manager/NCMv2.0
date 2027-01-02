@@ -40,4 +40,19 @@ public abstract class DefaultOrCustomEntry {
     this.name = name;
     this.ownerId = ownerId;
   }
+
+  /** A default entry. */
+  protected DefaultOrCustomEntry(String name, int position) {
+    this.name = name;
+    this.isDefault = true;
+    this.position = position;
+  }
+
+  public void rename(String name) {
+    this.name = name;
+  }
+
+  public void markDeleted() {
+    isDeleted = true;
+  }
 }

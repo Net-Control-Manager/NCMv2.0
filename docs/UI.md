@@ -100,6 +100,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Something that doesn't exist yet | `ComingLater`; for a whole section `ComingLaterSection` | `components/ComingLater.tsx`, `components/ComingLaterSection.tsx` |
 | Date and time | `DateTime` (`net` and `netTime`: 24 hours) | `components/DateTime.tsx` |
 | Long text with line breaks | `LongText` | `components/LongText.tsx` |
+| Short facts side by side, where nothing can be changed | `FactList` | `components/FactList.tsx` |
 | Text with bold, italic, headings and lists, as NCM stored it | `RichText`, never raw HTML | `components/RichText.tsx` |
 | HTML of an email | `EmailFrame`, never anything else | `components/EmailFrame.tsx` |
 | **Dialogs** | | |
@@ -117,6 +118,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | Text with bold, italic, underlined words, headings and lists | `RichTextField`, with `richTextRule` in the schema | `components/RichTextField.tsx`, `lib/richText.ts` |
 | Fields with a fixed meaning | `CallsignField`, `EmailField`, `NewPasswordFields`, `CurrentPasswordField` | `components/CallsignField.tsx`, `components/EmailField.tsx`, `components/NewPasswordFields.tsx`, `components/CurrentPasswordField.tsx` |
 | List to choose from | `Select`; in a form `SelectField` | `components/Select.tsx`, `components/SelectField.tsx` |
+| Say that the choices for a field couldn't be loaded, and load them again | `ChoicesProblem` | `components/ChoicesProblem.tsx` |
 | Known entries or any other text | `SuggestionField` | `components/SuggestionField.tsx` |
 | Any number of names, chosen or typed, as chips | `ChipsField` | `components/ChipsField.tsx` |
 | A list of different texts with a field that adds one | `useTextList` | `hooks/useTextList.ts` |
@@ -129,7 +131,10 @@ Search here before you build something. All paths are below `frontend/src/`.
 | The same for a page with several forms or sections, or with a dialog that has a form | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
 | Change a Group, then load it again | `useGroupChange` | `hooks/useGroupChange.ts` |
 | Ask before an entry of a list is removed, and say what became of it | `useAskedRemoval` with `ActionOutcome` and `ConfirmDialog` | `features/groups/hooks/useAskedRemoval.ts` |
-| A table of entries of a Group, each created and changed in a dialog | `EntryList`, with `EntryFormDialog` and `useEntrySave` in the dialog | `features/groups/components/EntryList.tsx`, `features/groups/components/EntryFormDialog.tsx`, `features/groups/hooks/useEntrySave.ts` |
+| A table of entries, each created and changed in a dialog (of a Group, or the default ones of NCM). `initialSort` and `removal` change its order and its words for removing | `EntryList`, with `EntryFormDialog` and `useEntrySave` in the dialog | `features/groups/components/EntryList.tsx`, `features/groups/components/EntryFormDialog.tsx`, `features/groups/hooks/useEntrySave.ts` |
+| The same table for someone who can only look, with a dialog for each entry | `ShownEntries` | `features/groups/components/ShownEntries.tsx` |
+| Use a part of a Group's page for managers and for Admins | `useGroupAccess`, with `AdminGroupAccess` around the page in the portal | `hooks/useGroupAccess.ts`, `features/groups/components/AdminGroupAccess.tsx` |
+| Say that an Admin can only look at a part of a Group | `ReadOnlyNotice` | `features/groups/components/ReadOnlyNotice.tsx` |
 | Say on the next page what was done, once | `ArrivalMessage` | `features/groups/components/ArrivalMessage.tsx` |
 | Form for something that several managers can change | `useVersionedForm` with `ConflictNotice` | `features/groups/hooks/useVersionedForm.ts`, `features/groups/components/ConflictNotice.tsx` |
 | Explain that someone else changed it first (409) | `isConflict`, `explainConflict` | `lib/problem.ts` |
@@ -166,6 +171,8 @@ Two pages have sections. Follow `features/net-console/components/NetSections.tsx
 - A hidden section must not do work that only counts when it is seen. Hide with the `hidden` attribute, so the keyboard and screen readers don't reach it either.
 - A page that opens from an emailed link reads its secret with `useLinkToken`, and its address must be in `LINK_PAGES` of `lib/linkToken.ts`. NCM then takes the secret out of the address before anything else can copy it.
 - If someone else saved first (409), load what is saved now, keep what was typed, and say what saving again would replace. Send the version that the typing is based on, never just the newest one, or the change of the other person is lost without a word. This counts for a chosen file and for a question such as "Remove the logo?" too: remember the version when the file is chosen or the question opens, because the page may load a newer one meanwhile.
+- A form that shows an entry by its name, such as a Group Type or a Band, sends the entry's ID if nobody touched it (`toChosenOrTyped` with what was loaded first). An Admin can rename the entry meanwhile, and the old name would then become a new entry of the User. In a list to choose from, use the ID as the value.
+- Group pages exist twice: for managers and in the admin portal. Take the endpoints, the query key and the start of addresses from `useGroupAccess`, and make changes with `useGroupChange`. Then a shared part works in both, asks an Admin for a recent code, and never mixes what an Admin loaded with a User's Groups. An endpoint that Admins don't have isn't in `GroupEndpoints`, so a shared part can't call it by mistake.
 - While a form is being saved, its fields are read-only, so nobody types something that is lost when the answer comes. `Field`, `CheckboxField`, `LogoField` and `FieldRows` do this for every form. A new kind of field (an editor, a list to sort) must do the same while `formState.isSubmitting`, and so must each button that changes what is being saved. Never use `disabled` for it, because that takes the focus away.
 - Right after `form.reset`, `setValue` changes an array, but its rows aren't drawn again. Put everything into one more `form.reset`, as `useVersionedForm` does. And don't use `useController` in the rows of `FieldRows`: a removed row can come back half empty.
 - Rows of a form (`FieldRows`) are added and removed only with the `append` and `remove` of one `useFieldArray`, also if another field adds them, as `useNetFrequencyRows` does. `setValue` with a shorter array leaves the fields of the removed rows in the form, and the next "Remove" mixes them with the others.

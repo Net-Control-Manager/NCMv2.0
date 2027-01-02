@@ -1,9 +1,9 @@
 # Net Control Manager - Roadmap
 
 ## Current Focus
-**Milestone:** M.A3 - Groups
-**Feature:** A3.7 is next. A3.1 to A3.5 are done.
-**Spec:** the sprints and their order are in `docs/specs/M.A3/A3-sprint-plan.md`
+**Milestone:** none in progress. M.A3 - Groups is done, but for A3.6, which comes with M.A6.
+**Feature:** none. The next milestone is M.A4 - Net Console.
+**Spec:** none yet. M.A4 needs its specs before anything is built
 **Sprint Tasks:** `TASKS.md`, set up at the start of each sprint
 
 Status Key:  `planned -> specced -> in progress -> done` (`later` = not scheduled)
@@ -42,7 +42,7 @@ Sprint plan: `docs/specs/M.A3/A3-sprint-plan.md`
 | A3.4 | Flow: Create/Edit Net Template           | done | Built, reviewed and review fixes done |
 | A3.5 | Flow: Create/Edit Group Preamble/Closing | done | Built, reviewed and review fixes done |
 | A3.6 | Group POI Backend                        | planned | Tables and validation in A3.1, the rest in M.A6 |
-| A3.7 | Admin: Group Management                  | specced |                                       |
+| A3.7 | Admin: Group Management                  | done | Built, reviewed and review fixes done |
 
 ## M.A4 - Net Console
 | Code  | Feature                       | Status  | Notes |

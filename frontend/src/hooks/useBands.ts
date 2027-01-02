@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { getBands } from '../api';
-import { GROUPS_QUERY_KEY } from './useGroups';
+import { useGroupAccess } from './useGroupAccess';
 
-/** The User's own Bands, then the default ones. */
+/** The User's own Bands, then the default ones. For an Admin only the default ones. */
 export function useBands() {
+  const { queryKey, endpoints } = useGroupAccess();
   return useQuery({
-    queryKey: [...GROUPS_QUERY_KEY, 'bands'],
-    queryFn: async ({ signal }) => (await getBands({ signal })).data,
+    queryKey: [...queryKey, 'bands'],
+    queryFn: async ({ signal }) => (await endpoints.getBands({ signal })).data,
   });
 }

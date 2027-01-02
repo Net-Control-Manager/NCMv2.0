@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import type { CreateGroupRequest, GroupFrequencyRequest, InviteManagerRequest } from '../api';
+import type {
+  ChangeGroupInformationRequest,
+  ChosenOrTypedRequest,
+  CreateGroupRequest,
+  GroupFrequencyRequest,
+  InviteManagerRequest,
+} from '../api';
+import { isSameName } from './names';
 
 /** The limits of the backend (spec A3.2 §5, §6). */
 export const MAX_FREQUENCIES = 50;
@@ -82,10 +89,26 @@ const groupInformationFields = {
   description: textRule(2000),
 };
 
-/** The version is the one that the typed information is based on. */
-export const groupInformationSchema = z.object({ ...groupInformationFields, version: z.number() });
+/** A Group Type, Net Type or Band. */
+export const namedEntrySchema = z.object({ id: z.string(), name: z.string() });
+
+export type NamedEntry = z.infer<typeof namedEntrySchema>;
+
+/** The version and the loaded Group Type are the ones that the typed information is based on. */
+export const groupInformationSchema = z.object({
+  ...groupInformationFields,
+  loadedGroupType: namedEntrySchema,
+  version: z.number(),
+});
 
 export type GroupInformation = z.infer<typeof groupInformationSchema>;
+
+/** What an Admin can change of it (spec A3.7 AC2). */
+export const groupNamesSchema = groupInformationSchema
+  .pick({ name: true, callsign: true, version: true })
+  .extend({ groupTypeId: z.string() });
+
+export type GroupNames = z.infer<typeof groupNamesSchema>;
 
 export const newGroupSchema = z.object({
   ...groupInformationFields,
@@ -112,6 +135,27 @@ export function toFrequencyRequest({
   ...row
 }: FrequencyFieldValues): GroupFrequencyRequest {
   return { ...row, backupFrequency: backupFrequency || undefined };
+}
+
+/**
+ * For an entry that someone chooses or types by its name. Without an ID, NCM saves the name as their
+ * own entry, unless they can choose one with this name. Of several with the same name, the first
+ * one counts.
+ */
+export function toChosenOrTyped(known: NamedEntry[], name: string): ChosenOrTypedRequest {
+  const chosen = known.find((entry) => isSameName(entry.name, name));
+  return chosen ? { id: chosen.id } : { name };
+}
+
+/** An untouched Group Type stays the same one, also if it has a new name now (spec A3.7 AC5). */
+export function toInformationRequest(
+  { groupType, loadedGroupType, ...information }: GroupInformation,
+  groupTypes: NamedEntry[],
+): ChangeGroupInformationRequest {
+  return {
+    ...information,
+    groupType: toChosenOrTyped([loadedGroupType, ...groupTypes], groupType),
+  };
 }
 
 /** What creates the Group. Its logo and managers are sent after it exists. */

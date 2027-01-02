@@ -122,6 +122,11 @@ public class AccountEmailService {
     send(email, "group-manager-notice", Map.of(GROUPS_PAGE, groupsPage()));
   }
 
+  /** Spec A3.7 AC2. */
+  public void sendGroupManagerNoticeByAdmin(String email) {
+    send(email, "group-manager-notice-by-admin", Map.of(GROUPS_PAGE, groupsPage()));
+  }
+
   /** Spec A3.3 AC7. */
   public void sendGroupDeletedNotice(String email) {
     send(email, "group-deleted-notice", Map.of(GROUPS_PAGE, groupsPage()));

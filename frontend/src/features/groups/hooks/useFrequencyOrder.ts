@@ -1,11 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  type GroupFrequencyResponse,
-  type GroupResponse,
-  reorderGroupFrequencies,
-  type SeenGroupFrequency,
-} from '../../../api';
+import type { GroupFrequencyResponse, GroupResponse, SeenGroupFrequency } from '../../../api';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { useGroupChange } from '../../../hooks/useGroupChange';
 import { explainConflict, isConflict } from '../../../lib/problem';
 import { groupQuery } from './useGroup';
@@ -30,9 +26,10 @@ export function useFrequencyOrder(
   onSaved: () => void,
 ) {
   const queryClient = useQueryClient();
+  const access = useGroupAccess();
   const [order, setOrder] = useState(() => frequencies.map(toSeen));
   const { mutate, isPending, error } = useGroupChange((newOrder: SeenGroupFrequency[]) =>
-    reorderGroupFrequencies({ path: { groupId }, body: { frequencies: newOrder } }),
+    access.endpoints.reorderFrequencies({ path: { groupId }, body: { frequencies: newOrder } }),
   );
 
   function move(movedId: string, step: 1 | -1) {
@@ -45,7 +42,7 @@ export function useFrequencyOrder(
     mutate(order, {
       onSuccess: onSaved,
       onError: (refusal) => {
-        const latest = queryClient.getQueryData(groupQuery(groupId).queryKey);
+        const latest = queryClient.getQueryData(groupQuery(access, groupId).queryKey);
         if (latest && isConflict(refusal)) setOrder(applyOrder(order, latest.frequencies));
       },
     });
@@ -60,7 +57,7 @@ export function useFrequencyOrder(
     isPending,
     error: explainConflict(
       error,
-      'Another manager changed the frequencies first. Your order is kept. Check it, and save it again.',
+      'Someone else changed the frequencies first. Your order is kept. Check it, and save it again.',
     ),
   };
 }

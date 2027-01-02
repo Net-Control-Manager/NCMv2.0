@@ -1,5 +1,6 @@
 package com.ncm.app.dto.station;
 
+import com.ncm.app.dto.PlainText;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -8,4 +9,4 @@ import jakarta.validation.constraints.Size;
  *
  * @param callsign any part of the callsign; empty for all tokens
  */
-public record StationTokenSearchRequest(@NotNull @Size(max = 100) String callsign) {}
+public record StationTokenSearchRequest(@NotNull @PlainText @Size(max = 100) String callsign) {}

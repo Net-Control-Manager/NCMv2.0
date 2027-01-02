@@ -1,3 +1,4 @@
+import type { GroupResponse } from '../../../api';
 import { Button } from '../../../components/Button';
 import { ButtonLink } from '../../../components/ButtonLink';
 import { SectionBox } from '../../../components/SectionBox';
@@ -8,12 +9,13 @@ import { NetTemplateList } from './NetTemplateList';
 import { RollCallList } from './RollCallList';
 
 interface NetTemplatesSectionProps {
-  groupId: string;
+  group: GroupResponse;
   isHidden: boolean;
 }
 
 /** The Net Templates and the Roll Calls of a Group (spec A3.4 §3.1). */
-export function NetTemplatesSection({ groupId, isHidden }: NetTemplatesSectionProps) {
+export function NetTemplatesSection({ group, isHidden }: NetTemplatesSectionProps) {
+  const groupId = group.id;
   const { isOpen, open, close } = useDialogAddress('new-roll-call');
 
   return (

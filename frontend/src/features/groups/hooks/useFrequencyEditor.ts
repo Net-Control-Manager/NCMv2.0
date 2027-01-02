@@ -1,11 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  addGroupFrequency,
-  changeGroupFrequency,
-  type GroupFrequencyResponse,
-  type GroupResponse,
-} from '../../../api';
+import type { GroupFrequencyResponse, GroupResponse } from '../../../api';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { useGroupChange } from '../../../hooks/useGroupChange';
 import { useSchemaForm } from '../../../hooks/useSchemaForm';
 import {
@@ -35,6 +31,7 @@ export function useFrequencyEditor(
   onSaved: () => void,
 ) {
   const queryClient = useQueryClient();
+  const access = useGroupAccess();
   const form = useSchemaForm(frequencySchema, EMPTY_FREQUENCY);
   const [edited, setEdited] = useState<EditedFrequency>();
   const isNew = edited?.id === NEW_ID;
@@ -43,11 +40,11 @@ export function useFrequencyEditor(
   const { mutateAsync } = useGroupChange(async (values: FrequencyFieldValues) => {
     const body = toFrequencyRequest(values);
     return edited && isListed
-      ? changeGroupFrequency({
+      ? access.endpoints.changeFrequency({
           path: { groupId, frequencyId: edited.id },
           body: { ...body, version: edited.version },
         })
-      : addGroupFrequency({ path: { groupId }, body });
+      : access.endpoints.addFrequency({ path: { groupId }, body });
   });
 
   function stop() {
@@ -68,13 +65,13 @@ export function useFrequencyEditor(
 
   /** Keeps the row open. Saving again then replaces what the visitor was told about. */
   function explainRefusal(error: unknown) {
-    const latest = queryClient.getQueryData(groupQuery(groupId).queryKey)?.frequencies;
+    const latest = queryClient.getQueryData(groupQuery(access, groupId).queryKey)?.frequencies;
     const saved = latest?.find(({ id }) => id === edited?.id);
     if (saved && isConflict(error)) {
       setEdited({ id: saved.id, version: saved.version });
       throw explainConflict(
         error,
-        `Another manager changed or moved this frequency first. Saved now: ${frequencyText(saved)}. Save again to replace it with yours.`,
+        `Someone else changed or moved this frequency first. Saved now: ${frequencyText(saved)}. Save again to replace it with yours.`,
       );
     }
     // The row itself says that someone removed it.

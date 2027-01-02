@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { getGroupTypes } from '../api';
-import { GROUPS_QUERY_KEY } from './useGroups';
+import { useGroupAccess } from './useGroupAccess';
 
-/** The User's own Group Types, then the default ones. */
+/** The User's own Group Types, then the default ones. For an Admin only the default ones. */
 export function useGroupTypes() {
+  const { queryKey, endpoints } = useGroupAccess();
   return useQuery({
-    queryKey: [...GROUPS_QUERY_KEY, 'types'],
-    queryFn: async ({ signal }) => (await getGroupTypes({ signal })).data,
+    queryKey: [...queryKey, 'types'],
+    queryFn: async ({ signal }) => (await endpoints.getGroupTypes({ signal })).data,
   });
 }

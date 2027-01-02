@@ -1,11 +1,14 @@
 import { z } from 'zod';
-import type {
-  ChosenOrTypedRequest,
-  NamedEntryResponse,
-  NetTemplateRequest,
-  NetTemplateResponse,
-} from '../../api';
-import { BAND_MISSING, FREQUENCY_MISSING, requiredTextRule, textRule } from '../../lib/groupRules';
+import type { NetTemplateRequest, NetTemplateResponse } from '../../api';
+import {
+  BAND_MISSING,
+  FREQUENCY_MISSING,
+  type NamedEntry,
+  namedEntrySchema,
+  requiredTextRule,
+  textRule,
+  toChosenOrTyped,
+} from '../../lib/groupRules';
 import { findSame, isSameName } from '../../lib/names';
 
 /** The limits of the backend (spec A3.4 §6). */
@@ -42,6 +45,19 @@ export type FrequencyRow = z.infer<typeof frequencyRowSchema>;
 export const isEmptyFrequency = ({ frequency, backupFrequency }: FrequencyRow) =>
   !frequency.trim() && !backupFrequency.trim();
 
+/**
+ * The Net Type and the Bands that were loaded, with the names that the form got. An Admin may give
+ * them new ones meanwhile (spec A3.7 AC5).
+ */
+const loadedEntriesSchema = z.object({
+  netTypes: z.array(namedEntrySchema),
+  bands: z.array(namedEntrySchema),
+});
+
+type LoadedEntries = z.infer<typeof loadedEntriesSchema>;
+
+const NOTHING_LOADED: LoadedEntries = { netTypes: [], bands: [] };
+
 /** Bands and the Net Type are names here. Their IDs are looked up when the form is sent. */
 export const netTemplateSchema = z.object({
   name: requiredTextRule(100, 'Enter the name of the Net Template.'),
@@ -58,6 +74,7 @@ export const netTemplateSchema = z.object({
   frequencies: z.array(frequencyRowSchema),
   /** Empty for none. */
   rollCallId: z.string(),
+  loadedEntries: loadedEntriesSchema,
   /** The one that the typed values are based on. */
   version: z.number(),
 });
@@ -72,6 +89,7 @@ const EMPTY_NET_TEMPLATE: NetTemplateValues = {
   newBand: '',
   frequencies: [],
   rollCallId: '',
+  loadedEntries: NOTHING_LOADED,
   version: 0,
 };
 
@@ -86,7 +104,11 @@ export function whyNotChosen(band: string, chosen: string[]) {
   }
 }
 
-export function toNetTemplateValues(netTemplate?: NetTemplateResponse): NetTemplateValues {
+/** @param earlier what the form was based on before, if something typed stays in it */
+export function toNetTemplateValues(
+  netTemplate?: NetTemplateResponse,
+  earlier = NOTHING_LOADED,
+): NetTemplateValues {
   if (!netTemplate) return EMPTY_NET_TEMPLATE;
   const { name, defaultNetName, netType, bands, frequencies, rollCallId, version } = netTemplate;
   return {
@@ -101,27 +123,40 @@ export function toNetTemplateValues(netTemplate?: NetTemplateResponse): NetTempl
       backupFrequency: backupFrequency ?? '',
     })),
     rollCallId: rollCallId ?? '',
+    loadedEntries: {
+      netTypes: [netType, ...earlier.netTypes],
+      bands: [...bands, ...frequencies.map(({ band }) => band), ...earlier.bands],
+    },
     version,
   };
 }
 
 /** What the User can choose now. If several have the same name, the first one counts. */
 export interface NetChoices {
-  netTypes: NamedEntryResponse[];
-  bands: NamedEntryResponse[];
+  netTypes: NamedEntry[];
+  bands: NamedEntry[];
   rollCalls: { id: string }[];
 }
 
-const toChosenOrTyped = (known: NamedEntryResponse[], name: string): ChosenOrTypedRequest => {
-  const chosen = known.find((entry) => isSameName(entry.name, name));
-  return chosen ? { id: chosen.id } : { name };
-};
+/** Each name once. */
+export const namesOf = (entries: NamedEntry[]) =>
+  entries
+    .map(({ name }) => name)
+    .filter((name, index, names) => names.findIndex((other) => isSameName(other, name)) === index);
+
+/** What was loaded comes first, so it stays the same entry, also if it has a new name now. */
+const withLoaded = (choosable: NamedEntry[], loaded: NamedEntry[]) => [
+  ...loaded.filter(({ id }) => choosable.some((entry) => entry.id === id)),
+  ...choosable,
+];
 
 /** Empty rows for frequencies and a Roll Call that is gone are left out. */
 export function toNetTemplateRequest(
   values: NetTemplateValues,
-  { netTypes, bands, rollCalls }: NetChoices,
+  choices: NetChoices,
 ): NetTemplateRequest {
+  const netTypes = withLoaded(choices.netTypes, values.loadedEntries.netTypes);
+  const bands = withLoaded(choices.bands, values.loadedEntries.bands);
   return {
     name: values.name,
     defaultNetName: values.defaultNetName,
@@ -134,6 +169,6 @@ export function toNetTemplateRequest(
         frequency,
         backupFrequency: backupFrequency || undefined,
       })),
-    rollCallId: rollCalls.find(({ id }) => id === values.rollCallId)?.id,
+    rollCallId: choices.rollCalls.find(({ id }) => id === values.rollCallId)?.id,
   };
 }

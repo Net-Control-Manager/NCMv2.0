@@ -74,7 +74,7 @@ export function NetTemplateEditor({ group, netTemplate, isGone }: NetTemplateEdi
       <NetTemplateFields groupId={group.id} choices={choices} />
       {isGone && (
         <ErrorMessage>
-          Another manager deleted this Net Template. You can create it anew with what you have here.
+          Someone else deleted this Net Template. You can create it anew with what you have here.
         </ErrorMessage>
       )}
       {conflict && !isGone && (

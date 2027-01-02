@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import { listKeyStatuses, searchSystemLog } from '../api';
+import { getUsedGroupTypes, listKeyStatuses, searchGroups, searchSystemLog } from '../api';
 import { loadPages } from '../testing/loadPages';
 import { answer, visitorIs } from '../testing/mockedApi';
 import { pageOf } from '../testing/pages';
@@ -12,7 +12,7 @@ import { routes } from './routes';
 
 vi.mock('../api');
 
-const COMING_LATER = ['Groups', 'System POIs'];
+const COMING_LATER = ['System POIs'];
 
 beforeAll(() => loadPages(routes));
 
@@ -51,7 +51,19 @@ test('AC1_pagesThatDoNotExistYetAreShownButCannotBeOpened', async () => {
   for (const label of COMING_LATER) {
     expect(menu.getByText(label)).toHaveTextContent(`${label} coming later`);
   }
-  expect(menu.getAllByRole('link')).toHaveLength(10);
+  expect(menu.getAllByRole('link')).toHaveLength(11);
+});
+
+test('A37_AC7_groupsInTheMenuOpensTheList', async () => {
+  vi.mocked(getUsedGroupTypes).mockResolvedValue(answer([]));
+  vi.mocked(searchGroups).mockResolvedValue(answer(pageOf([])));
+  const router = await openPortal();
+
+  const menu = within(screen.getByRole('navigation', { name: 'Admin pages' }));
+  fireEvent.click(menu.getByRole('link', { name: 'Groups' }));
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Groups' })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe('/admin/groups');
 });
 
 test('AC1_theMenuShowsWhichPageIsOpen', async () => {

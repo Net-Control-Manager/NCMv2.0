@@ -5,12 +5,15 @@ import { type Inbox } from './inbox';
 import { rememberPrivate } from './privateValues';
 import { runSql } from './stack';
 import {
+  addLicense,
+  claimStation,
+  createGroup,
   expectLoggedInAt,
   expectLoggedInAtHome,
   logIn,
   newInbox,
   newPassword,
-  signUp,
+  signUpWithout2fa,
   waitForLoginLimit,
 } from './steps';
 import { test } from './test';
@@ -20,41 +23,11 @@ const GROUP_NAME = rememberPrivate('Madeup Valley Radio Club');
 const GROUP_CALLSIGN = rememberPrivate('W9ZZZ');
 const CLAIMED = rememberPrivate('W8YYY');
 const NOT_CLAIMED = rememberPrivate('W8XXX');
-const PO_BOX = rememberPrivate('PO Box 74321');
 const LOGO = join(import.meta.dirname, '../../src/app/ncmLogo.png');
 
-/** With only a PO box, so that NCM looks up no address. */
 test.beforeAll(() => {
-  runSql(`INSERT INTO ncm.amateur_license
-    (fcc_id, callsign, service_code, first_name, last_name, po_box, is_damaged)
-    VALUES (7, '${CLAIMED}', 'HA', 'Robin', 'Example', '74321', false);`);
+  addLicense({ id: 7, callsign: CLAIMED, poBox: '74321' });
 });
-
-async function signUpWithout2fa(page: Page, inbox: Inbox, password = newPassword()) {
-  await waitForLoginLimit();
-  await signUp(page, inbox, password);
-  await page.getByRole('button', { name: 'Not now' }).click();
-  await expectLoggedInAtHome(page);
-}
-
-async function claimStation(page: Page) {
-  await page.goto('/account');
-  await page.getByRole('textbox', { name: 'Your FCC callsign' }).fill(CLAIMED);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('textbox', { name: 'Address on your FCC license' }).fill(PO_BOX);
-  await page.getByRole('button', { name: 'Connect Station' }).click();
-  await expect(page.getByText(`${CLAIMED} is connected to your account.`)).toBeVisible();
-}
-
-/** Creates a Group with only what it needs, and opens its page. */
-async function createGroup(page: Page, name: string) {
-  await page.goto('/groups?create-group');
-  await page.getByLabel('Group name').fill(name);
-  await page.getByLabel('Callsign', { exact: true }).fill(GROUP_CALLSIGN);
-  await page.getByLabel('Group Type').fill('Club');
-  await page.getByRole('button', { name: 'Create Group' }).click();
-  await page.getByRole('link', { name: /^Manage Group/ }).click();
-}
 
 const cardOf = (page: Page) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: GROUP_NAME }) });
@@ -76,7 +49,7 @@ test('A32_AC2_AC3_AC9_AC10_AC11_aGroupWithALogoAndTwoMoreManagers', async ({ pag
   const invitedPassword = newPassword();
   const claimer = await newPage();
   await signUpWithout2fa(claimer, claimerInbox);
-  await claimStation(claimer);
+  await claimStation(claimer, CLAIMED, '74321');
   await signUpWithout2fa(page, newInbox());
 
   await test.step('the Group is created with its logo and managers', async () => {
@@ -294,7 +267,7 @@ test('A33_AC2_AC3_AC4_AC5_AC6_AC7_AC8_aGroupIsChangedByTwoManagersAndDeleted', a
     await expect(other.getByText('The information is saved.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Save information' }).click();
-    await expect(page.getByText(/Another manager changed the Group first/)).toBeVisible();
+    await expect(page.getByText(/Someone else changed the Group first/)).toBeVisible();
     await expect(page.getByText(`Group name: ${otherName}`)).toBeVisible();
     await expect(page.getByLabel('Website')).toHaveValue(website);
     await page.getByLabel('Group name').fill(otherName);
@@ -361,7 +334,7 @@ test('A34_AC1_AC2_AC4_AC5_AC6_AC7_AC8_AC9_aNetTemplateWithARollCall', async ({ p
   }
 
   await signUpWithout2fa(page, newInbox());
-  await createGroup(page, rememberPrivate('Madeup Net Club'));
+  await createGroup(page, rememberPrivate('Madeup Net Club'), GROUP_CALLSIGN);
   await page.getByRole('link', { name: 'Net Templates' }).click();
 
   await test.step('a Roll Call gets its order by mouse and by keyboard', async () => {
@@ -442,7 +415,7 @@ test('A34_AC1_AC2_AC4_AC5_AC6_AC7_AC8_AC9_aNetTemplateWithARollCall', async ({ p
     await other.close();
 
     await page.getByRole('button', { name: 'Save Net Template' }).click();
-    await expect(page.getByText(/Another manager changed this Net Template first/)).toBeVisible();
+    await expect(page.getByText(/Someone else changed this Net Template first/)).toBeVisible();
     await expect(page.getByText('already shown here: Roll Call.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Remove 40m' })).toBeVisible();
     await page.getByRole('button', { name: 'Save Net Template' }).click();
@@ -483,7 +456,7 @@ test('A35_AC1_AC2_AC3_AC4_AC5_AC6_preamblesAndClosings', async ({ page }) => {
   const text = dialog.getByRole('textbox', { name: 'Text' });
 
   await signUpWithout2fa(page, newInbox());
-  await createGroup(page, rememberPrivate('Madeup Text Club'));
+  await createGroup(page, rememberPrivate('Madeup Text Club'), GROUP_CALLSIGN);
   await page.getByRole('link', { name: 'Preambles & Closings' }).click();
 
   await test.step('a Preamble is written with its formatting', async () => {
@@ -549,7 +522,7 @@ test('A35_AC1_AC2_AC3_AC4_AC5_AC6_preamblesAndClosings', async ({ page }) => {
     await page.keyboard.press('Control+End');
     await page.keyboard.type(' and thanks');
     await dialog.getByRole('button', { name: 'Save Closing' }).click();
-    await expect(dialog.getByText(/Another manager changed this Closing first/)).toBeVisible();
+    await expect(dialog.getByText(/Someone else changed this Closing first/)).toBeVisible();
     await expect(dialog.getByRole('group', { name: /^Saved text of/ })).toHaveText('Of others');
     await expect(text).toContainText('and thanks');
     await dialog.getByRole('button', { name: 'Save Closing' }).click();

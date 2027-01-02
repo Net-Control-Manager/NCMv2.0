@@ -108,6 +108,17 @@ public abstract class IntegrationTest {
     asSuperuser("ncm").execute("DROP DATABASE " + OLDER_DATABASE + " WITH (FORCE)");
   }
 
+  /**
+   * After adding thousands of rows at once. PostgreSQL otherwise plans for the few rows that were
+   * there before, until it notices the new ones by itself, as it does within a minute.
+   */
+  protected static void countRowsForPlanning() {
+    asSuperuser("ncm")
+        .execute(
+            "ANALYZE ncm.ncm_group, ncm.group_manager, ncm.group_type, ncm.user_account,"
+                + " ncm.station");
+  }
+
   private static JdbcTemplate asSuperuser(String database) {
     return new JdbcTemplate(
         new DriverManagerDataSource(

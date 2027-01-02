@@ -15,4 +15,9 @@ public class Band extends DefaultOrCustomEntry {
   public Band(String name, UUID ownerId) {
     super(name, ownerId);
   }
+
+  /** A default one. */
+  public Band(String name, int position) {
+    super(name, position);
+  }
 }

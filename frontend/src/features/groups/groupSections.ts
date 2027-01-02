@@ -11,8 +11,13 @@ const FIRST_SECTION = GROUP_SECTIONS[0];
 
 export type GroupSectionId = (typeof GROUP_SECTIONS)[number]['id'];
 
-export function groupSectionPath(groupId: string, section: GroupSectionId = FIRST_SECTION.id) {
-  const page = `/groups/${groupId}`;
+/** @param groupsPath of the `GroupAccess`, for the pages that Admins have too */
+export function groupSectionPath(
+  groupId: string,
+  section: GroupSectionId = FIRST_SECTION.id,
+  groupsPath = '/groups',
+) {
+  const page = `${groupsPath}/${groupId}`;
   return section === FIRST_SECTION.id ? page : `${page}/${section}`;
 }
 
@@ -25,8 +30,8 @@ export function netTemplatePath(groupId: string, netTemplateId: string) {
 }
 
 /** Whether a path is one of the sections of this Group. */
-export function isPathOfGroup(groupId: string, path: string) {
-  return GROUP_SECTIONS.some(({ id }) => groupSectionPath(groupId, id) === path);
+export function isPathOfGroup(groupId: string, path: string, groupsPath: string) {
+  return GROUP_SECTIONS.some(({ id }) => groupSectionPath(groupId, id, groupsPath) === path);
 }
 
 /** The section that an address names, or undefined if there is none with this name. */

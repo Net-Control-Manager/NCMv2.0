@@ -28,7 +28,7 @@ export function GroupLogoPart({ group }: { group: GroupResponse }) {
         ref={outcomeRef}
         error={explainConflict(
           removal.error,
-          'Another manager changed the logo first. It was not removed.',
+          'Someone else changed the logo first. It was not removed.',
         )}
       >
         {removal.isSuccess && !logoVersion && 'The logo is removed.'}

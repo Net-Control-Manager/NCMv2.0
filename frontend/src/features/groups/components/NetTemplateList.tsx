@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { deleteNetTemplate, type NetTemplateResponse } from '../../../api';
 import { ActionOutcome } from '../../../components/ActionOutcome';
 import { Button } from '../../../components/Button';
@@ -9,24 +8,18 @@ import { Icon } from '../../../components/Icon';
 import { ProblemMessage } from '../../../components/ProblemMessage';
 import { explainConflict } from '../../../lib/problem';
 import { useAskedRemoval } from '../hooks/useAskedRemoval';
-import { useNetTemplates } from '../hooks/useNetTemplates';
-import { useRollCalls } from '../hooks/useRollCalls';
-import { NET_TEMPLATE_COLUMNS, toListedNetTemplate } from '../netTemplateColumns';
+import { useListedNetTemplates } from '../hooks/useListedNetTemplates';
+import { NET_TEMPLATE_COLUMNS } from '../netTemplateColumns';
 import { ArrivalMessage } from './ArrivalMessage';
 
 /** The table of a Group's Net Templates (spec A3.4 AC1, AC8). */
 export function NetTemplateList({ groupId }: { groupId: string }) {
-  const { data: netTemplates, error: loadingError } = useNetTemplates(groupId);
-  const { data: rollCalls } = useRollCalls(groupId);
+  const { netTemplates, rows, error: loadingError } = useListedNetTemplates(groupId);
   const { asked, ask, isPending, outcome, question } = useAskedRemoval(
     async ({ id: netTemplateId, name, version }: NetTemplateResponse) => {
       await deleteNetTemplate({ path: { groupId, netTemplateId }, query: { version } });
       return `The Net Template “${name}” is deleted.`;
     },
-  );
-  const rows = useMemo(
-    () => netTemplates?.map((entry) => toListedNetTemplate(groupId, entry, rollCalls ?? [])),
-    [groupId, netTemplates, rollCalls],
   );
 
   return (
@@ -37,7 +30,7 @@ export function NetTemplateList({ groupId }: { groupId: string }) {
         {...outcome}
         error={explainConflict(
           outcome.error,
-          'Another manager changed this Net Template first, so it isn’t deleted. Look at it, and delete it again if you still want to.',
+          'Someone else changed this Net Template first, so it isn’t deleted. Look at it, and delete it again if you still want to.',
         )}
       />
       {!rows && (loadingError ? <ProblemMessage error={loadingError} /> : <p>Loading…</p>)}

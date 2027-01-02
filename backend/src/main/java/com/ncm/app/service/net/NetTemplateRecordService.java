@@ -4,7 +4,7 @@ import com.ncm.app.dao.net.BandRepository;
 import com.ncm.app.dao.net.NetTemplateRepository;
 import com.ncm.app.dao.net.NetTypeRepository;
 import com.ncm.app.dao.net.RollCallRepository;
-import com.ncm.app.dto.net.ChosenOrTypedRequest;
+import com.ncm.app.dto.ChosenOrTypedRequest;
 import com.ncm.app.dto.net.NetTemplateFrequencyRequest;
 import com.ncm.app.dto.net.NetTemplateRequest;
 import com.ncm.app.dto.net.NetTemplateResponse;
@@ -41,7 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)
-class NetTemplateRecordService {
+public class NetTemplateRecordService {
 
   private static final int MAX_NET_TEMPLATES = 50;
 
@@ -54,7 +54,7 @@ class NetTemplateRecordService {
   private final AdminActionService adminActionService;
 
   /** Sorted by name. Also with Bands and Net Types that can't be chosen any more. */
-  List<NetTemplateResponse> findNetTemplates(UUID groupId) {
+  public List<NetTemplateResponse> findNetTemplates(UUID groupId) {
     return toResponses(netTemplateRepository.findActiveOfGroup(groupId));
   }
 

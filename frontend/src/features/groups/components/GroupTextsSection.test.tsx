@@ -195,7 +195,7 @@ describe.each([
     press(new RegExp(`^Save ${kind}`));
 
     expect(
-      await screen.findByText(new RegExp(`Another manager changed this ${kind} first`)),
+      await screen.findByText(new RegExp(`Someone else changed this ${kind} first`)),
     ).toBeInTheDocument();
     expect(screen.getByText('Saved now: “Of others”')).toBeInTheDocument();
     const savedText = await screen.findByRole('group', { name: 'Saved text of “Of others”' });
@@ -222,7 +222,7 @@ describe.each([
     press(new RegExp(`^Save ${kind}`));
 
     expect(
-      await screen.findByText(new RegExp(`Another manager deleted this ${kind}`)),
+      await screen.findByText(new RegExp(`Someone else deleted this ${kind}`)),
     ).toBeInTheDocument();
     press(new RegExp(`^Create ${kind}`));
     await waitFor(() => {

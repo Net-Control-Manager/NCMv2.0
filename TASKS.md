@@ -1,17 +1,21 @@
-# TASKS — Sprint A3.5_2027-01-01: Preambles and Closings
+# TASKS — Sprint A3.7_2027-01-01: Admin: Group Management
 
-**Spec:** `docs/specs/M.A3/A3.5-flow-create-edit-preamble-closing.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.5_2027-01-01`
-Do tasks in order. One task = one commit, prefixed with `A3.5:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
-Only new dependencies: jsoup in T1, Tiptap in T2.
+**Spec:** `docs/specs/M.A3/A3.7-admin-group-management.md` (acceptance criteria in §4, owner decisions in §5, which win over §3)  **Plan:** `docs/specs/M.A3/A3-sprint-plan.md`  **Branch:** `sprint/A3.7_2027-01-01`
+Do tasks in order. One task = one commit, prefixed with `A3.7:`. Done = `./mvnw verify` green, and also `npm run e2e` and `npm run e2e:setup` when the task changes pages or endpoints.
+No new dependencies.
 Unattended work on all sprints of the plan is approved by the owner (2026-12-31), including the review and its fixes. What isn't covered is built in the safest way or left out, and marked for the owner's review in PROGRESS.md.
 
 - [x] **T0. Setup.** Branch, TASKS.md, ROADMAP, PROGRESS
-- [x] **T1.** Endpoints for both, with jsoup's `Safelist` (AC4, AC6).
-- [x] **T2.** `RichTextField` and `RichText` with Tiptap and `injectCSS: false`; its styles in a `.module.css` (AC3, AC5).
-- [x] **T3.** Section and dialogs (AC1, AC2).
-- [x] **T4.** Final check: a test per criterion, screenshots, documents, statuses
-- [x] **T5.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
-- [x] **T6.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
+- [x] **T1.** Search and details (AC1, AC3).
+- [x] **T2.** Changes, managers, restore (AC2, AC4, AC6).
+- [x] **T3.** Default types and bands (AC5, AC6).
+- [x] **T4.** List and menu (AC1, AC7).
+- [x] **T5.** Group page, reusing the sections of A3.3 to A3.5 in read-only mode (AC2 to AC4).
+- [x] **T6.** Page for types and bands (AC5).
+- [x] **T7.** Finish M.A3: statuses, and remove the follow-up "Groups needs its page in the admin portal" from TASKS.md.
+- [x] **T8.** Final check: a test per criterion, screenshots, documents, statuses
+- [x] **T9.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
+- [x] **T10.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
 
 ## Needs owner
 1. Get the special terms from TomTom and what3words in writing before entering real keys: with a key set, NCM stores their results. Ask for: permanent storage, showing what3words addresses next to coordinates, and storing coordinates that came from a what3words address.
@@ -30,7 +34,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 3. Remove the two `NCM_FIRST_ADMIN_` lines from `.env` if the setup is complete.
 4. Decide whether NCM should learn about real email bounces (spec A2.7 §5). Today it knows only about emails that SMTP2Go refuses. Bounces need a new connection to SMTP2Go: NCM asks it regularly, or SMTP2Go calls a public NCM address.
 5. Update `minimatch`, which only the build tools use and which never reaches visitors (approved on 2026-12-30, not done yet). `npm audit fix` would install 11.0.31 of 2026-12-29, and every version without the known faults is less than 7 days old. Recommended: run `npm audit fix` from 2027-01-05 on, and check that only `minimatch`, `@isaacs/nonrecursive-glob-match` and `brace-expansion` change in the lock file. A trial on a copy changed only these three, and `npm audit` then found nothing. Three moderate problems are known now, in `minimatch` up to 11.0.24 and in `@isaacs/nonrecursive-glob-match` up to 1.1.10: a harmful file pattern can make them very slow or use much memory.
-6. Findings 3 and 9 of `REVIEW.md` (A2B.1): one sentence in ARCHITECTURE §9.2 about addresses of dialogs and sections, and whether the header's hand-built menu is accepted. The details are in PROGRESS.md, T12 of sprint A2B.1.
+6. Findings 3 and 9 of the review of A2B.1: one sentence in ARCHITECTURE §9.2 about addresses of dialogs and sections, and whether the header's hand-built menu is accepted. The details are in PROGRESS.md, T12 of sprint A2B.1.
 7. Look at the home page, `/nets/sample` and the admin portal in Night mode (A2B.1). No design exists for Night mode, so Claude chose the colors.
 8. Read `docs/UI.md` (A2B.1). Every later agent follows it.
 9. In the admin table of Stations at 1280 pixels, the three buttons of a row stand in three lines, because the new font is wider (A2B.1). Recommended: leave it, or make the side menu narrower later.
@@ -70,7 +74,8 @@ Carry this section, "Postponed fixes" and any open "Needs owner" items into the 
 - Before the first production migration: decide the limit of 1,000 new Stations with an address lookup in 24 hours (A2.5 AC16), because many Stations may be created at once then.
 - A4: net history follows the link from a replaced Station to the one that replaced it (A2.6 AC2).
 - A4: net numbers on the admin dashboard.
-- M.A3: "Groups" needs its page in the admin portal; the menu already shows it.
+- A4: decide whether old nets keep the old name when an Admin renames a default Net Type or Band. Today a new name shows everywhere (A3.7 AC5).
+- A4: decide how a station with a slash in its callsign, such as `W1AW/4`, checks in. Roll Calls refuse such callsigns until then (A3.4).
 
 ## Blocked
 - (none)

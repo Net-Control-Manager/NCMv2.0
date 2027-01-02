@@ -49,7 +49,7 @@ export function useEntrySave<Entry extends SavedEntry, Values>({
       setSavedByOther(undefined);
       return {
         ...readProblem(error),
-        detail: `Another manager deleted this ${kindName}. Save again to create it anew with what you have here.`,
+        detail: `Someone else deleted this ${kindName}. Save again to create it anew with what you have here.`,
       };
     }
     if (isConflict(error)) {
@@ -58,7 +58,7 @@ export function useEntrySave<Entry extends SavedEntry, Values>({
     }
     return explainConflict(
       error,
-      `Another manager changed this ${kindName} first. ${describeSaved(saved)} Save again to replace it with yours.`,
+      `Someone else changed this ${kindName} first. ${describeSaved(saved)} Save again to replace it with yours.`,
     );
   }
 

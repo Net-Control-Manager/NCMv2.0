@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { getGroupManagers } from '../../../api';
-import { groupQueryKey } from '../../../hooks/useGroups';
+import { groupQueryKey, useGroupAccess } from '../../../hooks/useGroupAccess';
 
 /** Everyone who manages a Group, the first manager first. */
 export function useGroupManagers(groupId: string) {
+  const access = useGroupAccess();
   return useQuery({
-    queryKey: [...groupQueryKey(groupId), 'managers'],
-    queryFn: async ({ signal }) => (await getGroupManagers({ path: { groupId }, signal })).data,
+    queryKey: [...groupQueryKey(access, groupId), 'managers'],
+    queryFn: async ({ signal }) =>
+      (await access.endpoints.getManagers({ path: { groupId }, signal })).data,
   });
 }

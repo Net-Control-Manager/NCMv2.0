@@ -1,5 +1,6 @@
 package com.ncm.app.dto.station;
 
+import com.ncm.app.dto.PlainText;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -11,7 +12,7 @@ import jakarta.validation.constraints.Size;
  *     Stations
  */
 public record StationSearchRequest(
-    @NotNull @Size(max = 254) String text,
+    @NotNull @PlainText @Size(max = 254) String text,
     ListedStationKind kind,
     StationStatus status,
     Boolean isLocationMissing) {

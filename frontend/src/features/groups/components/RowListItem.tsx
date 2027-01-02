@@ -6,8 +6,8 @@ interface RowListItemProps {
   ref?: Ref<HTMLLIElement>;
   /** Shown in place of everything else. */
   editor?: ReactNode;
-  /** The buttons. */
-  actions: ReactNode;
+  /** The buttons, if something can be done with it. */
+  actions?: ReactNode;
   children: ReactNode;
 }
 
@@ -18,7 +18,7 @@ export function RowListItem({ ref, editor, actions, children }: RowListItemProps
       {editor || (
         <div className={styles.row}>
           <p className={styles.text}>{children}</p>
-          <ButtonRow>{actions}</ButtonRow>
+          {actions && <ButtonRow>{actions}</ButtonRow>}
         </div>
       )}
     </li>

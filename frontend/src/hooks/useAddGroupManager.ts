@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { inviteGroupManager } from '../api';
 import { toInvitation } from '../lib/groupRules';
 import { readProblem } from '../lib/problem';
-import { groupQueryKey } from './useGroups';
+import { groupQueryKey, useGroupAccess } from './useGroupAccess';
 
 interface NewManager {
   groupId: string;
@@ -16,11 +15,12 @@ interface NewManager {
  */
 export function useAddGroupManager() {
   const queryClient = useQueryClient();
+  const access = useGroupAccess();
   return useMutation({
     mutationFn: async ({ groupId, contact }: NewManager) => {
       const body = toInvitation(contact);
       try {
-        await inviteGroupManager({ path: { groupId }, body });
+        await access.run(() => access.endpoints.inviteManager({ path: { groupId }, body }));
       } catch (error) {
         // Also if an earlier try worked, but its answer never came.
         if (readProblem(error)?.code !== 'ALREADY_MANAGER') throw error;
@@ -31,7 +31,7 @@ export function useAddGroupManager() {
         : `${contact.toUpperCase()} now manages the Group and gets an email.`;
     },
     onSettled: (_answer, _error, { groupId }) => {
-      void queryClient.invalidateQueries({ queryKey: groupQueryKey(groupId) });
+      void queryClient.invalidateQueries({ queryKey: groupQueryKey(access, groupId) });
     },
   });
 }

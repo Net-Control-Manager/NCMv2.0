@@ -1,5 +1,6 @@
 package com.ncm.app.dto.account;
 
+import com.ncm.app.dto.PlainText;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -9,7 +10,8 @@ import jakarta.validation.constraints.Size;
  * @param text any part of the address, or of the callsign of a Station; empty for all Users
  * @param status missing for all
  */
-public record UserSearchRequest(@NotNull @Size(max = 254) String text, UserStatus status) {
+public record UserSearchRequest(
+    @NotNull @PlainText @Size(max = 254) String text, UserStatus status) {
 
   /** Masked, because it holds personal data. */
   @Override

@@ -1,26 +1,17 @@
 import type { StationLocationResponse } from '../../../api';
-import styles from './LocationDetails.module.css';
+import { FactList } from '../../../components/FactList';
 
 const COORDINATE_DECIMALS = 5;
 
 /** Everything NCM knows about a location. Leaves out what is missing. */
 export function LocationDetails({ location }: { location: StationLocationResponse }) {
-  return (
-    <dl className={styles.details}>
-      {describe(location).map(([label, value]) => (
-        <div key={label}>
-          <dt className={styles.label}>{label}</dt>
-          <dd className={styles.value}>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <FactList facts={describe(location)} />;
 }
 
 function describe(location: StationLocationResponse) {
   const { latitude, longitude, isLocationTyped } = location;
   const isKnown = latitude !== undefined && longitude !== undefined;
-  const details: [string, string | undefined][] = [
+  return [
     ['Coordinates', isKnown ? formatCoordinates(latitude, longitude) : undefined],
     ['Grid square', location.gridSquare],
     ['what3words', location.what3words],
@@ -29,8 +20,7 @@ function describe(location: StationLocationResponse) {
     ['State', location.state],
     ['ZIP code', location.zip],
     ['Source', isKnown ? describeSource(isLocationTyped) : undefined],
-  ];
-  return details.filter(([, value]) => value);
+  ] as const;
 }
 
 function formatCoordinates(latitude: number, longitude: number) {

@@ -8,6 +8,7 @@ import com.ncm.app.dao.group.GroupRepository;
 import com.ncm.app.dao.station.StationRepository;
 import com.ncm.app.dto.group.GroupInvitationResponse;
 import com.ncm.app.dto.group.GroupManagerResponse;
+import com.ncm.app.dto.group.ListedManagerResponse;
 import com.ncm.app.dto.group.ManagerInvitationResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.exception.ConflictException;
@@ -57,30 +58,48 @@ public class GroupManagerRecordService {
   @Transactional(readOnly = true)
   List<GroupManagerResponse> findManagers(UUID groupId, AccountName asking) {
     List<ListedGroupManager> managers = groupManagerRepository.findListed(groupId);
-    Map<Long, Station> stations =
-        stationRepository
-            .findAllById(
-                managers.stream()
-                    .flatMap(listed -> listed.user().getStationIds().stream())
-                    .toList())
-            .stream()
-            .filter(station -> !station.isDeactivated())
-            .collect(Collectors.toMap(Station::getId, Function.identity()));
+    Map<Long, Station> stations = findStationsOf(managers);
     return managers.stream().map(listed -> toResponse(listed, stations, asking)).toList();
+  }
+
+  /** A3.7 AC2: the same managers in the same order, with what only Admins may see of them. */
+  @Transactional(readOnly = true)
+  List<ListedManagerResponse> findManagersForAdmin(UUID groupId) {
+    List<ListedGroupManager> managers = groupManagerRepository.findListed(groupId);
+    Map<Long, Station> stations = findStationsOf(managers);
+    return managers.stream()
+        .map(listed ->
+            groupMapper.toListedManager(
+                listed.manager(), listed.user(), shownStationOf(listed.user(), stations)))
+        .toList();
+  }
+
+  /** By their ID, in one query. */
+  private Map<Long, Station> findStationsOf(List<ListedGroupManager> managers) {
+    return stationRepository
+        .findAllById(
+            managers.stream().flatMap(listed -> listed.user().getStationIds().stream()).toList())
+        .stream()
+        .filter(station -> !station.isDeactivated())
+        .collect(Collectors.toMap(Station::getId, Function.identity()));
   }
 
   private GroupManagerResponse toResponse(
       ListedGroupManager listed, Map<Long, Station> stations, AccountName asking) {
     UserAccount user = listed.user();
-    Station station =
-        user.getStationIdsByChoice().stream()
-            .map(stations::get)
-            .filter(Objects::nonNull)
-            .findFirst()
-            .orElse(null);
+    Station station = shownStationOf(user, stations);
     String email = station == null ? user.getEmail() : null;
     return groupMapper.toManager(
         listed.manager(), station, email, user.getId().equals(asking.id()));
+  }
+
+  /** Null if they have none that is active. */
+  private static Station shownStationOf(UserAccount user, Map<Long, Station> stations) {
+    return user.getStationIdsByChoice().stream()
+        .map(stations::get)
+        .filter(Objects::nonNull)
+        .findFirst()
+        .orElse(null);
   }
 
   @Transactional(readOnly = true)
@@ -95,16 +114,16 @@ public class GroupManagerRecordService {
   void addManager(UUID groupId, AccountName user, AccountName addedBy) {
     lockGroup(groupId);
     requireNotManager(groupId, user);
-    groupManagerRepository.save(new GroupManager(groupId, user.id(), addedBy.id()));
+    groupManagerRepository.save(new GroupManager(groupId, user.id(), userIdOf(addedBy)));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_ADDED, groupId);
   }
 
   /**
    * A3.3 AC5: never the last one who can manage the Group. Nobody comes back with an older
-   * invitation, so the one to their address ends too.
+   * invitation, so the one to their address ends too. Returns who it was.
    */
   @Transactional
-  void removeManager(UUID groupId, UUID managerId) {
+  AccountName removeManager(UUID groupId, UUID managerId) {
     lockGroup(groupId);
     GroupManager manager =
         groupManagerRepository
@@ -113,10 +132,10 @@ public class GroupManagerRecordService {
                 () -> new NotFoundException("This User doesn't manage the Group any more."));
     requireAnotherActiveManager(groupId, manager.getUserId());
     groupManagerRepository.delete(manager);
-    groupManagerInvitationRepository.endInvitation(
-        groupId,
-        userAccountService.getEmail(new AccountName(AccountKind.USER, manager.getUserId())));
+    AccountName removed = new AccountName(AccountKind.USER, manager.getUserId());
+    groupManagerInvitationRepository.endInvitation(groupId, userAccountService.getEmail(removed));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_REMOVED, groupId);
+    return removed;
   }
 
   private void requireAnotherActiveManager(UUID groupId, UUID userId) {
@@ -137,7 +156,7 @@ public class GroupManagerRecordService {
     groupManagerInvitationRepository.saveInvitation(
         groupId,
         EmailAddresses.normalize(email),
-        invitedBy.id(),
+        userIdOf(invitedBy),
         Instant.now().plus(INVITATION_LIFETIME));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_MANAGER_INVITED, groupId);
   }
@@ -205,6 +224,11 @@ public class GroupManagerRecordService {
       throw invitationNotFound();
     }
     return invitation;
+  }
+
+  /** Null for an Admin. The record of Admin actions then says who it was. */
+  private static UUID userIdOf(AccountName account) {
+    return account.kind() == AccountKind.USER ? account.id() : null;
   }
 
   private void lockGroup(UUID groupId) {

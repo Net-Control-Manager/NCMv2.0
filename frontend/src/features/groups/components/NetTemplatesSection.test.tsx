@@ -23,7 +23,7 @@ const MONDAY = madeUpNetTemplate();
 const TEMPLATE_OF_OTHERS = madeUpNetTemplate({
   id: 'weather',
   name: 'Weather Net',
-  netType: { id: 'weather', name: 'Weather' },
+  netType: { id: 'weather', name: 'Weather', isRemoved: false },
   bands: [],
   frequencies: [],
   rollCallId: undefined,
@@ -268,7 +268,7 @@ test('A34_AC9_deletingCountsForTheVersionThatTheQuestionWasAskedAbout', async ()
   press('Delete Roll Call');
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    "Another manager changed this Roll Call first, so it isn't deleted.",
+    "Someone else changed this Roll Call first, so it isn't deleted.",
   );
   expect(deleteRollCall).toHaveBeenCalledWith(
     expect.objectContaining({ query: { version: OFFICERS.version } }),

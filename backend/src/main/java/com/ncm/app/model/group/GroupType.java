@@ -15,4 +15,9 @@ public class GroupType extends DefaultOrCustomEntry {
   public GroupType(String name, UUID ownerId) {
     super(name, ownerId);
   }
+
+  /** A default one. */
+  public GroupType(String name, int position) {
+    super(name, position);
+  }
 }

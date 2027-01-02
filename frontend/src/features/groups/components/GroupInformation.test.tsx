@@ -33,6 +33,7 @@ const frequency = (
   id,
   bandId: '2m',
   bandName: '2 m',
+  isBandRemoved: false,
   frequency: `${id} MHz`,
   version: 0,
   ...changes,
@@ -101,7 +102,7 @@ test('A33_AC2_allInformationIsShownAndSavedWithItsVersion', async () => {
     path: { groupId: GROUP_ID },
     body: {
       name: 'New name',
-      groupType: 'Own type',
+      groupType: { name: 'Own type' },
       callsign: 'W1TST',
       website: 'https://example.org',
       description: 'We meet on Mondays.',
@@ -115,6 +116,84 @@ test('A33_AC2_allInformationIsShownAndSavedWithItsVersion', async () => {
   press(/Save information/);
   await waitFor(() => {
     expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.version).toBe(4);
+  });
+});
+
+/** An Admin renames the only default Group Type and Band, and the page loads everything again. */
+async function adminRenames(frequencies: GroupFrequencyResponse[] = []) {
+  savedIs({ groupType: 'Society', frequencies });
+  vi.mocked(getGroupTypes).mockResolvedValue(
+    answer([{ id: 'club', name: 'Society', isDefault: true }]),
+  );
+  vi.mocked(getBands).mockResolvedValue(answer([{ id: '2m', name: '2 metres', isDefault: true }]));
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await waitFor(() => {
+    expect(document.querySelector('option[value="Society"]')).toBeInTheDocument();
+  });
+}
+
+test('A37_AC5_anUntouchedGroupTypeStaysTheSameOneIfAnAdminRenamesItMeanwhile', async () => {
+  openGroupPage(PAGE);
+  await fill('Group name', 'Mine');
+  await adminRenames();
+  const saved = madeUpGroup({ name: 'Mine', groupType: 'Society', version: 4 });
+  vi.mocked(changeGroupInformation).mockResolvedValue(answer(saved));
+  vi.mocked(getGroup).mockResolvedValue(answer(saved));
+
+  press(/Save information/);
+
+  expect(await screen.findByText('The information is saved.')).toBeInTheDocument();
+  expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.groupType).toEqual({
+    id: 'club',
+  });
+  expect(valueOf('Group Type')).toBe('Society');
+});
+
+test('A37_AC5_aChosenGroupTypeIsSentWithItsIdAndATypedOneWithItsName', async () => {
+  vi.mocked(getGroupTypes).mockResolvedValue(
+    answer([
+      { id: 'club', name: 'Club', isDefault: true },
+      { id: 'scouts', name: 'Scouts', isDefault: true },
+    ]),
+  );
+  vi.mocked(changeGroupInformation).mockRejectedValue({ code: 'ANY', detail: 'Not now.' });
+  openGroupPage(PAGE);
+  await screen.findByLabelText('Group Type');
+  await waitFor(() => {
+    expect(document.querySelector('option[value="Scouts"]')).toBeInTheDocument();
+  });
+  await fill('Group Type', 'scouts');
+  press(/Save information/);
+  await screen.findByText('Not now.');
+  expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.groupType).toEqual({
+    id: 'scouts',
+  });
+
+  await fill('Group Type', 'Typed');
+  press(/Save information/);
+  await waitFor(() => {
+    expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.groupType).toEqual({
+      name: 'Typed',
+    });
+  });
+});
+
+test('A37_AC5_theBandOfAFrequencyStaysTheSameOneIfAnAdminRenamesItMeanwhile', async () => {
+  await openWith([frequency('first')]);
+  press(/^Edit first/);
+  await fill('Frequency', '146.550 MHz');
+  await adminRenames([frequency('first', { bandName: '2 metres' })]);
+  expect(await screen.findByRole('option', { name: '2 metres' })).toBeInTheDocument();
+
+  press(/Save frequency/);
+
+  await waitFor(() => {
+    expect(vi.mocked(changeGroupFrequency).mock.lastCall?.[0].body).toMatchObject({
+      bandId: '2m',
+      frequency: '146.550 MHz',
+    });
   });
 });
 
@@ -219,7 +298,7 @@ test('A33_AC6_aConflictKeepsWhatWasTypedAndSaysWhatWouldBeReplaced', async () =>
 
   press(/Save information/);
 
-  expect(await screen.findByText(/Another manager changed the Group first/)).toBeInTheDocument();
+  expect(await screen.findByText(/Someone else changed the Group first/)).toBeInTheDocument();
   expect(screen.getByText('Theirs', { selector: 'span' }).closest('li')).toHaveTextContent(
     'Group name: Theirs',
   );
@@ -239,7 +318,7 @@ test('A33_AC6_aConflictKeepsWhatWasTypedAndSaysWhatWouldBeReplaced', async () =>
     callsign: 'W1NEW',
     version: 4,
   });
-  expect(screen.queryByText(/Another manager/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Someone else/)).not.toBeInTheDocument();
 });
 
 test('A33_AC6_twoManagersWhoTypeTheSameHaveNoConflict', async () => {
@@ -260,7 +339,7 @@ test('A33_AC6_afterAConflictTheOwnChangesCanBeDiscarded', async () => {
   await fill('Group name', 'Mine');
   savedIs({ name: 'Theirs', version: 4 });
   press(/Save information/);
-  await screen.findByText(/Another manager changed the Group first/);
+  await screen.findByText(/Someone else changed the Group first/);
 
   press('Discard my changes');
 
@@ -278,7 +357,7 @@ test('A33_AC6_afterAConflictNothingCanBeDiscardedWhileItIsSavedAgain', async () 
   await fill('Group name', 'Mine');
   savedIs({ name: 'Theirs', version: 4 });
   press(/Save information/);
-  await screen.findByText(/Another manager changed the Group first/);
+  await screen.findByText(/Someone else changed the Group first/);
   press(/Save information/);
   await waitFor(() => {
     expect(changeGroupInformation).toHaveBeenCalledTimes(2);
@@ -327,7 +406,7 @@ test('A33_AC2_aLogoIsReplacedOnlyIfItIsStillTheOneShown', async () => {
   await chooseLogo();
   savedIs({ logoVersion: 'theirs' });
   press(/Save logo/);
-  expect(await screen.findByText(/Another manager changed the logo first/)).toBeInTheDocument();
+  expect(await screen.findByText(/Someone else changed the logo first/)).toBeInTheDocument();
   expect(document.querySelector('img')).toHaveAttribute(
     'src',
     `/api/v1/groups/${GROUP_ID}/logo?version=theirs`,
@@ -356,7 +435,7 @@ test('A33_AC6_aLogoThatCameAfterTheFileWasChosenIsNotReplacedWithoutAWord', asyn
   vi.mocked(changeGroupLogo).mockRejectedValueOnce(CONFLICT).mockResolvedValue(answer(undefined));
 
   press(/Save logo/);
-  await screen.findByText(/Another manager changed the logo first/);
+  await screen.findByText(/Someone else changed the logo first/);
   // Not the one that came after the message either.
   await othersSave({ name: 'Newest', logoVersion: 'newest' });
   press(/Save logo/);
@@ -376,7 +455,7 @@ test('A33_AC6_theFirstLogoDoesNotReplaceOneThatSomeoneElseUploadedMeanwhile', as
 
   press(/Save logo/);
 
-  await screen.findByText(/Another manager changed the logo first/);
+  await screen.findByText(/Someone else changed the logo first/);
   expect(vi.mocked(changeGroupLogo).mock.lastCall?.[0].query).toBeUndefined();
 });
 
@@ -481,6 +560,19 @@ test('A33_AC3_aFrequencyIsChangedInItsRowAlsoWithABandOfAnotherManager', async (
   expect(screen.getByRole('button', { name: 'Edit first MHz (Their Band)' })).toHaveFocus();
 });
 
+test('A37_AC5_aRemovedBandCanStayButIsNotOfferedForAnotherFrequency', async () => {
+  const removed = frequency('first', { bandId: 'old', bandName: 'Old Band', isBandRemoved: true });
+  await openWith([removed, frequency('second')]);
+
+  press('Edit first MHz (Old Band)');
+  expect(await rows().findByLabelText('Band')).toHaveValue('old');
+  press('Cancel');
+
+  press('Edit second MHz (2 m)');
+  expect(await rows().findByLabelText('Band')).toHaveValue('2m');
+  expect(screen.queryByRole('option', { name: 'Old Band' })).not.toBeInTheDocument();
+});
+
 test('A33_AC3_aFrequencyCannotBeChangedWhileItIsSaved', async () => {
   const saved = Promise.withResolvers<ReturnType<typeof answer<GroupFrequencyResponse>>>();
   await openWith(THREE);
@@ -529,7 +621,7 @@ test('A33_AC6_aRowThatSomeoneRemovedKeepsWhatWasTypedAndCanBeAddedAgain', async 
 
   press(/Save frequency/);
 
-  expect(await screen.findByText(/Another manager removed this frequency/)).toBeInTheDocument();
+  expect(await screen.findByText(/Someone else removed this frequency/)).toBeInTheDocument();
   expect(valueOf('Frequency')).toBe('mine');
   vi.mocked(addGroupFrequency).mockResolvedValue(answer(frequency('new')));
   press(/Save frequency/);

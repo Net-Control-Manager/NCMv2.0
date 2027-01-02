@@ -21,7 +21,13 @@ import { UnsavedWorkGuard } from './UnsavedWorkGuard';
 
 vi.mock('../api');
 
-const CLUB = { id: 'club', name: 'Example Radio Club', groupType: 'Club', callsign: 'W1TST' };
+const CLUB = {
+  id: 'club',
+  name: 'Example Radio Club',
+  groupType: 'Club',
+  groupTypeId: 'club-type',
+  callsign: 'W1TST',
+};
 const LOGO = new File(['made up'], 'logo.png', { type: 'image/png' });
 const NOT_CLAIMED = {
   code: 'CALLSIGN_NOT_CLAIMED',
@@ -38,7 +44,9 @@ beforeEach(() => {
     ]),
   );
   vi.mocked(getBands).mockResolvedValue(answer([{ id: '2m', name: '2 m', isDefault: true }]));
-  vi.mocked(createGroup).mockResolvedValue(answer({ ...CLUB, frequencies: [], version: 0 }));
+  vi.mocked(createGroup).mockResolvedValue(
+    answer({ ...CLUB, frequencies: [], version: 0, isDeleted: false }),
+  );
   vi.mocked(changeGroupLogo).mockResolvedValue(answer(undefined));
   vi.mocked(inviteGroupManager).mockResolvedValue(answer(undefined));
 });

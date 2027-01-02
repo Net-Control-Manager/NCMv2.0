@@ -1,5 +1,6 @@
 package com.ncm.app.dto.email;
 
+import com.ncm.app.dto.PlainText;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -8,4 +9,4 @@ import jakarta.validation.constraints.Size;
  *
  * @param text any part of the key, the description or the subject; empty for all
  */
-public record EmailTemplateSearchRequest(@NotNull @Size(max = 254) String text) {}
+public record EmailTemplateSearchRequest(@NotNull @PlainText @Size(max = 254) String text) {}

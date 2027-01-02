@@ -14,8 +14,8 @@ interface VersionedFormOptions<Values extends FieldValues, Name extends Path<Val
   toCompared?: (values: Values) => Partial<Values>;
   /** Returns what is saved then. */
   send: (values: Values) => Promise<Values>;
-  /** What is saved after a change was refused, or undefined if it is gone. */
-  readLatest: () => Values | undefined;
+  /** What is saved after the change to these values was refused, or undefined if it is gone. */
+  readLatest: (refused: Values) => Values | undefined;
 }
 
 /** After another manager saved first. */
@@ -67,7 +67,7 @@ export function useVersionedForm<
       setConflict(undefined);
       return true;
     } catch (error) {
-      const latest = readLatest();
+      const latest = readLatest(values);
       if (!isConflict(error) || !latest || latest.version === values.version) throw error;
       return takeOver(latest);
     }

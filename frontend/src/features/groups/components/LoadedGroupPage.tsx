@@ -1,16 +1,12 @@
+import { AdminPage } from '../../../components/AdminPage';
 import { NotFoundPage } from '../../../components/NotFoundPage';
 import { Page } from '../../../components/Page';
-import { SectionLinks } from '../../../components/SectionLinks';
-import { UnsavedWorkGuard } from '../../../components/UnsavedWorkGuard';
+import { useGroupAccess } from '../../../hooks/useGroupAccess';
 import { readProblem } from '../../../lib/problem';
-import {
-  GROUP_SECTIONS,
-  type GroupSectionId,
-  groupSectionPath,
-  isPathOfGroup,
-} from '../groupSections';
+import type { GroupSectionId } from '../groupSections';
 import { useGroup } from '../hooks/useGroup';
-import { GroupSections } from './GroupSections';
+import { AdminGroupState } from './AdminGroupState';
+import { GroupContent } from './GroupContent';
 import { NotLoadedPage } from './NotLoadedPage';
 
 interface LoadedGroupPageProps {
@@ -18,25 +14,25 @@ interface LoadedGroupPageProps {
   section: GroupSectionId;
 }
 
+/** In the frame of the public site or of the portal. */
 export function LoadedGroupPage({ groupId, section }: LoadedGroupPageProps) {
+  const { isAdmin } = useGroupAccess();
   const { data: group, error, refetch } = useGroup(groupId);
 
   // Also while the page is open: someone else may have deleted the Group or removed this User.
   if (readProblem(error)?.code === 'NOT_FOUND') return <NotFoundPage />;
-  if (group) {
+  if (!group) return <NotLoadedPage error={error} onTryAgain={() => void refetch()} />;
+  if (isAdmin) {
     return (
-      <Page title={group.name} isWide>
-        <SectionLinks
-          label="Sections of the Group"
-          sections={GROUP_SECTIONS}
-          currentSection={section}
-          addressOf={(id) => groupSectionPath(groupId, id)}
-        />
-        <UnsavedWorkGuard isSamePage={(path) => isPathOfGroup(groupId, path)}>
-          <GroupSections group={group} current={section} />
-        </UnsavedWorkGuard>
-      </Page>
+      <AdminPage title={group.name}>
+        <AdminGroupState group={group} />
+        <GroupContent group={group} section={section} />
+      </AdminPage>
     );
   }
-  return <NotLoadedPage error={error} onTryAgain={() => void refetch()} />;
+  return (
+    <Page title={group.name} isWide>
+      <GroupContent group={group} section={section} />
+    </Page>
+  );
 }

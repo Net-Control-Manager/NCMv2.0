@@ -17,7 +17,13 @@ export default defineConfig({
     { name: 'admin-setup', testMatch: 'adminSetup.spec.ts', use: devices['Desktop Chrome'] },
     {
       name: 'accounts',
-      testMatch: ['accounts.spec.ts', 'accountPage.spec.ts', 'stations.spec.ts', 'groups.spec.ts'],
+      testMatch: [
+        'accounts.spec.ts',
+        'accountPage.spec.ts',
+        'stations.spec.ts',
+        'groups.spec.ts',
+        'adminGroups.spec.ts',
+      ],
       dependencies: ['admin-setup'],
       use: devices['Desktop Chrome'],
     },

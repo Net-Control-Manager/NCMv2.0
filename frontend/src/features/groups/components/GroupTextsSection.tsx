@@ -1,3 +1,4 @@
+import type { GroupResponse } from '../../../api';
 import { Button } from '../../../components/Button';
 import { SectionBox } from '../../../components/SectionBox';
 import { useDialogAddress } from '../../../hooks/useDialogAddress';
@@ -6,12 +7,13 @@ import { GroupPart } from './GroupPart';
 import { GroupTextList } from './GroupTextList';
 
 interface GroupTextsSectionProps {
-  groupId: string;
+  group: GroupResponse;
   isHidden: boolean;
 }
 
 /** The Preambles and the Closings of a Group (spec A3.5 §3.1). */
-export function GroupTextsSection({ groupId, isHidden }: GroupTextsSectionProps) {
+export function GroupTextsSection({ group, isHidden }: GroupTextsSectionProps) {
+  const groupId = group.id;
   const newPreamble = useDialogAddress('new-preamble');
   const newClosing = useDialogAddress('new-closing');
 

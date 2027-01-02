@@ -33,6 +33,20 @@ public enum AdminActionKind {
   STATION_LOCATION_RESET("Station's location reset to the license address"),
   STATION_LOCATION_TYPED("Station's location typed"),
   STATION_TOKEN_REVOKED("Callsign sign-in revoked"),
+  /** Its name, type or callsign. */
+  GROUP_INFORMATION_CHANGED("Group's information changed"),
+  GROUP_FREQUENCIES_CHANGED("Group's frequencies changed"),
+  /** The detail has the ID of the User. */
+  GROUP_MANAGER_ADDED("Manager of a Group added"),
+  GROUP_MANAGER_INVITED("Manager of a Group invited"),
+  /** The detail has the ID of the User. */
+  GROUP_MANAGER_REMOVED("Manager of a Group removed"),
+  GROUP_INVITATION_WITHDRAWN("Invitation to a Group withdrawn"),
+  GROUP_RESTORED("Group restored"),
+  /** A Group Type, Net Type or Band. The detail says which of these, here and below. */
+  DEFAULT_ENTRY_ADDED("Default entry added"),
+  DEFAULT_ENTRY_RENAMED("Default entry renamed"),
+  DEFAULT_ENTRY_REMOVED("Default entry removed"),
   SYSTEM_ERROR_SOLVED("Error marked as solved"),
   EMAIL_TEMPLATE_CHANGED("Email template changed"),
   EMAIL_LAYOUT_CHANGED("Layout of the emails changed"),

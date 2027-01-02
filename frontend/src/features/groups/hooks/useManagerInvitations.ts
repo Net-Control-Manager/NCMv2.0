@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { getManagerInvitations } from '../../../api';
-import { groupQueryKey } from '../../../hooks/useGroups';
+import { groupQueryKey, useGroupAccess } from '../../../hooks/useGroupAccess';
 
 /** The open invitations to manage a Group. */
 export function useManagerInvitations(groupId: string) {
+  const access = useGroupAccess();
   return useQuery({
-    queryKey: [...groupQueryKey(groupId), 'manager-invitations'],
+    queryKey: [...groupQueryKey(access, groupId), 'manager-invitations'],
     queryFn: async ({ signal }) =>
-      (await getManagerInvitations({ path: { groupId }, signal })).data,
+      (await access.endpoints.getInvitations({ path: { groupId }, signal })).data,
   });
 }

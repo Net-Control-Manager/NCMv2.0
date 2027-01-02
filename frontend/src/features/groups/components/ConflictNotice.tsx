@@ -34,8 +34,8 @@ export function ConflictNotice<Values extends FieldValues, Name extends string>(
   return (
     <div className={styles.conflict}>
       <ErrorMessage>
-        Another manager changed {subject} first, so your changes aren&apos;t saved yet. Save again
-        to replace these entries with yours:
+        Someone else changed {subject} first, so your changes aren&apos;t saved yet. Save again to
+        replace these entries with yours:
       </ErrorMessage>
       <ul className={styles.saved}>
         {findChanged(watch(), saved).map((field) => (
@@ -47,7 +47,7 @@ export function ConflictNotice<Values extends FieldValues, Name extends string>(
       </ul>
       {takenOver.length > 0 && (
         <p className={styles.takenOver}>
-          Changed by the other manager, and already shown here:{' '}
+          Changed by them, and already shown here:{' '}
           {takenOver.map((field) => labels[field]).join(', ')}.
         </p>
       )}

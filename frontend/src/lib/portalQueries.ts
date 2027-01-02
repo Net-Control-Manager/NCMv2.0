@@ -7,3 +7,6 @@ export const PORTAL_QUERY_KEY = ['portal'];
  * another page.
  */
 export const LIVE_REFRESH = { refetchInterval: 10_000, refetchIntervalInBackground: false };
+
+/** Everything about Groups in the portal. The Groups of a User have another key, so they never mix. */
+export const ADMIN_GROUPS_QUERY_KEY = [...PORTAL_QUERY_KEY, 'groups'];
