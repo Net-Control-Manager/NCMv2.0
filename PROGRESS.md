@@ -2409,3 +2409,12 @@
 - Not checked: Firefox, Safari, a real phone, a screen reader, real emails.
 - ⚠️ Owner (for review): nothing new. The open points are in the entries of T1, T2, T3 and T5.
 - Reused: nothing new.
+
+## 2027-01-01 18:41 — T9 (sprint A3.7)
+- Result: done. Findings only, in `REVIEW.md`: 1 medium, 3 low. No code changed, so `./mvnw verify` wasn't run for this commit.
+- The medium one: if an Admin renames a default Group Type while a manager has the Group's page open, the manager's next save brings the old name back as the manager's own type, without a message. The same can happen to the Net Type and Bands of a Net Template.
+- The open question of T3 is settled: a test does cover renaming an entry to its own name in other capitals.
+- For T10: the suggested fixes weren't tried. Finding 1 changes the API, so the API client must be generated again.
+- Temporary tests and one deliberate break of the code are removed.
+- ⚠️ Owner (for review): nothing new.
+- Reused: nothing.
