@@ -41,6 +41,9 @@ const PUBLIC_PAGES = [
   ['/groups/0b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11/managers', 'Log in'],
   ['/groups/0b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11/templates/new', 'Log in'],
   ['/account/confirm-email#a-token', 'Change your email address'],
+  ['/admin/groups', 'Admin login'],
+  ['/admin/groups/types#bands', 'Admin login'],
+  ['/admin/groups/0b0e7a52-94a2-4a55-9a4c-2f2f9a5f0b11/managers', 'Admin login'],
   ['/nowhere', "This page doesn't exist"],
   ['/admin/nowhere', "This page doesn't exist"],
 ] as const;

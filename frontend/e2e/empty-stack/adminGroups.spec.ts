@@ -18,6 +18,7 @@ const OLD_NAME = rememberPrivate('Madeup Creek Net Club');
 const NEW_NAME = rememberPrivate('Madeup Creek Emergency Nets');
 const GROUP_CALLSIGN = rememberPrivate('W9YYY');
 const CLAIMED = rememberPrivate('W7YYY');
+const NEW_TYPE = 'Madeup kind of Group';
 const PO_BOX = '75321';
 
 test.beforeAll(() => {
@@ -35,7 +36,7 @@ async function searchGroups(page: Page, text: string) {
   await page.getByRole('button', { name: 'Search' }).click();
 }
 
-test('A37_AC1_AC2_AC3_AC4_AC6_AC7_anAdminFindsChangesAndRestoresAGroup', async ({
+test('A37_AC1_AC2_AC3_AC4_AC5_AC6_AC7_anAdminFindsChangesAndRestoresAGroup', async ({
   page: admin,
   browser,
 }) => {
@@ -163,9 +164,34 @@ test('A37_AC1_AC2_AC3_AC4_AC6_AC7_anAdminFindsChangesAndRestoresAGroup', async (
     await expect(readOnly).toContainText('https://example.org/changed');
   });
 
+  await test.step('AC5: a new default Group Type can be chosen, and stays where it is used', async () => {
+    await admin.getByRole('link', { name: 'Groups', exact: true }).click();
+    await admin.getByRole('link', { name: 'Group Types, Net Types and Bands' }).click();
+    await admin.getByRole('button', { name: 'Create New Group Type' }).click();
+    await admin.getByLabel('Name', { exact: true }).fill(NEW_TYPE);
+    await admin.getByRole('button', { name: 'Create Group Type' }).click();
+    await expect(admin.getByText(`“${NEW_TYPE}” is saved.`)).toBeVisible();
+
+    const offered = added.locator(`datalist option[value="${NEW_TYPE}"]`);
+    await added.goto(groupPath);
+    await expect(offered).toHaveCount(1);
+    await added.getByLabel('Group Type').fill(NEW_TYPE);
+    await added.getByRole('button', { name: 'Save information' }).click();
+    await expect(added.getByText('The information is saved.')).toBeVisible();
+
+    await admin.getByRole('button', { name: `Remove ${NEW_TYPE}` }).click();
+    await admin.getByRole('button', { name: 'Remove Group Type' }).click();
+    await expect(admin.getByText(`“${NEW_TYPE}” is removed.`)).toBeVisible();
+    await added.reload();
+    await expect(added.getByLabel('Group Type')).toHaveValue(NEW_TYPE);
+    await expect(added.locator('datalist option[value="Club"]')).toHaveCount(1);
+    await expect(offered).toHaveCount(0);
+  });
+
   await test.step('AC6: the record says what was done, without names', async () => {
     await admin.getByRole('link', { name: 'Admin Actions' }).click();
     const record = admin.getByRole('table', { name: 'Admin actions' });
+    await expect(record).toContainText('Default entry removed');
     await expect(record).toContainText('Group restored');
     await expect(record).toContainText('Manager of a Group added');
     await expect(record).toContainText("Group's information changed");

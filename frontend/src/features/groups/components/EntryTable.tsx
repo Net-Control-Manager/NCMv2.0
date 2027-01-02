@@ -1,3 +1,4 @@
+import type { ColumnSort } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import { CompleteListTable } from '../../../components/CompleteListTable';
 import { ProblemMessage } from '../../../components/ProblemMessage';
@@ -8,16 +9,20 @@ interface EntryTableProps<Entry extends { id: string }> {
   kindName: string;
   /** The result of the query with all of them. */
   list: { data: Entry[] | undefined; error: unknown };
-  /** One of them must have the ID `name`. */
   columns: TableColumn<Entry>[];
+  /** Without it, one of the columns must have the ID `name`. */
+  initialSort?: ColumnSort;
   rowActions?: (entry: Entry) => ReactNode;
 }
 
-/** The table of what a Group saves for its nets, by name, also while it isn't loaded. */
+const BY_NAME = { id: 'name', desc: false };
+
+/** The table of an `EntryList`, also while it isn't loaded. */
 export function EntryTable<Entry extends { id: string }>({
   kindName,
   list: { data: entries, error },
   columns,
+  initialSort = BY_NAME,
   rowActions,
 }: EntryTableProps<Entry>) {
   if (!entries) return error ? <ProblemMessage error={error} /> : <p>Loading…</p>;
@@ -26,7 +31,7 @@ export function EntryTable<Entry extends { id: string }>({
       label={`${kindName}s`}
       columns={columns}
       rows={entries}
-      initialSort={{ id: 'name', desc: false }}
+      initialSort={initialSort}
       emptyText={`There are no ${kindName}s yet.`}
       rowActions={rowActions}
     />

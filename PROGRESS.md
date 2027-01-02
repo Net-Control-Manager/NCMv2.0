@@ -2377,3 +2377,13 @@
   1. If someone deletes a Group while an Admin types in its page, the page turns to read-only and the typed text is lost. Recommended: leave it, because it is rare and the text couldn't be saved.
   2. The read-only notice leads to the list of Users, not directly to a manager, because addresses must not hold an email address. The email addresses are in the section "Group Managers". Recommended: leave it.
 - Reused: the sections of A3.3 to A3.5, `useVersionedForm`, `ConflictNotice`, `CompleteListTable`, `RichText`, `RecentLoginDialog`.
+
+## 2027-01-01 18:03 — T6 (sprint A3.7)
+- Result: done (AC5 and AC6 in the browser). Green: `npm run build`, `npm run lint`, 752 frontend tests, `npm run e2e` (74 passed), `npm run e2e:setup` (25 passed). The stack is rebuilt, its volumes are kept. The backend didn't change.
+- What changed: the page `/admin/groups/types`, opened by a button above the list of Groups. It has a section for Group Types, Net Types and Bands, each with its own address and a dialog with its own address to create one. The tables show the order in which managers see the entries. The question before removing says that the entry stays where it is used.
+- Code, 409 and unsaved names: a recent code is asked for in the middle of the change. If another Admin renamed the entry first, both names are shown. Closing a dialog with a typed name asks first.
+- The real flow goes on here: an Admin adds a Group Type, a manager can choose it and uses it, and after the Admin removed it, the Group keeps it and nobody is offered it anymore.
+- Looked at: screenshots at 1280, 375 and 320 pixels in both modes.
+- Proved, and restored: 4 parts were broken on purpose, one at a time. Each time a test failed.
+- Existing tests changed: `routes.test.tsx` knows the three new addresses. No check was changed, but the real flow of T5 got one more step and its name `AC5`.
+- Reused: `EntryList`, which can now also say "Remove" and take another first order, `EntryFormDialog`, `useEntrySave`, `SectionedPage`, `AdminGroupAccess`.

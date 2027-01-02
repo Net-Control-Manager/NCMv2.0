@@ -185,3 +185,41 @@ test('A37_AC6_closingTheQuestionForACodeKeepsWhatWasTyped', async ({ page }) => 
   await expect(page.getByLabel('Group name')).toBeFocused();
   await expect(page.getByLabel('Group name')).toBeEditable();
 });
+
+for (const [address, title] of [
+  ['', 'Group Types'],
+  ['#net-types', 'Net Types'],
+  ['#bands', 'Bands'],
+] as const) {
+  test(`A37_AC5_${title}_openByTheirAddressAndFitAPhoneWithoutErrors`, async ({ page }) => {
+    const errors = collectBrowserErrors(page);
+    await page.goto(`/admin/groups/types${address}`);
+    await expect(page.getByRole('region', { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove 2 m' })).toBeVisible();
+
+    await expectToFitAPhone(page);
+
+    expect(errors).toEqual([]);
+  });
+}
+
+test('A37_AC5_theDialogForANewBandWorksByKeyboardAndAsksBeforeTheNameIsLost', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto('/admin/groups/types#bands');
+  const button = page.getByRole('button', { name: 'Create New Band' });
+  const dialog = page.getByRole('dialog', { name: 'Create a Band' });
+  const question = page.getByRole('dialog', { name: 'Close without saving the Band?' });
+  await button.press('Enter');
+  await expect(page).toHaveURL('/admin/groups/types?new-band#bands');
+  await expect(dialog.getByLabel('Name')).toBeFocused();
+  await page.keyboard.type('4m');
+
+  await page.keyboard.press('Escape');
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'Close without saving' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL('/admin/groups/types#bands');
+  await expect(button).toBeFocused();
+  expect(errors).toEqual([]);
+});

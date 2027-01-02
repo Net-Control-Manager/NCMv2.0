@@ -131,7 +131,7 @@ Search here before you build something. All paths are below `frontend/src/`.
 | The same for a page with several forms or sections, or with a dialog that has a form | `UnsavedWorkGuard` around them, `useUnsavedWork` in each | `components/UnsavedWorkGuard.tsx`, `hooks/useUnsavedWork.ts` |
 | Change a Group, then load it again | `useGroupChange` | `hooks/useGroupChange.ts` |
 | Ask before an entry of a list is removed, and say what became of it | `useAskedRemoval` with `ActionOutcome` and `ConfirmDialog` | `features/groups/hooks/useAskedRemoval.ts` |
-| A table of entries of a Group, each created and changed in a dialog | `EntryList`, with `EntryFormDialog` and `useEntrySave` in the dialog | `features/groups/components/EntryList.tsx`, `features/groups/components/EntryFormDialog.tsx`, `features/groups/hooks/useEntrySave.ts` |
+| A table of entries, each created and changed in a dialog (of a Group, or the default ones of NCM). `initialSort` and `removal` change its order and its words for removing | `EntryList`, with `EntryFormDialog` and `useEntrySave` in the dialog | `features/groups/components/EntryList.tsx`, `features/groups/components/EntryFormDialog.tsx`, `features/groups/hooks/useEntrySave.ts` |
 | The same table for someone who can only look, with a dialog for each entry | `ShownEntries` | `features/groups/components/ShownEntries.tsx` |
 | Use a part of a Group's page for managers and for Admins | `useGroupAccess`, with `AdminGroupAccess` around the page in the portal | `hooks/useGroupAccess.ts`, `features/groups/components/AdminGroupAccess.tsx` |
 | Say that an Admin can only look at a part of a Group | `ReadOnlyNotice` | `features/groups/components/ReadOnlyNotice.tsx` |

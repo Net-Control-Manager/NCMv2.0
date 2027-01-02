@@ -11,7 +11,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T3.** Default types and bands (AC5, AC6).
 - [x] **T4.** List and menu (AC1, AC7).
 - [x] **T5.** Group page, reusing the sections of A3.3 to A3.5 in read-only mode (AC2 to AC4).
-- [ ] **T6.** Page for types and bands (AC5).
+- [x] **T6.** Page for types and bands (AC5).
 - [ ] **T7.** Finish M.A3: statuses, and remove the follow-up "Groups needs its page in the admin portal" from TASKS.md.
 - [ ] **T8.** Final check: a test per criterion, screenshots, documents, statuses
 - [ ] **T9.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`

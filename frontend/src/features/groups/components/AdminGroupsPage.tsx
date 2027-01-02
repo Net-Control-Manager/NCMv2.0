@@ -1,5 +1,6 @@
 import type { GroupSearchRequest } from '../../../api';
 import { AdminPage } from '../../../components/AdminPage';
+import { ButtonLink } from '../../../components/ButtonLink';
 import { ListTable } from '../../../components/ListTable';
 import { TableSearch } from '../../../components/TableSearch';
 import { useTableState } from '../../../hooks/useTableState';
@@ -30,6 +31,9 @@ export function AdminGroupsPage() {
               }}
             />
             <AdminGroupFilters filters={filters} onChange={changeFilters} />
+            <ButtonLink variant="secondary" to="/admin/groups/types">
+              Group Types, Net Types and Bands
+            </ButtonLink>
           </>
         }
       />

@@ -189,6 +189,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: '/admin/groups/types',
+            lazy: async () => ({
+              Component: (await import('../features/groups/components/DefaultEntriesPage'))
+                .DefaultEntriesPage,
+            }),
+          },
+          {
             path: '/admin/groups/:groupId/:section?',
             lazy: async () => ({
               Component: (await import('../features/groups/components/AdminGroupPage'))
