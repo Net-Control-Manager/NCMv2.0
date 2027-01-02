@@ -2393,3 +2393,19 @@
 - What changed: the follow-up "Groups needs its page in the admin portal" is removed from TASKS.md, because the page exists. ROADMAP and the sprint plan say that A3.1 to A3.5 are done and that A3.7 is built with its review open.
 - M.A3 isn't called done yet: the review (T9) and its fixes (T10) are open, and A3.6 comes with M.A6.
 - Reused: nothing.
+
+## 2027-01-01 18:35 — T8 (sprint A3.7)
+- Result: done. Green on `812c185`, and after it only documents changed: `./mvnw clean verify` (2052 backend tests, 3 of them skipped, and 752 frontend tests), `./mvnw verify` in a Linux container with a clean clone (the same numbers), the backend tests in two random orders (23 and 71), `npm run e2e` 74 passed, `npm run e2e:setup` 25 passed. The API client is up to date. The local stack has the newest code and kept its volumes.
+- What changed: documents only. The spec says "Built, review open", and its §6 has what was decided while building. T9 and T10 stay open.
+- Tests per criterion. The names have the number, such as `A37_AC1` in `e2e` and `AC1` elsewhere:
+  - AC1: `GroupManagementServiceIntegrationTest`, `AdminGroupsPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC2: `AdminGroupChangesIntegrationTest`, `AdminGroupInvitationIntegrationTest`, `AdminGroupPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC3: `AdminGroupEndpointAccessIntegrationTest` (no other endpoint exists), `AdminGroupChangesIntegrationTest`, `GroupManagementServiceIntegrationTest`, `AdminGroupPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC4: `AdminGroupChangesIntegrationTest`, `AdminGroupPage.test.tsx`, `e2e/empty-stack/adminGroups.spec.ts`
+  - AC5: `DefaultEntryManagementServiceIntegrationTest`, `DefaultEntriesPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC6: `AdminGroupEndpointAccessIntegrationTest`, `AdminGroupChangesIntegrationTest`, `AdminGroupInvitationIntegrationTest`, `DefaultEntryManagementServiceIntegrationTest`, `AdminGroupPage.test.tsx`, `DefaultEntriesPage.test.tsx`, both `adminGroups.spec.ts`
+  - AC7: `AdminLayout.test.tsx`, both `adminGroups.spec.ts`
+- Looked at: pictures of the list, the Group page with its sections, a deleted Group, two read-only dialogs, and the page for types and Bands, at 1280, 375 and 320 pixels. Not every page was looked at in every size and mode.
+- Not checked: Firefox, Safari, a real phone, a screen reader, real emails.
+- ⚠️ Owner (for review): nothing new. The open points are in the entries of T1, T2, T3 and T5.
+- Reused: nothing new.
