@@ -1,6 +1,5 @@
 package com.ncm.app.service.group;
 
-import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dao.group.GroupListRepository;
 import com.ncm.app.dto.group.ChangeGroupNamesRequest;
 import com.ncm.app.dto.group.GroupResponse;
@@ -66,8 +65,7 @@ public class GroupManagementService {
   @PreAuthorize("@accessRules.adminWithRecentCode()")
   @Transactional
   public GroupResponse changeNames(UUID groupId, ChangeGroupNamesRequest request) {
-    GroupResponse changed =
-        groupRecordService.changeNames(groupId, AccountSessions.requireCurrentAccount(), request);
+    GroupResponse changed = groupRecordService.changeNames(groupId, request);
     adminActionService.recordAction(AdminActionKind.GROUP_INFORMATION_CHANGED, groupId.toString());
     return changed;
   }

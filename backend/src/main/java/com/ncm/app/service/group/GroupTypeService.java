@@ -1,9 +1,9 @@
 package com.ncm.app.service.group;
 
-import com.ncm.app.config.security.AccountKind;
 import com.ncm.app.config.security.AccountName;
 import com.ncm.app.config.security.AccountSessions;
 import com.ncm.app.dao.group.GroupTypeRepository;
+import com.ncm.app.dto.ChosenOrTypedRequest;
 import com.ncm.app.dto.DefaultOrCustomEntryResponse;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.model.group.GroupType;
@@ -42,30 +42,40 @@ public class GroupTypeService {
   }
 
   /**
-   * Like {@link #findOrAddGroupType}, for a Group that has a type. An unchanged name keeps it, also
-   * if it is the custom one of another manager or can't be chosen any more. An Admin can otherwise
-   * only choose a default one, because a typed one belongs to the User who typed it (spec A3.7 §6).
+   * The Group Type that a User chose or typed for a Group that has one. That one can stay, also if
+   * it is the custom one of another manager or can't be chosen any more. Typing its name keeps it.
    */
   @Transactional(propagation = Propagation.MANDATORY)
-  GroupType changeGroupType(AccountName editor, UUID currentId, String name) {
-    GroupType current = getGroupType(currentId);
-    if (current.getName().equalsIgnoreCase(name)) {
-      return current;
+  GroupType changeGroupType(AccountName user, UUID currentId, ChosenOrTypedRequest choice) {
+    if (choice.id() != null) {
+      return chooseGroupType(
+          currentId, choice.id(), groupTypeRepository.findActiveForUser(user.id()));
     }
-    return editor.kind() == AccountKind.ADMIN
-        ? findDefaultGroupType(editor, name)
-        : findOrAddGroupType(editor, name);
+    GroupType current = getGroupType(currentId);
+    String name = choice.name().strip();
+    return current.getName().equalsIgnoreCase(name) ? current : findOrAddGroupType(user, name);
   }
 
-  /** No entry belongs to an Admin, so only default ones are found. */
-  private GroupType findDefaultGroupType(AccountName admin, String name) {
-    return groupTypeRepository
-        .findActiveByName(admin.id(), name)
+  /**
+   * The one that the Group has, or a default one. An Admin can't type one, because it would belong
+   * to the User who typed it (spec A3.7 §6).
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  GroupType changeToDefaultGroupType(UUID currentId, UUID chosenId) {
+    return chooseGroupType(currentId, chosenId, groupTypeRepository.findActiveDefaults());
+  }
+
+  private GroupType chooseGroupType(UUID currentId, UUID chosenId, List<GroupType> choosable) {
+    if (chosenId.equals(currentId)) {
+      return getGroupType(currentId);
+    }
+    return choosable.stream()
+        .filter(groupType -> groupType.getId().equals(chosenId))
+        .findFirst()
         .orElseThrow(() ->
             new BusinessRuleException(
                 "GROUP_TYPE_UNKNOWN",
-                "This isn't a default Group Type. Choose one from the list, or add it to the"
-                    + " default ones first."));
+                "This Group Type can't be chosen any more. Choose another one."));
   }
 
   /** The type of a Group. Also a deleted one, which stays where it is used. */

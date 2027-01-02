@@ -18,6 +18,7 @@ const OLD_NAME = rememberPrivate('Madeup Creek Net Club');
 const NEW_NAME = rememberPrivate('Madeup Creek Emergency Nets');
 const GROUP_CALLSIGN = rememberPrivate('W9YYY');
 const CLAIMED = rememberPrivate('W7YYY');
+const FIRST_TYPE_NAME = 'Madeup sort of Group';
 const NEW_TYPE = 'Madeup kind of Group';
 const PO_BOX = '75321';
 
@@ -168,16 +169,25 @@ test('A37_AC1_AC2_AC3_AC4_AC5_AC6_AC7_anAdminFindsChangesAndRestoresAGroup', asy
     await admin.getByRole('link', { name: 'Groups', exact: true }).click();
     await admin.getByRole('link', { name: 'Group Types, Net Types and Bands' }).click();
     await admin.getByRole('button', { name: 'Create New Group Type' }).click();
-    await admin.getByLabel('Name', { exact: true }).fill(NEW_TYPE);
+    await admin.getByLabel('Name', { exact: true }).fill(FIRST_TYPE_NAME);
     await admin.getByRole('button', { name: 'Create Group Type' }).click();
-    await expect(admin.getByText(`“${NEW_TYPE}” is saved.`)).toBeVisible();
+    await expect(admin.getByText(`“${FIRST_TYPE_NAME}” is saved.`)).toBeVisible();
 
     const offered = added.locator(`datalist option[value="${NEW_TYPE}"]`);
     await added.goto(groupPath);
-    await expect(offered).toHaveCount(1);
-    await added.getByLabel('Group Type').fill(NEW_TYPE);
+    await expect(added.locator(`datalist option[value="${FIRST_TYPE_NAME}"]`)).toHaveCount(1);
+    await added.getByLabel('Group Type').fill(FIRST_TYPE_NAME);
     await added.getByRole('button', { name: 'Save information' }).click();
     await expect(added.getByText('The information is saved.')).toBeVisible();
+
+    // The manager's page is still open and has the old name.
+    await admin.getByRole('button', { name: `Edit ${FIRST_TYPE_NAME}` }).click();
+    await admin.getByLabel('Name', { exact: true }).fill(NEW_TYPE);
+    await admin.getByRole('button', { name: 'Save Group Type' }).click();
+    await expect(admin.getByText(`“${NEW_TYPE}” is saved.`)).toBeVisible();
+    await added.getByLabel('Website (optional)').fill('https://example.org/renamed');
+    await added.getByRole('button', { name: 'Save information' }).click();
+    await expect(added.getByLabel('Group Type')).toHaveValue(NEW_TYPE);
 
     await admin.getByRole('button', { name: `Remove ${NEW_TYPE}` }).click();
     await admin.getByRole('button', { name: 'Remove Group Type' }).click();

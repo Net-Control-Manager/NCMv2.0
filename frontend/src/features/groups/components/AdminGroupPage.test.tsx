@@ -124,8 +124,43 @@ test('AC2_anAdminChangesNameTypeAndCallsignWithTheVersionThatWasShown', async ()
   expect(await screen.findByText('The information is saved.')).toBeInTheDocument();
   expect(api.changeGroupNames).toHaveBeenCalledExactlyOnceWith({
     path,
-    body: { name: 'New name', groupType: 'Club', callsign: 'W1TST', version: 3 },
+    body: { name: 'New name', groupTypeId: 'club', callsign: 'W1TST', version: 3 },
   });
+});
+
+test('AC5_anUntouchedGroupTypeStaysTheSameOneIfAnotherAdminRenamesItMeanwhile', async () => {
+  openAdminGroupPage(PAGE);
+  await fill('Group name', 'New name');
+  savedIs({ groupType: 'Society' });
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(await screen.findByRole('option', { name: 'Society' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Group Type')).toHaveDisplayValue('Society');
+
+  press(/Save information/);
+
+  await waitFor(() => {
+    expect(vi.mocked(api.changeGroupNames).mock.lastCall?.[0].body).toMatchObject({
+      name: 'New name',
+      groupTypeId: 'club',
+    });
+  });
+});
+
+test('AC2_ifAManagerChoseAnotherTypeFirstTheAdminSeesItsName', async () => {
+  openAdminGroupPage(PAGE);
+  await screen.findByRole('option', { name: 'SKYWARN' });
+  fireEvent.change(screen.getByLabelText('Group Type'), { target: { value: 'skywarn' } });
+  vi.mocked(api.changeGroupNames).mockRejectedValue(CONFLICT);
+  savedIs({ groupType: 'Typed by a manager', groupTypeId: 'custom', version: 4 });
+
+  press(/Save information/);
+
+  expect(
+    await screen.findByText('Typed by a manager', { selector: 'li span' }),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText('Group Type')).toHaveDisplayValue('SKYWARN');
 });
 
 test('AC6_aMissingCodeIsAskedForAndNothingTypedIsLost', async () => {
@@ -173,6 +208,39 @@ test('AC6_oneCodeIsEnoughForTwoChangesAtOnce', async () => {
   // In another section, which is hidden.
   fireEvent.click(screen.getByRole('button', { name: /Add manager/, hidden: true }));
   await enterCode();
+
+  await waitFor(() => {
+    expect(api.changeGroupNames).toHaveBeenCalledTimes(2);
+    expect(api.inviteGroupManagerAsAdmin).toHaveBeenCalledTimes(2);
+  });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+/** NCM answers the second change only after the code was sent. */
+test('AC6_aChangeThatIsRefusedWhileTheCodeIsCheckedIsNotForgotten', async () => {
+  openAdminGroupPage(PAGE);
+  await fill('Group name', 'New name');
+  await fill('Callsign or email address', 'N0BBB');
+  codeIsMissingFor(api.changeGroupNames);
+  vi.mocked(api.changeGroupNames).mockResolvedValue(answer(madeUpGroup({ version: 4 })));
+  const invitation = Promise.withResolvers<never>();
+  vi.mocked(api.inviteGroupManagerAsAdmin).mockReturnValueOnce(invitation.promise);
+  press(/Save information/);
+  fireEvent.click(screen.getByRole('button', { name: /Add manager/, hidden: true }));
+  await dialogOf("Confirm it's you");
+  const check = Promise.withResolvers<ReturnType<typeof answer<undefined>>>();
+  vi.mocked(api.enterSecondFactor).mockReturnValue(check.promise);
+  await fill('Code from your app', '123456');
+  press(/Continue/);
+  await waitFor(() => {
+    expect(api.enterSecondFactor).toHaveBeenCalledOnce();
+  });
+
+  await act(async () => {
+    invitation.reject(CODE_MISSING);
+    await Promise.resolve();
+  });
+  check.resolve(answer(undefined));
 
   await waitFor(() => {
     expect(api.changeGroupNames).toHaveBeenCalledTimes(2);
@@ -394,6 +462,23 @@ test('AC4_ifNoManagerCanLogInTheMessageSaysSo', async () => {
   press('Restore Group');
 
   expect(await screen.findByText(/No manager can log in, so add one/)).toBeInTheDocument();
+});
+
+test('AC4_ifTheManagersCannotBeLoadedTheMessageSaysNothingAboutThem', async () => {
+  savedIs({ isDeleted: true });
+  vi.mocked(api.getGroupManagersAsAdmin).mockRejectedValue({ code: 'ANY', detail: 'Not now.' });
+  openAdminGroupPage(PAGE);
+  await screen.findByText('This Group is deleted.');
+  vi.mocked(api.restoreGroup).mockResolvedValue(answer(madeUpGroup()));
+  savedIs({});
+
+  press('Restore this Group');
+  press('Restore Group');
+
+  expect(await screen.findByText(/Example Radio Club is restored/)).toHaveTextContent(
+    /^Example Radio Club is restored\. Its old invitations stay ended\./,
+  );
+  expect(screen.queryByText(/No manager can log in/)).not.toBeInTheDocument();
 });
 
 test('AC2_aGroupThatIsDeletedMeanwhileOffersOnlyToRestoreIt', async () => {

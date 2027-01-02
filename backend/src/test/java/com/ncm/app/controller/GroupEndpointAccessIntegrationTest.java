@@ -42,7 +42,8 @@ class GroupEndpointAccessIntegrationTest extends IntegrationTest {
       Map.ofEntries(
           Map.entry(
               "PUT " + GROUP_PATH,
-              "{\"name\": \"A\", \"groupType\": \"Club\", \"callsign\": \"W1TST\", \"version\": 0}"),
+              "{\"name\": \"A\", \"groupType\": {\"name\": \"Club\"},"
+                  + " \"callsign\": \"W1TST\", \"version\": 0}"),
           Map.entry("POST " + GROUP_PATH + "/manager-invitations", "{\"callsign\": \"W1TST\"}"),
           Map.entry(
               "POST " + GROUP_PATH + "/frequencies",

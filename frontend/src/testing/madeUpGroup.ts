@@ -8,6 +8,7 @@ export function madeUpGroup(changes: Partial<GroupResponse> = {}): GroupResponse
     id: GROUP_ID,
     name: 'Example Radio Club',
     groupType: 'Club',
+    groupTypeId: 'club',
     callsign: 'W1TST',
     website: 'https://example.org',
     description: 'We meet on Mondays.',

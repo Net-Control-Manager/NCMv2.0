@@ -57,6 +57,7 @@ const ANSWERS = {
     name: LONG_NAME,
     callsign: 'N0AAA',
     groupType: LONG_NAME.slice(0, 50),
+    groupTypeId: 'made-up',
     website: `https://example.org/${'long-address'.repeat(8)}`,
     description: 'We meet on Mondays.',
     frequencies: ['146.520 MHz', LONG_NAME.slice(0, 50)].map((frequency, index) => ({

@@ -6,6 +6,8 @@
 ## Verdict
 All 7 criteria are implemented and have named tests, but AC5 has a gap (finding 1). There are 4 findings: 1 medium, 3 low. I found no way for anyone but an Admin to reach the new endpoints, no way for an Admin to change what they may only see, and no change without its record. Nothing needs the owner before the fixes.
 
+**After T10 (2027-01-01):** all 4 findings were confirmed and are fixed, none was rejected. The outcome is beside each finding. For each one, the new tests fail without the fix.
+
 Frontend paths are below `frontend/src/`, backend paths below `backend/src/main/java/com/ncm/app/`. "Temporary test" means a test that I wrote, ran and deleted.
 
 ## Findings
@@ -22,6 +24,14 @@ Frontend paths are below `frontend/src/`, backend paths below `backend/src/main/
   - Group Type: take `ChosenOrTypedRequest` (A3.4) for the type in `ChangeGroupInformationRequest` and `ChangeGroupNamesRequest`, and add the ID of the type to `GroupResponse`. The present ID can always stay.
   - Net Template: look up a name first in the Net Template that the typing is based on, and only then in the newest choices.
   - Test both with a rename between loading and saving. I didn't try this fix.
+- **Outcome (T10):** fixed, mostly as suggested. Whatever nobody touched is sent with the ID that it was loaded with.
+  - **Group of a manager:** `GroupResponse` has `groupTypeId`, and `groupType` in `ChangeGroupInformationRequest` is a `ChosenOrTypedRequest`. That record moved to `dto`, because Groups and nets use it now. An ID counts only if the Group has this type already, or if the manager can choose it. Any other one is 422 `GROUP_TYPE_UNKNOWN`. A typed name works as before.
+  - **Group page of an Admin:** different from the suggestion. `ChangeGroupNamesRequest` takes only `groupTypeId`, so an Admin can't send a name at all. The list has the IDs as its values, so it always shows the present name of what is sent.
+  - **Net Template:** the form remembers the loaded Net Type and Bands with the names that it got. They are looked up first, also after someone else saved first, when typed Bands stay in the form. If the entry can't be used any more, such as another manager's own Band after the Net Template was deleted, the name is sent as before.
+  - **Frequencies of a Group:** they were right already, because the form holds the ID of the Band. New tests make sure of it.
+  - **Removed meanwhile:** what the Group or Net Template has already stays. A Group Type that was newly chosen from the list and removed before saving is refused with a message now. Before, NCM silently made the manager's own one of it.
+  - **Not changed:** if someone newly picks an entry by its name, it is renamed, and the page loads the new names before saving, the old name counts as typed. That also holds for a new Group, which always sends the name. Nothing that was saved changes by this.
+  - Tests: `AC5_whatIsNotTouchedStaysTheSameEntryIfAnAdminRenamesOrRemovesItMeanwhile` and `AC2_aTypeIsChosenByItsIdAndOnlyOneThatTheManagerCanChoose` with the database; `A37_AC5_…` in `GroupInformation.test.tsx` (3) and `NetTemplatePage.test.tsx` (3); `AC5_anUntouchedGroupType…` in `AdminGroupPage.test.tsx`; a step in `e2e/empty-stack/adminGroups.spec.ts`.
 
 ### 2. Low: a change can wait forever if NCM asks for its code while another code is being checked
 - **Where:** `hooks/useRecentLogin.ts:40` (`answerRequest`)
@@ -30,6 +40,7 @@ Frontend paths are below `frontend/src/`, backend paths below `backend/src/main/
 - **How often:** rarely. Two changes must be on their way at once, and the answer to the second must take longer than typing the code. T5 fixed the usual case, and its test passes.
 - **Evidence:** a temporary test of the Group page, with the second answer held back: the first change was sent again, the second wasn't, no dialog was open, and "Add manager" stayed disabled.
 - **Suggested fix:** keep the waiting requests in a ref and answer all that are in it at that moment. The state then only says which proof the dialog asks for.
+- **Outcome (T10):** fixed as suggested. Test: `AC6_aChangeThatIsRefusedWhileTheCodeIsCheckedIsNotForgotten`.
 
 ### 3. Low: after restoring, the page can say wrongly that no manager can log in
 - **Where:** `features/groups/restoredGroup.ts:5`, `features/groups/components/AdminGroupState.tsx`
@@ -37,6 +48,7 @@ Frontend paths are below `frontend/src/`, backend paths below `backend/src/main/
 - **What happens:** `managers = []` treats a list that couldn't be loaded like an empty one. The page then says "No manager can log in, so add one under Group Managers", though there may be several.
 - **Evidence:** a temporary page test in which only the list of managers failed.
 - **Suggested fix:** without the list, leave this sentence out. Only an empty list may say it.
+- **Outcome (T10):** fixed as suggested. A list in which every manager is suspended still says it too. Test: `AC4_ifTheManagersCannotBeLoadedTheMessageSaysNothingAboutThem`.
 
 ### 4. Low: a NUL character in the search or the type filter gives an error 500
 - **Where:** `dto/group/GroupSearchRequest.java:17`
@@ -44,6 +56,7 @@ Frontend paths are below `frontend/src/`, backend paths below `backend/src/main/
 - **What happens:** PostgreSQL refuses the character, and NCM answers 500 and writes an "Unexpected error" with its stack trace to the log. Only an Admin can do this, and most likely only with a request made by hand. The searches for Users and Stations had the same fault before this sprint.
 - **Evidence:** a temporary test with `"a\u0000b"`: 500 for `text`, for `groupType`, and for the two older searches.
 - **Suggested fix:** the existing `@PlainText` on both fields answers 400. The older searches can get it in the same commit.
+- **Outcome (T10):** fixed as suggested, in all 10 searches of the admin portal: Groups, Users, Stations, Admins, station tokens, Admin actions, emails, email templates, errors and the system log. `@PlainText` also refuses other control characters and those that turn the direction of a text around. Such a text, for example pasted with an invisible character, gets a 400 now and no longer an empty list. Test: `AdminSearchTextIntegrationTest` finds every search and each of its text fields itself, also new ones.
 
 ## For the owner
 No new points. I agree with the recommendations in PROGRESS.md (T1, T2, T3 and T5).

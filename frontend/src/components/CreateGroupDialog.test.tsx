@@ -21,7 +21,13 @@ import { UnsavedWorkGuard } from './UnsavedWorkGuard';
 
 vi.mock('../api');
 
-const CLUB = { id: 'club', name: 'Example Radio Club', groupType: 'Club', callsign: 'W1TST' };
+const CLUB = {
+  id: 'club',
+  name: 'Example Radio Club',
+  groupType: 'Club',
+  groupTypeId: 'club-type',
+  callsign: 'W1TST',
+};
 const LOGO = new File(['made up'], 'logo.png', { type: 'image/png' });
 const NOT_CLAIMED = {
   code: 'CALLSIGN_NOT_CLAIMED',

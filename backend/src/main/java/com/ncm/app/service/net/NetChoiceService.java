@@ -4,7 +4,7 @@ import com.ncm.app.config.security.AccountName;
 import com.ncm.app.dao.DefaultOrCustomEntryRepository;
 import com.ncm.app.dao.net.BandRepository;
 import com.ncm.app.dao.net.NetTypeRepository;
-import com.ncm.app.dto.net.ChosenOrTypedRequest;
+import com.ncm.app.dto.ChosenOrTypedRequest;
 import com.ncm.app.exception.BusinessRuleException;
 import com.ncm.app.model.DefaultOrCustomEntry;
 import java.util.Collection;

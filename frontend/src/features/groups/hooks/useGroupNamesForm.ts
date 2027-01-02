@@ -7,14 +7,14 @@ import { type GroupNames, groupNamesSchema } from '../../../lib/groupRules';
 import { groupQuery } from './useGroup';
 import { useVersionedForm } from './useVersionedForm';
 
-const toNames = ({ name, groupType, callsign, version }: GroupResponse): GroupNames => ({
+const toNames = ({ name, groupTypeId, callsign, version }: GroupResponse): GroupNames => ({
   name,
-  groupType,
+  groupTypeId,
   callsign,
   version,
 });
 
-const FIELDS = ['name', 'groupType', 'callsign'] as const;
+const FIELDS = ['name', 'groupTypeId', 'callsign'] as const;
 
 /** The form for the part of a Group's information that an Admin can change (spec A3.7 AC2). */
 export function useGroupNamesForm(group: GroupResponse) {

@@ -69,9 +69,9 @@ export function useNetTemplateForm({
       frequencies: values.frequencies.filter((row) => !isEmptyFrequency(row)),
     }),
     send: mutateAsync,
-    readLatest: () => {
+    readLatest: ({ loadedEntries }) => {
       const latest = findLatest();
-      return latest && toNetTemplateValues(latest);
+      return latest && toNetTemplateValues(latest, loadedEntries);
     },
   });
 

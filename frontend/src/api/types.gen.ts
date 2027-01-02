@@ -6,11 +6,16 @@ export type ClientOptions = {
 
 export type ChangeGroupInformationRequest = {
     name?: string;
-    groupType?: string;
+    groupType: ChosenOrTypedRequest;
     callsign?: string;
     website?: string;
     description?: string;
     version: number;
+};
+
+export type ChosenOrTypedRequest = {
+    id?: string;
+    name?: string;
 };
 
 export type GroupFrequencyResponse = {
@@ -27,6 +32,7 @@ export type GroupResponse = {
     id: string;
     name: string;
     groupType: string;
+    groupTypeId: string;
     callsign: string;
     website?: string;
     description?: string;
@@ -59,11 +65,6 @@ export type GroupTextResponse = {
     text: string;
     dateAdded: string;
     version: number;
-};
-
-export type ChosenOrTypedRequest = {
-    id?: string;
-    name?: string;
 };
 
 export type NetTemplateFrequencyRequest = {
@@ -138,7 +139,7 @@ export type TypeStationLocationRequest = {
 
 export type ChangeGroupNamesRequest = {
     name?: string;
-    groupType?: string;
+    groupTypeId: string;
     callsign?: string;
     version: number;
 };

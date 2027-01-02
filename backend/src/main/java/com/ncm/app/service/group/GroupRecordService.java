@@ -97,8 +97,10 @@ public class GroupRecordService {
   @Transactional
   GroupResponse changeInformation(
       UUID groupId, AccountName user, ChangeGroupInformationRequest request) {
-    Group group = lockGroup(groupId);
-    GroupType type = changeNames(group, user, request.names());
+    Group group = lockUnchangedGroup(groupId, request.version());
+    GroupType type =
+        groupTypeService.changeGroupType(user, group.getGroupTypeId(), request.groupType());
+    group.changeInformation(request.name().strip(), type.getId(), request.callsign().strip());
     group.describe(Texts.stripToNull(request.website()), Texts.stripToNull(request.description()));
     adminActionService.recordIfImpersonated(ImpersonatedChange.GROUP_INFORMATION_CHANGED, groupId);
     return toResponse(groupRepository.saveAndFlush(group), type);
@@ -106,19 +108,18 @@ public class GroupRecordService {
 
   /** A3.7 AC2, AC3: leaves the website and the description as they are. */
   @Transactional
-  GroupResponse changeNames(UUID groupId, AccountName admin, ChangeGroupNamesRequest request) {
-    Group group = lockGroup(groupId);
-    GroupType type = changeNames(group, admin, request);
+  GroupResponse changeNames(UUID groupId, ChangeGroupNamesRequest request) {
+    Group group = lockUnchangedGroup(groupId, request.version());
+    GroupType type =
+        groupTypeService.changeToDefaultGroupType(group.getGroupTypeId(), request.groupTypeId());
+    group.changeInformation(request.name().strip(), type.getId(), request.callsign().strip());
     return toResponse(groupRepository.saveAndFlush(group), type);
   }
 
-  private GroupType changeNames(Group group, AccountName editor, ChangeGroupNamesRequest request) {
-    GroupVersions.requireUnchanged(group.getVersion(), request.version());
-    GroupType type =
-        groupTypeService.changeGroupType(
-            editor, group.getGroupTypeId(), request.groupType().strip());
-    group.changeInformation(request.name().strip(), type.getId(), request.callsign().strip());
-    return type;
+  private Group lockUnchangedGroup(UUID groupId, long seenVersion) {
+    Group group = lockGroup(groupId);
+    GroupVersions.requireUnchanged(group.getVersion(), seenVersion);
+    return group;
   }
 
   /**

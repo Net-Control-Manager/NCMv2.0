@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -111,7 +112,7 @@ class GroupInformationIntegrationTest extends IntegrationTest {
     change(
             login,
             """
-            {"name": " New Club ", "groupType": "Scouts", "callsign": " k9new ",
+            {"name": " New Club ", "groupType": {"name": "Scouts"}, "callsign": " k9new ",
              "website": "https://example.com/club", "description": "First\\nSecond", "version": 0}
             """)
         .andExpect(status().isOk())
@@ -127,7 +128,7 @@ class GroupInformationIntegrationTest extends IntegrationTest {
     change(
             login,
             """
-            {"name": "New Club", "groupType": "Scouts", "callsign": "k9new",
+            {"name": "New Club", "groupType": {"name": "Scouts"}, "callsign": "k9new",
              "website": "", "description": " ", "version": 1}
             """)
         .andExpect(status().isOk());
@@ -139,7 +140,6 @@ class GroupInformationIntegrationTest extends IntegrationTest {
   @ParameterizedTest
   @CsvSource({
     "name, ' '",
-    "groupType, ''",
     "callsign, 123456789012345678901",
     "website, javascript:alert(1)",
     "website, example.com",
@@ -149,16 +149,51 @@ class GroupInformationIntegrationTest extends IntegrationTest {
     change(
             login,
             """
-            {"name": "New Club", "groupType": "Club", "callsign": "W1TST", "version": 0, "%s": "%s"}
+            {"name": "New Club", "groupType": {"name": "Club"}, "callsign": "W1TST", "version": 0, "%s": "%s"}
             """
                 .formatted(field, value))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.fieldErrors[0].field").value(field));
   }
 
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "null",
+        "{}",
+        "{\"name\": \" \"}",
+        "{\"name\": \"123456789 123456789 123456789 123456789 123456789 1\"}",
+        "{\"id\": \"00000000-0000-0000-0000-000000000000\", \"name\": \"Club\"}"
+      })
+  void AC2_aWrongGroupTypeIsRefused(String groupType) throws Exception {
+    changeType(login, groupType, 0).andExpect(status().isBadRequest());
+  }
+
+  /** A chosen one is sent with its ID, so a new name doesn't matter (A3.7 AC5). */
+  @Test
+  void AC2_aTypeIsChosenByItsIdAndOnlyOneThatTheManagerCanChoose() throws Exception {
+    UUID own = testGroups.addCustom("group_type", "Youth", manager);
+    UUID ofAnotherUser = testGroups.addCustom("group_type", "Secret", addUser());
+
+    changeType(login, chosen(ofAnotherUser), 0)
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(jsonPath("$.code").value("GROUP_TYPE_UNKNOWN"));
+    changeType(login, chosen(UUID.randomUUID()), 0)
+        .andExpect(jsonPath("$.code").value("GROUP_TYPE_UNKNOWN"));
+    getGroup().andExpect(jsonPath("$.version").value(0));
+
+    changeType(login, chosen(own), 0).andExpect(jsonPath("$.groupType").value("Youth"));
+    changeType(login, chosen(testGroups.defaultId("group_type", "Scouts")), 1)
+        .andExpect(jsonPath("$.groupType").value("Scouts"));
+    jdbcTemplate.update("UPDATE group_type SET is_deleted = true WHERE id = ?", own);
+    changeType(login, chosen(own), 2).andExpect(jsonPath("$.code").value("GROUP_TYPE_UNKNOWN"));
+  }
+
   @Test
   void AC6_aChangeWithoutAVersionIsRefused() throws Exception {
-    change(login, "{\"name\": \"New Club\", \"groupType\": \"Club\", \"callsign\": \"W1TST\"}")
+    change(
+            login,
+            "{\"name\": \"New Club\", \"groupType\": {\"name\": \"Club\"}, \"callsign\": \"W1TST\"}")
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.fieldErrors[0].field").value("version"));
   }
@@ -239,9 +274,22 @@ class GroupInformationIntegrationTest extends IntegrationTest {
         .containsExactly("Group's information changed: " + groupId);
   }
 
+  private ResultActions changeType(Cookie cookie, String groupType, long version) throws Exception {
+    return change(
+        cookie,
+        """
+        {"name": "Test Club", "groupType": %s, "callsign": "W1TST", "version": %d}
+        """
+            .formatted(groupType, version));
+  }
+
+  private static String chosen(UUID groupTypeId) {
+    return "{\"id\": \"%s\"}".formatted(groupTypeId);
+  }
+
   private static String information(String name, String groupType, long version) {
     return """
-    {"name": "%s", "groupType": "%s", "callsign": "W1TST", "version": %d}
+    {"name": "%s", "groupType": {"name": "%s"}, "callsign": "W1TST", "version": %d}
     """
         .formatted(name, groupType, version);
   }

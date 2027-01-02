@@ -35,6 +35,7 @@ const ANSWERS = {
   [`groups/${GROUP_ID}`]: {
     ...GROUP,
     groupType: 'Example type',
+    groupTypeId: 'made-up',
     frequencies: ['146.520 MHz', '443.125 MHz', LONG_NAME].map((frequency, index) => ({
       id: `made-up-${index.toString()}`,
       bandId: 'made-up',

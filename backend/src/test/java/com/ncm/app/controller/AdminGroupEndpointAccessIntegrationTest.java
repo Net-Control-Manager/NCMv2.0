@@ -43,7 +43,8 @@ class AdminGroupEndpointAccessIntegrationTest extends IntegrationTest {
           Map.entry(SEARCH, "{\"text\": \"\"}"),
           Map.entry(
               "PUT " + GROUP + "/names",
-              "{\"name\": \"A\", \"groupType\": \"Club\", \"callsign\": \"W1TST\", \"version\": 0}"),
+              "{\"name\": \"A\", \"groupTypeId\": \"%s\", \"callsign\": \"W1TST\", \"version\": 0}"
+                  .formatted(ID)),
           Map.entry("POST " + GROUP + "/manager-invitations", "{\"email\": \"a@example.com\"}"),
           Map.entry(
               "POST " + GROUP + "/frequencies",

@@ -11,7 +11,7 @@ import { useUnsavedWork } from '../../../hooks/useUnsavedWork';
 import { useGroupNamesForm } from '../hooks/useGroupNamesForm';
 import { ConflictNotice } from './ConflictNotice';
 
-const FIELD_LABELS = { name: 'Group name', callsign: 'Callsign', groupType: 'Group Type' };
+const FIELD_LABELS = { name: 'Group name', callsign: 'Callsign', groupTypeId: 'Group Type' };
 
 /**
  * What an Admin changes of a Group's information. Only the present Group Type and the default ones
@@ -20,7 +20,10 @@ const FIELD_LABELS = { name: 'Group name', callsign: 'Callsign', groupType: 'Gro
 export function GroupNamesForm({ group }: { group: GroupResponse }) {
   const { form, save, discard, findChanged, isSaved, conflict } = useGroupNamesForm(group);
   const groupTypes = useGroupTypes();
-  const names = new Set([group.groupType, ...(groupTypes.data ?? []).map(({ name }) => name)]);
+  const typeNames: Record<string, string> = {
+    [group.groupTypeId]: group.groupType,
+    ...Object.fromEntries((groupTypes.data ?? []).map(({ id, name }) => [id, name])),
+  };
   useUnsavedWork(form.formState.isDirty);
 
   return (
@@ -29,11 +32,7 @@ export function GroupNamesForm({ group }: { group: GroupResponse }) {
         <FieldPairs>
           <TextField name="name" label="Group name" autoComplete="off" />
           <GroupCallsignField />
-          <SelectField
-            name="groupType"
-            label="Group Type"
-            options={Object.fromEntries([...names].map((name) => [name, name]))}
-          />
+          <SelectField name="groupTypeId" label="Group Type" options={typeNames} />
         </FieldPairs>
         <ChoicesProblem choices={groupTypes} name="Group Types" />
         {conflict && (
@@ -41,7 +40,9 @@ export function GroupNamesForm({ group }: { group: GroupResponse }) {
             subject="the Group"
             conflict={conflict}
             labels={FIELD_LABELS}
-            describe={(field, saved) => saved[field]}
+            describe={(field, saved) =>
+              field === 'groupTypeId' ? (typeNames[saved.groupTypeId] ?? '') : saved[field]
+            }
             findChanged={findChanged}
             onDiscard={discard}
           />

@@ -1,7 +1,7 @@
 import { FieldPairs } from '../../../components/FieldPairs';
 import { SuggestionField } from '../../../components/SuggestionField';
 import { TextField } from '../../../components/TextField';
-import type { NetChoices } from '../netTemplateRules';
+import { type NetChoices, namesOf } from '../netTemplateRules';
 import { DefaultNetNameField } from './DefaultNetNameField';
 import { NetTemplateFrequencies } from './NetTemplateFrequencies';
 import { RollCallChoice } from './RollCallChoice';
@@ -21,7 +21,7 @@ export function NetTemplateFields({ groupId, choices }: NetTemplateFieldsProps) 
           name="netType"
           label="Net Type"
           hint="Choose one or type your own."
-          suggestions={choices.netTypes.map(({ name }) => name)}
+          suggestions={namesOf(choices.netTypes)}
         />
       </FieldPairs>
       <DefaultNetNameField />

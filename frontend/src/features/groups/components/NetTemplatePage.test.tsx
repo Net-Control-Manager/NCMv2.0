@@ -744,6 +744,102 @@ test('A37_AC5_aNetTemplateKeepsItsRemovedEntries', async () => {
   });
 });
 
+/** MONDAY after an Admin renamed the default entries "Weekly" and "2m". */
+const RENAMED = madeUpNetTemplate({
+  netType: { id: 'weekly', name: 'Every week', isRemoved: false },
+  bands: [
+    { id: '2m', name: '2 metres', isRemoved: false },
+    { id: '70cm', name: '70cm', isRemoved: false },
+  ],
+  frequencies: [
+    { band: { id: '2m', name: '2 metres', isRemoved: false }, frequency: '146.520 MHz' },
+  ],
+});
+
+/** What can be chosen after that. */
+function choicesAreRenamed() {
+  vi.mocked(getBands).mockResolvedValue(
+    answer([{ id: '2m', name: '2 metres', isDefault: true }, entry('70cm'), entry('40m')]),
+  );
+  vi.mocked(getNetTypes).mockResolvedValue(
+    answer([{ id: 'weekly', name: 'Every week', isDefault: true }]),
+  );
+}
+
+const suggested = (name: string) => document.querySelector(`datalist option[value="${name}"]`);
+
+test('A37_AC5_whatIsNotTouchedStaysTheSameEntryIfAnAdminRenamesItMeanwhile', async () => {
+  open(EDIT);
+  await fill('Net Template name', 'Mine');
+  await typeBand('40m');
+  savedAre(RENAMED);
+  choicesAreRenamed();
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await waitFor(() => {
+    expect(suggested('Every week')).toBeInTheDocument();
+    expect(suggested('2 metres')).toBeInTheDocument();
+  });
+
+  press(/Save Net Template/);
+
+  await waitFor(() => {
+    expect(sentBody()).toMatchObject({
+      netType: { id: 'weekly' },
+      bands: [{ id: '2m' }, { id: '70cm' }, { id: '40m' }],
+      frequencies: [{ band: { id: '2m' } }, { band: { id: '70cm' } }],
+    });
+  });
+});
+
+test('A37_AC5_aRenamedEntryStaysTheSameOneAlsoAfterAConflict', async () => {
+  open(EDIT);
+  await fill('Net Template name', 'Mine');
+  await typeBand('40m');
+  vi.mocked(changeNetTemplate).mockRejectedValueOnce(CONFLICT);
+  savedAre({ ...RENAMED, name: 'Theirs', version: 8 });
+  choicesAreRenamed();
+  press(/Save Net Template/);
+  await screen.findByText(/Someone else changed this Net Template first/);
+  expect(chips()).toEqual(['2m', '70cm', '40m']);
+
+  press(/Save Net Template/);
+
+  await waitFor(() => {
+    expect(changeNetTemplate).toHaveBeenCalledTimes(2);
+  });
+  expect(sentBody()).toMatchObject({
+    netType: { id: 'weekly' },
+    bands: [{ id: '2m' }, { id: '70cm' }, { id: '40m' }],
+  });
+});
+
+/** What only the deleted one used can't be chosen any more, so its name is sent. */
+test('A37_AC5_aDeletedNetTemplateIsCreatedAnewWithTheSameEntriesIfTheyCanBeChosen', async () => {
+  const theirs = { id: 'theirs', name: 'Hill repeater', isRemoved: false };
+  savedAre({ ...MONDAY, bands: [...MONDAY.bands, theirs] });
+  open(EDIT);
+  await fill('Net Template name', 'Mine');
+  vi.mocked(changeNetTemplate).mockRejectedValue(NOT_FOUND);
+  savedAre();
+  choicesAreRenamed();
+  press(/Save Net Template/);
+  await screen.findByText(/Someone else deleted this Net Template/);
+  await waitFor(() => {
+    expect(suggested('Every week')).toBeInTheDocument();
+  });
+
+  press(/^Create Net Template/);
+
+  await waitFor(() => {
+    expect(vi.mocked(createNetTemplate).mock.lastCall?.[0].body).toMatchObject({
+      netType: { id: 'weekly' },
+      bands: [{ id: '2m' }, { id: '70cm' }, { name: 'Hill repeater' }],
+    });
+  });
+});
+
 test('A34_AC2_whoLeavesWhileItIsSavedIsNotBroughtBack', async () => {
   const saved = Promise.withResolvers<ReturnType<typeof answer<NetTemplateResponse>>>();
   vi.mocked(createNetTemplate).mockReturnValue(saved.promise);

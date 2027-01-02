@@ -102,7 +102,7 @@ test('A33_AC2_allInformationIsShownAndSavedWithItsVersion', async () => {
     path: { groupId: GROUP_ID },
     body: {
       name: 'New name',
-      groupType: 'Own type',
+      groupType: { name: 'Own type' },
       callsign: 'W1TST',
       website: 'https://example.org',
       description: 'We meet on Mondays.',
@@ -116,6 +116,84 @@ test('A33_AC2_allInformationIsShownAndSavedWithItsVersion', async () => {
   press(/Save information/);
   await waitFor(() => {
     expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.version).toBe(4);
+  });
+});
+
+/** An Admin renames the only default Group Type and Band, and the page loads everything again. */
+async function adminRenames(frequencies: GroupFrequencyResponse[] = []) {
+  savedIs({ groupType: 'Society', frequencies });
+  vi.mocked(getGroupTypes).mockResolvedValue(
+    answer([{ id: 'club', name: 'Society', isDefault: true }]),
+  );
+  vi.mocked(getBands).mockResolvedValue(answer([{ id: '2m', name: '2 metres', isDefault: true }]));
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await waitFor(() => {
+    expect(document.querySelector('option[value="Society"]')).toBeInTheDocument();
+  });
+}
+
+test('A37_AC5_anUntouchedGroupTypeStaysTheSameOneIfAnAdminRenamesItMeanwhile', async () => {
+  openGroupPage(PAGE);
+  await fill('Group name', 'Mine');
+  await adminRenames();
+  const saved = madeUpGroup({ name: 'Mine', groupType: 'Society', version: 4 });
+  vi.mocked(changeGroupInformation).mockResolvedValue(answer(saved));
+  vi.mocked(getGroup).mockResolvedValue(answer(saved));
+
+  press(/Save information/);
+
+  expect(await screen.findByText('The information is saved.')).toBeInTheDocument();
+  expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.groupType).toEqual({
+    id: 'club',
+  });
+  expect(valueOf('Group Type')).toBe('Society');
+});
+
+test('A37_AC5_aChosenGroupTypeIsSentWithItsIdAndATypedOneWithItsName', async () => {
+  vi.mocked(getGroupTypes).mockResolvedValue(
+    answer([
+      { id: 'club', name: 'Club', isDefault: true },
+      { id: 'scouts', name: 'Scouts', isDefault: true },
+    ]),
+  );
+  vi.mocked(changeGroupInformation).mockRejectedValue({ code: 'ANY', detail: 'Not now.' });
+  openGroupPage(PAGE);
+  await screen.findByLabelText('Group Type');
+  await waitFor(() => {
+    expect(document.querySelector('option[value="Scouts"]')).toBeInTheDocument();
+  });
+  await fill('Group Type', 'scouts');
+  press(/Save information/);
+  await screen.findByText('Not now.');
+  expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.groupType).toEqual({
+    id: 'scouts',
+  });
+
+  await fill('Group Type', 'Typed');
+  press(/Save information/);
+  await waitFor(() => {
+    expect(vi.mocked(changeGroupInformation).mock.lastCall?.[0].body.groupType).toEqual({
+      name: 'Typed',
+    });
+  });
+});
+
+test('A37_AC5_theBandOfAFrequencyStaysTheSameOneIfAnAdminRenamesItMeanwhile', async () => {
+  await openWith([frequency('first')]);
+  press(/^Edit first/);
+  await fill('Frequency', '146.550 MHz');
+  await adminRenames([frequency('first', { bandName: '2 metres' })]);
+  expect(await screen.findByRole('option', { name: '2 metres' })).toBeInTheDocument();
+
+  press(/Save frequency/);
+
+  await waitFor(() => {
+    expect(vi.mocked(changeGroupFrequency).mock.lastCall?.[0].body).toMatchObject({
+      bandId: '2m',
+      frequency: '146.550 MHz',
+    });
   });
 });
 

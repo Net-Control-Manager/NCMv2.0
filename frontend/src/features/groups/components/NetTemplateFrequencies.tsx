@@ -4,22 +4,22 @@ import { ChipsField } from '../../../components/ChipsField';
 import { FieldRows } from '../../../components/FieldRows';
 import { FrequencyFields } from '../../../components/FrequencyFields';
 import { useBands } from '../../../hooks/useBands';
-import { MAX_FREQUENCIES } from '../../../lib/groupRules';
+import { MAX_FREQUENCIES, type NamedEntry } from '../../../lib/groupRules';
 import { useNetFrequencyRows } from '../hooks/useNetFrequencyRows';
 import {
   isEmptyFrequency,
-  type NetEntry,
+  namesOf,
   type NetTemplateValues,
   whyNotChosen,
 } from '../netTemplateRules';
 
 /** The Bands and the frequencies of a Net Template (spec A3.4 AC4, AC5). */
-export function NetTemplateFrequencies({ bands }: { bands: NetEntry[] }) {
+export function NetTemplateFrequencies({ bands }: { bands: NamedEntry[] }) {
   const bandsQuery = useBands();
   const { watch } = useFormContext<NetTemplateValues>();
   const { rows, addEmpty, addRowOf, removeEmptyRowsOf } = useNetFrequencyRows();
   const typed = watch('frequencies');
-  const known = bands.map(({ name }) => name);
+  const known = namesOf(bands);
   // Also the Band of a row that stayed after its Band was removed.
   const names = [...new Set([...known, ...watch('bands'), ...typed.map(({ band }) => band)])];
   // Empty rows aren't saved, so the first one of the others becomes the primary frequency.

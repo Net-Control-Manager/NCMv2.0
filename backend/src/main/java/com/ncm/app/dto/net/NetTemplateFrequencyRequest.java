@@ -1,5 +1,6 @@
 package com.ncm.app.dto.net;
 
+import com.ncm.app.dto.ChosenOrTypedRequest;
 import com.ncm.app.dto.PlainText;
 import com.ncm.app.dto.RequiredLine;
 import jakarta.validation.Valid;

@@ -1,5 +1,6 @@
 package com.ncm.app.dto.systemstatus;
 
+import com.ncm.app.dto.PlainText;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -11,7 +12,7 @@ import jakarta.validation.constraints.Size;
  * @param isSolved missing for both
  */
 public record SystemErrorSearchRequest(
-    @NotNull @Size(max = 254) String text, SystemErrorKind kind, Boolean isSolved) {
+    @NotNull @PlainText @Size(max = 254) String text, SystemErrorKind kind, Boolean isSolved) {
 
   /** Masked, because an Admin can search for anything, also for personal data. */
   @Override

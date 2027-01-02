@@ -231,6 +231,30 @@ class DefaultEntryManagementServiceIntegrationTest extends IntegrationTest {
     send(get(group("")), userLogin).andExpect(jsonPath("$.groupType").value("Cloud"));
   }
 
+  /** Whoever had a page open sends the IDs that it was loaded with. */
+  @Test
+  void AC5_whatIsNotTouchedStaysTheSameEntryIfAnAdminRenamesOrRemovesItMeanwhile()
+      throws Exception {
+    useNewEntriesEverywhere();
+    List<String> used = usedEntries();
+    for (String kind : List.of("GROUP_TYPE", "NET_TYPE", "BAND")) {
+      rename(kind, idOf(kind, "Sky"), 0, "Cloud").andExpect(status().isOk());
+    }
+    saveEverythingUntouched(0);
+    assertThat(usedEntries()).isEqualTo(used);
+    send(get(group("")), userLogin).andExpect(jsonPath("$.groupType").value("Cloud"));
+
+    for (String kind : List.of("GROUP_TYPE", "NET_TYPE", "BAND")) {
+      remove(kind, idOf(kind, "Cloud"), 1).andExpect(status().isNoContent());
+    }
+    saveEverythingUntouched(1);
+    assertThat(usedEntries()).isEqualTo(used);
+    for (String table : TABLES) {
+      assertThat(jdbcTemplate.queryForList("SELECT id FROM " + table + " WHERE NOT is_default"))
+          .isEmpty();
+    }
+  }
+
   /** Custom entries are the business of the User who typed them. */
   @Test
   void AC5_anAdminCannotChangeACustomEntry() throws Exception {
@@ -296,18 +320,69 @@ class DefaultEntryManagementServiceIntegrationTest extends IntegrationTest {
         .andExpect(status().isCreated());
   }
 
+  /** As a manager and as an Admin. Only the names of the Group and of the Net Template change. */
+  private void saveEverythingUntouched(int round) throws Exception {
+    UUID type = savedId("SELECT group_type_id FROM ncm_group");
+    UUID netType = savedId("SELECT net_type_id FROM net_template");
+    UUID band = savedId("SELECT band_id FROM group_frequency WHERE position = 0");
+    UUID frequency = savedId("SELECT id FROM group_frequency WHERE position = 0");
+    String information = "{\"name\": \"%s\", \"callsign\": \"W1TST\", \"version\": %d, %s}";
+    send(
+            json(
+                put(group("")),
+                information.formatted(
+                    "Manager", 2 * round, "\"groupType\": {\"id\": \"%s\"}".formatted(type))),
+            userLogin)
+        .andExpect(status().isOk());
+    send(json(
+            put("/api/v1/admin/groups/" + groupId + "/names"),
+            information.formatted(
+                "Admin", 2 * round + 1, "\"groupTypeId\": \"%s\"".formatted(type))))
+        .andExpect(status().isOk());
+    send(
+            json(
+                put(group("/frequencies/" + frequency)),
+                "{\"bandId\": \"%s\", \"frequency\": \"%d\", \"version\": %d}"
+                    .formatted(band, round + 2, round)),
+            userLogin)
+        .andExpect(status().isOk());
+    UUID template = savedId("SELECT id FROM net_template");
+    send(
+            json(
+                    put(group("/net-templates/" + template)),
+                    netTemplate("Round " + round, netType, band))
+                .param("version", String.valueOf(round)),
+            userLogin)
+        .andExpect(status().isOk());
+  }
+
+  private UUID savedId(String sql) {
+    return jdbcTemplate.queryForObject(sql, UUID.class);
+  }
+
+  /** The IDs of the type, the Net Type and the first Bands. */
+  private List<String> usedEntries() {
+    return jdbcTemplate.queryForList(
+        """
+        SELECT group_type_id::text FROM ncm_group
+        UNION ALL SELECT net_type_id::text FROM net_template
+        UNION ALL SELECT band_id::text FROM group_frequency WHERE position = 0
+        """,
+        String.class);
+  }
+
   /** With one frequency on the first Band. */
   private ResultActions addNetTemplate(UUID netType, UUID... bands) throws Exception {
+    return send(json(post(group("/net-templates")), netTemplate("A", netType, bands)), userLogin);
+  }
+
+  private static String netTemplate(String name, UUID netType, UUID... bands) {
     List<String> chosen = Stream.of(bands).map("{\"id\": \"%s\"}"::formatted).toList();
-    return send(
-        json(
-            post(group("/net-templates")),
-            """
-            {"name": "A", "defaultNetName": "A", "netType": {"id": "%s"}, "bands": [%s],
-             "frequencies": [{"band": %s, "frequency": "1"}]}
-            """
-                .formatted(netType, String.join(", ", chosen), chosen.getFirst())),
-        userLogin);
+    return """
+    {"name": "%s", "defaultNetName": "A", "netType": {"id": "%s"}, "bands": [%s],
+     "frequencies": [{"band": %s, "frequency": "1"}]}
+    """
+        .formatted(name, netType, String.join(", ", chosen), chosen.getFirst());
   }
 
   private UUID idOf(String kind, String name) {

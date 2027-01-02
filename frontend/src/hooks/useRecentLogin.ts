@@ -1,15 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { readProblem } from '../lib/problem';
 
 /** What the API still wants to see, by its error code. Without 2FA, it is the password. */
 const PROOFS = { RECENT_CODE_REQUIRED: 'CODE', RECENT_PASSWORD_REQUIRED: 'PASSWORD' } as const;
 
 export type LoginProof = (typeof PROOFS)[keyof typeof PROOFS];
-
-interface ProofRequest {
-  proof: LoginProof;
-  answer: (isGiven: boolean) => void;
-}
 
 /**
  * For actions that need a login confirmed in the last 10 minutes (specs A2.1 AC17, A2.2 AC17).
@@ -19,11 +14,14 @@ interface ProofRequest {
  * actions that wait for it.
  */
 export function useRecentLogin() {
-  const [requests, setRequests] = useState<ProofRequest[]>([]);
+  const [requestedProof, setRequestedProof] = useState<LoginProof>();
+  // Not a state: an action can start to wait while the dialog checks a code. It counts then too.
+  const waiting = useRef<((isGiven: boolean) => void)[]>([]);
 
   function requestProof(proof: LoginProof) {
+    setRequestedProof((current) => current ?? proof);
     return new Promise<boolean>((resolve) => {
-      setRequests((waiting) => [...waiting, { proof, answer: resolve }]);
+      waiting.current.push(resolve);
     });
   }
 
@@ -38,13 +36,15 @@ export function useRecentLogin() {
   }
 
   function answerRequest(isGiven: boolean) {
-    for (const { answer } of requests) answer(isGiven);
-    setRequests([]);
+    const answered = waiting.current;
+    waiting.current = [];
+    setRequestedProof(undefined);
+    for (const answer of answered) answer(isGiven);
   }
 
   return {
     runWithRecentLogin,
-    recentLoginDialog: { requestedProof: requests[0]?.proof, onAnswer: answerRequest },
+    recentLoginDialog: { requestedProof, onAnswer: answerRequest },
   };
 }
 

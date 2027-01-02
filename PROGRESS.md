@@ -2418,3 +2418,23 @@
 - Temporary tests and one deliberate break of the code are removed.
 - ⚠️ Owner (for review): nothing new.
 - Reused: nothing.
+
+## 2027-01-01 19:20 — T10 (sprint A3.7)
+- Result: done. All 4 findings of the review are confirmed and fixed, none is rejected. A3.7 is done, and with it M.A3, but for A3.6, which comes with M.A6.
+- Green on the final code: `./mvnw clean verify` (2059 backend tests, 3 of them skipped, and 762 frontend tests), `npm run e2e` (74 passed), `npm run e2e:setup` (25 passed), `./mvnw verify` in a Linux container with a clean clone (the same numbers, API client up to date), and the backend tests in a random order (58). Only this entry came after them. The local stack is rebuilt and healthy, and its volumes are kept.
+- What changed (details beside each finding in `REVIEW.md`):
+  - **Finding 1:** whatever nobody touched is sent with the ID that it was loaded with, so a new name can't turn it into another entry. This covers the Group Type for managers and Admins, and the Net Type and Bands of a Net Template. Frequencies of a Group were right already and now have tests. The API changed: `groupTypeId` in `GroupResponse`, `groupType` with an ID or a name in `ChangeGroupInformationRequest`, and only `groupTypeId` in `ChangeGroupNamesRequest`.
+  - **Finding 2:** one code also counts for a change that starts to wait while the code is checked.
+  - **Finding 3:** if the managers can't be loaded, the message after restoring says nothing about them.
+  - **Finding 4:** all 10 searches of the admin portal answer 400 to a character that the database refuses. One test finds every search itself, also new ones.
+- Proved, and restored: each fix was taken out, and its tests failed. In the browser: the ID of the loaded Group Type; the loaded entries of a Net Template, as a whole, after a conflict, and after it was deleted; findings 2 and 3. On the server: the check that a Group Type can be chosen, keeping the present one, and `@PlainText` for Users and for Stations. The other searches weren't tried one by one.
+- Existing tests changed, because the API has IDs now. No check was removed:
+  - `AdminGroupChangesIntegrationTest`, `GroupInformationIntegrationTest` and the two `…EndpointAccessIntegrationTest` send the new form of the Group Type. That an Admin can write the name in other capitals isn't tried any more, because an Admin sends no name. The empty Group Type moved from `AC2_wrongValuesAreRefused` to `AC2_aWrongGroupTypeIsRefused`, which has more cases.
+  - `GroupInformation.test.tsx` and `AdminGroupPage.test.tsx` expect the new body. The made-up Groups, also in `e2e`, have `groupTypeId`.
+  - The real flow `e2e/empty-stack/adminGroups.spec.ts` also renames the Group Type while the manager's page is open.
+- Documents: `docs/UI.md` §9 has the rule for entries that are shown by name. TASKS.md has two follow-ups for M.A4 that were only in this file (old nets and renamed entries; callsigns with a slash), and item 6 no longer points to a review that was replaced.
+- Not checked: Firefox, Safari, a real phone, a screen reader, real emails. No new screenshots, because no page looks different.
+- ⚠️ Owner (for review). Nothing blocks the merge.
+  1. If someone newly picks an entry by its name, an Admin renames it, and the page loads the new names before saving, the old name counts as typed and becomes an own entry of that User. The same can happen while a new Group is being created, there also without loading. Recommended: accept it. It needs a rename within those minutes, nothing that was saved changes, and NCM can't tell such a name from a typed one without a new kind of field.
+  2. A search text with an invisible character, for example pasted from another program, gives an error now and no longer an empty list. Recommended: keep it, because an empty list would say wrongly that nothing exists.
+- Reused: `ChosenOrTypedRequest` and the lookup of A3.4, `useVersionedForm`, `@PlainText`, `GroupVersions`.

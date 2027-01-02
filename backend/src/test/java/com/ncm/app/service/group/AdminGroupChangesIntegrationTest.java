@@ -101,9 +101,10 @@ class AdminGroupChangesIntegrationTest extends IntegrationTest {
     send(json(
             put(path("/names")),
             """
-            {"name": " New name ", "groupType": "social", "callsign": " w1new ", "version": 0,
+            {"name": " New name ", "groupTypeId": "%s", "callsign": " w1new ", "version": 0,
              "description": "Changed", "website": "https://changed.example"}
-            """))
+            """
+                .formatted(testGroups.defaultId("group_type", "Social"))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("New name"))
         .andExpect(jsonPath("$.groupType").value("Social"))
@@ -121,13 +122,13 @@ class AdminGroupChangesIntegrationTest extends IntegrationTest {
   void AC2_anAdminChoosesOnlyADefaultTypeOrKeepsTheOneThatTheGroupHas() throws Exception {
     UUID custom = testGroups.addCustom("group_type", "Hiking", manager);
 
-    changeNames("Hiking", 0)
+    changeNames(custom, 0)
         .andExpect(status().isUnprocessableContent())
         .andExpect(jsonPath("$.code").value("GROUP_TYPE_UNKNOWN"));
     assertNothingRecorded();
 
     jdbcTemplate.update("UPDATE ncm_group SET group_type_id = ?", custom);
-    changeNames("hiking", 0).andExpect(status().isOk());
+    changeNames(custom, 0).andExpect(status().isOk());
     assertThat(jdbcTemplate.queryForObject("SELECT group_type_id FROM ncm_group", UUID.class))
         .isEqualTo(custom);
   }
@@ -136,7 +137,7 @@ class AdminGroupChangesIntegrationTest extends IntegrationTest {
   void AC2_aChangeByAManagerIsNeverOverwritten() throws Exception {
     jdbcTemplate.update("UPDATE ncm_group SET version = 1, name = 'By a manager'");
 
-    changeNames("Club", 0)
+    changeNames(club(), 0)
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("CONFLICT"));
 
@@ -150,7 +151,7 @@ class AdminGroupChangesIntegrationTest extends IntegrationTest {
 
     assertThat(
             waitingRequests.sendAtOnce(
-                () -> changeNames("Club", 0), () -> send(names("Club", 0), another)))
+                () -> changeNames(club(), 0), () -> send(names(club(), 0), another)))
         .containsExactlyInAnyOrder(200, 409);
   }
 
@@ -158,10 +159,14 @@ class AdminGroupChangesIntegrationTest extends IntegrationTest {
   void AC2_theSameLimitsHoldAsForAManager() throws Exception {
     send(json(
             put(path("/names")),
-            "{\"name\": \" \", \"groupType\": \"Club\", \"callsign\": \"A\", \"version\": 0}"))
+            "{\"name\": \" \", \"groupTypeId\": \"%s\", \"callsign\": \"A\", \"version\": 0}"
+                .formatted(club())))
         .andExpect(status().isBadRequest());
     send(json(
-            put(path("/names")), "{\"name\": \"A\", \"groupType\": \"Club\", \"callsign\": \"A\"}"))
+            put(path("/names")),
+            "{\"name\": \"A\", \"groupTypeId\": \"%s\", \"callsign\": \"A\"}".formatted(club())))
+        .andExpect(status().isBadRequest());
+    send(json(put(path("/names")), "{\"name\": \"A\", \"callsign\": \"A\", \"version\": 0}"))
         .andExpect(status().isBadRequest());
   }
 
@@ -345,7 +350,7 @@ class AdminGroupChangesIntegrationTest extends IntegrationTest {
     addManager();
     testGroups.markDeleted(groupId);
 
-    changeNames("Club", 0).andExpect(status().isNotFound());
+    changeNames(club(), 0).andExpect(status().isNotFound());
     addFrequency(testGroups.defaultId("band", "2m"), "146.520").andExpect(status().isNotFound());
     remove(manager).andExpect(status().isNotFound());
 
@@ -356,7 +361,7 @@ class AdminGroupChangesIntegrationTest extends IntegrationTest {
   @Test
   void AC6_theRecordHasNoNamesCallsignsOrAddresses() throws Exception {
     AccountName other = addManager();
-    changeNames("Club", 0);
+    changeNames(club(), 0);
     remove(other);
 
     assertThat(
@@ -421,15 +426,19 @@ class AdminGroupChangesIntegrationTest extends IntegrationTest {
             "{\"bandId\": \"%s\", \"frequency\": \"%s\"}".formatted(bandId, frequency)));
   }
 
-  private ResultActions changeNames(String groupType, long version) throws Exception {
-    return send(names(groupType, version));
+  private ResultActions changeNames(UUID groupTypeId, long version) throws Exception {
+    return send(names(groupTypeId, version));
   }
 
-  private MockHttpServletRequestBuilder names(String groupType, long version) {
+  private MockHttpServletRequestBuilder names(UUID groupTypeId, long version) {
     return json(
         put(path("/names")),
-        "{\"name\": \"Changed\", \"groupType\": \"%s\", \"callsign\": \"W1NEW\", \"version\": %d}"
-            .formatted(groupType, version));
+        "{\"name\": \"Changed\", \"groupTypeId\": \"%s\", \"callsign\": \"W1NEW\", \"version\": %d}"
+            .formatted(groupTypeId, version));
+  }
+
+  private UUID club() {
+    return testGroups.defaultId("group_type", "Club");
   }
 
   private String path(String rest) {

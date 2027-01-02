@@ -4,7 +4,7 @@ import com.ncm.app.dao.net.BandRepository;
 import com.ncm.app.dao.net.NetTemplateRepository;
 import com.ncm.app.dao.net.NetTypeRepository;
 import com.ncm.app.dao.net.RollCallRepository;
-import com.ncm.app.dto.net.ChosenOrTypedRequest;
+import com.ncm.app.dto.ChosenOrTypedRequest;
 import com.ncm.app.dto.net.NetTemplateFrequencyRequest;
 import com.ncm.app.dto.net.NetTemplateRequest;
 import com.ncm.app.dto.net.NetTemplateResponse;

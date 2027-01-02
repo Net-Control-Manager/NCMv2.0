@@ -1,5 +1,6 @@
 package com.ncm.app.dto.group;
 
+import com.ncm.app.dto.PlainText;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -14,8 +15,8 @@ import jakarta.validation.constraints.Size;
  *     is suspended or deleted; missing for both
  */
 public record GroupSearchRequest(
-    @NotNull @Size(max = 254) String text,
-    @Size(max = 50) String groupType,
+    @NotNull @PlainText @Size(max = 254) String text,
+    @PlainText @Size(max = 50) String groupType,
     Boolean isDeleted,
     Boolean isWithoutActiveManager) {
 
