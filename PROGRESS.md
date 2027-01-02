@@ -2387,3 +2387,9 @@
 - Proved, and restored: 4 parts were broken on purpose, one at a time. Each time a test failed.
 - Existing tests changed: `routes.test.tsx` knows the three new addresses. No check was changed, but the real flow of T5 got one more step and its name `AC5`.
 - Reused: `EntryList`, which can now also say "Remove" and take another first order, `EntryFormDialog`, `useEntrySave`, `SectionedPage`, `AdminGroupAccess`.
+
+## 2027-01-01 18:03 — T7 (sprint A3.7)
+- Result: done. Documents only, so no tests were run for this commit. T8 runs all of them.
+- What changed: the follow-up "Groups needs its page in the admin portal" is removed from TASKS.md, because the page exists. ROADMAP and the sprint plan say that A3.1 to A3.5 are done and that A3.7 is built with its review open.
+- M.A3 isn't called done yet: the review (T9) and its fixes (T10) are open, and A3.6 comes with M.A6.
+- Reused: nothing.

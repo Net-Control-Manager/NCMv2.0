@@ -1,6 +1,6 @@
 # M.A3 Groups: sprint plan
 
-**Status:** approved by the owner (2026-12-31)  **Covers:** A3.1, A3.2, A3.3, A3.4, A3.5, A3.7
+**Status:** approved by the owner (2026-12-31). A3.1 to A3.5 are done. A3.7 is built, its review is open  **Covers:** A3.1, A3.2, A3.3, A3.4, A3.5, A3.7
 
 Each sprint's business rules are in its spec: §4 has the acceptance criteria, and §5 the owner's decisions, which win over §3. This file has the order, the technical plan and the tasks.
 

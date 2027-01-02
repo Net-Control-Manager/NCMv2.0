@@ -12,7 +12,7 @@ Unattended work on all sprints of the plan is approved by the owner (2026-12-31)
 - [x] **T4.** List and menu (AC1, AC7).
 - [x] **T5.** Group page, reusing the sections of A3.3 to A3.5 in read-only mode (AC2 to AC4).
 - [x] **T6.** Page for types and bands (AC5).
-- [ ] **T7.** Finish M.A3: statuses, and remove the follow-up "Groups needs its page in the admin portal" from TASKS.md.
+- [x] **T7.** Finish M.A3: statuses, and remove the follow-up "Groups needs its page in the admin portal" from TASKS.md.
 - [ ] **T8.** Final check: a test per criterion, screenshots, documents, statuses
 - [ ] **T9.** Review of the whole sprint by a fresh agent, findings only, in `REVIEW.md`
 - [ ] **T10.** Fixes by another fresh agent. A finding that contradicts the spec or an owner decision is rejected, with the reason
@@ -74,7 +74,6 @@ Carry this section, "Postponed fixes" and any open "Needs owner" items into the 
 - Before the first production migration: decide the limit of 1,000 new Stations with an address lookup in 24 hours (A2.5 AC16), because many Stations may be created at once then.
 - A4: net history follows the link from a replaced Station to the one that replaced it (A2.6 AC2).
 - A4: net numbers on the admin dashboard.
-- M.A3: "Groups" needs its page in the admin portal; the menu already shows it.
 
 ## Blocked
 - (none)
